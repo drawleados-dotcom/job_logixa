@@ -7,6 +7,7 @@ import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { jobSchema, jobSearchSchema, type JobInput } from "../validation/job";
 import { getSetting } from "./settings";
+import { findJobPage } from "./job-sort";
 
 export const JOB_PAGE_SIZE = 12;
 
@@ -192,13 +193,11 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   if (f.mode) and.push({ workMode: f.mode });
   if (f.saved) and.push({ savedBy: { some: { studentId } } });
   const where: Prisma.JobWhereInput = { AND: and };
-  const orderBy: Prisma.JobOrderByWithRelationInput[] =
-    f.sort === "salary" ? [{ salaryMax: { sort: "desc", nulls: "last" } }] : f.sort === "deadline" ? [{ deadline: { sort: "asc", nulls: "last" } }] : [{ publishedAt: "desc" }];
   const [items, total] = await Promise.all([
-    db.job.findMany({
-      where, orderBy, skip: (f.page - 1) * JOB_PAGE_SIZE, take: JOB_PAGE_SIZE,
+    findJobPage(where, f.sort, (f.page - 1) * JOB_PAGE_SIZE, JOB_PAGE_SIZE, (a) => db.job.findMany({
+      ...a,
       include: { org: { select: { name: true, logoKey: true, slug: true } }, savedBy: { where: { studentId }, select: { studentId: true } }, applications: { where: { studentId }, select: { stage: true } } },
-    }),
+    })),
     db.job.count({ where }),
   ]);
   return {

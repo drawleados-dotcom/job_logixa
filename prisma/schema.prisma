@@ -1,13 +1,17 @@
-// JOB OS – Unified Career, Recruitment & Placement Operating System
+// Logixa – Campus Recruitment, Employment & Career-Readiness Platform
 // Multi-tenant model: every company/college is an Organization; staff join via OrgMember.
 // Students are platform users with a StudentProfile, optionally linked to a college.
+//
+// Database: MongoDB (replica set required – Prisma uses transactions). Apply indexes with
+// `npm run db:push`. Ids are cuid strings stored in `_id`; references are plain string fields
+// (Prisma emulates referential actions such as onDelete: Cascade).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
@@ -252,10 +256,10 @@ enum EmailStatus {
 // ───────────────────────────── Identity & tenancy ─────────────────────────────
 
 model User {
-  id              String     @id @default(cuid())
+  id              String     @id @default(cuid()) @map("_id")
   email           String     @unique
   passwordHash    String?
-  externalAuthId  String?    @unique // Supabase auth user id when AUTH_PROVIDER=supabase
+  externalAuthId  String?    // Supabase auth user id (unique when set: partial index, scripts/db-indexes.mjs)
   name            String
   avatarKey       String?
   role            UserRole
@@ -288,7 +292,7 @@ model User {
 }
 
 model Session {
-  id         String   @id @default(cuid())
+  id         String   @id @default(cuid()) @map("_id")
   tokenHash  String   @unique
   userId     String
   expiresAt  DateTime
@@ -301,7 +305,7 @@ model Session {
 }
 
 model VerificationToken {
-  id        String    @id @default(cuid())
+  id        String    @id @default(cuid()) @map("_id")
   userId    String
   type      TokenType
   tokenHash String    @unique
@@ -314,7 +318,7 @@ model VerificationToken {
 }
 
 model Organization {
-  id                String    @id @default(cuid())
+  id                String    @id @default(cuid()) @map("_id")
   type              OrgType
   name              String
   slug              String    @unique
@@ -370,7 +374,7 @@ model Organization {
 }
 
 model OrgMember {
-  id        String        @id @default(cuid())
+  id        String        @id @default(cuid()) @map("_id")
   orgId     String
   userId    String
   role      OrgMemberRole
@@ -384,7 +388,7 @@ model OrgMember {
 }
 
 model OrgInvite {
-  id         String        @id @default(cuid())
+  id         String        @id @default(cuid()) @map("_id")
   orgId      String
   email      String
   role       OrgMemberRole
@@ -400,7 +404,7 @@ model OrgInvite {
 }
 
 model OrgDocument {
-  id        String       @id @default(cuid())
+  id        String       @id @default(cuid()) @map("_id")
   orgId     String
   name      String
   fileKey   String
@@ -415,7 +419,7 @@ model OrgDocument {
 // ───────────────────────────── Student ─────────────────────────────
 
 model StudentProfile {
-  id                   String            @id @default(cuid())
+  id                   String            @id @default(cuid()) @map("_id")
   userId               String            @unique
   phone                String?
   dateOfBirth          DateTime?
@@ -435,9 +439,9 @@ model StudentProfile {
   rollNumber           String?
   enrollmentYear       Int?
   graduationYear       Int?
-  cgpa                 Decimal?          @db.Decimal(4, 2)
-  percentage10         Decimal?          @db.Decimal(5, 2)
-  percentage12         Decimal?          @db.Decimal(5, 2)
+  cgpa                 Float?
+  percentage10         Float?
+  percentage12         Float?
   activeBacklogs       Int               @default(0)
   placementEligible    Boolean           @default(true)
   placementStatus      PlacementStatus   @default(UNPLACED)
@@ -448,12 +452,12 @@ model StudentProfile {
   preferredWorkModes   WorkMode[]
   expectedSalaryMin    Int?
   expectedSalaryMax    Int?
-  totalExperienceYears Decimal           @default(0) @db.Decimal(4, 1)
+  totalExperienceYears Float           @default(0)
   // privacy / consent
   shareWithCollege     Boolean           @default(true)
   openToRecruiters     Boolean           @default(false)
   // portfolio
-  portfolioSlug        String?           @unique
+  portfolioSlug        String?           // unique when set (partial index, scripts/db-indexes.mjs)
   portfolioPublished   Boolean           @default(false)
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
@@ -479,7 +483,7 @@ model StudentProfile {
 }
 
 model Education {
-  id           String         @id @default(cuid())
+  id           String         @id @default(cuid()) @map("_id")
   studentId    String
   institution  String
   degree       String
@@ -493,7 +497,7 @@ model Education {
 }
 
 model Certification {
-  id            String         @id @default(cuid())
+  id            String         @id @default(cuid()) @map("_id")
   studentId     String
   name          String
   issuer        String?
@@ -505,7 +509,7 @@ model Certification {
 }
 
 model Experience {
-  id          String         @id @default(cuid())
+  id          String         @id @default(cuid()) @map("_id")
   studentId   String
   company     String
   title       String
@@ -520,7 +524,7 @@ model Experience {
 }
 
 model Project {
-  id          String         @id @default(cuid())
+  id          String         @id @default(cuid()) @map("_id")
   studentId   String
   title       String
   description String?
@@ -537,7 +541,7 @@ model Project {
 }
 
 model Achievement {
-  id          String         @id @default(cuid())
+  id          String         @id @default(cuid()) @map("_id")
   studentId   String
   title       String
   description String?
@@ -548,7 +552,7 @@ model Achievement {
 }
 
 model Resume {
-  id          String         @id @default(cuid())
+  id          String         @id @default(cuid()) @map("_id")
   studentId   String
   name        String
   fileKey     String
@@ -567,7 +571,7 @@ model Resume {
 // ───────────────────────────── Jobs & ATS ─────────────────────────────
 
 model Job {
-  id                 String             @id @default(cuid())
+  id                 String             @id @default(cuid()) @map("_id")
   orgId              String
   createdById        String?
   title              String
@@ -588,7 +592,7 @@ model Job {
   vacancies          Int                @default(1)
   deadline           DateTime?
   eligibility        String?
-  minCgpa            Decimal?           @db.Decimal(4, 2)
+  minCgpa            Float?
   maxBacklogs        Int?
   graduationYears    Int[]
   eligibleDepartments String[]
@@ -617,16 +621,17 @@ model Job {
 }
 
 model JobCollege {
+  id        String @id @default(cuid()) @map("_id")
   jobId     String
   collegeId String
   job       Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
   college   Organization @relation(fields: [collegeId], references: [id], onDelete: Cascade)
 
-  @@id([jobId, collegeId])
+  @@unique([jobId, collegeId])
 }
 
 model ScreeningQuestion {
-  id        String            @id @default(cuid())
+  id        String            @id @default(cuid()) @map("_id")
   jobId     String
   question  String
   required  Boolean           @default(true)
@@ -638,17 +643,18 @@ model ScreeningQuestion {
 }
 
 model SavedJob {
+  id        String @id @default(cuid()) @map("_id")
   studentId String
   jobId     String
   createdAt DateTime       @default(now())
   student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   job       Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
-  @@id([studentId, jobId])
+  @@unique([studentId, jobId])
 }
 
 model Application {
-  id           String            @id @default(cuid())
+  id           String            @id @default(cuid()) @map("_id")
   jobId        String
   studentId    String
   resumeId     String?
@@ -675,17 +681,20 @@ model Application {
   notes        CandidateNote[]
   interviews   Interview[]
   offer        Offer?
-  internship   InternshipPlacement?
+  internships  InternshipPlacement[]
 
-  // NOTE: a partial unique index (one *active* application per student per job)
-  // is created in the init migration: see migration.sql "application_active_unique".
+  // One *active* application per student per job, enforced by a unique index.
+  // "<jobId>:<studentId>" while the application is active; "closed:<id>" once it is
+  // withdrawn/rejected, so the student may apply again. Maintained by services/applications.ts.
+  activeKey    String            @unique
+
   @@index([jobId, stage])
   @@index([studentId, stage])
   @@index([driveId])
 }
 
 model ScreeningAnswer {
-  id            String            @id @default(cuid())
+  id            String            @id @default(cuid()) @map("_id")
   applicationId String
   questionId    String
   answer        String
@@ -696,7 +705,7 @@ model ScreeningAnswer {
 }
 
 model ApplicationStageHistory {
-  id            String            @id @default(cuid())
+  id            String            @id @default(cuid()) @map("_id")
   applicationId String
   fromStage     ApplicationStage?
   toStage       ApplicationStage
@@ -711,7 +720,7 @@ model ApplicationStageHistory {
 }
 
 model CandidateNote {
-  id            String      @id @default(cuid())
+  id            String      @id @default(cuid()) @map("_id")
   applicationId String
   authorId      String
   body          String
@@ -723,7 +732,7 @@ model CandidateNote {
 }
 
 model Interview {
-  id                 String          @id @default(cuid())
+  id                 String          @id @default(cuid()) @map("_id")
   applicationId      String
   round              InterviewRound
   scheduledAt        DateTime
@@ -750,16 +759,17 @@ model Interview {
 }
 
 model InterviewPanelist {
+  id        String @id @default(cuid()) @map("_id")
   interviewId String
   userId      String
   interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@id([interviewId, userId])
+  @@unique([interviewId, userId])
 }
 
 model InterviewFeedback {
-  id                  String         @id @default(cuid())
+  id                  String         @id @default(cuid()) @map("_id")
   interviewId         String
   authorId            String
   score               Int
@@ -776,7 +786,7 @@ model InterviewFeedback {
 }
 
 model Offer {
-  id            String      @id @default(cuid())
+  id            String      @id @default(cuid()) @map("_id")
   applicationId String      @unique
   title         String
   salary        Int
@@ -801,7 +811,7 @@ model Offer {
 // ───────────────────────────── College ─────────────────────────────
 
 model Department {
-  id        String           @id @default(cuid())
+  id        String           @id @default(cuid()) @map("_id")
   orgId     String
   name      String
   code      String
@@ -817,7 +827,7 @@ model Department {
 }
 
 model Course {
-  id            String           @id @default(cuid())
+  id            String           @id @default(cuid()) @map("_id")
   departmentId  String
   name          String
   degree        String
@@ -829,7 +839,7 @@ model Course {
 }
 
 model AcademicYear {
-  id        String       @id @default(cuid())
+  id        String       @id @default(cuid()) @map("_id")
   orgId     String
   label     String
   startDate DateTime
@@ -841,14 +851,14 @@ model AcademicYear {
 }
 
 model PlacementDrive {
-  id                   String       @id @default(cuid())
+  id                   String       @id @default(cuid()) @map("_id")
   collegeId            String
   title                String
   description          String?
   driveDate            DateTime
   registrationDeadline DateTime?
   venue                String?
-  minCgpa              Decimal?     @db.Decimal(4, 2)
+  minCgpa              Float?
   maxBacklogs          Int?
   graduationYears      Int[]
   status               DriveStatus  @default(DRAFT)
@@ -868,16 +878,17 @@ model PlacementDrive {
 }
 
 model DriveDepartment {
+  id        String @id @default(cuid()) @map("_id")
   driveId      String
   departmentId String
   drive        PlacementDrive @relation(fields: [driveId], references: [id], onDelete: Cascade)
   department   Department     @relation(fields: [departmentId], references: [id], onDelete: Cascade)
 
-  @@id([driveId, departmentId])
+  @@unique([driveId, departmentId])
 }
 
 model DriveCompany {
-  id          String         @id @default(cuid())
+  id          String         @id @default(cuid()) @map("_id")
   driveId     String
   companyId   String
   status      InviteStatus   @default(INVITED)
@@ -891,7 +902,7 @@ model DriveCompany {
 }
 
 model DriveScheduleItem {
-  id          String         @id @default(cuid())
+  id          String         @id @default(cuid()) @map("_id")
   driveId     String
   title       String
   startsAt    DateTime
@@ -904,7 +915,7 @@ model DriveScheduleItem {
 }
 
 model DriveRegistration {
-  id        String         @id @default(cuid())
+  id        String         @id @default(cuid()) @map("_id")
   driveId   String
   studentId String
   createdAt DateTime       @default(now())
@@ -915,7 +926,7 @@ model DriveRegistration {
 }
 
 model InternshipShare {
-  id         String       @id @default(cuid())
+  id         String       @id @default(cuid()) @map("_id")
   jobId      String
   collegeId  String
   note       String?
@@ -928,9 +939,9 @@ model InternshipShare {
 }
 
 model InternshipPlacement {
-  id             String           @id @default(cuid())
+  id             String           @id @default(cuid()) @map("_id")
   studentId      String
-  applicationId  String?          @unique
+  applicationId  String?          // at most one per application (partial unique index, scripts/db-indexes.mjs)
   companyId      String?
   companyName    String
   collegeId      String?
@@ -958,7 +969,7 @@ model InternshipPlacement {
 }
 
 model InternshipUpdate {
-  id           String              @id @default(cuid())
+  id           String              @id @default(cuid()) @map("_id")
   internshipId String
   authorId     String?
   kind         String              // PROGRESS | MENTOR_FEEDBACK | NOTE
@@ -973,7 +984,7 @@ model InternshipUpdate {
 }
 
 model Partnership {
-  id                String           @id @default(cuid())
+  id                String           @id @default(cuid()) @map("_id")
   collegeId         String
   companyId         String?
   companyName       String
@@ -998,7 +1009,7 @@ model Partnership {
 }
 
 model Event {
-  id          String       @id @default(cuid())
+  id          String       @id @default(cuid()) @map("_id")
   orgId       String
   title       String
   type        EventType
@@ -1021,7 +1032,7 @@ model Event {
 }
 
 model EventSpeaker {
-  id          String  @id @default(cuid())
+  id          String  @id @default(cuid()) @map("_id")
   eventId     String
   name        String
   designation String?
@@ -1033,7 +1044,7 @@ model EventSpeaker {
 }
 
 model EventCompany {
-  id        String       @id @default(cuid())
+  id        String       @id @default(cuid()) @map("_id")
   eventId   String
   companyId String
   status    InviteStatus @default(INVITED)
@@ -1045,7 +1056,7 @@ model EventCompany {
 }
 
 model EventRegistration {
-  id                  String         @id @default(cuid())
+  id                  String         @id @default(cuid()) @map("_id")
   eventId             String
   studentId           String
   attended            Boolean        @default(false)
@@ -1058,7 +1069,7 @@ model EventRegistration {
 }
 
 model EventMaterial {
-  id        String   @id @default(cuid())
+  id        String   @id @default(cuid()) @map("_id")
   eventId   String
   name      String
   fileKey   String
@@ -1073,7 +1084,7 @@ model EventMaterial {
 // ───────────────────────────── Platform ─────────────────────────────
 
 model Subscription {
-  id        String             @id @default(cuid())
+  id        String             @id @default(cuid()) @map("_id")
   orgId     String             @unique
   plan      SubscriptionPlan   @default(FREE)
   status    SubscriptionStatus @default(ACTIVE)
@@ -1086,7 +1097,7 @@ model Subscription {
 }
 
 model SupportTicket {
-  id        String          @id @default(cuid())
+  id        String          @id @default(cuid()) @map("_id")
   userId    String
   orgId     String?
   subject   String
@@ -1103,7 +1114,7 @@ model SupportTicket {
 }
 
 model TicketMessage {
-  id        String        @id @default(cuid())
+  id        String        @id @default(cuid()) @map("_id")
   ticketId  String
   authorId  String
   body      String
@@ -1115,7 +1126,7 @@ model TicketMessage {
 }
 
 model Notification {
-  id        String    @id @default(cuid())
+  id        String    @id @default(cuid()) @map("_id")
   userId    String
   type      String
   title     String
@@ -1129,7 +1140,7 @@ model Notification {
 }
 
 model EmailOutbox {
-  id        String      @id @default(cuid())
+  id        String      @id @default(cuid()) @map("_id")
   to        String
   subject   String
   html      String
@@ -1143,7 +1154,7 @@ model EmailOutbox {
 
 // Business activity feed (shown in dashboards / candidate timelines)
 model Activity {
-  id         String        @id @default(cuid())
+  id         String        @id @default(cuid()) @map("_id")
   orgId      String?
   actorId    String?
   subjectUserId String?    // e.g. the student an activity is about
@@ -1163,7 +1174,7 @@ model Activity {
 
 // Security / administrative audit trail (immutable)
 model AuditLog {
-  id         String        @id @default(cuid())
+  id         String        @id @default(cuid()) @map("_id")
   actorId    String?
   orgId      String?
   action     String
@@ -1181,7 +1192,7 @@ model AuditLog {
 }
 
 model SystemSetting {
-  key       String   @id
+  key       String   @id @map("_id")
   value     Json
   updatedAt DateTime @updatedAt
 }

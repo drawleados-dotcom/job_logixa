@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { jobSearchSchema } from "../validation/job";
+import { findJobPage } from "./job-sort";
 
 export const PUBLIC_PAGE_SIZE = 12;
 
@@ -31,10 +32,8 @@ export async function searchPublicJobs(raw: Record<string, unknown>) {
   if (f.mode) and.push({ workMode: f.mode });
   if (f.experience != null) and.push({ experienceMin: { lte: f.experience } });
   const where: Prisma.JobWhereInput = { AND: and };
-  const orderBy: Prisma.JobOrderByWithRelationInput[] =
-    f.sort === "salary" ? [{ salaryMax: { sort: "desc", nulls: "last" } }] : f.sort === "deadline" ? [{ deadline: { sort: "asc", nulls: "last" } }] : [{ publishedAt: "desc" }];
   const [items, total] = await Promise.all([
-    db.job.findMany({ where, orderBy, skip: (f.page - 1) * PUBLIC_PAGE_SIZE, take: PUBLIC_PAGE_SIZE, include: { org: orgPublic } }),
+    findJobPage(where, f.sort, (f.page - 1) * PUBLIC_PAGE_SIZE, PUBLIC_PAGE_SIZE, (a) => db.job.findMany({ ...a, include: { org: orgPublic } })),
     db.job.count({ where }),
   ]);
   return { items, total, page: f.page, filters: f };

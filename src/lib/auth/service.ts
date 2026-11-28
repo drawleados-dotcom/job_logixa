@@ -21,7 +21,7 @@ export async function uniqueSlug(base: string, exists: (slug: string) => Promise
 
 export const orgSlug = (name: string, tx: Tx = db) => uniqueSlug(name, async (s) => !!(await tx.organization.findUnique({ where: { slug: s } })));
 export const portfolioSlug = (name: string, tx: Tx = db) =>
-  uniqueSlug(name, async (s) => !!(await tx.studentProfile.findUnique({ where: { portfolioSlug: s } })));
+  uniqueSlug(name, async (s) => !!(await tx.studentProfile.findFirst({ where: { portfolioSlug: s } })));
 
 export async function issueToken(userId: string, type: TokenType, tx: Tx = db) {
   const raw = randomToken();

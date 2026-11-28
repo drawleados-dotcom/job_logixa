@@ -122,7 +122,7 @@ describe("Workflow C – 13. internship application and completion", () => {
     await respondToOffer(self, offer.id, true);
     await hireCandidate(company, app.id);
 
-    const internship = await db.internshipPlacement.findUniqueOrThrow({ where: { applicationId: app.id } });
+    const internship = await db.internshipPlacement.findFirstOrThrow({ where: { applicationId: app.id } });
     expect(internship.status).toBe("PENDING_APPROVAL");
     expect(internship.collegeId).toBe(college.org!.id);
     expect((await db.studentProfile.findUniqueOrThrow({ where: { id: self.studentId! } })).placementStatus).toBe("UNPLACED"); // internships don't count as placement

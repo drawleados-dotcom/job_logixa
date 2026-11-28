@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, wipeDatabase } from "@/lib/db";
 import { loadActor, type Actor } from "@/lib/auth/actor";
 import { registerAccount, verifyEmail } from "@/lib/auth/service";
 import { hashPassword } from "@/lib/auth/password";
@@ -9,8 +9,7 @@ import { completeStudentOnboarding } from "@/lib/services/student";
 export const PASSWORD = "Passw0rd!";
 
 export async function resetDb() {
-  const tables = await db.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
-  await db.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`);
+  await wipeDatabase();
 }
 
 export async function actor(userId: string): Promise<Actor> {

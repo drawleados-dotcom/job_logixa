@@ -8,7 +8,8 @@ import { env } from "../env";
 import { loadActor, PORTAL_HOME, type Actor } from "./actor";
 import { userIdFromSession } from "./service";
 
-export const SESSION_COOKIE = "jobos_session";
+import { SESSION_COOKIE } from "./cookie";
+export { SESSION_COOKIE };
 
 /** Resolves the signed-in user for this request (memoised per request). */
 export const getActor = cache(async (): Promise<Actor | null> => {
@@ -16,7 +17,7 @@ export const getActor = cache(async (): Promise<Actor | null> => {
   if (env.authProvider === "supabase") {
     const { supabaseUserId } = await import("./supabase");
     const extId = await supabaseUserId();
-    if (extId) userId = (await db.user.findUnique({ where: { externalAuthId: extId }, select: { id: true } }))?.id ?? null;
+    if (extId) userId = (await db.user.findFirst({ where: { externalAuthId: extId }, select: { id: true } }))?.id ?? null;
   } else {
     const store = await cookies();
     userId = await userIdFromSession(store.get(SESSION_COOKIE)?.value);

@@ -1,8 +1,8 @@
 {
-  "name": "job-os",
+  "name": "logixa",
   "version": "0.1.0",
   "private": true,
-  "description": "JOB OS \u2013 Unified Career, Recruitment & Placement Operating System",
+  "description": "Logixa – Campus Recruitment, Employment & Career-Readiness Platform",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -10,13 +10,13 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "db:start": "node scripts/dev-db.mjs",
-    "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
+    "db:push": "prisma db push --skip-generate && node scripts/db-indexes.mjs",
     "db:seed": "tsx --conditions=react-server prisma/seed.ts",
-    "db:reset": "prisma migrate reset --force --skip-seed && npm run db:seed",
+    "db:reset": "prisma db push --force-reset --skip-generate && node scripts/db-indexes.mjs && npm run db:seed",
     "admin:create": "tsx --conditions=react-server scripts/create-super-admin.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "smoke": "tsx --conditions=react-server scripts/smoke-pages.ts"
   },
   "prisma": {
     "seed": "tsx --conditions=react-server prisma/seed.ts"
@@ -68,9 +68,10 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.6.2",
-    "embedded-postgres": "^18.6.0-beta.19",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.29",
+    "mongodb": "^7.9.1",
+    "mongodb-memory-server-core": "^11.4.0",
     "postcss": "^8.5.32",
     "prisma": "^6.19.3",
     "tailwindcss": "^3.4.19",
@@ -80,7 +81,6 @@
     "vitest": "^3.2.7"
   },
   "allowScripts": {
-    "@embedded-postgres/darwin-arm64@18.6.0-beta.19": true,
     "@prisma/client@6.19.3": true,
     "@prisma/engines@6.19.3": true,
     "esbuild@0.28.2": true,

@@ -5,7 +5,7 @@
  *
  * All demo accounts use the password:  Password123
  */
-import { db } from "../src/lib/db";
+import { db, wipeDatabase } from "../src/lib/db";
 import { hashPassword } from "../src/lib/auth/password";
 import { loadActor, type Actor } from "../src/lib/auth/actor";
 import { portfolioSlug } from "../src/lib/auth/service";
@@ -32,8 +32,7 @@ async function main() {
     return;
   }
   if (existing) {
-    const tables = await db.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> '_prisma_migrations'`;
-    await db.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} CASCADE`);
+    await wipeDatabase();
   }
   const hash = await hashPassword(PASSWORD);
   const now = new Date();

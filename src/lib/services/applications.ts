@@ -13,6 +13,11 @@ import { getSetting } from "./settings";
 
 export const ATS_PAGE_SIZE = 25;
 
+/** Stages that free the student to apply to the same job again. */
+export const INACTIVE_STAGES: ApplicationStage[] = ["WITHDRAWN", "REJECTED"];
+export const activeKey = (jobId: string, studentId: string) => `${jobId}:${studentId}`;
+const closedKey = (applicationId: string) => `closed:${applicationId}`;
+
 // ───────── Student: apply / withdraw ─────────
 
 export async function applyToJob(actor: Actor | null, input: ApplyInput) {
@@ -59,6 +64,7 @@ export async function applyToJob(actor: Actor | null, input: ApplyInput) {
           coverLetter: v.coverLetter,
           source: job.drive ? "CAMPUS_DRIVE" : job.shares.length ? "COLLEGE_SHARE" : "DIRECT",
           driveId: job.drive?.id,
+          activeKey: activeKey(job.id, studentId),
           answers: { create: job.questions.filter((q) => v.answers[q.id]?.trim()).map((q) => ({ questionId: q.id, answer: v.answers[q.id]!.trim() })) },
           history: { create: { toStage: "NEW", changedById: a.id, note: "Application submitted" } },
         },
@@ -67,7 +73,7 @@ export async function applyToJob(actor: Actor | null, input: ApplyInput) {
       return created;
     });
   } catch (e) {
-    // Partial unique index "application_active_unique" guards against races/double submits
+    // The unique index on activeKey ("<jobId>:<studentId>" while active) guards against races/double submits
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new ConflictError("You already have an active application for this job");
     throw e;
   }
@@ -101,10 +107,23 @@ export async function withdrawApplication(actor: Actor | null, applicationId: st
  * in the meantime (the WHERE includes the expected current stage). Always writes history.
  */
 export async function transition(tx: Tx, applicationId: string, from: ApplicationStage, to: ApplicationStage, actorId: string | null, note?: string) {
-  const r = await tx.application.updateMany({
-    where: { id: applicationId, stage: from },
-    data: { stage: to, stageChangedAt: new Date(), ...(to === "HIRED" ? { hiredAt: new Date() } : {}) },
-  });
+  // Keep the "one active application per job" key in step with the stage
+  let key: string | undefined;
+  if (INACTIVE_STAGES.includes(to)) key = closedKey(applicationId);
+  else if (INACTIVE_STAGES.includes(from)) {
+    const a = await tx.application.findUniqueOrThrow({ where: { id: applicationId }, select: { jobId: true, studentId: true } });
+    key = activeKey(a.jobId, a.studentId);
+  }
+  let r;
+  try {
+    r = await tx.application.updateMany({
+      where: { id: applicationId, stage: from },
+      data: { stage: to, stageChangedAt: new Date(), ...(to === "HIRED" ? { hiredAt: new Date() } : {}), ...(key ? { activeKey: key } : {}) },
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new ConflictError("The candidate already has another active application for this job");
+    throw e;
+  }
   if (r.count !== 1) throw new ConflictError("This application was updated by someone else. Refresh and try again.");
   await tx.applicationStageHistory.create({ data: { applicationId, fromStage: from, toStage: to, changedById: actorId, note } });
 }
@@ -150,10 +169,9 @@ export async function moveStage(actor: Actor | null, applicationId: string, to: 
 async function onHired(tx: Tx, app: Awaited<ReturnType<typeof loadCompanyApplication>>, actorId: string) {
   if (app.job.employmentType === "INTERNSHIP") {
     const collegeId = app.student.collegeLinkStatus === "VERIFIED" ? app.student.collegeId : null;
-    await tx.internshipPlacement.upsert({
-      where: { applicationId: app.id },
-      update: {},
-      create: {
+    const existing = await tx.internshipPlacement.findFirst({ where: { applicationId: app.id } });
+    if (!existing) await tx.internshipPlacement.create({
+      data: {
         studentId: app.studentId,
         applicationId: app.id,
         companyId: app.job.orgId,
