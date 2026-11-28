@@ -65,22 +65,39 @@ export async function companyDashboard(actor: Actor | null) {
   const { orgId } = requireOrg(actor, "COMPANY");
   const where = { job: { orgId } };
   const now = new Date();
-  const [activeJobs, total, byStage, interviews, offersReleased, recent, last30] = await Promise.all([
-    db.job.count({ where: { orgId, status: "PUBLISHED" } }),
+  const since = startOfDay(subDays(now, 29));
+  const [jobsByStatus, expiredJobs, total, byStage, interviewsUpcoming, interviewsCompleted, offersByStatus, offersIssued, recent, last30, hires30] = await Promise.all([
+    db.job.groupBy({ by: ["status"], where: { orgId }, _count: true }),
+    // MongoDB/Prisma: lt also matches null, so jobs without a deadline must be excluded explicitly
+    db.job.count({ where: { orgId, status: "PUBLISHED", deadline: { lt: now, not: null } } }),
     db.application.count({ where }),
     db.application.groupBy({ by: ["stage"], where, _count: true }),
     db.interview.count({ where: { application: where, status: "SCHEDULED", scheduledAt: { gte: now } } }),
+    db.interview.count({ where: { application: where, status: "COMPLETED" } }),
+    db.offer.groupBy({ by: ["status"], where: { application: where }, _count: true }),
     db.offer.count({ where: { application: where, sentAt: { not: null } } }),
     db.activity.findMany({ where: { orgId }, orderBy: { createdAt: "desc" }, take: 10, include: { actor: { select: { name: true } } } }),
-    db.application.findMany({ where: { ...where, appliedAt: { gte: startOfDay(subDays(now, 29)) } }, select: { appliedAt: true } }),
+    db.application.findMany({ where: { ...where, appliedAt: { gte: since } }, select: { appliedAt: true } }),
+    db.application.findMany({ where: { ...where, hiredAt: { gte: since } }, select: { hiredAt: true } }),
   ]);
   const count = (s: ApplicationStage) => byStage.find((b) => b.stage === s)?._count ?? 0;
+  const jobs = (s: string) => jobsByStatus.find((b) => b.status === s)?._count ?? 0;
+  const offers = (s: string) => offersByStatus.find((b) => b.status === s)?._count ?? 0;
   const hires = count("HIRED");
+  const shortlistedPlus = ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"].reduce((n, s) => n + count(s as ApplicationStage), 0);
+  const appTrend = dailySeries(last30.map((a) => ({ date: a.appliedAt })), { from: since, to: now });
+  const hireTrend = dailySeries(hires30.map((a) => ({ date: a.hiredAt! })), { from: since, to: now });
   return {
-    activeJobs, total, newApps: count("NEW"), shortlisted: count("SHORTLISTED"), interviews, offersReleased, hires,
+    activeJobs: jobs("PUBLISHED") - expiredJobs, draftJobs: jobs("DRAFT"), pendingJobs: jobs("PENDING_APPROVAL"), expiredJobs, pausedJobs: jobs("PAUSED"),
+    total, newApps: count("NEW"), underReview: count("SCREENING") + count("ON_HOLD"), shortlisted: count("SHORTLISTED"),
+    interviews: interviewsUpcoming, interviewsCompleted,
+    offersReleased: offersIssued, offersAccepted: offers("ACCEPTED"), offersDeclined: offers("DECLINED"), offersPending: offers("SENT"),
+    hires,
     conversion: pct(hires, total),
+    shortlistRate: pct(shortlistedPlus, total),
+    offerAcceptance: pct(offers("ACCEPTED"), offers("ACCEPTED") + offers("DECLINED")),
     pipeline: byStage.map((b) => ({ name: STAGE_LABEL[b.stage], value: b._count })),
-    trend: dailySeries(last30.map((a) => ({ date: a.appliedAt })), { from: startOfDay(subDays(now, 29)), to: now }),
+    trend: appTrend.map((d, i) => ({ ...d, hires: (hireTrend[i] as Record<string, unknown>)?.count ?? 0 })),
     recent,
   };
 }
@@ -266,4 +283,35 @@ export async function platformAnalytics(actor: Actor | null, range: Required<Ran
     signups: dailySeries(signups.map((s) => ({ date: s.createdAt, role: s.role })), range, (r) => r.role.toLowerCase()),
     applicationsTrend: dailySeries(applications.map((a) => ({ date: a.appliedAt })), range),
   };
+}
+
+// ───────── Admin reports (CSV / Excel) ─────────
+
+export const ADMIN_REPORTS = ["users", "organizations", "applications", "placements"] as const;
+
+export async function adminReportRows(actor: Actor | null, report: (typeof ADMIN_REPORTS)[number], range: Required<Range>) {
+  requireAdmin(actor);
+  const created = { gte: range.from, lte: range.to };
+  if (report === "users") {
+    const users = await db.user.findMany({ where: { createdAt: created }, orderBy: { createdAt: "asc" }, include: { memberships: { include: { org: { select: { name: true } } } } } });
+    return users.map((u) => ({ name: u.name, email: u.email, role: u.role, status: u.status, organization: u.memberships[0]?.org.name ?? "", emailVerified: u.emailVerifiedAt ? "yes" : "no", mobileVerified: u.phoneVerifiedAt ? "yes" : "no", twoFactor: u.mfaEnabledAt ? "on" : "off", registered: u.createdAt, lastLogin: u.lastLoginAt ?? "" }));
+  }
+  if (report === "organizations") {
+    const orgs = await db.organization.findMany({ where: { createdAt: created }, orderBy: { createdAt: "asc" }, include: { _count: { select: { members: true, jobs: true, students: true, drives: true } } } });
+    return orgs.map((o) => ({ name: o.name, type: o.type, status: o.status, city: o.city ?? "", state: o.state ?? "", registrationId: o.registrationId ?? "", members: o._count.members, jobs: o._count.jobs, students: o._count.students, drives: o._count.drives, registered: o.createdAt, verified: o.verifiedAt ?? "" }));
+  }
+  if (report === "applications") {
+    const apps = await db.application.findMany({ where: { appliedAt: created }, orderBy: { appliedAt: "asc" }, include: { job: { select: { title: true, employmentType: true, org: { select: { name: true } } } }, student: { select: { graduationYear: true, user: { select: { name: true } }, college: { select: { name: true } } } }, offer: { select: { status: true } } } });
+    return apps.map((a) => ({ applicationId: a.id, company: a.job.org.name, job: a.job.title, type: a.job.employmentType, candidate: a.student.user.name, college: a.student.college?.name ?? "", batch: a.student.graduationYear ?? "", stage: STAGE_LABEL[a.stage], source: a.source, offerStatus: a.offer?.status ?? "", applied: a.appliedAt, joined: a.hiredAt ?? "" }));
+  }
+  const offers = await db.offer.findMany({
+    where: { sentAt: created },
+    orderBy: { sentAt: "asc" },
+    include: { application: { include: { job: { select: { title: true, employmentType: true, org: { select: { name: true } } } }, student: { select: { graduationYear: true, user: { select: { name: true } }, college: { select: { name: true } }, department: { select: { code: true } } } } } } },
+  });
+  return offers.map((o) => ({
+    student: o.application.student.user.name, college: o.application.student.college?.name ?? "", department: o.application.student.department?.code ?? "", batch: o.application.student.graduationYear ?? "",
+    company: o.application.job.org.name, role: o.application.job.title, type: o.application.job.employmentType, salary: o.salary, currency: o.currency,
+    offerStatus: o.status, offered: o.sentAt ?? "", responded: o.respondedAt ?? "", joined: o.joinedAt ?? "", placementVerified: o.application.placementVerifiedAt ?? "",
+  }));
 }

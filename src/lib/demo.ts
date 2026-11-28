@@ -7,7 +7,7 @@ import { createSession } from "./auth/service";
 
 export const DEMO_PASSWORD = "Password123";
 
-export type DemoAccount = { email: string; name: string; role: UserRole; group: "Student" | "Company" | "College" | "Super Admin"; org?: string; story: string };
+export type DemoAccount = { email: string; name: string; role: UserRole; group: "Student" | "Company" | "College" | "Admin"; org?: string; story: string };
 
 /** Accounts created by prisma/seed.ts. One-click login is restricted to exactly these emails. */
 export const DEMO_ACCOUNTS: DemoAccount[] = [
@@ -25,7 +25,8 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   { group: "Company", role: "COMPANY", email: "hello@pendingrobotics.dev", name: "Tara Iyer", org: "Pending Robotics", story: "Unverified company — can draft but not publish jobs" },
   { group: "College", role: "COLLEGE", email: "placements@atu.dev", name: "Dr. Kavitha Raman", org: "Anna Tech University", story: "Placement officer — drives, students, partnerships, events, analytics" },
   { group: "College", role: "COLLEGE", email: "tpo@vit.dev", name: "Prof. Arjun Nair", org: "Vidya Institute of Technology", story: "Second college — shows tenant isolation" },
-  { group: "Super Admin", role: "SUPER_ADMIN", email: "admin@jobos.dev", name: "Platform Admin", story: "Verification queue, moderation, audit logs, email outbox" },
+  { group: "Admin", role: "SUPER_ADMIN", email: "admin@logixa.dev", name: "Super Admin", story: "Everything: settings, master data, billing, admin accounts, overrides" },
+  { group: "Admin", role: "PLATFORM_ADMIN", email: "ops@logixa.dev", name: "Operations Admin", story: "Platform Admin: approvals, job moderation, support, content — no settings or billing" },
 ];
 
 /** Creates a session for a seeded demo account. Refuses unless DEMO_LOGIN_ENABLED=true. */

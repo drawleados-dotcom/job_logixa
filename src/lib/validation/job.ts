@@ -5,6 +5,7 @@ import { optStr } from "./org";
 export const jobSchema = z
   .object({
     title: z.string().trim().min(3, "Title is required").max(150),
+    requisitionId: optStr(60),
     description: z.string().trim().min(30, "Description must be at least 30 characters").max(20000),
     responsibilities: optStr(10000),
     department: optStr(100),
@@ -18,7 +19,13 @@ export const jobSchema = z
     stipend: optInt(0),
     durationMonths: optInt(1, 36),
     currency: z.string().trim().length(3).default("INR"),
+    salaryPeriod: z.enum(["YEAR", "MONTH", "HOUR"]).default("YEAR"),
     skills: list,
+    preferredSkills: list,
+    expectedJoiningDate: optDate,
+    hiringStages: list,
+    requiredDocuments: z.array(z.enum(["TRANSCRIPT", "MARKSHEET", "CERTIFICATE", "ID_PROOF", "OTHER"])).optional().default([]),
+    eligibleDegrees: z.preprocess((v) => (v === false || v == null ? [] : v), z.array(z.string().trim().min(1).max(60)).max(30)).default([]),
     vacancies: z.preprocess((v) => (v === "" || v == null ? 1 : Number(v)), z.number().int().min(1).max(10000)),
     deadline: optDate,
     eligibility: optStr(3000),
@@ -37,7 +44,8 @@ export const jobSchema = z
   .refine((v) => v.salaryMin == null || v.salaryMax == null || v.salaryMin <= v.salaryMax, { path: ["salaryMax"], message: "Max salary must be ≥ min" })
   .refine((v) => v.experienceMax == null || v.experienceMin <= v.experienceMax, { path: ["experienceMax"], message: "Max experience must be ≥ min" })
   .refine((v) => !v.deadline || v.deadline > new Date(Date.now() - 86400_000), { path: ["deadline"], message: "Deadline must be in the future" })
-  .refine((v) => v.collegeRestriction !== "SELECTED_COLLEGES" || v.allowedCollegeIds.length > 0, { path: ["allowedCollegeIds"], message: "Pick at least one college" });
+  .refine((v) => v.collegeRestriction !== "SELECTED_COLLEGES" || v.allowedCollegeIds.length > 0, { path: ["allowedCollegeIds"], message: "Pick at least one college" })
+  .refine((v) => !v.expectedJoiningDate || !v.deadline || v.expectedJoiningDate >= v.deadline, { path: ["expectedJoiningDate"], message: "Joining date should be after the application deadline" });
 export type JobInput = z.input<typeof jobSchema>;
 
 export const jobSearchSchema = z.object({
@@ -48,6 +56,10 @@ export const jobSearchSchema = z.object({
   skills: z.string().optional(),
   experience: z.coerce.number().int().min(0).max(50).optional().catch(undefined),
   salaryMin: z.coerce.number().int().min(0).optional().catch(undefined),
+  stipendMin: z.coerce.number().int().min(0).optional().catch(undefined),
+  closingWithin: z.coerce.number().int().min(1).max(365).optional().catch(undefined),
+  degree: z.string().optional(),
+  eligibleOnly: z.string().optional(),
   type: z.enum(["FULL_TIME", "PART_TIME", "INTERNSHIP", "CONTRACT"]).optional().catch(undefined),
   mode: z.enum(["REMOTE", "HYBRID", "ONSITE"]).optional().catch(undefined),
   sort: z.enum(["recent", "salary", "deadline"]).optional().catch(undefined),

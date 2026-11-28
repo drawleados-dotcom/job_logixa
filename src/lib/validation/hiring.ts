@@ -8,7 +8,8 @@ export const interviewSchema = z
     round: z.enum(["ASSESSMENT", "ROUND_1", "ROUND_2", "HR"]),
     scheduledAt: z.preprocess((v) => (v ? new Date(v as string) : undefined), z.date({ required_error: "Pick a date and time" })),
     durationMinutes: z.preprocess((v) => (v === "" || v == null ? 45 : Number(v)), z.number().int().min(10).max(480)),
-    mode: z.enum(["ONLINE", "ONSITE", "PHONE"]),
+    mode: z.enum(["ONLINE", "ONSITE", "PHONE", "CAMPUS"]),
+    timezone: z.string().trim().min(3).max(60).default("Asia/Kolkata"),
     meetingLink: optUrl,
     venue: optStr(300),
     instructions: optStr(3000),
@@ -16,7 +17,8 @@ export const interviewSchema = z
   })
   .refine((v) => v.scheduledAt > new Date(), { path: ["scheduledAt"], message: "Interview must be in the future" })
   .refine((v) => v.mode !== "ONLINE" || !!v.meetingLink, { path: ["meetingLink"], message: "Add a meeting link for online interviews" })
-  .refine((v) => v.mode !== "ONSITE" || !!v.venue, { path: ["venue"], message: "Add a venue for onsite interviews" });
+  .refine((v) => !["ONSITE", "CAMPUS"].includes(v.mode) || !!v.venue, { path: ["venue"], message: "Add a venue for in-person / campus interviews" })
+  .refine((v) => { try { new Intl.DateTimeFormat("en", { timeZone: v.timezone }); return true; } catch { return false; } }, { path: ["timezone"], message: "Unknown time zone" });
 export type InterviewInput = z.input<typeof interviewSchema>;
 
 export const rescheduleSchema = z
@@ -48,5 +50,15 @@ export const offerSchema = z.object({
   location: optStr(150),
   notes: optStr(5000),
   expiresAt: optDate,
+  templateId: optStr(40),
 });
 export type OfferInput = z.input<typeof offerSchema>;
+
+export const outcomeSchema = z.object({ outcome: z.enum(["PASS", "HOLD", "FAIL"]), note: optStr(1000) });
+
+export const offerTemplateSchema = z.object({
+  name: z.string().trim().min(2, "Name the template").max(100),
+  title: z.string().trim().min(2).max(150),
+  body: z.string().trim().min(40, "Write the letter body (at least 40 characters)").max(20000),
+});
+export type OfferTemplateInput = z.input<typeof offerTemplateSchema>;

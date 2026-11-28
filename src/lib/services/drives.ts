@@ -1,4 +1,5 @@
-import type { DriveStatus, PlacementDrive, StudentProfile } from "@prisma/client";
+import type { DriveStatus, PlacementDrive, PlacementPolicy, StudentProfile } from "@prisma/client";
+import { policyDriveReasons, policyFor } from "./placement-policy";
 import { db } from "../db";
 import { AppError, ForbiddenError, NotFoundError } from "../errors";
 import { activity } from "../audit";
@@ -11,8 +12,8 @@ import { formatDate } from "../utils";
 type DriveForElig = Pick<PlacementDrive, "collegeId" | "minCgpa" | "maxBacklogs" | "graduationYears"> & { departments: { departmentId: string }[] };
 type StudentForElig = Pick<StudentProfile, "collegeId" | "collegeLinkStatus" | "placementEligible" | "placementStatus" | "departmentId" | "cgpa" | "activeBacklogs" | "graduationYear">;
 
-export function checkDriveEligibility(drive: DriveForElig, s: StudentForElig) {
-  const reasons: string[] = [];
+export function checkDriveEligibility(drive: DriveForElig, s: StudentForElig, policy?: PlacementPolicy | null) {
+  const reasons: string[] = [...policyDriveReasons(policy, s)];
   if (s.collegeId !== drive.collegeId || s.collegeLinkStatus !== "VERIFIED") reasons.push("Only verified students of the hosting college");
   if (!s.placementEligible) reasons.push("Marked not eligible for placements by your college");
   if (s.placementStatus === "OPTED_OUT") reasons.push("Opted out of placements");
@@ -30,11 +31,12 @@ async function loadCollegeDrive(collegeId: string, driveId: string) {
 }
 
 export async function eligibleStudentsForDrive(drive: DriveForElig) {
+  const policy = (await db.organization.findUnique({ where: { id: drive.collegeId }, select: { placementPolicy: true } }))?.placementPolicy ?? null;
   const students = await db.studentProfile.findMany({
     where: { collegeId: drive.collegeId, collegeLinkStatus: "VERIFIED", user: { status: { not: "SUSPENDED" } }, ...(drive.departments.length ? { departmentId: { in: drive.departments.map((d) => d.departmentId) } } : {}) },
     include: { user: { select: { id: true, name: true, email: true } } },
   });
-  return students.filter((s) => checkDriveEligibility(drive, s).eligible);
+  return students.filter((s) => checkDriveEligibility(drive, s, policy).eligible);
 }
 
 export async function createDrive(actor: Actor | null, input: DriveInput) {
@@ -138,7 +140,7 @@ export async function registerForDrive(actor: Actor | null, driveId: string) {
   if (!drive) throw new NotFoundError("Drive");
   if (!["PUBLISHED", "ONGOING"].includes(drive.status)) throw new AppError("Registration is not open for this drive");
   if (drive.registrationDeadline && drive.registrationDeadline < new Date()) throw new AppError("Registration deadline has passed");
-  const e = checkDriveEligibility(drive, student);
+  const e = checkDriveEligibility(drive, student, await policyFor(student));
   if (!e.eligible) throw new ForbiddenError(`Not eligible: ${e.reasons.join("; ")}`);
   const reg = await db.driveRegistration.upsert({ where: { driveId_studentId: { driveId, studentId } }, update: {}, create: { driveId, studentId } });
   await activity({ orgId: drive.collegeId, actorId: a.id, subjectUserId: a.id, entityType: "PlacementDrive", entityId: driveId, action: "drive.registered", summary: `${a.name} registered for "${drive.title}"` });
@@ -161,7 +163,8 @@ export async function listDrivesForStudent(actor: Actor | null) {
     include: { departments: { include: { department: true } }, companies: { where: { status: "ACCEPTED" }, include: { company: { select: { name: true } } } }, registrations: { where: { studentId } }, _count: { select: { registrations: true } } },
     orderBy: { driveDate: "desc" },
   });
-  return { student, drives: drives.map((d) => ({ ...d, registered: d.registrations.length > 0, eligibility: checkDriveEligibility(d, student) })) };
+  const policy = await policyFor(student);
+  return { student, drives: drives.map((d) => ({ ...d, registered: d.registrations.length > 0, eligibility: checkDriveEligibility(d, student, policy) })) };
 }
 
 export async function getDriveForStudent(actor: Actor | null, driveId: string) {
@@ -179,7 +182,7 @@ export async function getDriveForStudent(actor: Actor | null, driveId: string) {
     },
   });
   if (!drive || student.collegeLinkStatus !== "VERIFIED") throw new NotFoundError("Drive");
-  return { drive, registered: drive.registrations.length > 0, eligibility: checkDriveEligibility(drive, student) };
+  return { drive, registered: drive.registrations.length > 0, eligibility: checkDriveEligibility(drive, student, await policyFor(student)) };
 }
 
 // ───────── College & company views ─────────

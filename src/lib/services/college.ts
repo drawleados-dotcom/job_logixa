@@ -87,7 +87,7 @@ export async function deleteAcademicYear(actor: Actor | null, id: string) {
 async function inviteStudentEmail(userId: string, email: string, collegeName: string) {
   const token = await issueToken(userId, "ACCOUNT_INVITE");
   const url = `${env.appUrl}/invite/${token}?kind=account`;
-  await sendEmail({ to: email, subject: `${collegeName} invited you to JOB OS`, html: emailLayout("Activate your student account", `${collegeName} has added you to JOB OS for placements and internships. Set your password to get started.`, { label: "Activate account", url }) });
+  await sendEmail({ to: email, subject: `${collegeName} invited you to Logixa`, html: emailLayout("Activate your student account", `${collegeName} has added you to Logixa for placements and internships. Set your password to get started.`, { label: "Activate account", url }) });
   return url;
 }
 
@@ -231,7 +231,7 @@ export async function removeCollegeStudent(actor: Actor | null, studentId: strin
   await audit({ actorId: actor!.id, orgId, action: "college.student_unlinked", entityType: "StudentProfile", entityId: s.id });
 }
 
-export type StudentFilter = { q?: string; department?: string; year?: string; skill?: string; placement?: string; link?: string; eligible?: string; page?: number };
+export type StudentFilter = { q?: string; department?: string; year?: string; skill?: string; placement?: string; link?: string; eligible?: string; minCgpa?: string; maxBacklogs?: string; academics?: string; page?: number };
 export const STUDENTS_PAGE_SIZE = 25;
 
 export function collegeStudentWhere(orgId: string, f: StudentFilter): Prisma.StudentProfileWhereInput {
@@ -243,6 +243,9 @@ export function collegeStudentWhere(orgId: string, f: StudentFilter): Prisma.Stu
     ...(f.skill ? { skills: { has: f.skill } } : {}),
     ...(f.placement ? { placementStatus: f.placement as never } : {}),
     ...(f.eligible === "yes" ? { placementEligible: true } : f.eligible === "no" ? { placementEligible: false } : {}),
+    ...(f.minCgpa && Number.isFinite(Number(f.minCgpa)) ? { cgpa: { gte: Number(f.minCgpa) } } : {}),
+    ...(f.maxBacklogs && Number.isFinite(Number(f.maxBacklogs)) ? { activeBacklogs: { lte: Number(f.maxBacklogs) } } : {}),
+    ...(f.academics === "verified" ? { academicVerifiedAt: { not: null } } : f.academics === "unverified" ? { academicVerifiedAt: null } : {}),
     ...(f.q ? { OR: [{ user: { name: { contains: f.q, mode: "insensitive" } } }, { user: { email: { contains: f.q, mode: "insensitive" } } }, { rollNumber: { contains: f.q, mode: "insensitive" } }] } : {}),
   };
 }
@@ -267,8 +270,9 @@ export async function getCollegeStudent(actor: Actor | null, studentId: string) 
   const s = await db.studentProfile.findFirst({
     where: { id: studentId, collegeId: orgId },
     include: {
-      user: { select: { name: true, email: true, status: true, avatarKey: true, createdAt: true } },
+      user: { select: { name: true, email: true, status: true, avatarKey: true, createdAt: true, phone: true, phoneVerifiedAt: true } },
       department: true, course: true,
+      documents: { orderBy: { createdAt: "desc" } },
       educations: true, certifications: true, experiences: true, achievements: true,
       projects: { where: { published: true } },
       resumes: { orderBy: { createdAt: "desc" } },
@@ -280,7 +284,7 @@ export async function getCollegeStudent(actor: Actor | null, studentId: string) 
   });
   if (!s) throw new NotFoundError("Student");
   const consent = s.shareWithCollege && s.collegeLinkStatus === "VERIFIED";
-  return { student: consent ? s : { ...s, resumes: [], projects: [], applications: [] }, consent };
+  return { student: consent ? s : { ...s, resumes: [], projects: [], applications: [], documents: [] }, consent };
 }
 
 export async function collegeOptions(orgId: string) {

@@ -18,7 +18,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       <PageHeader title="Users & permissions" description="Suspend or reactivate any account. Suspension revokes all sessions immediately. Super Admins are provisioned via the CLI." />
       <FilterBar action="/admin/users">
         <FilterInput label="Search" name="q" defaultValue={sp.q} />
-        <FilterSelect label="Role" name="role" defaultValue={sp.role} options={["STUDENT", "COMPANY", "COLLEGE", "SUPER_ADMIN"].map((v) => ({ value: v, label: v.replace("_", " ").toLowerCase() }))} />
+        <FilterSelect label="Role" name="role" defaultValue={sp.role} options={["STUDENT", "COMPANY", "COLLEGE", "PLATFORM_ADMIN", "SUPER_ADMIN"].map((v) => ({ value: v, label: v.replace("_", " ").toLowerCase() }))} />
         <FilterSelect label="Status" name="status" defaultValue={sp.status} options={["ACTIVE", "INVITED", "SUSPENDED"].map((v) => ({ value: v, label: v.toLowerCase() }))} />
       </FilterBar>
       <Card><Table>
@@ -29,7 +29,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             <TD>{u.role.replace("_", " ").toLowerCase()}</TD>
             <TD>{u.memberships.map((m) => `${m.org.name} (${m.role.toLowerCase()})`).join(", ") || "—"}</TD>
             <TD><StatusBadge status={u.status} /></TD><TD>{u.emailVerifiedAt ? "Yes" : "No"}</TD><TD>{formatDate(u.lastLoginAt)}</TD>
-            <TD>{u.role !== "SUPER_ADMIN" && (u.status === "SUSPENDED" ? <ActionButton size="sm" variant="outline" action={userStatusAction.bind(null, u.id, "ACTIVE")}>Reactivate</ActionButton> : <ActionButton size="sm" variant="ghost" className="text-destructive" confirm={`Suspend ${u.email}?`} action={userStatusAction.bind(null, u.id, "SUSPENDED")}>Suspend</ActionButton>)}</TD>
+            <TD>{!["SUPER_ADMIN", "PLATFORM_ADMIN"].includes(u.role) && (u.status === "SUSPENDED" ? <ActionButton size="sm" variant="outline" action={userStatusAction.bind(null, u.id, "ACTIVE")}>Reactivate</ActionButton> : <ActionButton size="sm" variant="ghost" className="text-destructive" confirm={`Suspend ${u.email}?`} action={userStatusAction.bind(null, u.id, "SUSPENDED")}>Suspend</ActionButton>)}</TD>
           </TR>
         ))}</TBody>
       </Table><Pagination page={page} pageSize={PAGE} total={total} searchParams={sp} basePath="/admin/users" /></Card>

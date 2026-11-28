@@ -28,7 +28,7 @@ export async function notify({ userIds, type, title, body, link, email = true }:
       sendEmail({
         to: u.email,
         subject: title,
-        html: emailLayout(title, escapeHtml(body ?? ""), link ? { label: "Open JOB OS", url: `${env.appUrl}${link}` } : undefined),
+        html: emailLayout(title, escapeHtml(body ?? ""), link ? { label: "Open Logixa", url: `${env.appUrl}${link}` } : undefined),
       }),
     ),
   );

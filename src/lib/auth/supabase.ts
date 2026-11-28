@@ -5,7 +5,7 @@ import { env } from "../env";
 
 /**
  * Supabase Auth adapter (AUTH_PROVIDER=supabase).
- * Supabase owns credentials, email verification and password reset emails; JOB OS keeps
+ * Supabase owns credentials, email verification and password reset emails; Logixa keeps
  * its own User row (linked by externalAuthId) for roles, tenancy and authorization.
  * Requires NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.
  */

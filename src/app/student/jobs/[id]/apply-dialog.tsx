@@ -10,12 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 type Q = { id: string; question: string; required: boolean };
+type Doc = { id: string; kind: string; name: string };
+const KIND_LABEL: Record<string, string> = { TRANSCRIPT: "Transcript", MARKSHEET: "Mark sheets", CERTIFICATE: "Certificates", ID_PROOF: "ID proof", OTHER: "Other document" };
 
-export function ApplyDialog({ job, resumes, disabled, defaultOpen }: { job: { id: string; title: string; questions: Q[] }; resumes: { id: string; name: string; isDefault: boolean }[]; disabled?: boolean; defaultOpen?: boolean }) {
+export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpen }: { job: { id: string; title: string; questions: Q[]; requiredDocuments?: string[] }; resumes: { id: string; name: string; isDefault: boolean }[]; documents?: Doc[]; disabled?: boolean; defaultOpen?: boolean }) {
+  const required = job.requiredDocuments ?? [];
+  const missingKinds = required.filter((k) => !documents.some((d) => d.kind === k));
   const router = useRouter();
   const [open, setOpen] = React.useState(!!defaultOpen && !disabled);
   const { form, onSubmit, pending } = useActionForm(applySchema, applyAction, {
-    defaultValues: { jobId: job.id, resumeId: resumes.find((r) => r.isDefault)?.id ?? resumes[0]?.id ?? "", coverLetter: "", answers: {} },
+    defaultValues: { jobId: job.id, resumeId: resumes.find((r) => r.isDefault)?.id ?? resumes[0]?.id ?? "", coverLetter: "", answers: {}, documentIds: required.map((k) => documents.find((d) => d.kind === k)?.id).filter(Boolean) as string[] },
     onSuccess: (d) => { setOpen(false); router.push(`/student/applications/${d.id}`); },
   });
   const submit = (e: React.FormEvent) => {
@@ -33,9 +37,18 @@ export function ApplyDialog({ job, resumes, disabled, defaultOpen }: { job: { id
         <DialogHeader><DialogTitle>Apply: {job.title}</DialogTitle><DialogDescription>Your profile, selected resume and answers will be shared with the employer.</DialogDescription></DialogHeader>
         {resumes.length === 0 ? (
           <div className="space-y-3 text-sm"><p>You need a resume to apply.</p><Button asChild><Link href="/student/resumes">Upload or build a resume</Link></Button></div>
+        ) : missingKinds.length > 0 ? (
+          <div className="space-y-3 text-sm"><p>This employer asks for: <b>{missingKinds.map((k) => KIND_LABEL[k] ?? k).join(", ")}</b>. Upload {missingKinds.length > 1 ? "them" : "it"} to your profile first.</p><Button asChild><Link href="/student/profile?tab=documents">Upload documents</Link></Button></div>
         ) : (
           <form onSubmit={submit} className="space-y-4" noValidate>
             <FSelect form={form} name="resumeId" label="Resume" required options={resumes.map((r) => ({ value: r.id, label: `${r.name}${r.isDefault ? " (default)" : ""}` }))} />
+            {required.length > 0 && (
+              <Field label="Documents to attach" required hint="Choose at least one document of each requested type">
+                <div className="space-y-1 rounded-md border p-2">
+                  {documents.filter((d) => required.includes(d.kind) || d.kind === "OTHER").map((d) => <label key={d.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={d.id} {...form.register("documentIds")} />{d.name} <span className="text-xs text-muted-foreground">({KIND_LABEL[d.kind] ?? d.kind})</span></label>)}
+                </div>
+              </Field>
+            )}
             <FTextarea form={form} name="coverLetter" label="Cover letter" rows={5} placeholder="Why are you a great fit?" />
             {job.questions.map((q) => {
               const err = (form.formState.errors.answers as any)?.[q.id]?.message as string | undefined;

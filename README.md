@@ -1,77 +1,89 @@
-# JOB OS — Unified Career, Recruitment & Placement Operating System
+# Logixa — Campus Recruitment, Employment & Career-Readiness Platform
 
-A multi-tenant SaaS with five connected portals — **Student, Company, College, Super Admin** (plus recruiter / placement-officer roles inside company and college teams) — sharing one PostgreSQL database and one service layer.
+Logixa connects **students, colleges and employers** on one platform: a public website, a Student portal, an Employer portal, a College portal and an Admin portal (Super Admin + Platform Admin), all sharing one MongoDB database and one service layer.
 
-**Stack:** Next.js 15 (App Router, TypeScript) · Tailwind CSS + shadcn-style Radix components · Prisma 6 + PostgreSQL · React Hook Form + Zod · Recharts · dnd-kit · Zustand · pdf-lib · Vitest. Auth/storage/email each have a built-in provider and a pluggable external one (Supabase Auth, Supabase Storage, SMTP).
+This release implements the **P0 scope** of *Portal Requirements doc 2*: Employer portal foundation, Student portal, College/Campus portal, and Administration & Recruitment completion. Training & Live Projects (P1) and Commercial & Advanced Analytics (P2) are not included.
+
+**Stack:** Next.js 15 (App Router, TypeScript) · Tailwind CSS + Radix UI · Prisma 6 + **MongoDB** (replica set) · React Hook Form + Zod · Recharts · dnd-kit · pdf-lib · ExcelJS · Vitest. Email (SMTP), SMS (Twilio / webhook), storage (local / Supabase) and malware scanning (ClamAV) are pluggable; each works in development without any external service.
 
 ---
 
-## Quick start (local, no Docker needed)
+## Quick start (Windows, macOS, Linux — no Docker needed)
 
 ```bash
-npm install                 # npm 11 may ask you to approve install scripts:
-npm install-scripts approve @prisma/client @prisma/engines prisma esbuild @embedded-postgres/darwin-arm64 && npm rebuild
-cp .env.example .env        # then set APP_SECRET (openssl rand -hex 32) and CRON_SECRET
+npm install
+cp .env.example .env          # set APP_SECRET (openssl rand -hex 32) and CRON_SECRET; DEMO_LOGIN_ENABLED=true for demos
 
-npm run db:start            # terminal 1: real PostgreSQL via embedded-postgres on :54329 (creates jobos + jobos_test)
-npx prisma migrate deploy   # terminal 2: apply migrations
-npm run db:seed             # demo data (refuses to run on a non-empty DB unless SEED_FORCE=1)
-npm run dev                 # http://localhost:3000
+npm run db:start              # terminal 1: local MongoDB replica set on 127.0.0.1:27018 (data in .dev-db-mongo/)
+npm run db:push               # terminal 2: create collections + indexes (incl. partial unique indexes)
+npm run db:seed               # demo data (refuses on a non-empty DB unless SEED_FORCE=1)
+npm run dev                   # http://localhost:3000
 ```
 
-Already have PostgreSQL? Skip `db:start` and point `DATABASE_URL` / `TEST_DATABASE_URL` at it.
-(`embedded-postgres` ships a native binary per platform; on Linux/Windows install the matching `@embedded-postgres/*` package or use your own Postgres.)
-
-### Public job board
-
-Anyone can browse **http://localhost:3000** (home + search), **/jobs** (filters) and **/jobs/[id]** without an account. Only published, open-to-all jobs from verified companies are shown, and only public company fields. **Apply** sends signed-out visitors to `/login?as=student`, where *Continue as demo student* (Rahul Verma) signs in with one click and returns to the same job with the application form open. The header has small **Student / Company / College sign in** buttons.
+`db:start` uses a `mongod` already installed on the machine (PATH, `MONGOMS_SYSTEM_BINARY`, `C:\Program Files\MongoDB\Server\*`, Homebrew) and downloads one otherwise. It never touches a MongoDB service you already run on port 27017. Prisma requires a **replica set** (it uses transactions), so a plain standalone `mongod` will not work — for production use MongoDB Atlas or the `mongo` service in `docker-compose.yml`.
 
 ### Demo accounts (password `Password123`)
 
-With `DEMO_LOGIN_ENABLED=true` (already set in the local `.env`), open **http://localhost:3000/demo** for one-click login to every account below, or use the quick buttons on `/login`. Keep it `false` on any deployment with real data — it is restricted to these seeded emails.
-
+With `DEMO_LOGIN_ENABLED=true`, open **/demo** for one-click login.
 
 | Role | Email | What to look at |
 |---|---|---|
-| Super Admin | `admin@jobos.dev` | Verification queue, audit log, email outbox |
-| Company owner | `hr@nimbus.dev` | ATS Kanban, candidate Priya (hired), Meera (interview) |
+| Super Admin | `admin@logixa.dev` | System settings & master data, platform admins, subscriptions, overrides |
+| Platform Admin | `ops@logixa.dev` | Job approval queue, org verification, content, contact messages — no settings/billing |
+| Employer owner | `hr@nimbus.dev` | Dashboard, ATS, offer templates, Priya (joined), Meera (interview) |
 | Recruiter / Interviewer | `recruiter@nimbus.dev` / `interviewer@nimbus.dev` | Role-limited team members |
-| Company owner | `talent@orbit.dev` | Campus drive role, offer awaiting Ananya |
-| Company (unverified) | `hello@pendingrobotics.dev` | Can draft but not publish jobs |
-| College TPO | `placements@atu.dev` | Drives, students, partnerships, events, analytics |
-| Students | `priya@`, `meera@`, `ananya@`, `rahul@`, `divya@`, `sam@`, `pending@student.dev` | Various stages of every workflow |
+| Employer owner | `talent@orbit.dev` | Campus drive role, Ananya's offer with a clarification thread |
+| Employer (unverified) | `hello@pendingrobotics.dev` | Can draft but not publish |
+| College TPO | `placements@atu.dev` | Offers & joining, placement verification, policy, announcements |
+| Students | `priya@` (joined, verified placement), `ananya@` (offer + Q&A), `meera@`, `rahul@`, `divya@`, `sam@` (no college), `pending@student.dev` (mobile unverified, link pending) | Every stage of every workflow |
 
-### Super Admin provisioning
-Super Admins cannot self-register. Create one with:
-```bash
-SUPER_ADMIN_PASSWORD='S3cure-pass' npm run admin:create -- --email ops@yourco.com --name "Ops Admin"
-```
+Mobile OTP codes and email links are written to **Admin → Email & SMS outbox** (and shown on screen in development) until SMTP / an SMS gateway is configured.
 
-### Email in development
-With `SMTP_HOST` empty, every email (verification, reset, invites, notifications) is stored in the `EmailOutbox` table with status `LOGGED` and is visible to Super Admin at **System → Email Outbox**. Registration/forgot-password/invite screens also show the link directly in development, so the flows work end-to-end without a mail server.
+---
+
+## P0 requirements coverage
+
+| Requirement (doc section) | Where |
+|---|---|
+| **Public website (4)** — home (hero, benefits, entry points, how it works, live metrics, testimonials, CTAs), jobs & internships with filters (type, skills, location, eligible degree, stipend, salary, deadline), About, For Students/Colleges/Employers, FAQs, Contact, Privacy, Terms, Help Center | `src/app/(site)` |
+| **Student registration (5.1)** — name, email (verified), mobile (OTP), password, college search & select (or "not listed"), degree / branch dropdowns, graduation year (incl. next 4 years), roll number, address, terms; workflow register → verify email → verify mobile → complete profile → college verification | `(auth)/register`, `onboarding`, `lib/auth/phone.ts` |
+| **Student dashboard & profile (5.2–5.3)** — completion %, recommended jobs/internships, applications & interviews, announcements, certifications & achievements; skills with proficiency, tools, LeetCode/Codeforces profiles, documents (transcripts, certificates, mark sheets, ID), availability, resume versions & PDF preview, visibility settings | `src/app/student` |
+| **Applications (5.4)** — search, save, saved searches, apply, track; lifecycle Applied → Under review → Shortlisted → Assessment/Interview → Selected/Offered / Rejected, withdraw, accept/decline, joining; duplicate & eligibility & deadline rules; history without recruiter notes | `services/applications.ts`, `services/jobs.ts` |
+| **Employer onboarding (6.1)** — registered name, website, business email, industry, size, HQ, registration ID, HR contact + designation, logo, description, authorized-representative declaration, verification documents, pending verification | `company/profile`, `services/org.ts` |
+| **Employer dashboard (6.2)** — active/draft/expired jobs, applications (total/new/under review), shortlisted, interviews (scheduled/completed), offers (issued/accepted/declined), conversion & hiring trend | `company/page.tsx` |
+| **Job posting (6.3)** — title, requisition ID, department, description, employment type, location/mode, salary or stipend + period, eligibility (degree, branch, batch, CGPA, backlogs), mandatory & preferred skills, openings, deadline, hiring stages, expected joining, target audience, screening questions & required documents; draft, preview, submit for approval, publish, edit, close, archive | `company/jobs`, `components/forms/job-form.tsx` |
+| **ATS (6.4)** — filter/sort, resumes & profiles, eligibility check & screening answers, notes, shortlist/reject/hold, stages (Kanban), interviews, offers, CSV/Excel export, funnel analytics | `company/candidates` |
+| **Interviews (6.5)** — one-to-one / panel, online / in-person / campus / phone, time zone, round, status, feedback & scores, final decision, conflict prevention, reminders, auditable reschedule/cancel history | `services/hiring.ts` |
+| **Offers (6.6)** — approved templates (generated PDF letters), compensation & joining, documents, versions, accept / decline / request clarification, timestamps, joining confirmation | `company/offers/templates`, `student/offers` |
+| **College (7.1–7.3)** — onboarding (affiliation, accreditation, placement contacts, departments), CSV/XLSX import, academic verification, departments & batches, drives, employer invitations, eligibility-based lists, announcements, offer & joining tracking, placement verification, analytics by department/batch/employer, **placement policy** (multiple-offer limit, dream-offer rule, active-application cap, drive thresholds) | `src/app/college` |
+| **Admin (9.1–9.2)** — user & org management, job approval & moderation, recruitment monitoring, website content (FAQs, testimonials, banner), contact messages, support tickets, audit logs, reports, settings & master data, **Platform Admin vs Super Admin**, role/permission matrix (view/create/edit/approve/export/delete), audited overrides | `src/app/admin`, `lib/permissions.ts` |
+| **Shared (10)** — email/mobile verification, password reset, **MFA (TOTP) with recovery codes**, per-device session management, suspension; in-app + email + SMS notifications; search with pagination, sorting & saved filters; private documents with size limits, magic-byte checks, **malware scanning**, signed links, **retention job**; reports with date filters, CSV/Excel and metric definitions | `lib/auth`, `lib/storage`, `lib/export.ts`, `lib/metrics.ts` |
+| **UI/UX (11)** — Logixa brand (logo, navy/blue/teal palette), role-specific menus, loading/empty/error states, labels & keyboard navigation (skip link, landmarks), responsive layouts | `components/brand`, `app/globals.css` |
+
+**Open business decisions (section 18)** that are now configurable in *Admin → System settings*: open vs partner-college-only student registration (#1), job approval required (#3), college eligibility/placement policies (#4, #9 via the college's policy), MFA for admins, phone verification, data-retention period, and the degree/branch master data.
 
 ---
 
 ## Tests
 
 ```bash
-npm test     # requires the DB from `npm run db:start` (uses TEST_DATABASE_URL; tables are truncated)
+npm test          # needs `npm run db:start`; uses TEST_DATABASE_URL (database name must contain "test")
+npm run smoke     # with the app running: renders every page of every portal as each demo role, checks access control and exports
 ```
 
-26 tests in `tests/` run against a **real PostgreSQL** database through the service layer (the same code the UI calls). The test setup refuses to run unless the DB name contains `test`.
+52 Vitest tests run against a real MongoDB replica set through the service layer (the same code the UI calls):
 
-| # | Required scenario | Test |
-|---|---|---|
-| 1–3 | Student / company / college registration, email verification, login, password reset | `auth.test.ts` |
-| 4–10 | Job publish → marketplace → apply (validation, eligibility, duplicate guard) → CRM → stage changes w/ history & permission rules → student view → interview + feedback → offer → accept → hire | `recruitment.test.ts` |
-| 11 | College CSV import with per-row errors + invite activation | `college.test.ts` |
-| 12 | Placement drive: eligibility, company acceptance, registration, apply, hire, college analytics | `college.test.ts` |
-| 13 | Internship: share → apply → hire → college approval → mentor updates → completion certificate → portfolio | `college.test.ts` |
-| 14 | Cross-tenant isolation (companies, colleges, students), consent gating, suspension, signed-URL tampering | `security.test.ts` |
-| 15 | Dashboard/funnel numbers equal direct DB counts | `security.test.ts` |
-| + | Events (capacity, attendance, certificates) and interview-reminder cron | `events.test.ts` |
+| File | Covers |
+|---|---|
+| `auth.test.ts` | Registration (student fields, mobile normalisation), email verification, login, reset, company onboarding + declaration |
+| `recruitment.test.ts` | Job → apply → stages → interview → offer → hire |
+| `college.test.ts` | CSV import, drives, internships, analytics |
+| `security.test.ts` | Cross-tenant isolation, consent, suspension, signed URLs, dashboard numbers vs DB |
+| `p0.test.ts` | Mobile OTP, MFA, Platform vs Super Admin, job approval/archive, degree eligibility & required documents, placement policy (dream offer, offer limit), interview conflicts & history, offer templates/versions/clarification/joining, placement & academic verification, announcements, content, contact, saved searches, retention |
+| `mongo.test.ts` | MongoDB specifics: explicit nulls, partial unique indexes, one-active-application key, `lt`/`lte` null behaviour |
+| `events.test.ts`, `public-site.test.ts`, `demo.test.ts` | Events & certificates, public job board, demo login |
 
-`npm run build` (includes type-check) and `npx next lint` both pass with zero warnings.
+`npm run build`, `npm run typecheck` and `npx next lint` pass with no warnings.
 
 ---
 
@@ -80,73 +92,77 @@ npm test     # requires the DB from `npm run db:start` (uses TEST_DATABASE_URL; 
 ```
 src/
   lib/
-    services/      ← all business logic + server-side authorization (tenant checks in every query)
-    auth/          ← sessions, local + Supabase adapters, guards (requireStudent / requireOrg / requireAdmin)
-    storage/       ← private file storage: local disk (HMAC-signed expiring URLs) or Supabase Storage
-    email/ notify.ts audit.ts rate-limit.ts pdf.ts validation/ (Zod, shared with forms)
+    services/      ← business logic + server-side authorization (tenant checks in every query)
+    auth/          ← sessions, MFA (TOTP), phone OTP, guards, Supabase adapter
+    permissions.ts ← role groups used by the guards AND rendered as the admin permission matrix
+    db.ts / db-normalize.ts ← Prisma client + MongoDB null normalisation (see below)
+    storage/       ← private files: local disk (HMAC-signed URLs) or Supabase; malware scan
+    email/ sms.ts notify.ts audit.ts export.ts metrics.ts validation/
   server/actions/  ← thin "use server" wrappers: getActor() → service → revalidate
-  app/             ← student/ company/ college/ admin/ portals, (auth)/, onboarding, p/[slug], api/
-  components/      ← ui/ (design system), app/ (shell, charts, tables), forms/
-prisma/            ← schema (≈50 models), migrations (incl. partial unique index), seed
-tests/             ← Vitest suites against real Postgres
+  app/             ← (site) public website, (auth), student/ company/ college/ admin/ portals, api/
+  components/      ← ui/ (design system), app/ (shell, charts, forms), site/, brand/
+prisma/            ← schema (MongoDB), seed
+scripts/           ← dev-db.mjs (local replica set), db-indexes.mjs (partial indexes), smoke-pages.ts
+tests/             ← Vitest suites against real MongoDB
 ```
 
-**Security model**
-- Every service call re-derives the actor from the session and checks role, org membership, org status and ownership; queries are always scoped (`where: { job: { orgId } }` etc.), so a foreign ID returns *Not found*. Middleware only does a cheap cookie presence check.
-- Org suspension blocks all members and pauses live jobs; user suspension revokes sessions.
-- One active application per student per job is enforced by a **partial unique index**; stage changes use optimistic concurrency (`UPDATE … WHERE stage = expected`) inside transactions and always write `ApplicationStageHistory`.
-- Files are private. URLs are minted only after authorization, expire (10 min for documents), and uploads are validated by extension, size *and* magic bytes.
-- Consent: colleges see a student's resumes/portfolio/applications only if the student enabled sharing; employers see a candidate's profile only through an application. Public portfolios are opt-in and never show email/phone.
-- bcrypt (cost 12), hashed session & reset tokens (single-use, expiring), no account enumeration on reset, rate limiting on login/register/reset, audit log for admin & security events.
+### MongoDB notes (read before writing queries)
+- **Replica set required** — Prisma uses transactions.
+- **Explicit nulls**: MongoDB leaves unset fields *missing*, and Prisma's `{ field: null }` only matches stored nulls. `lib/db-normalize.ts` makes every write store `null` for omitted optional fields (and `[]` for lists), so null filters behave like SQL.
+- **`lt` / `lte` also match `null`** on MongoDB. Add `not: null` when filtering an optional field with `lt`/`lte` (e.g. `{ deadline: { lt: now, not: null } }`). There is a regression test for this.
+- **Unique optional fields** (`externalAuthId`, `portfolioSlug`, internship `applicationId`, one default resume) use partial unique indexes created by `scripts/db-indexes.mjs` (`npm run db:push` runs it). "One active application per job" is enforced by a unique `activeKey`.
+- No migrations: `prisma db push` syncs collections and indexes non-destructively.
+
+### Security model
+- Every service call re-derives the actor from the session and checks role, org membership, org status and ownership; queries are always scoped (`where: { job: { orgId } }` etc.), so a foreign ID returns *Not found*.
+- Role groups live in `lib/permissions.ts`; the admin **Roles & permissions** page renders the same definitions. Platform Admins handle operations; settings, billing, admin accounts and overrides are Super Admin only and audited.
+- MFA (TOTP, secrets AES-GCM encrypted with `APP_SECRET`, hashed single-use recovery codes); optionally mandatory for admins.
+- Files are private, served via short-lived signed URLs after authorization; uploads are validated by extension, size, magic bytes and malware scan.
+- bcrypt (cost 12), hashed session/reset/OTP tokens with expiry and attempt limits, rate limiting, audit log for admin & security events.
 
 ---
 
 ## Configuration
 
-See `.env.example` for every variable. External services are **optional**; nothing pretends to be connected when it isn't:
+See `.env.example` for every variable.
 
 | Integration | Env vars | Status |
 |---|---|---|
-| PostgreSQL | `DATABASE_URL` | Required. Tested. |
-| Built-in auth (default) | `AUTH_PROVIDER=local` | Tested. |
-| Supabase Auth | `AUTH_PROVIDER=supabase`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`; set Supabase redirect URL to `${APP_URL}/auth/callback` | Adapter implemented, **not tested** (no project available). |
-| Local file storage (default) | `STORAGE_PROVIDER=local`, `STORAGE_DIR` | Tested. Use a persistent volume. |
-| Supabase Storage | `STORAGE_PROVIDER=supabase`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` (create it as **private**) | Adapter implemented, **not tested**. |
-| SMTP email | `SMTP_HOST/PORT/USER/PASS/SECURE`, `EMAIL_FROM` | Implemented via nodemailer, **not tested** against a real server; failures are recorded in the outbox, never swallowed. |
-| Interview reminders | `CRON_SECRET`; schedule `POST /api/cron/reminders` with `Authorization: Bearer $CRON_SECRET` every ~15 min | Tested (service). Needs an external scheduler. |
-| Payments | — | **Not integrated.** Subscriptions (plan/seats/status) are managed manually by Super Admin; seat limits are enforced on team invites. |
+| MongoDB | `DATABASE_URL` (replica set) | Required. Tested (local single-node replica set, MongoDB 8.3). |
+| Built-in auth | `AUTH_PROVIDER=local` | Tested, incl. MFA. |
+| Supabase Auth / Storage | `AUTH_PROVIDER=supabase`, `STORAGE_PROVIDER=supabase`, `SUPABASE_*` | Adapters implemented, **not tested** (no project available). |
+| SMTP email | `SMTP_*`, `EMAIL_FROM` | Implemented, **not tested** against a real server; failures are recorded in the outbox. |
+| SMS (mobile OTP) | `SMS_PROVIDER=twilio` or `webhook` + credentials | Implemented, **not tested** against a real gateway. Without it, codes go to the outbox. |
+| Malware scanning | `CLAMAV_HOST`, `CLAMAV_PORT` | EICAR signature check tested; ClamAV client implemented, **not tested** against a daemon. |
+| Scheduled jobs | `CRON_SECRET`; call `POST /api/cron/reminders` (~15 min) and `POST /api/cron/retention` (daily) | Tested at service level. Needs an external scheduler. |
+| Payments | — | P2, not integrated. Subscriptions are managed manually by the Super Admin. |
 
 ---
 
 ## Deployment
 
-**Docker Compose** (Postgres + app):
+**Docker Compose** (MongoDB replica set + app):
 ```bash
-cp .env.example .env    # set APP_SECRET, CRON_SECRET, APP_URL, SMTP_* …
+cp .env.example .env    # set APP_SECRET, CRON_SECRET, APP_URL, SMTP_*, SMS_* …
 docker compose up --build -d
 docker compose run --rm seed     # optional demo data
 ```
-The image runs `prisma migrate deploy` on start, serves on `:3000`, has a healthcheck on `/api/health`, and stores uploads in the `uploads` volume.
+The image runs `prisma db push` + `scripts/db-indexes.mjs` on start (non-destructive), serves on `:3000`, has a healthcheck on `/api/health`, and stores uploads in the `uploads` volume.
 
-**Any Node host / PaaS:** `npm ci && npx prisma migrate deploy && npm run build && npm start` (or run `.next/standalone/server.js`). Use managed Postgres (e.g. Supabase), and either Supabase Storage or a persistent disk for uploads. For more than one instance, replace the in-memory rate limiter (`src/lib/rate-limit.ts`) with Redis.
+**Any Node host:** `npm ci && npm run db:push && npm run build && npm start` with a MongoDB Atlas (or other replica-set) URL. For more than one instance, move the in-memory rate limiter (`src/lib/rate-limit.ts`) to Redis.
 
 ---
 
-## Status — what is and isn't done
+## Status
 
-**Implemented & verified**
-- All five portals; every sidebar item opens a working, database-backed page (all 75 pages return 200 with seeded data in dev and production builds; role redirects and 401/403s verified).
-- Workflows A (job → hire), B (placement drive) and C (internship) end-to-end in the service layer, covered by automated tests.
-- Student: profile sections, resumes (upload PDF/DOCX, view, download, delete, versions, default, PDF builder), portfolio + public URL, job search with all filters, apply with screening questions, Kanban/table tracker, withdraw, interviews (confirm), offers (download/accept/decline), drives, internships, events, certificates.
-- Company: onboarding/verification docs, job CRUD + publish/pause/close/duplicate/drafts, eligibility & college restrictions, drag-and-drop ATS + table w/ bulk moves, candidate page (resume preview, notes, rating, tags, assignment, timeline, communications), interviews (schedule/reschedule/cancel/no-show/feedback), offers (letter upload/send/withdraw/hire), per-job & company analytics with date filters and CSV, team invites & roles.
-- College: departments/courses/heads/academic years, students (manual, CSV/XLSX import, invites, verification, eligibility), drives (invite companies, schedule, registrations, shortlists, offers), internships (discover/share/approve/track/complete/certificate, manual records), partnership CRM pipeline with MoU uploads, events (speakers, companies, registrations, attendance, materials, certificates), placement analytics + CSV.
-- Super Admin: org approve/reject/suspend/reactivate, users/students/recruiters, job moderation, application/internship/partnership monitoring, subscriptions, tickets, platform analytics, audit logs, email outbox, system settings.
+**Verified in this environment:** all 52 tests pass; `next build`, typecheck and lint pass; the smoke crawler renders 125 pages / access-control checks / exports successfully against the production build with seeded data; key pages were checked visually in headless Chrome.
 
-**Not verified / limitations — please read**
-- **No browser-driven E2E tests.** Pages were verified by rendering them with real sessions (HTTP 200, real data) and the business logic is covered by service-level tests, but form submissions, drag-and-drop and dialogs were not clicked through in a real browser. Adding Playwright is the recommended next step.
-- Supabase Auth/Storage adapters and SMTP delivery are untested (no credentials). In `AUTH_PROVIDER=supabase` mode, team invites and college-created student accounts still set a local password and therefore **don't work yet** — use local auth for those flows.
-- Docker/compose files were written but **not built** in this environment (Docker unavailable).
-- Notifications are in-app (polled every 60 s) and email; there is no websocket push. Dashboards reflect changes on the next navigation/refresh.
-- Rate limiting is per-process memory. No payments integration. Mobile layouts use responsive classes and a mobile drawer but weren't checked on devices.
+**Not verified / limitations**
+- No browser-driven end-to-end tests (forms, drag-and-drop, dialogs were not clicked through automatically). Adding Playwright is the recommended next step.
+- External integrations listed as "not tested" above need real credentials. Google/Microsoft sign-in (optional in 10.1) is not implemented.
+- Docker files were updated for MongoDB but **not built** here (Docker unavailable).
+- Notifications are in-app (polled), email and SMS-ready; no websocket push. Rate limiting is per process.
+- Privacy Policy and Terms pages are drafts that need legal review.
+- Questions in the client's annotated document that need a decision: *"can G2P do"* (campus workflow step 4) and *"value-add service: automated filtering and assessment by us"* (7.2) — automated eligibility filtering exists; an assessment service is not built.
 
-This is a solid, tested foundation — **not** yet a production-certified deployment. Before going live: run Playwright E2E, test the Supabase/SMTP integrations with real credentials, load-test, and complete a security review.
+**Out of scope for this release:** P1 Trainer portal, training programs, live projects, assessments, certificates for training (WF-10–12); P2 payments, subscriptions billing, advanced dashboards and integrations.

@@ -9,8 +9,13 @@ import { rateLimit } from "../rate-limit";
 import { slugify } from "../utils";
 import { hashPassword, verifyPassword } from "./password";
 import { registerSchema, type RegisterInput } from "../validation/auth";
+import { getSetting } from "../services/settings";
+import { normalizePhone } from "./phone";
+import { issueMfaChallenge, readMfaChallenge, verifyMfaCode } from "./mfa";
+import { notify, orgMemberIds } from "../notify";
+import { PLACEMENT_ROLES } from "../permissions";
 
-const TOKEN_TTL_HOURS: Record<TokenType, number> = { EMAIL_VERIFY: 48, PASSWORD_RESET: 1, ACCOUNT_INVITE: 24 * 14 };
+const TOKEN_TTL_HOURS: Record<TokenType, number> = { EMAIL_VERIFY: 48, PASSWORD_RESET: 1, ACCOUNT_INVITE: 24 * 14, PHONE_OTP: 1 / 6 };
 
 export async function uniqueSlug(base: string, exists: (slug: string) => Promise<boolean>) {
   const root = slugify(base) || "item";
@@ -21,7 +26,7 @@ export async function uniqueSlug(base: string, exists: (slug: string) => Promise
 
 export const orgSlug = (name: string, tx: Tx = db) => uniqueSlug(name, async (s) => !!(await tx.organization.findUnique({ where: { slug: s } })));
 export const portfolioSlug = (name: string, tx: Tx = db) =>
-  uniqueSlug(name, async (s) => !!(await tx.studentProfile.findUnique({ where: { portfolioSlug: s } })));
+  uniqueSlug(name, async (s) => !!(await tx.studentProfile.findFirst({ where: { portfolioSlug: s } })));
 
 export async function issueToken(userId: string, type: TokenType, tx: Tx = db) {
   const raw = randomToken();
@@ -46,7 +51,7 @@ export const emailIsSimulated = () => !env.smtpHost && process.env.NODE_ENV !== 
 export async function sendVerificationEmail(userId: string, email: string) {
   const token = await issueToken(userId, "EMAIL_VERIFY");
   const url = `${env.appUrl}/verify-email?token=${token}`;
-  await sendEmail({ to: email, subject: "Verify your JOB OS email", html: emailLayout("Confirm your email address", "Click the button below to verify your email and activate your JOB OS account.", { label: "Verify email", url }) });
+  await sendEmail({ to: email, subject: "Verify your Logixa email", html: emailLayout("Confirm your email address", "Click the button below to verify your email and activate your Logixa account.", { label: "Verify email", url }) });
   if (emailIsSimulated() && process.env.NODE_ENV !== "test") console.info(`[dev] verification link for ${email}: ${url}`);
   return { token, url };
 }
@@ -64,10 +69,33 @@ export async function registerAccount(input: RegisterInput, opts: { externalAuth
   const passwordHash = opts.externalAuthId ? null : await hashPassword(data.password);
   const role = data.accountType as UserRole;
 
+  // Students: mobile, college (pending verification), course details and address
+  let phone: string | null = null;
+  let college: { id: string; name: string } | null = null;
+  if (role === "STUDENT") {
+    phone = normalizePhone(data.phone ?? "");
+    if (data.collegeId) {
+      college = await db.organization.findFirst({ where: { id: data.collegeId, type: "COLLEGE", status: "VERIFIED" }, select: { id: true, name: true } });
+      if (!college) throw new AppError("Selected college is not available");
+    } else if ((await getSetting("studentRegistrationMode")) === "PARTNER_COLLEGES") {
+      throw new AppError("Registration is currently open only to students of partner colleges. Select your college from the list.");
+    }
+  }
+
   const user = await db.$transaction(async (tx) => {
-    const u = await tx.user.create({ data: { email: data.email, name: data.name, role, passwordHash, externalAuthId: opts.externalAuthId } });
+    const u = await tx.user.create({ data: { email: data.email, name: data.name, role, passwordHash, externalAuthId: opts.externalAuthId, phone } });
     if (role === "STUDENT") {
-      await tx.studentProfile.create({ data: { userId: u.id, portfolioSlug: await portfolioSlug(data.name, tx) } });
+      await tx.studentProfile.create({
+        data: {
+          userId: u.id,
+          portfolioSlug: await portfolioSlug(data.name, tx),
+          collegeId: college?.id ?? null,
+          collegeLinkStatus: college ? "PENDING" : "NONE",
+          collegeName: college ? null : data.collegeName ?? null,
+          degree: data.degree, branch: data.branch, graduationYear: data.graduationYear, rollNumber: data.rollNumber,
+          addressLine: data.addressLine, city: data.city, state: data.state, pincode: data.pincode, country: data.country ?? "India",
+        },
+      });
     } else {
       const org = await tx.organization.create({
         data: {
@@ -85,6 +113,15 @@ export async function registerAccount(input: RegisterInput, opts: { externalAuth
     return u;
   });
 
+  if (college) {
+    await notify({
+      userIds: await orgMemberIds(college.id, PLACEMENT_ROLES),
+      type: "college.link_request",
+      title: "Student verification request",
+      body: `${user.name} registered as a student of ${college.name}. Verify them in Students → Pending verification.`,
+      link: "/college/students?link=PENDING",
+    });
+  }
   const verification = opts.externalAuthId || opts.skipEmail ? null : await sendVerificationEmail(user.id, user.email);
   return { user, verification };
 }
@@ -138,10 +175,29 @@ export async function loginWithPassword(emailIn: string, password: string, meta:
   if (!user || !user.passwordHash || !ok) throw new AppError("Invalid email or password", 401, "INVALID_CREDENTIALS");
   if (user.status === "SUSPENDED") throw new ForbiddenError("Your account has been suspended. Contact support.");
   if (!user.emailVerifiedAt) throw new AppError("Please verify your email before signing in", 403, "EMAIL_NOT_VERIFIED");
-  const token = await createSession(user.id, meta);
-  await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-  await audit({ actorId: user.id, action: "user.login", entityType: "User", entityId: user.id, ip: meta.ip });
-  return { user, token };
+  // Two-factor: no session until the authenticator code is checked (completeMfaLogin)
+  if (user.mfaEnabledAt) return { user, token: null, mfaChallenge: issueMfaChallenge(user.id) };
+  return { user, token: await startSession(user.id, meta), mfaChallenge: null };
+}
+
+async function startSession(userId: string, meta: { ip?: string; userAgent?: string }) {
+  const token = await createSession(userId, meta);
+  await db.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
+  await audit({ actorId: userId, action: "user.login", entityType: "User", entityId: userId, ip: meta.ip });
+  return token;
+}
+
+/** Second sign-in step for accounts with two-factor authentication. */
+export async function completeMfaLogin(challenge: string, code: string, meta: { ip?: string; userAgent?: string } = {}) {
+  const userId = readMfaChallenge(challenge);
+  rateLimit(`mfa:${userId}`, 6);
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
+  if (user.status === "SUSPENDED") throw new ForbiddenError("Your account has been suspended. Contact support.");
+  if (!(await verifyMfaCode(userId, code))) {
+    await audit({ actorId: userId, action: "user.mfa_failed", entityType: "User", entityId: userId, ip: meta.ip });
+    throw new AppError("Incorrect code", 401, "INVALID_MFA_CODE");
+  }
+  return { user, token: await startSession(userId, meta) };
 }
 
 export async function requestPasswordReset(emailIn: string) {
@@ -151,7 +207,7 @@ export async function requestPasswordReset(emailIn: string) {
   if (!user || user.status === "SUSPENDED") return null; // never reveal whether an account exists
   const token = await issueToken(user.id, "PASSWORD_RESET");
   const url = `${env.appUrl}/reset-password?token=${token}`;
-  await sendEmail({ to: email, subject: "Reset your JOB OS password", html: emailLayout("Password reset", "We received a request to reset your password. This link expires in 1 hour. If you didn't request it, ignore this email.", { label: "Reset password", url }) });
+  await sendEmail({ to: email, subject: "Reset your Logixa password", html: emailLayout("Password reset", "We received a request to reset your password. This link expires in 1 hour. If you didn't request it, ignore this email.", { label: "Reset password", url }) });
   if (emailIsSimulated() && process.env.NODE_ENV !== "test") console.info(`[dev] reset link for ${email}: ${url}`);
   return { token, url };
 }

@@ -14,7 +14,7 @@ export default async function CompanyDrives() {
   return (
     <>
       <PageHeader title="Campus drives" description="Placement drive invitations from colleges. Accept to post drive-specific roles." />
-      {invites.length === 0 ? <EmptyState icon={Megaphone} title="No drive invitations yet" description="Colleges on JOB OS can invite you to their campus placement drives." /> : (
+      {invites.length === 0 ? <EmptyState icon={Megaphone} title="No drive invitations yet" description="Colleges on Logixa can invite you to their campus placement drives." /> : (
         <div className="space-y-4">
           {invites.map((i) => (
             <Card key={i.id}>

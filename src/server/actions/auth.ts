@@ -7,9 +7,12 @@ import { PORTAL_HOME } from "@/lib/auth/actor";
 import { getActor, requestMeta, setSessionCookie } from "@/lib/auth/current";
 import { requireActor } from "@/lib/auth/guards";
 import {
-  acceptAccountInvite, changePassword, createSession, emailIsSimulated, loginWithPassword, registerAccount,
+  acceptAccountInvite, changePassword, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount,
   requestPasswordReset, resendVerification, resetPassword,
 } from "@/lib/auth/service";
+import { requestPhoneOtp, verifyPhoneOtp } from "@/lib/auth/phone";
+import { beginMfaEnrollment, confirmMfaEnrollment, disableMfa } from "@/lib/auth/mfa";
+import { sha256 } from "@/lib/crypto";
 import { acceptOrgInvite } from "@/lib/services/org";
 import { saveUpload } from "@/lib/storage";
 import { audit } from "@/lib/audit";
@@ -19,10 +22,11 @@ import {
 } from "@/lib/validation/auth";
 import { revalidatePath } from "next/cache";
 import { safeNext } from "@/lib/redirects";
+import { isAdminRole } from "@/lib/permissions";
 
 async function nextPathFor(userId: string, next?: string | null) {
   const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  if (u.role !== "SUPER_ADMIN" && !u.onboardedAt) return "/onboarding";
+  if (!isAdminRole(u.role) && !u.onboardedAt) return "/onboarding";
   return safeNext(next, u.role) ?? PORTAL_HOME[u.role];
 }
 
@@ -53,17 +57,99 @@ export async function loginAction(values: { email: string; password: string }, n
       const sb = await supabaseServer();
       const { data, error } = await sb.auth.signInWithPassword(input);
       if (error || !data.user) throw new AppError("Invalid email or password", 401);
-      const u = await db.user.findUnique({ where: { externalAuthId: data.user.id } });
-      if (!u) throw new AppError("No JOB OS profile is linked to this account");
+      const u = await db.user.findFirst({ where: { externalAuthId: data.user.id } });
+      if (!u) throw new AppError("No Logixa profile is linked to this account");
       if (u.status === "SUSPENDED") { await sb.auth.signOut(); throw new ForbiddenError("Your account has been suspended"); }
       if (data.user.email_confirmed_at && !u.emailVerifiedAt) await db.user.update({ where: { id: u.id }, data: { emailVerifiedAt: new Date(data.user.email_confirmed_at) } });
       await db.user.update({ where: { id: u.id }, data: { lastLoginAt: new Date() } });
       return { redirectTo: await nextPathFor(u.id, next) };
     }
-    const { user, token } = await loginWithPassword(input.email, input.password, meta);
+    const { user, token, mfaChallenge } = await loginWithPassword(input.email, input.password, meta);
+    if (mfaChallenge) return { mfaRequired: true as const, challenge: mfaChallenge, redirectTo: null };
+    await setSessionCookie(token!);
+    return { mfaRequired: false as const, challenge: null, redirectTo: await nextPathFor(user.id, next) };
+  });
+}
+
+/** Second step of sign-in for accounts with two-factor authentication. */
+export async function mfaLoginAction(challenge: string, code: string, next?: string | null) {
+  return run(async () => {
+    const { user, token } = await completeMfaLogin(challenge, code, await requestMeta());
     await setSessionCookie(token);
     return { redirectTo: await nextPathFor(user.id, next) };
   });
+}
+
+// ───────── Mobile number verification (OTP) ─────────
+
+export async function requestPhoneOtpAction(phone?: string) {
+  return run(async () => {
+    const actor = requireActor(await getActor());
+    return requestPhoneOtp(actor.id, phone);
+  }, "Verification code sent");
+}
+
+export async function verifyPhoneOtpAction(code: string) {
+  return run(async () => {
+    const actor = requireActor(await getActor());
+    const r = await verifyPhoneOtp(actor.id, code);
+    revalidatePath("/", "layout");
+    return r;
+  }, "Mobile number verified");
+}
+
+// ───────── Two-factor authentication ─────────
+
+export async function beginMfaAction() {
+  return run(async () => {
+    const actor = requireActor(await getActor());
+    const { secret, uri } = await beginMfaEnrollment(actor.id);
+    const QR = await import("qrcode");
+    return { secret, uri, qr: await QR.toDataURL(uri, { margin: 1, width: 220 }) };
+  });
+}
+
+export async function confirmMfaAction(code: string) {
+  return run(async () => {
+    const actor = requireActor(await getActor());
+    const r = await confirmMfaEnrollment(actor.id, code);
+    revalidatePath("/", "layout");
+    return r;
+  }, "Two-factor authentication enabled");
+}
+
+export async function disableMfaAction(password: string) {
+  return run(async () => {
+    const actor = requireActor(await getActor());
+    await disableMfa(actor.id, password);
+    revalidatePath("/", "layout");
+    return true;
+  }, "Two-factor authentication turned off");
+}
+
+/** Signs out one session (device) of the current user. */
+export async function revokeSessionAction(sessionId: string) {
+  return run(async () => {
+    const actor = requireActor(await getActor());
+    const r = await db.session.deleteMany({ where: { id: sessionId, userId: actor.id } });
+    if (!r.count) throw new AppError("Session not found");
+    await audit({ actorId: actor.id, action: "user.session_revoked", entityType: "Session", entityId: sessionId });
+    revalidatePath("/account/security");
+    return true;
+  }, "Session signed out");
+}
+
+/** Signs out all other sessions, keeping the current one. */
+export async function signOutOtherSessionsAction() {
+  return run(async () => {
+    const actor = requireActor(await getActor());
+    const { readSessionCookie } = await import("@/lib/auth/current");
+    const current = await readSessionCookie();
+    const r = await db.session.deleteMany({ where: { userId: actor.id, ...(current ? { tokenHash: { not: sha256(current) } } : {}) } });
+    await audit({ actorId: actor.id, action: "user.other_sessions_revoked", entityType: "User", entityId: actor.id, meta: { count: r.count } });
+    revalidatePath("/account/security");
+    return r.count;
+  }, "Signed out of other devices");
 }
 
 export async function resendVerificationAction(email: string) {

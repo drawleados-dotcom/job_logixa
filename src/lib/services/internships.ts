@@ -116,7 +116,7 @@ export async function addInternshipUpdate(actor: Actor | null, id: string, input
   await notifyParties(i, actor!, `Internship update: ${i.title}`, v.body.slice(0, 140));
 }
 
-/** Completes an internship. If no certificate was uploaded, JOB OS generates one. */
+/** Completes an internship. If no certificate was uploaded, Logixa generates one. */
 export async function completeInternship(actor: Actor | null, id: string, uploadedKey?: string) {
   const { internship: i, access } = await loadInternship(actor, id);
   if (access === "student") throw new ForbiddenError();
@@ -138,7 +138,7 @@ export async function completeInternship(actor: Actor | null, id: string, upload
     await tx.internshipPlacement.update({ where: { id }, data: { status: "COMPLETED", progress: 100, completedAt: new Date(), certificateKey: key } });
     await tx.internshipUpdate.create({ data: { internshipId: id, authorId: actor!.id, kind: "NOTE", body: "Internship completed; certificate issued" } });
     // Completed internships appear as experience on the student's profile/portfolio
-    await tx.experience.create({ data: { studentId: i.studentId, company: i.companyName, title: `${i.title} (Intern)`, startDate: i.startDate, endDate: new Date(), description: "Internship completed via JOB OS" } });
+    await tx.experience.create({ data: { studentId: i.studentId, company: i.companyName, title: `${i.title} (Intern)`, startDate: i.startDate, endDate: new Date(), description: "Internship completed via Logixa" } });
     await activity({ orgId: i.companyId ?? i.collegeId, actorId: actor!.id, subjectUserId: i.student.user.id, entityType: "InternshipPlacement", entityId: id, action: "internship.completed", summary: `${i.student.user.name} completed internship "${i.title}"` }, tx);
   });
   await notify({ userIds: [i.student.user.id], type: "internship.completed", title: `🎓 Internship completed: ${i.title}`, body: "Your completion certificate is available.", link: "/student/internships" });

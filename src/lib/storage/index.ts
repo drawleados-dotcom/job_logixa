@@ -5,6 +5,7 @@ import { env } from "../env";
 import { hmac, randomToken, safeEqual } from "../crypto";
 import { AppError } from "../errors";
 import { FILE_RULES, type FileKind } from "../constants";
+import { scanForMalware } from "./scan";
 
 /**
  * Private file storage. All objects are private; access is only ever granted through
@@ -101,6 +102,7 @@ export async function saveUpload(file: File | null | undefined, kind: FileKind, 
   const data = Buffer.from(await file.arrayBuffer());
   // Magic-byte sniffing for the formats we accept, so a renamed executable is rejected.
   if (!sniff(data, ext)) throw new AppError("File content does not match its extension");
+  await scanForMalware(data, file.name);
   const key = `${prefix}/${Date.now()}-${randomToken(6)}${ext}`;
   await storage().put(key, data, contentType);
   return { key, contentType, size: file.size, name: file.name };

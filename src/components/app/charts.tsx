@@ -1,7 +1,7 @@
 "use client";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Funnel, FunnelChart, LabelList, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const PALETTE = ["#1d4ed8", "#0891b2", "#16a34a", "#ca8a04", "#9333ea", "#dc2626", "#64748b", "#0d9488", "#ea580c"];
+const PALETTE = ["#0a47b9", "#029583", "#16a34a", "#ca8a04", "#9333ea", "#dc2626", "#64748b", "#0d9488", "#ea580c"];
 const axis = { fontSize: 11, fill: "hsl(220 9% 46%)" };
 
 function Empty() {

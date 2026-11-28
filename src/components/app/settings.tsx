@@ -8,11 +8,17 @@ import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UploadForm, ActionButton } from "./action-button";
-import { uploadAvatarAction, signOutEverywhereAction } from "@/server/actions/auth";
+import { uploadAvatarAction, signOutEverywhereAction, revokeSessionAction, signOutOtherSessionsAction } from "@/server/actions/auth";
+import { MfaSettings, PhoneVerification } from "./security-forms";
+import { readSessionCookie } from "@/lib/auth/current";
+import { sha256 } from "@/lib/crypto";
+import { isAdminRole } from "@/lib/permissions";
 import { AccountForm, PasswordForm, PrivacyForm } from "./settings-forms";
 import { formatDateTime } from "@/lib/utils";
 
 export async function SettingsPage({ actor }: { actor: Actor }) {
+  const current = await readSessionCookie();
+  const currentHash = current ? sha256(current) : null;
   const [avatar, sessions, student] = await Promise.all([
     assetUrl(actor.avatarKey),
     db.session.findMany({ where: { userId: actor.id, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, take: 10 }),
@@ -34,11 +40,23 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
         </CardContent></Card>
         {env.authProvider === "local" && <Card><CardHeader><CardTitle>Change password</CardTitle></CardHeader><CardContent><PasswordForm /></CardContent></Card>}
         {student && <Card><CardHeader><CardTitle>Privacy & consent</CardTitle><CardDescription>Control who can see your profile data. Employers always see the profile and resume you submit with an application.</CardDescription></CardHeader><CardContent><PrivacyForm {...student} /></CardContent></Card>}
-        <Card><CardHeader><CardTitle>Active sessions</CardTitle></CardHeader><CardContent className="space-y-3">
+        <Card id="mobile"><CardHeader><CardTitle>Mobile number</CardTitle><CardDescription>Used for verification codes and important alerts.</CardDescription></CardHeader><CardContent><PhoneVerification phone={actor.phone} verified={actor.phoneVerified} /></CardContent></Card>
+        {env.authProvider === "local" && (
+          <Card id="two-factor"><CardHeader><CardTitle>Two-factor authentication</CardTitle><CardDescription>{isAdminRole(actor.role) || actor.memberRole === "OWNER" ? "Strongly recommended for privileged accounts." : "Optional extra protection for your account."}</CardDescription></CardHeader><CardContent><MfaSettings enabled={actor.mfaEnabled} /></CardContent></Card>
+        )}
+        <Card><CardHeader><CardTitle>Active sessions</CardTitle><CardDescription>Devices signed in to your account.</CardDescription></CardHeader><CardContent className="space-y-3">
           {sessions.length === 0 ? <p className="text-sm text-muted-foreground">Sessions are managed by Supabase Auth.</p> : (
-            <ul className="space-y-2 text-sm">{sessions.map((s) => <li key={s.id} className="rounded-md border p-2"><div className="truncate">{s.userAgent ?? "Unknown device"}</div><div className="text-xs text-muted-foreground">{s.ip ?? "—"} · signed in {formatDateTime(s.createdAt)}</div></li>)}</ul>
+            <ul className="space-y-2 text-sm">{sessions.map((s) => (
+              <li key={s.id} className="flex items-start justify-between gap-2 rounded-md border p-2">
+                <div className="min-w-0"><div className="truncate">{s.userAgent ?? "Unknown device"}</div><div className="text-xs text-muted-foreground">{s.ip ?? "—"} · signed in {formatDateTime(s.createdAt)}</div></div>
+                {s.tokenHash === currentHash ? <span className="shrink-0 rounded bg-success/15 px-2 py-0.5 text-xs font-medium text-success">This device</span> : <ActionButton size="sm" variant="ghost" action={revokeSessionAction.bind(null, s.id)}>Sign out</ActionButton>}
+              </li>
+            ))}</ul>
           )}
-          <ActionButton variant="outline" confirm="Sign out of all devices (including this one)?" action={signOutEverywhereAction} redirectTo="/login">Sign out everywhere</ActionButton>
+          <div className="flex flex-wrap gap-2">
+            <ActionButton variant="outline" action={signOutOtherSessionsAction}>Sign out other devices</ActionButton>
+            <ActionButton variant="outline" confirm="Sign out of all devices (including this one)?" action={signOutEverywhereAction} redirectTo="/login">Sign out everywhere</ActionButton>
+          </div>
         </CardContent></Card>
       </div>
     </>

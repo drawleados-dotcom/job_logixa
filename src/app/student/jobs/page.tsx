@@ -5,15 +5,22 @@ import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
 import { PageHeader, FilterBar, FilterInput, FilterSelect, Pagination, EmptyState } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, formatSalaryRange, humanize, timeAgo } from "@/lib/utils";
+import { formatDate, humanize, timeAgo } from "@/lib/utils";
 import { SaveJobButton } from "./save-button";
+import { SavedSearches } from "./saved-searches";
+import { listSavedSearches } from "@/lib/services/saved-searches";
+import { getAllSettings } from "@/lib/services/settings";
+import { pay } from "@/components/site/job-card";
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const res = await searchJobs(await getActor(), sp);
+  const actor = await getActor();
+  const [res, saved, settings] = await Promise.all([searchJobs(actor, sp), listSavedSearches(actor), getAllSettings()]);
+  const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
   return (
     <>
       <PageHeader title="Find Jobs" description={`${res.total} open role${res.total === 1 ? "" : "s"} matching your filters`} />
+      <SavedSearches saved={saved.map((s) => ({ id: s.id, name: s.name, query: s.query as Record<string, string> }))} current={current} />
       <FilterBar action="/student/jobs">
         <FilterInput label="Keyword" name="q" defaultValue={sp.q} placeholder="Title, skill or company" className="min-w-[200px]" />
         <FilterInput label="Company" name="company" defaultValue={sp.company} />
@@ -22,10 +29,14 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         <FilterInput label="Skills" name="skills" defaultValue={sp.skills} placeholder="React, SQL" />
         <FilterInput label="Your experience (yrs)" name="experience" type="number" min={0} defaultValue={sp.experience} className="max-w-[150px]" />
         <FilterInput label="Min salary (₹/yr)" name="salaryMin" type="number" min={0} defaultValue={sp.salaryMin} className="max-w-[150px]" />
+        <FilterInput label="Min stipend (₹/mo)" name="stipendMin" type="number" min={0} defaultValue={sp.stipendMin} className="max-w-[150px]" />
+        <FilterSelect label="Deadline" name="closingWithin" defaultValue={sp.closingWithin} allLabel="Any" options={[{ value: "3", label: "Closing in 3 days" }, { value: "7", label: "Closing in a week" }, { value: "30", label: "Closing in a month" }]} />
+        <FilterSelect label="Degree" name="degree" defaultValue={sp.degree} allLabel="Any degree" options={settings.masterDegrees.map((d) => ({ value: d, label: d }))} />
         <FilterSelect label="Type" name="type" defaultValue={sp.type} options={["FULL_TIME", "INTERNSHIP", "PART_TIME", "CONTRACT"].map((v) => ({ value: v, label: humanize(v) }))} />
         <FilterSelect label="Work mode" name="mode" defaultValue={sp.mode} options={["REMOTE", "HYBRID", "ONSITE"].map((v) => ({ value: v, label: humanize(v) }))} />
         <FilterSelect label="Sort" name="sort" defaultValue={sp.sort} options={[{ value: "recent", label: "Most recent" }, { value: "salary", label: "Highest salary" }, { value: "deadline", label: "Closing soon" }]} />
         <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="saved" value="1" defaultChecked={!!sp.saved} /> Saved only</label>
+        <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="eligibleOnly" value="1" defaultChecked={!!sp.eligibleOnly} /> Eligible only</label>
       </FilterBar>
       {res.items.length === 0 ? <EmptyState icon={Briefcase} title="No jobs match your filters" description="Try removing some filters or broadening your search." /> : (
         <Card>
@@ -43,7 +54,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   <div className="mt-1 text-sm text-muted-foreground">{j.org.name}</div>
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{j.location}</span>
-                    <span>{j.employmentType === "INTERNSHIP" ? `Stipend ${formatSalaryRange(j.stipend, null, j.currency)}/mo` : formatSalaryRange(j.salaryMin, j.salaryMax, j.currency)}</span>
+                    <span>{pay(j)}</span>
                     <span>{j.experienceMin}+ yrs</span>
                     {j.deadline && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />Apply by {formatDate(j.deadline)}</span>}
                     <span>Posted {timeAgo(j.publishedAt ?? j.createdAt)}</span>

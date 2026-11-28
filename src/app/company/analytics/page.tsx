@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { PageHeader } from "@/components/app/page";
 import { RecruitmentAnalytics } from "@/components/app/recruitment-analytics";
+import { MetricDefinitions } from "@/components/app/metric-definitions";
 
 export default async function CompanyAnalytics({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -15,6 +16,7 @@ export default async function CompanyAnalytics({ searchParams }: { searchParams:
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">Job
           <select name="jobId" defaultValue={jobId ?? ""} className="h-9 rounded-md border bg-background px-2 text-sm text-foreground"><option value="">All jobs</option>{jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select>
         </label>} />
+      <div className="mt-6"><MetricDefinitions /></div>
     </>
   );
 }

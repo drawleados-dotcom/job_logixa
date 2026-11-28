@@ -14,7 +14,7 @@ export default async function CompanyJobs({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const actor = await getActor();
   const page = pageParam(sp.page);
-  const where: Prisma.JobWhereInput = { orgId: actor!.org!.id, ...(sp.status ? { status: sp.status as JobStatus } : {}), ...(sp.q ? { title: { contains: sp.q, mode: "insensitive" } } : {}), ...(sp.type ? { employmentType: sp.type as never } : {}) };
+  const where: Prisma.JobWhereInput = { orgId: actor!.org!.id, ...(sp.status ? { status: sp.status as JobStatus } : { status: { not: "ARCHIVED" } }), ...(sp.q ? { title: { contains: sp.q, mode: "insensitive" } } : {}), ...(sp.type ? { employmentType: sp.type as never } : {}) };
   const [jobs, total] = await Promise.all([
     db.job.findMany({ where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * PAGE, take: PAGE, include: { _count: { select: { applications: true } }, drive: { select: { title: true } } } }),
     db.job.count({ where }),
@@ -24,7 +24,7 @@ export default async function CompanyJobs({ searchParams }: { searchParams: Prom
       <PageHeader title="Jobs" description="Create, publish and manage your openings." actions={<Button asChild><Link href="/company/jobs/new"><Plus /> New job</Link></Button>} />
       <FilterBar action="/company/jobs">
         <FilterInput label="Search" name="q" defaultValue={sp.q} />
-        <FilterSelect label="Status" name="status" defaultValue={sp.status} options={["DRAFT", "PUBLISHED", "PAUSED", "CLOSED"].map((v) => ({ value: v, label: humanize(v) }))} />
+        <FilterSelect label="Status" name="status" defaultValue={sp.status} options={["DRAFT", "PENDING_APPROVAL", "PUBLISHED", "PAUSED", "CLOSED", "ARCHIVED"].map((v) => ({ value: v, label: humanize(v) }))} allLabel="All (except archived)" />
         <FilterSelect label="Type" name="type" defaultValue={sp.type} options={["FULL_TIME", "INTERNSHIP", "PART_TIME", "CONTRACT"].map((v) => ({ value: v, label: humanize(v) }))} />
       </FilterBar>
       {total === 0 ? <EmptyState icon={Briefcase} title="No jobs yet" description="Create your first job posting to start receiving applications." action={<Button asChild><Link href="/company/jobs/new">Create job</Link></Button>} /> : (

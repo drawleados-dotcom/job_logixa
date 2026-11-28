@@ -29,6 +29,9 @@ export default async function CollegeStudents({ searchParams }: { searchParams: 
         <FilterSelect label="Placement" name="placement" defaultValue={sp.placement} options={[{ value: "PLACED", label: "Placed" }, { value: "UNPLACED", label: "Unplaced" }, { value: "OPTED_OUT", label: "Opted out" }]} />
         <FilterSelect label="Eligible" name="eligible" defaultValue={sp.eligible} options={[{ value: "yes", label: "Eligible" }, { value: "no", label: "Not eligible" }]} />
         <FilterSelect label="Verification" name="link" defaultValue={sp.link} options={[{ value: "VERIFIED", label: "Verified" }, { value: "PENDING", label: "Pending" }]} />
+        <FilterInput label="Min CGPA" name="minCgpa" type="number" step="0.1" defaultValue={sp.minCgpa} className="max-w-[110px]" />
+        <FilterInput label="Max backlogs" name="maxBacklogs" type="number" min={0} defaultValue={sp.maxBacklogs} className="max-w-[110px]" />
+        <FilterSelect label="Academics" name="academics" defaultValue={sp.academics} options={[{ value: "verified", label: "Verified" }, { value: "unverified", label: "Not verified" }]} />
       </FilterBar>
       {res.total === 0 ? <EmptyState icon={GraduationCap} title="No students found" description="Add students manually, import a CSV/Excel file, or wait for students to request verification." /> : (
         <Card>

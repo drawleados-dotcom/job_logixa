@@ -5,8 +5,9 @@ import { audit, activity } from "../audit";
 import { notify } from "../notify";
 import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
-import { jobSchema, jobSearchSchema, type JobInput } from "../validation/job";
+import { jobSchema, jobSearchSchema, type JobInput, type JobSearch } from "../validation/job";
 import { getSetting } from "./settings";
+import { findJobPage } from "./job-sort";
 
 export const JOB_PAGE_SIZE = 12;
 
@@ -50,7 +51,7 @@ export async function updateJob(actor: Actor | null, jobId: string, input: JobIn
   const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
   const job = await db.job.findFirst({ where: { id: jobId, orgId } });
   if (!job) throw new NotFoundError("Job");
-  if (job.status === "CLOSED") throw new AppError("Closed jobs cannot be edited. Duplicate it instead.");
+  if (job.status === "CLOSED" || job.status === "ARCHIVED") throw new AppError("Closed jobs cannot be edited. Duplicate it instead.");
   const v = jobSchema.parse(input);
   const drive = await assertDriveAccess(orgId, v.driveId);
   const hasApplicants = await db.application.count({ where: { jobId } });
@@ -69,44 +70,71 @@ export async function updateJob(actor: Actor | null, jobId: string, input: JobIn
   return { questionsLocked: hasApplicants > 0 };
 }
 
+/** Status changes a company can make. Publishing a draft goes through PENDING_APPROVAL when job approval is required. */
 const ALLOWED: Record<JobStatus, JobStatus[]> = {
   DRAFT: ["PUBLISHED"],
+  PENDING_APPROVAL: ["DRAFT"], // withdraw the submission
   PUBLISHED: ["PAUSED", "CLOSED"],
   PAUSED: ["PUBLISHED", "CLOSED"],
-  CLOSED: [],
+  CLOSED: ["ARCHIVED"],
+  ARCHIVED: [],
 };
+const VERB: Record<JobStatus, string> = { DRAFT: "Withdrew submission of", PENDING_APPROVAL: "Submitted for approval", PUBLISHED: "Published", PAUSED: "Paused", CLOSED: "Closed", ARCHIVED: "Archived" };
 
-export async function setJobStatus(actor: Actor | null, jobId: string, status: JobStatus) {
-  const requireVerified = status === "PUBLISHED" && (await getSetting("requireOrgVerification"));
+export async function setJobStatus(actor: Actor | null, jobId: string, requested: JobStatus) {
+  const requireVerified = requested === "PUBLISHED" && (await getSetting("requireOrgVerification"));
   const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES, verified: !!requireVerified });
-  const job = await db.job.findFirst({ where: { id: jobId, orgId }, include: { drive: { include: { registrations: { select: { student: { select: { userId: true } } } } } } } });
+  const job = await db.job.findFirst({ where: { id: jobId, orgId } });
   if (!job) throw new NotFoundError("Job");
-  if (!ALLOWED[job.status].includes(status)) throw new AppError(`Cannot change a ${job.status.toLowerCase()} job to ${status.toLowerCase()}`);
-  if (status === "PUBLISHED" && job.moderationStatus === "REMOVED") throw new ForbiddenError("This job was removed by moderation and cannot be published");
-  if (status === "PUBLISHED" && job.deadline && job.deadline < new Date()) throw new AppError("Set a future application deadline before publishing");
+  if (!ALLOWED[job.status].includes(requested)) throw new AppError(`Cannot change a ${humanStatus(job.status)} job to ${humanStatus(requested)}`);
+  if (requested === "PUBLISHED" && job.moderationStatus === "REMOVED") throw new ForbiddenError("This job was removed by moderation and cannot be published");
+  if (requested === "PUBLISHED" && job.deadline && job.deadline < new Date()) throw new AppError("Set a future application deadline before publishing");
+  // First publication needs platform approval when the setting is on (re-publishing a paused job does not)
+  const status: JobStatus = requested === "PUBLISHED" && job.status === "DRAFT" && (await getSetting("requireJobApproval")) ? "PENDING_APPROVAL" : requested;
+  const now = new Date();
   await db.$transaction(async (tx) => {
     await tx.job.update({
       where: { id: jobId },
-      data: { status, publishedAt: status === "PUBLISHED" && !job.publishedAt ? new Date() : undefined, closedAt: status === "CLOSED" ? new Date() : undefined },
+      data: {
+        status,
+        publishedAt: status === "PUBLISHED" && !job.publishedAt ? now : undefined,
+        closedAt: status === "CLOSED" ? now : undefined,
+        archivedAt: status === "ARCHIVED" ? now : undefined,
+        submittedAt: status === "PENDING_APPROVAL" ? now : undefined,
+        approvalNote: status === "PENDING_APPROVAL" ? null : undefined,
+      },
     });
-    await activity({ orgId, actorId: actor!.id, entityType: "Job", entityId: jobId, action: `job.${status.toLowerCase()}`, summary: `${status === "PUBLISHED" ? "Published" : status === "PAUSED" ? "Paused" : "Closed"} job "${job.title}"` }, tx);
+    await activity({ orgId, actorId: actor!.id, entityType: "Job", entityId: jobId, action: `job.${status.toLowerCase()}`, summary: `${VERB[status]} job "${job.title}"` }, tx);
   });
-  if (status === "PUBLISHED" && !job.publishedAt && job.drive) {
-    await notify({
-      userIds: job.drive.registrations.map((r) => r.student.userId),
-      type: "drive.job_added",
-      title: `New role in ${job.drive.title}`,
-      body: `${actor!.org!.name} posted "${job.title}". Apply from the drive page.`,
-      link: `/student/drives/${job.drive.id}`,
-    });
+  if (status === "PENDING_APPROVAL") {
+    const admins = await db.user.findMany({ where: { role: { in: ["SUPER_ADMIN", "PLATFORM_ADMIN"] }, status: "ACTIVE" }, select: { id: true } });
+    await notify({ userIds: admins.map((a) => a.id), type: "job.submitted", title: `Job awaiting approval: ${job.title}`, body: `${actor!.org!.name} submitted a job for review.`, link: "/admin/jobs?status=PENDING_APPROVAL", email: false });
   }
+  if (status === "PUBLISHED" && !job.publishedAt) await announceDriveJob(jobId, actor!.org!.name);
+  return { status };
+}
+
+const humanStatus = (s: JobStatus) => s.toLowerCase().replace("_", " ");
+
+/** Tells a drive's registered students about a newly published role. */
+export async function announceDriveJob(jobId: string, companyName: string) {
+  const job = await db.job.findUniqueOrThrow({ where: { id: jobId }, include: { drive: { include: { registrations: { select: { student: { select: { userId: true } } } } } } } });
+  if (!job.drive) return;
+  await notify({
+    userIds: job.drive.registrations.map((r) => r.student.userId),
+    type: "drive.job_added",
+    title: `New role in ${job.drive.title}`,
+    body: `${companyName} posted "${job.title}". Apply from the drive page.`,
+    link: `/student/drives/${job.drive.id}`,
+  });
 }
 
 export async function duplicateJob(actor: Actor | null, jobId: string) {
   const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
   const job = await db.job.findFirst({ where: { id: jobId, orgId }, include: { questions: true, allowedColleges: true } });
   if (!job) throw new NotFoundError("Job");
-  const { id: _id, createdAt: _c, updatedAt: _u, publishedAt: _p, closedAt: _cl, status: _s, moderationStatus: _m, moderationNote: _mn, minCgpa, orgId: _o, createdById: _cb, ...rest } = job;
+  const { id: _id, createdAt: _c, updatedAt: _u, publishedAt: _p, closedAt: _cl, status: _s, moderationStatus: _m, moderationNote: _mn, minCgpa, orgId: _o, createdById: _cb,
+    approvalNote: _an, submittedAt: _sa, archivedAt: _aa, ...rest } = job;
   const copy = await db.job.create({
     data: {
       ...rest,
@@ -157,16 +185,18 @@ export function marketplaceWhere(student: Pick<StudentProfile, "collegeId" | "co
   };
 }
 
-export type EligibilityStudent = Pick<StudentProfile, "cgpa" | "graduationYear" | "activeBacklogs" | "departmentId" | "collegeId" | "collegeLinkStatus" | "placementEligible" | "totalExperienceYears"> & { department?: { name: string; code: string } | null };
+export type EligibilityStudent = Pick<StudentProfile, "cgpa" | "graduationYear" | "activeBacklogs" | "departmentId" | "collegeId" | "collegeLinkStatus" | "placementEligible" | "totalExperienceYears" | "degree" | "branch"> & { department?: { name: string; code: string } | null };
 
-export function checkEligibility(job: Pick<Job, "minCgpa" | "graduationYears" | "eligibleDepartments" | "maxBacklogs" | "experienceMin">, s: EligibilityStudent) {
+export function checkEligibility(job: Pick<Job, "minCgpa" | "graduationYears" | "eligibleDepartments" | "maxBacklogs" | "experienceMin" | "eligibleDegrees">, s: EligibilityStudent) {
   const reasons: string[] = [];
+  if (job.eligibleDegrees?.length && (!s.degree || !job.eligibleDegrees.some((d) => d.toLowerCase() === s.degree!.toLowerCase()))) reasons.push(`Degree must be ${job.eligibleDegrees.join(" / ")}`);
   if (job.minCgpa != null && (s.cgpa == null || Number(s.cgpa) < Number(job.minCgpa))) reasons.push(`Minimum CGPA ${job.minCgpa}`);
   if (job.graduationYears.length && (!s.graduationYear || !job.graduationYears.includes(s.graduationYear))) reasons.push(`Graduation year must be ${job.graduationYears.join("/")}`);
   if (job.maxBacklogs != null && s.activeBacklogs > job.maxBacklogs) reasons.push(`Max ${job.maxBacklogs} active backlogs`);
   if (job.eligibleDepartments.length) {
     const dept = s.department;
-    const match = dept && job.eligibleDepartments.some((d) => [dept.name.toLowerCase(), dept.code.toLowerCase()].includes(d.toLowerCase()));
+    const names = [dept?.name, dept?.code, s.branch].filter(Boolean).map((x) => x!.toLowerCase());
+    const match = names.length > 0 && job.eligibleDepartments.some((d) => names.includes(d.toLowerCase()));
     if (!match) reasons.push(`Open to ${job.eligibleDepartments.join(", ")} only`);
   }
   if (job.experienceMin > Number(s.totalExperienceYears ?? 0)) reasons.push(`Requires ${job.experienceMin}+ years experience`);
@@ -186,19 +216,15 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     const skills = f.skills.split(",").map((s) => s.trim()).filter(Boolean);
     if (skills.length) and.push({ OR: skills.map((s) => ({ skills: { has: s } })) });
   }
-  if (f.experience != null) and.push({ experienceMin: { lte: f.experience } });
-  if (f.salaryMin != null) and.push({ OR: [{ salaryMax: { gte: f.salaryMin } }, { stipend: { gte: f.salaryMin } }] });
-  if (f.type) and.push({ employmentType: f.type });
-  if (f.mode) and.push({ workMode: f.mode });
+  and.push(...commonJobFilters(f));
   if (f.saved) and.push({ savedBy: { some: { studentId } } });
+  if (f.eligibleOnly) and.push(...eligibilityWhere(student));
   const where: Prisma.JobWhereInput = { AND: and };
-  const orderBy: Prisma.JobOrderByWithRelationInput[] =
-    f.sort === "salary" ? [{ salaryMax: { sort: "desc", nulls: "last" } }] : f.sort === "deadline" ? [{ deadline: { sort: "asc", nulls: "last" } }] : [{ publishedAt: "desc" }];
   const [items, total] = await Promise.all([
-    db.job.findMany({
-      where, orderBy, skip: (f.page - 1) * JOB_PAGE_SIZE, take: JOB_PAGE_SIZE,
+    findJobPage(where, f.sort, (f.page - 1) * JOB_PAGE_SIZE, JOB_PAGE_SIZE, (a) => db.job.findMany({
+      ...a,
       include: { org: { select: { name: true, logoKey: true, slug: true } }, savedBy: { where: { studentId }, select: { studentId: true } }, applications: { where: { studentId }, select: { stage: true } } },
-    }),
+    })),
     db.job.count({ where }),
   ]);
   return {
@@ -260,4 +286,33 @@ export async function recommendedJobs(studentId: string, take = 5) {
     .map((j) => ({ ...j, match: j.skills.length ? Math.round((j.skills.filter((k) => lower.has(k.toLowerCase())).length / j.skills.length) * 100) : 0, eligibility: checkEligibility(j, s) }))
     .sort((a, b) => b.match - a.match)
     .slice(0, take);
+}
+
+/** Filters shared by the student marketplace and the public job board. */
+export function commonJobFilters(f: JobSearch): Prisma.JobWhereInput[] {
+  const and: Prisma.JobWhereInput[] = [];
+  if (f.experience != null) and.push({ experienceMin: { lte: f.experience } });
+  if (f.salaryMin != null) and.push({ OR: [{ salaryMax: { gte: f.salaryMin } }, { salaryMin: { gte: f.salaryMin } }] });
+  if (f.stipendMin != null) and.push({ stipend: { gte: f.stipendMin } });
+  if (f.type) and.push({ employmentType: f.type });
+  if (f.mode) and.push({ workMode: f.mode });
+  if (f.closingWithin) and.push({ deadline: { gte: new Date(), lte: new Date(Date.now() + f.closingWithin * 86400_000) } });
+  if (f.degree) and.push({ OR: [{ eligibleDegrees: { isEmpty: true } }, { eligibleDegrees: { has: f.degree } }] });
+  return and;
+}
+
+/** Database-side version of checkEligibility (department matching is still checked per job). */
+function eligibilityWhere(s: EligibilityStudent): Prisma.JobWhereInput[] {
+  const w: Prisma.JobWhereInput[] = [
+    { OR: [{ maxBacklogs: null }, { maxBacklogs: { gte: s.activeBacklogs } }] },
+    { experienceMin: { lte: Number(s.totalExperienceYears ?? 0) } },
+    { OR: [{ minCgpa: null }, ...(s.cgpa != null ? [{ minCgpa: { lte: s.cgpa } }] : [])] },
+    { OR: [{ graduationYears: { isEmpty: true } }, ...(s.graduationYear ? [{ graduationYears: { has: s.graduationYear } }] : [])] },
+    { OR: [{ eligibleDegrees: { isEmpty: true } }, ...(s.degree ? [{ eligibleDegrees: { has: s.degree } }] : [])] },
+  ];
+  return w;
+}
+
+export async function getJobStatus(jobId: string) {
+  return (await db.job.findUniqueOrThrow({ where: { id: jobId }, select: { status: true } })).status;
 }

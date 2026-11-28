@@ -7,7 +7,7 @@ import { demoLoginAction } from "@/server/actions/auth";
 import { cn } from "@/lib/utils";
 import type { DemoAccount } from "@/lib/demo";
 
-const ICON = { Student: GraduationCap, Company: Building2, College: School, "Super Admin": ShieldCheck } as const;
+const ICON = { Student: GraduationCap, Company: Building2, College: School, Admin: ShieldCheck } as const;
 
 function useDemoLogin(next?: string) {
   const router = useRouter();
@@ -24,7 +24,7 @@ function useDemoLogin(next?: string) {
 /** Full grid of demo accounts with one-click login (used on /demo). */
 export function DemoAccountGrid({ accounts, password }: { accounts: DemoAccount[]; password: string }) {
   const { pending, login } = useDemoLogin();
-  const groups = ["Student", "Company", "College", "Super Admin"] as const;
+  const groups = ["Student", "Company", "College", "Admin"] as const;
   return (
     <div className="space-y-8">
       {groups.map((g) => {
@@ -63,7 +63,7 @@ export function DemoAccountGrid({ accounts, password }: { accounts: DemoAccount[
 /** Login-page panel: a primary one-click button for the chosen portal, plus the other portals. */
 export function DemoQuickLogin({ accounts, focus, next }: { accounts: DemoAccount[]; focus?: DemoAccount["group"]; next?: string }) {
   const { pending, login } = useDemoLogin(next);
-  const picks = (["Student", "Company", "College", "Super Admin"] as const).map((g) => accounts.find((a) => a.group === g)!).filter(Boolean);
+  const picks = (["Student", "Company", "College", "Admin"] as const).map((g) => accounts.find((a) => a.group === g)!).filter(Boolean);
   const primary = focus ? picks.find((a) => a.group === focus) : undefined;
   const others = picks.filter((a) => a !== primary);
   return (

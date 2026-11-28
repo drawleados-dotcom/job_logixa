@@ -16,7 +16,7 @@ export async function saveCompanyProfileAction(values: CompanyProfileInput, onbo
     await org.updateCompanyProfile(await getActor(), values, { completeOnboarding: onboarding });
     revalidatePath("/company", "layout");
     return { redirectTo: onboarding ? "/company" : null };
-  }, onboarding ? "Welcome to JOB OS!" : "Company profile saved");
+  }, onboarding ? "Welcome to Logixa!" : "Company profile saved");
 }
 
 export async function saveCollegeProfileAction(values: CollegeProfileInput, onboarding = false) {
@@ -24,7 +24,7 @@ export async function saveCollegeProfileAction(values: CollegeProfileInput, onbo
     await org.updateCollegeProfile(await getActor(), values, { completeOnboarding: onboarding });
     revalidatePath("/college", "layout");
     return { redirectTo: onboarding ? "/college" : null };
-  }, onboarding ? "Welcome to JOB OS!" : "Institution profile saved");
+  }, onboarding ? "Welcome to Logixa!" : "Institution profile saved");
 }
 
 export async function uploadOrgLogoAction(fd: FormData) {

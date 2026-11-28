@@ -1,20 +1,60 @@
 import { db } from "../db";
 
+/** Platform rules editable by a Super Admin (System settings). Defaults apply until changed. */
 export const SETTING_DEFAULTS = {
   requireOrgVerification: true as boolean,
+  /** Open business decision #3: jobs need platform approval before they go live. */
+  requireJobApproval: false as boolean,
+  /** Open business decision #1: "OPEN" = any student may register; "PARTNER_COLLEGES" = only students of colleges on Logixa. */
+  studentRegistrationMode: "OPEN" as string,
+  requirePhoneVerification: true as boolean,
+  requireMfaForAdmins: false as boolean,
   maxActiveApplicationsPerStudent: 50 as number,
+  /** Days to keep read notifications, delivered emails/SMS, handled contact messages and expired tokens. */
+  retentionDays: 365 as number,
   maintenanceBanner: "" as string,
+  /** Master data used in registration / profile / job eligibility dropdowns. */
+  masterDegrees: [
+    "B.E.", "B.Tech", "B.Sc", "BCA", "B.Com", "BBA", "B.A.", "B.Arch", "B.Pharm", "Diploma",
+    "M.E.", "M.Tech", "M.Sc", "MCA", "MBA", "M.Com", "M.A.", "Ph.D",
+  ] as string[],
+  masterBranches: [
+    "Computer Science & Engineering", "Information Technology", "Electronics & Communication", "Electrical & Electronics",
+    "Mechanical Engineering", "Civil Engineering", "Chemical Engineering", "Biotechnology", "Artificial Intelligence & Data Science",
+    "Mathematics", "Physics", "Chemistry", "Commerce", "Business Administration", "Economics", "English", "Other",
+  ] as string[],
 };
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
+export type Settings = typeof SETTING_DEFAULTS;
 
-export async function getSetting<K extends SettingKey>(key: K): Promise<(typeof SETTING_DEFAULTS)[K]> {
-  const row = await db.systemSetting.findUnique({ where: { key } });
-  return (row?.value as (typeof SETTING_DEFAULTS)[K]) ?? SETTING_DEFAULTS[key];
+export async function getSetting<K extends SettingKey>(key: K): Promise<Settings[K]> {
+  const row = await db.systemSetting.findUnique({ where: { key: key as string } });
+  return (row?.value as Settings[K]) ?? SETTING_DEFAULTS[key];
 }
 
-export async function getAllSettings() {
+export async function getAllSettings(): Promise<Settings> {
   const rows = await db.systemSetting.findMany();
   const out = { ...SETTING_DEFAULTS } as Record<string, unknown>;
-  for (const r of rows) out[r.key] = r.value;
-  return out as typeof SETTING_DEFAULTS;
+  for (const r of rows) if (r.key in SETTING_DEFAULTS) out[r.key] = r.value;
+  return out as Settings;
+}
+
+/** Coerces raw form input to the type of the setting's default value. */
+export function coerceSetting(key: SettingKey, value: unknown): unknown {
+  const def = SETTING_DEFAULTS[key];
+  if (Array.isArray(def)) {
+    const arr = Array.isArray(value) ? value : String(value ?? "").split(/[\n,]/);
+    return [...new Set(arr.map((x) => String(x).trim()).filter(Boolean))].slice(0, 200);
+  }
+  if (typeof def === "boolean") return value === true || value === "true";
+  if (typeof def === "number") return Number(value);
+  return String(value ?? "");
+}
+
+/** Graduation-year dropdown: recent batches plus the next four years (client requirement). */
+export function graduationYearOptions(now = new Date()) {
+  const y = now.getFullYear();
+  const years: number[] = [];
+  for (let v = y + 4; v >= y - 6; v--) years.push(v);
+  return years;
 }

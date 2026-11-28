@@ -11,18 +11,31 @@ import { respondToDriveInvite } from "@/lib/services/drives";
 import { respondEventInvite } from "@/lib/services/events";
 import { addInternshipUpdate, completeInternship, setInternshipCertificate, setInternshipStatus } from "@/lib/services/internships";
 import type { JobInput } from "@/lib/validation/job";
-import type { InterviewInput, OfferInput } from "@/lib/validation/hiring";
+import type { InterviewInput, OfferInput, OfferTemplateInput } from "@/lib/validation/hiring";
 
 const rp = (...p: string[]) => p.forEach((x) => revalidatePath(x));
 
 export async function createJobAction(values: JobInput, publish: boolean) {
-  return run(async () => { const j = await jobs.createJob(await getActor(), values, { publish }); rp("/company/jobs", "/company"); return { id: j.id }; }, publish ? "Job published" : "Draft saved");
+  return run(async () => {
+    const j = await jobs.createJob(await getActor(), values, { publish });
+    rp("/company/jobs", "/company");
+    const status = publish ? await jobs.getJobStatus(j.id) : "DRAFT";
+    return { id: j.id, status, message: !publish ? "Draft saved" : status === "PENDING_APPROVAL" ? "Submitted for approval" : "Job published" };
+  });
 }
 export async function updateJobAction(id: string, values: JobInput) {
   return run(async () => { const r = await jobs.updateJob(await getActor(), id, values); rp(`/company/jobs/${id}`, "/company/jobs"); return r; }, "Job updated");
 }
-export async function setJobStatusAction(id: string, status: "PUBLISHED" | "PAUSED" | "CLOSED") {
-  return run(async () => { await jobs.setJobStatus(await getActor(), id, status); rp(`/company/jobs/${id}`, "/company/jobs", "/company"); return true; }, `Job ${status.toLowerCase()}`);
+const STATUS_MESSAGE: Record<string, string> = {
+  PUBLISHED: "Job published", PENDING_APPROVAL: "Submitted for approval. You'll be notified once it's reviewed.", PAUSED: "Job paused",
+  CLOSED: "Job closed", ARCHIVED: "Job archived", DRAFT: "Submission withdrawn — the job is a draft again",
+};
+export async function setJobStatusAction(id: string, status: "PUBLISHED" | "PAUSED" | "CLOSED" | "ARCHIVED" | "DRAFT") {
+  return run(async () => {
+    const r = await jobs.setJobStatus(await getActor(), id, status);
+    rp(`/company/jobs/${id}`, "/company/jobs", "/company");
+    return { status: r.status, message: STATUS_MESSAGE[r.status] };
+  });
 }
 export async function duplicateJobAction(id: string) {
   return run(async () => { const j = await jobs.duplicateJob(await getActor(), id); rp("/company/jobs"); return { id: j.id }; }, "Job duplicated as draft");
@@ -59,8 +72,8 @@ export async function scheduleInterviewAction(values: InterviewInput) {
 export async function rescheduleInterviewAction(id: string, values: unknown, appId: string) {
   return run(async () => { await hiring.rescheduleInterview(await getActor(), id, values); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Interview rescheduled");
 }
-export async function interviewStatusAction(id: string, status: Extract<InterviewStatus, "CANCELLED" | "COMPLETED" | "NO_SHOW">, appId: string) {
-  return run(async () => { await hiring.setInterviewStatus(await getActor(), id, status); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Interview updated");
+export async function interviewStatusAction(id: string, status: Extract<InterviewStatus, "CANCELLED" | "COMPLETED" | "NO_SHOW">, appId: string, reason?: string) {
+  return run(async () => { await hiring.setInterviewStatus(await getActor(), id, status, reason?.slice(0, 500)); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Interview updated");
 }
 export async function feedbackAction(id: string, values: unknown, appId: string) {
   return run(async () => { await hiring.submitFeedback(await getActor(), id, values); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Feedback submitted");
@@ -84,8 +97,27 @@ export async function sendOfferAction(offerId: string, appId: string) {
 export async function withdrawOfferAction(offerId: string, appId: string) {
   return run(async () => { await hiring.withdrawOffer(await getActor(), offerId); rp(`/company/candidates/${appId}`, "/company/offers"); return true; }, "Offer withdrawn");
 }
-export async function hireAction(appId: string) {
-  return run(async () => { await hiring.hireCandidate(await getActor(), appId); rp(`/company/candidates/${appId}`, "/company/offers", "/company"); return true; }, "Candidate marked as hired 🎉");
+export async function hireAction(appId: string, joinedOn?: string) {
+  return run(async () => {
+    await hiring.hireCandidate(await getActor(), appId, joinedOn ? new Date(`${joinedOn}T09:00:00`) : undefined);
+    rp(`/company/candidates/${appId}`, "/company/offers", "/company");
+    return true;
+  }, "Joining confirmed 🎉");
+}
+export async function interviewOutcomeAction(id: string, values: { outcome: "PASS" | "HOLD" | "FAIL"; note?: string }, appId: string) {
+  return run(async () => { await hiring.setInterviewOutcome(await getActor(), id, values); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Decision recorded");
+}
+export async function offerClarificationReplyAction(offerId: string, appId: string, message: string) {
+  return run(async () => { await hiring.respondOfferClarification(await getActor(), offerId, message); rp(`/company/candidates/${appId}`); return true; }, "Reply sent to the candidate");
+}
+export async function saveOfferTemplateAction(id: string | null, values: OfferTemplateInput) {
+  return run(async () => { const tid = await hiring.upsertOfferTemplate(await getActor(), id, values); rp("/company/offers/templates"); return { id: tid }; }, "Template saved");
+}
+export async function approveOfferTemplateAction(id: string) {
+  return run(async () => { await hiring.approveOfferTemplate(await getActor(), id); rp("/company/offers/templates"); return true; }, "Template approved");
+}
+export async function deleteOfferTemplateAction(id: string) {
+  return run(async () => { await hiring.deleteOfferTemplate(await getActor(), id); rp("/company/offers/templates"); return true; }, "Template deleted");
 }
 
 export async function respondDriveAction(id: string, accept: boolean) {

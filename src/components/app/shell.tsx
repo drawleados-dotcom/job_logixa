@@ -13,24 +13,28 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { NAV, SEARCH_TARGET, type Portal } from "./nav";
 import { listNotificationsAction, logoutAction, markNotificationsReadAction } from "@/server/actions/common";
+import { Logo, LogoMark } from "@/components/brand/logo";
 
 const useUi = create<{ collapsed: boolean; toggle: () => void }>()(
-  persist((set) => ({ collapsed: false, toggle: () => set((s) => ({ collapsed: !s.collapsed })) }), { name: "jobos-ui" }),
+  persist((set) => ({ collapsed: false, toggle: () => set((s) => ({ collapsed: !s.collapsed })) }), { name: "logixa-ui" }),
 );
 
-type ShellUser = { name: string; email: string; avatarUrl?: string | null; orgName?: string; orgStatus?: string; roleLabel: string };
+type ShellUser = { name: string; email: string; avatarUrl?: string | null; orgName?: string; orgStatus?: string; roleLabel: string; superAdmin?: boolean };
 
-function NavList({ portal, collapsed, onNavigate }: { portal: Portal; collapsed?: boolean; onNavigate?: () => void }) {
+function NavList({ portal, collapsed, onNavigate, superAdmin }: { portal: Portal; collapsed?: boolean; onNavigate?: () => void; superAdmin?: boolean }) {
   const pathname = usePathname();
   const root = `/${portal}`;
+  const matches = (href: string) => (href === root ? pathname === root : pathname === href || pathname.startsWith(href + "/"));
+  // Highlight only the most specific matching item (e.g. "Offer Templates", not also "Offers")
+  const activeHref = NAV[portal].flatMap((g) => g.items).map((i) => i.href).filter(matches).sort((x, y) => y.length - x.length)[0];
   return (
     <nav className="flex-1 space-y-4 overflow-y-auto px-2 py-3 scrollbar-thin">
       {NAV[portal].map((group, gi) => (
         <div key={gi}>
           {group.section && !collapsed && <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">{group.section}</div>}
           <ul className="space-y-0.5">
-            {group.items.map((item) => {
-              const active = item.href === root ? pathname === root : pathname === item.href || pathname.startsWith(item.href + "/");
+            {group.items.filter((item) => !item.superOnly || superAdmin).map((item) => {
+              const active = item.href === activeHref;
               const Icon = item.icon;
               return (
                 <li key={item.href}>
@@ -59,13 +63,11 @@ function NavList({ portal, collapsed, onNavigate }: { portal: Portal; collapsed?
 
 function Brand({ collapsed, sub }: { collapsed?: boolean; sub?: string }) {
   return (
-    <div className="flex h-14 items-center gap-2 border-b border-white/10 px-4">
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">J</div>
-      {!collapsed && (
-        <div className="min-w-0">
-          <div className="text-sm font-bold text-white">JOB OS</div>
-          {sub && <div className="truncate text-[11px] text-sidebar-muted">{sub}</div>}
-        </div>
+    <div className="flex h-14 items-center gap-2 border-b border-white/10 px-3">
+      {collapsed ? (
+        <span className="flex items-center justify-center rounded-lg bg-white px-1 py-1"><LogoMark className="h-5" /></span>
+      ) : (
+        <Logo href={null} tone="dark" sub={sub} className="min-w-0 [&_span]:truncate" />
       )}
     </div>
   );
@@ -136,7 +138,7 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
     <div className="flex min-h-screen">
       <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] lg:flex", isCollapsed ? "w-16" : "w-64")}>
         <Brand collapsed={isCollapsed} sub={user.orgName ?? user.roleLabel} />
-        <NavList portal={portal} collapsed={isCollapsed} />
+        <NavList portal={portal} collapsed={isCollapsed} superAdmin={user.superAdmin} />
         <button onClick={toggle} className="flex items-center gap-2 border-t border-white/10 px-4 py-3 text-xs text-sidebar-muted hover:text-white">
           {isCollapsed ? <ChevronsRight className="mx-auto h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse</>}
         </button>
@@ -149,7 +151,7 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
             <D.Title className="sr-only">Navigation</D.Title>
             <Brand sub={user.orgName ?? user.roleLabel} />
             <D.Close className="absolute right-3 top-4 text-white/70"><X className="h-5 w-5" /></D.Close>
-            <NavList portal={portal} onNavigate={() => setMobileOpen(false)} />
+            <NavList portal={portal} onNavigate={() => setMobileOpen(false)} superAdmin={user.superAdmin} />
           </D.Content>
         </D.Portal>
       </D.Root>

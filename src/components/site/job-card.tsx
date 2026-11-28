@@ -5,8 +5,11 @@ import { formatDate, formatSalaryRange, humanize, timeAgo, initials } from "@/li
 
 type J = { id: string; title: string; location: string; workMode: string; employmentType: string; salaryMin: number | null; salaryMax: number | null; stipend: number | null; currency: string; experienceMin: number; deadline: Date | null; publishedAt: Date | null; createdAt: Date; skills: string[]; org: { name: string } };
 
-export function pay(j: Pick<J, "employmentType" | "stipend" | "salaryMin" | "salaryMax" | "currency">) {
-  return j.employmentType === "INTERNSHIP" ? (j.stipend ? `${formatSalaryRange(j.stipend, null, j.currency)} / month` : "Stipend not disclosed") : formatSalaryRange(j.salaryMin, j.salaryMax, j.currency);
+const PERIOD: Record<string, string> = { YEAR: " / year", MONTH: " / month", HOUR: " / hour" };
+export function pay(j: Pick<J, "employmentType" | "stipend" | "salaryMin" | "salaryMax" | "currency"> & { salaryPeriod?: string | null }) {
+  if (j.employmentType === "INTERNSHIP") return j.stipend ? `${formatSalaryRange(j.stipend, null, j.currency)} / month` : "Stipend not disclosed";
+  const range = formatSalaryRange(j.salaryMin, j.salaryMax, j.currency);
+  return j.salaryMin == null && j.salaryMax == null ? range : `${range}${PERIOD[j.salaryPeriod ?? "YEAR"] ?? ""}`;
 }
 
 export function JobCard({ job: j }: { job: J }) {

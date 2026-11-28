@@ -1,0 +1,45 @@
+import { Check, Minus } from "lucide-react";
+import { ACTIONS, MATRIX, PRINCIPAL_LABEL, SCOPE_NOTE, type Principal, type Scope } from "@/lib/permissions";
+import { PageHeader } from "@/components/app/page";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+const PRINCIPALS = Object.keys(PRINCIPAL_LABEL) as Principal[];
+const SCOPE_SHORT: Record<Scope, string> = { own: "Own", org: "Org", oversight: "Oversight", override: "Override" };
+
+/** Rendered from lib/permissions.ts — the same role groups the server-side guards enforce. */
+export default function PermissionsPage() {
+  return (
+    <>
+      <PageHeader title="Roles & permissions" description="Who can view, create, edit, approve, export and delete what. This matrix is generated from the same definitions the server enforces on every request; data is always scoped to the user's own organization or records." />
+      <Card className="mb-6"><CardContent className="flex flex-wrap gap-x-6 gap-y-1 pt-5 text-xs text-muted-foreground">
+        <span><Check className="mr-1 inline h-3 w-3 text-success" />Allowed</span>
+        {(Object.keys(SCOPE_NOTE) as Scope[]).map((s) => <span key={s}><b className="text-foreground">{SCOPE_SHORT[s]}</b> — {SCOPE_NOTE[s]}</span>)}
+      </CardContent></Card>
+      <div className="space-y-4">
+        {MATRIX.map((cap) => (
+          <Card key={cap.key}>
+            <CardHeader className="pb-2"><CardTitle className="text-base">{cap.label}</CardTitle></CardHeader>
+            <CardContent className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-sm">
+                <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1 pr-3 font-medium">Role</th>{ACTIONS.map((a) => <th key={a} className="px-2 py-1 font-medium capitalize">{a}</th>)}</tr></thead>
+                <tbody>
+                  {PRINCIPALS.filter((p) => cap.grants[p]).map((p) => (
+                    <tr key={p} className="border-t">
+                      <td className="py-1.5 pr-3 font-medium">{PRINCIPAL_LABEL[p]}</td>
+                      {ACTIONS.map((a) => {
+                        const g = cap.grants[p]?.[a];
+                        return <td key={a} className="px-2 py-1.5">{g === true ? <Check className="h-4 w-4 text-success" aria-label="allowed" /> : g ? <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs text-primary" title={SCOPE_NOTE[g]}>{SCOPE_SHORT[g]}</span> : <Minus className="h-4 w-4 text-muted-foreground/40" aria-label="not allowed" />}</td>;
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {PRINCIPALS.filter((p) => !cap.grants[p]).length > 0 && <p className="mt-2 text-xs text-muted-foreground">No access: {PRINCIPALS.filter((p) => !cap.grants[p]).map((p) => PRINCIPAL_LABEL[p]).join(", ")}</p>}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <p className="mt-6 text-xs text-muted-foreground">Trainer / Mentor permissions (training and live projects) arrive with the Phase 2 Training & Live Projects release.</p>
+    </>
+  );
+}

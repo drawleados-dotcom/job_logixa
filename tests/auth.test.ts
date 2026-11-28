@@ -4,7 +4,7 @@ import {
   createSession, loginWithPassword, registerAccount, requestPasswordReset, resetPassword, userIdFromSession, verifyEmail, destroySession,
 } from "@/lib/auth/service";
 import { setJobStatus, createJob } from "@/lib/services/jobs";
-import { actor, jobInput, makeAdmin, PASSWORD, resetDb } from "./helpers";
+import { actor, jobInput, makeAdmin, PASSWORD, resetDb, studentRegistration } from "./helpers";
 import { setOrgStatus } from "@/lib/services/admin";
 import { updateCompanyProfile } from "@/lib/services/org";
 
@@ -12,10 +12,12 @@ beforeAll(resetDb);
 
 describe("1. Student registration and login", () => {
   it("registers, requires email verification, then logs in with a session", async () => {
-    const { user, verification } = await registerAccount({ name: "Asha Rao", email: "Asha@Example.com", password: PASSWORD, accountType: "STUDENT", acceptTerms: true });
+    const { user, verification } = await registerAccount(studentRegistration("Asha Rao", "Asha@Example.com", { phone: "98765 43210" }));
     expect(user.email).toBe("asha@example.com");
     expect(user.role).toBe("STUDENT");
-    expect(await db.studentProfile.count({ where: { userId: user.id } })).toBe(1);
+    expect(user.phone).toBe("+919876543210"); // normalised Indian mobile
+    const profile = await db.studentProfile.findUniqueOrThrow({ where: { userId: user.id } });
+    expect(profile).toMatchObject({ degree: "B.E.", branch: "Computer Science & Engineering", graduationYear: 2026, state: "Tamil Nadu", pincode: "600001", collegeName: "Independent Institute" });
     // An email was "sent" (logged to outbox since SMTP is not configured)
     expect(await db.emailOutbox.count({ where: { to: "asha@example.com", status: "LOGGED" } })).toBe(1);
 
@@ -31,8 +33,12 @@ describe("1. Student registration and login", () => {
   });
 
   it("rejects duplicate emails and weak passwords", async () => {
-    await expect(registerAccount({ name: "Dup", email: "asha@example.com", password: PASSWORD, accountType: "STUDENT", acceptTerms: true })).rejects.toThrow(/already exists/);
-    await expect(registerAccount({ name: "Weak", email: "weak@example.com", password: "short", accountType: "STUDENT", acceptTerms: true })).rejects.toThrow();
+    await expect(registerAccount(studentRegistration("Dup", "asha@example.com"))).rejects.toThrow(/already exists/);
+    await expect(registerAccount(studentRegistration("Weak", "weak@example.com", { password: "short" }))).rejects.toThrow();
+    // 5.1: mobile, course details and address are mandatory for students
+    await expect(registerAccount(studentRegistration("No Phone", "nophone@example.com", { phone: undefined }))).rejects.toThrow(/Mobile number is required/);
+    await expect(registerAccount(studentRegistration("No Degree", "nodegree@example.com", { degree: undefined }))).rejects.toThrow(/degree/i);
+    await expect(registerAccount(studentRegistration("No PIN", "nopin@example.com", { pincode: undefined }))).rejects.toThrow(/PIN/);
   });
 
   it("resets a forgotten password and revokes existing sessions", async () => {
@@ -61,7 +67,14 @@ describe("2. Company registration and login", () => {
     expect(a.memberRole).toBe("OWNER");
     expect(await db.subscription.count({ where: { orgId: a.org!.id } })).toBe(1);
 
-    await updateCompanyProfile(a, { name: "Acme Corp", industry: "Software", companySize: "11-50", description: "Acme builds rockets and roadrunner traps.", city: "Pune", country: "India", officialEmail: "hr@acme.test", hrContactName: "Ravi", hrContactEmail: "hr@acme.test" }, { completeOnboarding: true });
+    const profile = { name: "Acme Corp", industry: "Software", companySize: "11-50", description: "Acme builds rockets and roadrunner traps.", city: "Pune", country: "India", officialEmail: "hr@acme.test", hrContactName: "Ravi", hrContactDesignation: "HR Manager", hrContactEmail: "hr@acme.test", hrContactPhone: "+91 20 4000 1234", registrationId: "U12345MH2020PTC000001" };
+    // 6.1: the authorized representative declaration is required to complete onboarding
+    await expect(updateCompanyProfile(a, profile, { completeOnboarding: true })).rejects.toThrow(/declaration/);
+    await updateCompanyProfile(a, { ...profile, declarationName: "Ravi Kumar", acceptDeclaration: true }, { completeOnboarding: true });
+    const org = await db.organization.findUniqueOrThrow({ where: { id: a.org!.id } });
+    expect(org.declarationName).toBe("Ravi Kumar");
+    expect(org.declarationAcceptedAt).not.toBeNull();
+    expect(org.hrContactDesignation).toBe("HR Manager");
     a = await actor(user.id);
     expect(a.onboarded).toBe(true);
 

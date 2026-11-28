@@ -11,12 +11,17 @@ import type { Actor } from "../auth/actor";
 import { ORG_ROLES_COLLEGE, ORG_ROLES_COMPANY } from "../constants";
 import { collegeProfileSchema, companyProfileSchema, inviteMemberSchema, memberRoleSchema, type CollegeProfileInput, type CompanyProfileInput } from "../validation/org";
 import { slugify } from "../utils";
+import { isAdminRole } from "../permissions";
 
 export async function updateCompanyProfile(actor: Actor | null, input: CompanyProfileInput, opts: { completeOnboarding?: boolean } = {}) {
   const { orgId } = requireOrg(actor, "COMPANY", { roles: ORG_ADMIN_ROLES });
-  const data = companyProfileSchema.parse(input);
+  const { acceptDeclaration, declarationName, ...data } = companyProfileSchema.parse(input);
+  const org = await db.organization.findUniqueOrThrow({ where: { id: orgId } });
+  // The authorized-representative declaration must be accepted once (at onboarding at the latest)
+  const declaration = acceptDeclaration && declarationName ? { declarationName, declarationAcceptedAt: org.declarationAcceptedAt ?? new Date() } : {};
+  if (!org.declarationAcceptedAt && !declaration.declarationAcceptedAt && opts.completeOnboarding) throw new AppError("Enter the authorized representative's name and accept the declaration");
   await db.$transaction(async (tx) => {
-    await tx.organization.update({ where: { id: orgId }, data });
+    await tx.organization.update({ where: { id: orgId }, data: { ...data, ...declaration } });
     if (opts.completeOnboarding) await tx.user.update({ where: { id: actor!.id }, data: { onboardedAt: new Date() } });
     await audit({ actorId: actor!.id, orgId, action: opts.completeOnboarding ? "org.onboarded" : "org.profile_updated", entityType: "Organization", entityId: orgId }, tx);
   });
@@ -70,17 +75,17 @@ export async function inviteMember(actor: Actor | null, input: { email: string; 
   if (!allowed.includes(role)) throw new AppError("That role is not available for this organization type");
 
   const existingUser = await db.user.findUnique({ where: { email }, include: { memberships: true } });
-  if (existingUser && (existingUser.memberships.length || existingUser.role === "STUDENT" || existingUser.role === "SUPER_ADMIN"))
+  if (existingUser && (existingUser.memberships.length || existingUser.role === "STUDENT" || isAdminRole(existingUser.role)))
     throw new ConflictError("This email already belongs to another account or organization");
 
   const sub = await db.subscription.findUnique({ where: { orgId } });
   const [members, pending] = await Promise.all([db.orgMember.count({ where: { orgId } }), db.orgInvite.count({ where: { orgId, acceptedAt: null, expiresAt: { gt: new Date() } } })]);
-  if (sub && members + pending >= sub.seats) throw new AppError(`Your ${sub.plan} plan allows ${sub.seats} team seats. Ask JOB OS support to upgrade.`);
+  if (sub && members + pending >= sub.seats) throw new AppError(`Your ${sub.plan} plan allows ${sub.seats} team seats. Ask Logixa support to upgrade.`);
 
   const raw = randomToken();
   const invite = await db.orgInvite.create({ data: { orgId, email, role: role as OrgMemberRole, tokenHash: sha256(raw), invitedById: actor!.id, expiresAt: new Date(Date.now() + 7 * 86400_000) } });
   const url = `${env.appUrl}/invite/${raw}?kind=org`;
-  await sendEmail({ to: email, subject: `You're invited to join ${actor!.org!.name} on JOB OS`, html: emailLayout(`Join ${actor!.org!.name}`, `${actor!.name} invited you to join as <b>${role.replace("_", " ").toLowerCase()}</b>.`, { label: "Accept invitation", url }) });
+  await sendEmail({ to: email, subject: `You're invited to join ${actor!.org!.name} on Logixa`, html: emailLayout(`Join ${actor!.org!.name}`, `${actor!.name} invited you to join as <b>${role.replace("_", " ").toLowerCase()}</b>.`, { label: "Accept invitation", url }) });
   await audit({ actorId: actor!.id, orgId, action: "org.member_invited", entityType: "OrgInvite", entityId: invite.id, meta: { email, role } });
   return { invite, url };
 }
@@ -152,9 +157,9 @@ export async function createTicket(actor: Actor | null, input: { subject: string
 export async function replyTicket(actor: Actor | null, ticketId: string, body: string) {
   if (!actor) throw new ForbiddenError();
   const t = await db.supportTicket.findUnique({ where: { id: ticketId } });
-  if (!t || (actor.role !== "SUPER_ADMIN" && t.userId !== actor.id)) throw new NotFoundError("Ticket");
+  if (!t || (!isAdminRole(actor.role) && t.userId !== actor.id)) throw new NotFoundError("Ticket");
   if (!body.trim()) throw new AppError("Message cannot be empty");
   await db.ticketMessage.create({ data: { ticketId, authorId: actor.id, body: body.trim().slice(0, 5000) } });
-  await db.supportTicket.update({ where: { id: ticketId }, data: { status: actor.role === "SUPER_ADMIN" && t.status === "OPEN" ? "IN_PROGRESS" : t.status } });
+  await db.supportTicket.update({ where: { id: ticketId }, data: { status: isAdminRole(actor.role) && t.status === "OPEN" ? "IN_PROGRESS" : t.status } });
   return t;
 }

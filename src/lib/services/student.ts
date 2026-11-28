@@ -10,10 +10,12 @@ import { randomToken } from "../crypto";
 import { generateResumePdf } from "../pdf";
 import { formatDate, slugify } from "../utils";
 import {
-  academicSchema, achievementSchema, certificationSchema, educationSchema, experienceSchema, personalSchema, preferencesSchema,
-  privacySchema, projectSchema, resumeBuilderSchema, studentOnboardingSchema, type ResumeBuilderInput,
+  academicSchema, achievementSchema, certificationSchema, codingProfilesSchema, educationSchema, experienceSchema, personalSchema, preferencesSchema,
+  privacySchema, projectSchema, resumeBuilderSchema, skillsSchema, studentOnboardingSchema, type ResumeBuilderInput,
 } from "../validation/student";
+import type { DocumentKind } from "@prisma/client";
 import { PLACEMENT_ROLES } from "../auth/guards";
+import { getSetting } from "./settings";
 
 /** Validates that a department/course belongs to the given college (prevents cross-tenant references). */
 async function validateAcademicRefs(tx: Tx, collegeId?: string | null, departmentId?: string | null, courseId?: string | null) {
@@ -52,15 +54,22 @@ async function notifyCollegeOfLinkRequest(collegeId: string, studentName: string
 export async function completeStudentOnboarding(actor: Actor | null, input: unknown) {
   const { actor: a, studentId } = requireStudent(actor);
   const v = studentOnboardingSchema.parse(input);
+  if (!a.phoneVerified && (await getSetting("requirePhoneVerification"))) throw new AppError("Verify your mobile number first");
   const profile = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId } });
+  const collegeId = v.collegeId ?? profile.collegeId ?? undefined; // set at registration
   let linked: string | null = null;
   await db.$transaction(async (tx) => {
-    await validateAcademicRefs(tx, v.collegeId, v.departmentId);
+    await validateAcademicRefs(tx, collegeId, v.departmentId);
     await tx.studentProfile.update({
       where: { id: studentId },
-      data: { headline: v.headline, phone: v.phone, city: v.city, country: v.country, departmentId: v.departmentId ?? null, rollNumber: v.rollNumber, graduationYear: v.graduationYear, cgpa: v.cgpa, skills: v.skills, preferredRoles: v.preferredRoles },
+      data: {
+        headline: v.headline, phone: a.phone ?? undefined, city: v.city ?? profile.city, country: v.country ?? profile.country ?? "India",
+        departmentId: v.departmentId ?? null, rollNumber: v.rollNumber ?? profile.rollNumber, graduationYear: v.graduationYear ?? profile.graduationYear,
+        cgpa: v.cgpa, activeBacklogs: v.activeBacklogs ?? 0, skills: v.skills, skillDetails: v.skills.map((name) => ({ name, level: "INTERMEDIATE" as const, category: "TECHNICAL" })),
+        preferredRoles: v.preferredRoles, preferredLocations: v.preferredLocations, availability: v.availability, linkedinUrl: v.linkedinUrl, githubUrl: v.githubUrl,
+      },
     });
-    linked = await applyCollegeChange(tx, studentId, profile.collegeId, v.collegeId);
+    linked = await applyCollegeChange(tx, studentId, profile.collegeId, collegeId);
     await tx.user.update({ where: { id: a.id }, data: { onboardedAt: new Date() } });
   });
   if (linked) await notifyCollegeOfLinkRequest(linked, a.name);
@@ -82,9 +91,10 @@ export async function updateAcademic(actor: Actor | null, input: unknown) {
   await db.$transaction(async (tx) => {
     await validateAcademicRefs(tx, v.collegeId, v.departmentId, v.courseId);
     const { collegeId, ...rest } = v;
+    // Once verified, the college owns department, course, degree/branch, batch, CGPA and backlogs.
     const data = locked
       ? { percentage10: rest.percentage10, percentage12: rest.percentage12, enrollmentYear: rest.enrollmentYear }
-      : { ...rest, departmentId: rest.departmentId ?? null, courseId: rest.courseId ?? null };
+      : { ...rest, departmentId: rest.departmentId ?? null, courseId: rest.courseId ?? null, collegeName: collegeId ? null : rest.collegeName ?? null, academicVerifiedAt: null, academicVerifiedById: null };
     await tx.studentProfile.update({ where: { id: studentId }, data });
     linked = await applyCollegeChange(tx, studentId, profile.collegeId, collegeId);
   });
@@ -94,7 +104,8 @@ export async function updateAcademic(actor: Actor | null, input: unknown) {
 
 export async function updatePreferences(actor: Actor | null, input: unknown) {
   const { studentId } = requireStudent(actor);
-  const v = preferencesSchema.parse(input);
+  // Skills are edited with their proficiency in updateSkills, so they are ignored here.
+  const { skills: _skills, ...v } = preferencesSchema.parse(input);
   await db.studentProfile.update({ where: { id: studentId }, data: v });
 }
 
@@ -156,7 +167,7 @@ export async function setProjectImage(actor: Actor | null, projectId: string, ke
 export async function profileCompletion(studentId: string) {
   const p = await db.studentProfile.findUniqueOrThrow({
     where: { id: studentId },
-    include: { user: true, _count: { select: { educations: true, experiences: true, projects: true, certifications: true, resumes: true } } },
+    include: { user: true, _count: { select: { educations: true, experiences: true, projects: true, certifications: true, resumes: true, documents: true } } },
   });
   const checks: [string, boolean][] = [
     ["Profile photo", !!p.user.avatarKey],
@@ -169,12 +180,17 @@ export async function profileCompletion(studentId: string) {
     ["Graduation year", !!p.graduationYear],
     ["CGPA", p.cgpa != null],
     ["Skills (3+)", p.skills.length >= 3],
+    ["Skill proficiency", p.skillDetails.length >= 3],
+    ["Address", !!p.state && !!p.pincode],
+    ["Degree & branch", !!p.degree && !!p.branch],
+    ["Mobile verified", !!p.user.phoneVerifiedAt],
     ["Preferred roles", p.preferredRoles.length > 0],
     ["Salary expectations", p.expectedSalaryMin != null],
     ["Education", p._count.educations > 0],
     ["Projects", p._count.projects > 0],
     ["Certifications or experience", p._count.certifications + p._count.experiences > 0],
     ["Resume", p._count.resumes > 0],
+    ["Documents (transcript / certificates)", p._count.documents > 0],
   ];
   const done = checks.filter(([, ok]) => ok).length;
   return { percent: Math.round((done / checks.length) * 100), missing: checks.filter(([, ok]) => !ok).map(([l]) => l) };
@@ -275,4 +291,44 @@ export async function getPublicPortfolio(slug: string) {
     },
   });
   return p;
+}
+
+// ───────── Skills (with proficiency) & coding profiles ─────────
+
+export async function updateSkills(actor: Actor | null, input: unknown) {
+  const { studentId } = requireStudent(actor);
+  const v = skillsSchema.parse(input);
+  const seen = new Set<string>();
+  const skills = v.skills.filter((x) => !seen.has(x.name.toLowerCase()) && seen.add(x.name.toLowerCase()));
+  await db.studentProfile.update({ where: { id: studentId }, data: { skillDetails: { set: skills }, skills: skills.map((x) => x.name) } });
+}
+
+export async function updateCodingProfiles(actor: Actor | null, input: unknown) {
+  const { studentId } = requireStudent(actor);
+  const v = codingProfilesSchema.parse(input);
+  await db.studentProfile.update({ where: { id: studentId }, data: { codingProfiles: { set: v.profiles.map((p) => ({ platform: p.platform, handle: p.handle, url: p.url ?? null, rating: p.rating ?? null })) } } });
+}
+
+// ───────── Documents (transcripts, certificates, mark sheets, ID proof) ─────────
+
+export const DOCUMENT_KINDS: DocumentKind[] = ["TRANSCRIPT", "MARKSHEET", "CERTIFICATE", "ID_PROOF", "OTHER"];
+
+export async function addStudentDocument(actor: Actor | null, kind: DocumentKind, file: { key: string; contentType: string; size: number; name: string }, name?: string) {
+  const { actor: a, studentId } = requireStudent(actor);
+  if (!DOCUMENT_KINDS.includes(kind)) throw new AppError("Choose a document type");
+  if ((await db.studentDocument.count({ where: { studentId } })) >= 30) throw new AppError("You can keep up to 30 documents. Delete some first.");
+  const doc = await db.studentDocument.create({ data: { studentId, kind, name: (name?.trim() || file.name).slice(0, 120), fileKey: file.key, mimeType: file.contentType, size: file.size } });
+  await audit({ actorId: a.id, action: "student.document_uploaded", entityType: "StudentDocument", entityId: doc.id, meta: { kind } });
+  return doc;
+}
+
+export async function deleteStudentDocument(actor: Actor | null, id: string) {
+  const { actor: a, studentId } = requireStudent(actor);
+  const doc = await db.studentDocument.findFirst({ where: { id, studentId } });
+  if (!doc) throw new NotFoundError("Document");
+  const inUse = await db.application.count({ where: { studentId, documentIds: { has: id }, stage: { notIn: ["WITHDRAWN", "REJECTED", "HIRED"] } } });
+  if (inUse) throw new AppError(`This document is attached to ${inUse} active application(s) and can't be deleted`);
+  await db.studentDocument.delete({ where: { id } });
+  await storage().remove(doc.fileKey).catch((e) => console.error("[storage] remove failed", e));
+  await audit({ actorId: a.id, action: "student.document_deleted", entityType: "StudentDocument", entityId: id });
 }

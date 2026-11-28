@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE } from "./lib/auth/cookie";
 
 const PROTECTED = ["/student", "/company", "/college", "/admin", "/onboarding"];
 
@@ -10,7 +11,7 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (!PROTECTED.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
   const hasSession =
-    req.cookies.has("jobos_session") || req.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+    req.cookies.has(SESSION_COOKIE) || req.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
   if (!hasSession) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";

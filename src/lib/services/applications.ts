@@ -10,8 +10,15 @@ import { applySchema, type ApplyInput } from "../validation/student";
 import { checkEligibility, marketplaceWhere } from "./jobs";
 import { checkDriveEligibility } from "./drives";
 import { getSetting } from "./settings";
+import { assertPolicyAllowsApplication, policyFor } from "./placement-policy";
+import { humanize } from "../utils";
 
 export const ATS_PAGE_SIZE = 25;
+
+/** Stages that free the student to apply to the same job again. */
+export const INACTIVE_STAGES: ApplicationStage[] = ["WITHDRAWN", "REJECTED"];
+export const activeKey = (jobId: string, studentId: string) => `${jobId}:${studentId}`;
+const closedKey = (applicationId: string) => `closed:${applicationId}`;
 
 // ───────── Student: apply / withdraw ─────────
 
@@ -33,7 +40,7 @@ export async function applyToJob(actor: Actor | null, input: ApplyInput) {
   if (job.drive) {
     const reg = await db.driveRegistration.findUnique({ where: { driveId_studentId: { driveId: job.drive.id, studentId } } });
     if (!reg) throw new ForbiddenError("Register for the placement drive before applying to its roles");
-    const de = checkDriveEligibility(job.drive, student);
+    const de = checkDriveEligibility(job.drive, student, await policyFor(student));
     if (!de.eligible) throw new AppError(`Not eligible: ${de.reasons.join("; ")}`);
   }
   const elig = checkEligibility(job, student);
@@ -41,6 +48,14 @@ export async function applyToJob(actor: Actor | null, input: ApplyInput) {
 
   const resume = await db.resume.findFirst({ where: { id: v.resumeId, studentId } });
   if (!resume) throw new AppError("Select one of your resumes");
+
+  // Documents the employer asked for (transcript, certificates, …) must be attached
+  const docs = v.documentIds.length ? await db.studentDocument.findMany({ where: { id: { in: v.documentIds }, studentId } }) : [];
+  if (docs.length !== v.documentIds.length) throw new AppError("Select documents from your profile");
+  const missing = job.requiredDocuments.filter((k) => !docs.some((d) => d.kind === k));
+  if (missing.length) throw new AppError(`Attach the required documents: ${missing.map((k) => humanize(k).toLowerCase()).join(", ")}`);
+
+  await assertPolicyAllowsApplication(student, job);
 
   for (const q of job.questions) if (q.required && !v.answers[q.id]?.trim()) throw new AppError(`Please answer: "${q.question}"`);
 
@@ -56,9 +71,11 @@ export async function applyToJob(actor: Actor | null, input: ApplyInput) {
           jobId: job.id,
           studentId,
           resumeId: resume.id,
+          documentIds: docs.map((d) => d.id),
           coverLetter: v.coverLetter,
           source: job.drive ? "CAMPUS_DRIVE" : job.shares.length ? "COLLEGE_SHARE" : "DIRECT",
           driveId: job.drive?.id,
+          activeKey: activeKey(job.id, studentId),
           answers: { create: job.questions.filter((q) => v.answers[q.id]?.trim()).map((q) => ({ questionId: q.id, answer: v.answers[q.id]!.trim() })) },
           history: { create: { toStage: "NEW", changedById: a.id, note: "Application submitted" } },
         },
@@ -67,7 +84,7 @@ export async function applyToJob(actor: Actor | null, input: ApplyInput) {
       return created;
     });
   } catch (e) {
-    // Partial unique index "application_active_unique" guards against races/double submits
+    // The unique index on activeKey ("<jobId>:<studentId>" while active) guards against races/double submits
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new ConflictError("You already have an active application for this job");
     throw e;
   }
@@ -101,10 +118,23 @@ export async function withdrawApplication(actor: Actor | null, applicationId: st
  * in the meantime (the WHERE includes the expected current stage). Always writes history.
  */
 export async function transition(tx: Tx, applicationId: string, from: ApplicationStage, to: ApplicationStage, actorId: string | null, note?: string) {
-  const r = await tx.application.updateMany({
-    where: { id: applicationId, stage: from },
-    data: { stage: to, stageChangedAt: new Date(), ...(to === "HIRED" ? { hiredAt: new Date() } : {}) },
-  });
+  // Keep the "one active application per job" key in step with the stage
+  let key: string | undefined;
+  if (INACTIVE_STAGES.includes(to)) key = closedKey(applicationId);
+  else if (INACTIVE_STAGES.includes(from)) {
+    const a = await tx.application.findUniqueOrThrow({ where: { id: applicationId }, select: { jobId: true, studentId: true } });
+    key = activeKey(a.jobId, a.studentId);
+  }
+  let r;
+  try {
+    r = await tx.application.updateMany({
+      where: { id: applicationId, stage: from },
+      data: { stage: to, stageChangedAt: new Date(), ...(to === "HIRED" ? { hiredAt: new Date() } : {}), ...(key ? { activeKey: key } : {}) },
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new ConflictError("The candidate already has another active application for this job");
+    throw e;
+  }
   if (r.count !== 1) throw new ConflictError("This application was updated by someone else. Refresh and try again.");
   await tx.applicationStageHistory.create({ data: { applicationId, fromStage: from, toStage: to, changedById: actorId, note } });
 }
@@ -150,10 +180,9 @@ export async function moveStage(actor: Actor | null, applicationId: string, to: 
 async function onHired(tx: Tx, app: Awaited<ReturnType<typeof loadCompanyApplication>>, actorId: string) {
   if (app.job.employmentType === "INTERNSHIP") {
     const collegeId = app.student.collegeLinkStatus === "VERIFIED" ? app.student.collegeId : null;
-    await tx.internshipPlacement.upsert({
-      where: { applicationId: app.id },
-      update: {},
-      create: {
+    const existing = await tx.internshipPlacement.findFirst({ where: { applicationId: app.id } });
+    if (!existing) await tx.internshipPlacement.create({
+      data: {
         studentId: app.studentId,
         applicationId: app.id,
         companyId: app.job.orgId,
@@ -271,14 +300,14 @@ export async function getCandidate(actor: Actor | null, applicationId: string) {
       assignedTo: { select: { id: true, name: true } },
       notes: { include: { author: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
       history: { include: { changedBy: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
-      interviews: { include: { panel: { include: { user: { select: { id: true, name: true } } } }, feedback: { include: { author: { select: { name: true } } } } }, orderBy: { scheduledAt: "desc" } },
-      offer: true,
+      interviews: { include: { panel: { include: { user: { select: { id: true, name: true } } } }, feedback: { include: { author: { select: { name: true } } } }, events: { orderBy: { createdAt: "asc" } } }, orderBy: { scheduledAt: "desc" } },
+      offer: { include: { events: { orderBy: { createdAt: "asc" } } } },
       drive: { select: { title: true } },
       student: {
         include: {
           user: { select: { name: true, email: true, avatarKey: true } },
           college: { select: { name: true } },
-          department: { select: { name: true } },
+          department: { select: { name: true, code: true } },
           course: { select: { name: true } },
           educations: { orderBy: { endYear: "desc" } },
           experiences: { orderBy: { startDate: "desc" } },
@@ -290,12 +319,15 @@ export async function getCandidate(actor: Actor | null, applicationId: string) {
     },
   });
   if (!app) throw new NotFoundError("Candidate");
-  const [timeline, communications, otherApps] = await Promise.all([
+  const [timeline, communications, otherApps, documents, templates] = await Promise.all([
     db.activity.findMany({ where: { entityType: "Application", entityId: app.id }, orderBy: { createdAt: "desc" }, take: 50, include: { actor: { select: { name: true } } } }),
     db.notification.findMany({ where: { userId: app.student.userId, link: { contains: app.id } }, orderBy: { createdAt: "desc" }, take: 50 }),
     db.application.findMany({ where: { studentId: app.studentId, job: { orgId }, id: { not: app.id } }, include: { job: { select: { title: true } } } }),
+    app.documentIds.length ? db.studentDocument.findMany({ where: { id: { in: app.documentIds }, studentId: app.studentId } }) : [],
+    db.offerTemplate.findMany({ where: { orgId, approved: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
-  return { app, timeline, communications, otherApps };
+  const eligibility = checkEligibility(app.job, app.student);
+  return { app, timeline, communications, otherApps, documents, templates, eligibility };
 }
 
 export async function listStudentApplications(actor: Actor | null) {

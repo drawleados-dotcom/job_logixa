@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { env } from "@/lib/env";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo";
 import { DemoAccountGrid } from "@/components/app/demo-login";
+import { Logo } from "@/components/brand/logo";
 
 export const metadata: Metadata = { title: "Demo access" };
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export default function DemoPage() {
     <div className="min-h-screen bg-muted/30">
       <header className="border-b bg-background">
         <div className="container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 font-bold"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">J</span> JOB OS</Link>
+          <Logo />
           <Link href="/login" className="text-sm text-primary hover:underline">Regular sign in</Link>
         </div>
       </header>

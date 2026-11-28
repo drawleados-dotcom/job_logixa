@@ -21,7 +21,7 @@ export function ActionButton({
         start(async () => {
           const res = await action();
           if (res.ok) {
-            toast.success(res.message ?? success ?? "Done");
+            toast.success(res.message ?? res.data?.message ?? success ?? "Done");
             onDone?.(res.data);
             if (redirectTo) router.push(redirectTo);
             else router.refresh();

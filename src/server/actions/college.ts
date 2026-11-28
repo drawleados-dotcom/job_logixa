@@ -11,6 +11,9 @@ import * as internships from "@/lib/services/internships";
 import * as partnerships from "@/lib/services/partnerships";
 import * as events from "@/lib/services/events";
 import type { CollegeStudentInput, DriveInput } from "@/lib/validation/college";
+import * as placements from "@/lib/services/placements";
+import * as announcements from "@/lib/services/announcements";
+import { updatePlacementPolicy, type PlacementPolicyInput } from "@/lib/services/placement-policy";
 
 const rp = (...p: string[]) => p.forEach((x) => revalidatePath(x));
 
@@ -151,4 +154,20 @@ export async function uploadEventMaterialAction(eventId: string, fd: FormData) {
 }
 export async function deleteEventMaterialAction(id: string, eventId: string) {
   return run(async () => { await events.deleteEventMaterial(await getActor(), id); rp(`/college/events/${eventId}`); return true; }, "Material deleted");
+}
+
+export async function verifyPlacementAction(applicationId: string) {
+  return run(async () => { await placements.verifyPlacement(await getActor(), applicationId); rp("/college/placements", "/college"); return true; }, "Placement verified");
+}
+export async function verifyAcademicsAction(studentId: string, verified: boolean) {
+  return run(async () => { await placements.verifyAcademicRecord(await getActor(), studentId, verified); rp(`/college/students/${studentId}`, "/college/students"); return true; }, verified ? "Academic record verified" : "Verification cleared");
+}
+export async function createAnnouncementAction(values: announcements.AnnouncementInput) {
+  return run(async () => { const r = await announcements.createCollegeAnnouncement(await getActor(), values); rp("/college/announcements"); return { ...r, message: `Announcement posted to ${r.audience} student${r.audience === 1 ? "" : "s"}` }; });
+}
+export async function deleteAnnouncementAction(id: string) {
+  return run(async () => { await announcements.deleteAnnouncement(await getActor(), id); rp("/college/announcements", "/admin/content"); return true; }, "Announcement deleted");
+}
+export async function placementPolicyAction(values: PlacementPolicyInput) {
+  return run(async () => { await updatePlacementPolicy(await getActor(), values); rp("/college/policy"); return true; }, "Placement policy saved");
 }

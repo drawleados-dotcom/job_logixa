@@ -1,16 +1,16 @@
-import { db } from "@/lib/db";
+import { db, wipeDatabase } from "@/lib/db";
 import { loadActor, type Actor } from "@/lib/auth/actor";
 import { registerAccount, verifyEmail } from "@/lib/auth/service";
 import { hashPassword } from "@/lib/auth/password";
 import { updateCollegeProfile, updateCompanyProfile } from "@/lib/services/org";
 import { setOrgStatus } from "@/lib/services/admin";
 import { completeStudentOnboarding } from "@/lib/services/student";
+import { requestPhoneOtp, verifyPhoneOtp } from "@/lib/auth/phone";
 
 export const PASSWORD = "Passw0rd!";
 
 export async function resetDb() {
-  const tables = await db.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
-  await db.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`);
+  await wipeDatabase();
 }
 
 export async function actor(userId: string): Promise<Actor> {
@@ -24,9 +24,27 @@ export async function makeAdmin() {
   return actor(u.id);
 }
 
+let phoneSeq = 1000;
+/** Registration input for a student (section 5.1 fields). */
+export function studentRegistration(name: string, email: string, over: Record<string, unknown> = {}) {
+  return {
+    name, email, password: PASSWORD, accountType: "STUDENT" as const, acceptTerms: true as const,
+    phone: `98765${String(phoneSeq++).padStart(5, "0")}`, collegeName: "Independent Institute", degree: "B.E.", branch: "Computer Science & Engineering", graduationYear: 2026,
+    addressLine: "12 Main Road", city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "India",
+    ...over,
+  };
+}
+
+/** Verifies the student's mobile number through the real OTP flow (the code is exposed in test mode). */
+export async function verifyPhone(userId: string) {
+  const { devCode } = await requestPhoneOtp(userId);
+  await verifyPhoneOtp(userId, devCode!);
+}
+
 export async function makeStudent(name: string, email: string, onboarding: Record<string, unknown> = {}) {
-  const { user, verification } = await registerAccount({ name, email, password: PASSWORD, accountType: "STUDENT", acceptTerms: true });
+  const { user, verification } = await registerAccount(studentRegistration(name, email));
   await verifyEmail(verification!.token);
+  await verifyPhone(user.id);
   await completeStudentOnboarding(await actor(user.id), { headline: "CS student", city: "Chennai", country: "India", skills: "React, TypeScript, SQL", preferredRoles: "Software Engineer", graduationYear: 2026, cgpa: 8.2, ...onboarding });
   return actor(user.id);
 }
@@ -36,7 +54,8 @@ export async function makeCompany(admin: Actor, orgName: string, email: string, 
   await verifyEmail(verification!.token);
   await updateCompanyProfile(await actor(user.id), {
     name: orgName, industry: "Software", companySize: "51-200", description: "We build great software products for customers.", city: "Bengaluru", country: "India",
-    officialEmail: email, hrContactName: "HR Lead", hrContactEmail: email,
+    officialEmail: email, hrContactName: "HR Lead", hrContactDesignation: "Talent Lead", hrContactEmail: email, hrContactPhone: "+91 80 4000 1000",
+    declarationName: "HR Lead", acceptDeclaration: true,
   }, { completeOnboarding: true });
   if (verify) await setOrgStatus(admin, (await actor(user.id)).org!.id, "VERIFIED");
   return actor(user.id);

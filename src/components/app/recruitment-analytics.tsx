@@ -20,7 +20,8 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">From<input type="date" name="from" defaultValue={from} className="h-9 rounded-md border px-2 text-sm text-foreground" /></label>
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">To<input type="date" name="to" defaultValue={to} className="h-9 rounded-md border px-2 text-sm text-foreground" /></label>
         <Button type="submit">Apply</Button>
-        <Button asChild variant="outline" className="ml-auto"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}`}><Download /> Download CSV</a></Button>
+        <Button asChild variant="outline" className="ml-auto"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}`}><Download /> CSV</a></Button>
+        <Button asChild variant="outline"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}&format=xlsx`}><Download /> Excel</a></Button>
       </form>
       <p className="mb-3 text-xs text-muted-foreground">Cohort: applications submitted between {from} and {to}.</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
