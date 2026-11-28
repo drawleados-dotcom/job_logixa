@@ -10,6 +10,9 @@ export type Actor = {
   avatarKey: string | null;
   emailVerified: boolean;
   onboarded: boolean;
+  phone: string | null;
+  phoneVerified: boolean;
+  mfaEnabled: boolean;
   studentId?: string;
   org?: { id: string; type: OrgType; status: OrgStatus; name: string; slug: string; logoKey: string | null };
   memberRole?: OrgMemberRole;
@@ -34,6 +37,9 @@ export async function loadActor(userId: string): Promise<Actor | null> {
     avatarKey: u.avatarKey,
     emailVerified: !!u.emailVerifiedAt,
     onboarded: !!u.onboardedAt,
+    phone: u.phone,
+    phoneVerified: !!u.phoneVerifiedAt,
+    mfaEnabled: !!u.mfaEnabledAt,
     studentId: u.studentProfile?.id,
     org: m?.org,
     memberRole: m?.role,
@@ -42,6 +48,7 @@ export async function loadActor(userId: string): Promise<Actor | null> {
 
 export const PORTAL_HOME: Record<UserRole, string> = {
   SUPER_ADMIN: "/admin",
+  PLATFORM_ADMIN: "/admin",
   STUDENT: "/student",
   COMPANY: "/company",
   COLLEGE: "/college",

@@ -4,11 +4,13 @@ import { profileCompletion } from "@/lib/services/student";
 import { PageHeader } from "@/components/app/page";
 import { Progress } from "@/components/ui/misc";
 import { ProfileTabs } from "./tabs";
+import { getAllSettings } from "@/lib/services/settings";
+import { privateUrl } from "@/lib/storage";
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const actor = await getActor();
   const { tab } = await searchParams;
-  const [profile, colleges, completion] = await Promise.all([
+  const [profile, colleges, completion, settings, docs] = await Promise.all([
     db.studentProfile.findUniqueOrThrow({
       where: { id: actor!.studentId! },
       include: { educations: { orderBy: { endYear: "desc" } }, experiences: { orderBy: { startDate: "desc" } }, certifications: true, achievements: true, college: true },
@@ -19,7 +21,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       orderBy: { name: "asc" },
     }),
     profileCompletion(actor!.studentId!),
+    getAllSettings(),
+    db.studentDocument.findMany({ where: { studentId: actor!.studentId! }, orderBy: { createdAt: "desc" } }),
   ]);
+  const documents = await Promise.all(docs.map(async (d) => ({ ...d, url: await privateUrl(d.fileKey, d.name) })));
   return (
     <>
       <PageHeader title="My Profile" description="Recruiters see this profile when you apply. Keep it complete and current." />
@@ -27,7 +32,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <div className="text-sm font-medium">Profile {completion.percent}% complete</div>
         <Progress value={completion.percent} className="max-w-sm" />
       </div>
-      <ProfileTabs profile={JSON.parse(JSON.stringify(profile))} colleges={colleges} initialTab={tab ?? "personal"} />
+      {completion.missing.length > 0 && <p className="-mt-4 mb-6 text-xs text-muted-foreground">Still missing: {completion.missing.join(", ")}</p>}
+      <ProfileTabs profile={JSON.parse(JSON.stringify({ ...profile, userPhone: actor!.phone, phoneVerified: actor!.phoneVerified }))} colleges={colleges} initialTab={tab ?? "personal"} degrees={settings.masterDegrees} branches={settings.masterBranches} documents={JSON.parse(JSON.stringify(documents))} />
     </>
   );
 }

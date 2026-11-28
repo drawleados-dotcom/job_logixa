@@ -20,8 +20,8 @@ export const env = {
   get supabaseUrl() { return process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""; },
   get supabaseAnonKey() { return process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""; },
   get supabaseServiceKey() { return process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""; },
-  get supabaseBucket() { return process.env.SUPABASE_STORAGE_BUCKET ?? "jobos-private"; },
+  get supabaseBucket() { return process.env.SUPABASE_STORAGE_BUCKET ?? "logixa-private"; },
   get smtpHost() { return process.env.SMTP_HOST ?? ""; },
-  get emailFrom() { return process.env.EMAIL_FROM ?? "JOB OS <no-reply@jobos.local>"; },
+  get emailFrom() { return process.env.EMAIL_FROM ?? "Logixa <no-reply@logixa.local>"; },
   get cronSecret() { return process.env.CRON_SECRET ?? ""; },
 };

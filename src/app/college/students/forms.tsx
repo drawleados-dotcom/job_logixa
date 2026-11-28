@@ -25,7 +25,7 @@ export function AddStudentDialog({ departments, courses }: { departments: D[]; c
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setDevUrl(null); }}>
       <DialogTrigger asChild><Button><Plus /> Add student</Button></DialogTrigger>
       <DialogContent wide>
-        <DialogHeader><DialogTitle>Add student</DialogTitle><DialogDescription>New emails get an invitation to activate their account. Existing JOB OS students must confirm the link.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Add student</DialogTitle><DialogDescription>New emails get an invitation to activate their account. Existing Logixa students must confirm the link.</DialogDescription></DialogHeader>
         <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2" noValidate>
           <FInput form={form} name="name" label="Full name" required />
           <FInput form={form} name="email" label="Email" type="email" required />

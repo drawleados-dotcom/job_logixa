@@ -9,7 +9,7 @@ export default async function SuspendedPage() {
     <div className="flex min-h-screen items-center justify-center p-6">
       <div className="max-w-md space-y-4 rounded-xl border bg-card p-6 text-center">
         <h1 className="text-xl font-semibold">Access restricted</h1>
-        <p className="text-sm text-muted-foreground">{reason} Please contact JOB OS support at support@jobos.local.</p>
+        <p className="text-sm text-muted-foreground">{reason} Please contact Logixa support at support@logixa.local.</p>
         <form action={logoutAction}><Button type="submit" variant="outline">Sign out</Button></form>
       </div>
     </div>

@@ -2,10 +2,11 @@
 import {
   LayoutDashboard, User, FileText, FolderKanban, Search, KanbanSquare, CalendarClock, BadgeCheck, GraduationCap, Briefcase,
   Users, BarChart3, Building2, Settings, Handshake, CalendarDays, Layers, ShieldCheck, ScrollText, LifeBuoy, CreditCard,
-  ClipboardList, Mail, School, UserCog, Megaphone,
+  ClipboardList, Mail, School, UserCog, Megaphone, BadgeCheckIcon, Scale, FileText as FileTextIcon, KeyRound, Inbox, Newspaper, FileSpreadsheet,
 } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+/** `superOnly` items are hidden from Platform Admins (pages and actions are also guarded server-side). */
+export type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; superOnly?: boolean };
 export type Portal = "student" | "company" | "college" | "admin";
 
 export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
@@ -36,6 +37,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
       { href: "/company/candidates", label: "Candidates (ATS)", icon: KanbanSquare },
       { href: "/company/interviews", label: "Interviews", icon: CalendarClock },
       { href: "/company/offers", label: "Offers", icon: BadgeCheck },
+      { href: "/company/offers/templates", label: "Offer Templates", icon: FileTextIcon },
       { href: "/company/analytics", label: "Analytics", icon: BarChart3 },
     ] },
     { section: "Campus", items: [
@@ -57,6 +59,9 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     ] },
     { section: "Placements", items: [
       { href: "/college/drives", label: "Placement Drives", icon: Megaphone },
+      { href: "/college/placements", label: "Offers & Joining", icon: BadgeCheckIcon },
+      { href: "/college/announcements", label: "Announcements", icon: Newspaper },
+      { href: "/college/policy", label: "Placement Policy", icon: Scale },
       { href: "/college/internships", label: "Internships", icon: Layers },
       { href: "/college/partnerships", label: "Partnerships", icon: Handshake },
       { href: "/college/events", label: "Seminars & Events", icon: CalendarDays },
@@ -74,20 +79,27 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
       { href: "/admin/organizations", label: "Organizations", icon: ShieldCheck },
       { href: "/admin/students", label: "Students", icon: GraduationCap },
       { href: "/admin/recruiters", label: "Recruiters & Staff", icon: UserCog },
-      { href: "/admin/users", label: "Users & Permissions", icon: Users },
-      { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
+      { href: "/admin/users", label: "Users", icon: Users },
+      { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, superOnly: true },
     ] },
     { section: "Monitoring", items: [
-      { href: "/admin/jobs", label: "Job Moderation", icon: Briefcase },
+      { href: "/admin/jobs", label: "Job Approvals", icon: Briefcase },
       { href: "/admin/applications", label: "Applications", icon: ClipboardList },
       { href: "/admin/internships", label: "Internships", icon: Layers },
       { href: "/admin/partnerships", label: "Partnerships", icon: Handshake },
       { href: "/admin/analytics", label: "Platform Analytics", icon: BarChart3 },
+      { href: "/admin/reports", label: "Reports & Exports", icon: FileSpreadsheet },
+    ] },
+    { section: "Website", items: [
+      { href: "/admin/content", label: "Content & Announcements", icon: Newspaper },
+      { href: "/admin/messages", label: "Contact Messages", icon: Inbox },
     ] },
     { section: "System", items: [
       { href: "/admin/tickets", label: "Support Tickets", icon: LifeBuoy },
       { href: "/admin/audit", label: "Audit Logs", icon: ScrollText },
-      { href: "/admin/emails", label: "Email Outbox", icon: Mail },
+      { href: "/admin/emails", label: "Email & SMS Outbox", icon: Mail },
+      { href: "/admin/permissions", label: "Roles & Permissions", icon: KeyRound },
+      { href: "/admin/admins", label: "Platform Admins", icon: UserCog, superOnly: true },
       { href: "/admin/settings", label: "System Settings", icon: Settings },
     ] },
   ],

@@ -12,7 +12,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type Opt = { id: string; name: string };
 
-export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId }: { job?: any; colleges: Opt[]; drives: Opt[]; questionsLocked?: boolean; defaultDriveId?: string }) {
+const DOCS = [
+  { value: "TRANSCRIPT", label: "Transcript" }, { value: "MARKSHEET", label: "Mark sheets" }, { value: "CERTIFICATE", label: "Certificates" },
+  { value: "ID_PROOF", label: "ID proof" }, { value: "OTHER", label: "Other document" },
+];
+
+export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId, degrees = [], approvalRequired }: { job?: any; colleges: Opt[]; drives: Opt[]; questionsLocked?: boolean; defaultDriveId?: string; degrees?: string[]; approvalRequired?: boolean }) {
   const router = useRouter();
   const [publish, setPublish] = React.useState(false);
   const d = (v: unknown) => (v == null ? "" : String(v));
@@ -21,6 +26,9 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
       title: d(job?.title), description: d(job?.description), responsibilities: d(job?.responsibilities), department: d(job?.department), location: d(job?.location),
       workMode: job?.workMode ?? "ONSITE", employmentType: job?.employmentType ?? "FULL_TIME", experienceMin: job?.experienceMin ?? 0, experienceMax: d(job?.experienceMax),
       salaryMin: d(job?.salaryMin), salaryMax: d(job?.salaryMax), stipend: d(job?.stipend), durationMonths: d(job?.durationMonths), currency: job?.currency ?? "INR",
+      requisitionId: d(job?.requisitionId), salaryPeriod: job?.salaryPeriod ?? "YEAR", preferredSkills: (job?.preferredSkills ?? []).join(", "),
+      expectedJoiningDate: job?.expectedJoiningDate ? String(job.expectedJoiningDate).slice(0, 10) : "", hiringStages: (job?.hiringStages ?? []).join(", "),
+      requiredDocuments: job?.requiredDocuments ?? [], eligibleDegrees: job?.eligibleDegrees ?? [],
       skills: (job?.skills ?? []).join(", "), vacancies: job?.vacancies ?? 1, deadline: job?.deadline ? String(job.deadline).slice(0, 10) : "", eligibility: d(job?.eligibility),
       minCgpa: d(job?.minCgpa), maxBacklogs: d(job?.maxBacklogs), graduationYears: (job?.graduationYears ?? []).join(", "), eligibleDepartments: (job?.eligibleDepartments ?? []).join(", "),
       collegeRestriction: job?.collegeRestriction ?? "OPEN_TO_ALL", allowedCollegeIds: (job?.allowedColleges ?? []).map((c: any) => c.collegeId),
@@ -37,6 +45,7 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
       <Card><CardHeader><CardTitle>Role</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
         <FInput form={form} name="title" label="Job title" required />
+        <FInput form={form} name="requisitionId" label="Requisition ID" placeholder="ENG-2026-014" />
         <FInput form={form} name="department" label="Department / function" placeholder="Engineering" />
         <FSelect form={form} name="employmentType" label="Employment type" options={[{ value: "FULL_TIME", label: "Full-time" }, { value: "INTERNSHIP", label: "Internship" }, { value: "PART_TIME", label: "Part-time" }, { value: "CONTRACT", label: "Contract" }]} />
         <FSelect form={form} name="workMode" label="Work mode" options={[{ value: "ONSITE", label: "On-site" }, { value: "HYBRID", label: "Hybrid" }, { value: "REMOTE", label: "Remote" }]} />
@@ -44,7 +53,8 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
         <FInput form={form} name="vacancies" label="Vacancies" type="number" min={1} />
         <FTextarea form={form} name="description" label="Description" rows={6} className="sm:col-span-2" required />
         <FTextarea form={form} name="responsibilities" label="Responsibilities" rows={4} className="sm:col-span-2" />
-        <FInput form={form} name="skills" label="Required skills (comma separated)" className="sm:col-span-2" />
+        <FInput form={form} name="skills" label="Mandatory skills (comma separated)" />
+        <FInput form={form} name="preferredSkills" label="Preferred skills (comma separated)" />
       </CardContent></Card>
 
       <Card><CardHeader><CardTitle>Compensation & timeline</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-3">
@@ -52,19 +62,29 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
           <FInput form={form} name="stipend" label="Stipend (per month)" type="number" />
           <FInput form={form} name="durationMonths" label="Duration (months)" type="number" />
         </> : <>
-          <FInput form={form} name="salaryMin" label="Salary min (per year)" type="number" />
-          <FInput form={form} name="salaryMax" label="Salary max (per year)" type="number" />
+          <FInput form={form} name="salaryMin" label="Salary min" type="number" />
+          <FInput form={form} name="salaryMax" label="Salary max" type="number" />
+          <FSelect form={form} name="salaryPeriod" label="Pay period" options={[{ value: "YEAR", label: "Per year (CTC)" }, { value: "MONTH", label: "Per month" }, { value: "HOUR", label: "Per hour" }]} />
         </>}
         <FInput form={form} name="currency" label="Currency" maxLength={3} />
         <FInput form={form} name="experienceMin" label="Min experience (yrs)" type="number" min={0} />
         <FInput form={form} name="experienceMax" label="Max experience (yrs)" type="number" min={0} />
         <FInput form={form} name="deadline" label="Application deadline" type="date" />
+        <FInput form={form} name="expectedJoiningDate" label="Expected joining date" type="date" />
+        <FInput form={form} name="hiringStages" label="Hiring stages" placeholder="Aptitude test, Technical interview, HR" hint="Shown to candidates, in order" className="sm:col-span-2" />
       </CardContent></Card>
 
       <Card><CardHeader><CardTitle>Eligibility & audience</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
         <FInput form={form} name="minCgpa" label="Minimum CGPA" type="number" step="0.1" />
         <FInput form={form} name="maxBacklogs" label="Max active backlogs" type="number" />
         <FInput form={form} name="graduationYears" label="Eligible batches" placeholder="2025, 2026" />
+        {degrees.length > 0 && (
+          <Field label="Eligible degrees" hint="Leave empty to accept all degrees" className="sm:col-span-2">
+            <div className="grid max-h-40 gap-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-3">
+              {degrees.map((deg) => <label key={deg} className="flex items-center gap-2 text-sm"><input type="checkbox" value={deg} {...form.register("eligibleDegrees")} />{deg}</label>)}
+            </div>
+          </Field>
+        )}
         <FInput form={form} name="eligibleDepartments" label="Eligible departments" placeholder="CSE, ECE" hint="Department names or codes; leave empty for all" />
         <FTextarea form={form} name="eligibility" label="Other eligibility criteria" rows={2} className="sm:col-span-2" />
         {drives.length > 0 && <FSelect form={form} name="driveId" label="Campus placement drive" placeholder="Not part of a drive (open marketplace)" options={drives.map((x) => ({ value: x.id, label: x.name }))} hint="Drive jobs are only visible to registered students of that drive." className="sm:col-span-2" />}
@@ -80,7 +100,11 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
         </>}
       </CardContent></Card>
 
-      <Card><CardHeader><CardTitle>Screening questions</CardTitle></CardHeader><CardContent className="space-y-3">
+      <Card><CardHeader><CardTitle>Screening</CardTitle></CardHeader><CardContent className="space-y-3">
+        <Field label="Required documents (besides the resume)">
+          <div className="flex flex-wrap gap-x-4 gap-y-1">{DOCS.map((x) => <label key={x.value} className="flex items-center gap-2 text-sm"><input type="checkbox" value={x.value} {...form.register("requiredDocuments")} />{x.label}</label>)}</div>
+        </Field>
+        <div className="pt-2 text-sm font-medium">Custom questions</div>
         {questionsLocked && <p className="text-sm text-warning">Candidates have already applied, so questions can no longer be changed.</p>}
         {qs.fields.map((f, i) => (
           <div key={f.id} className="flex items-center gap-2">
@@ -95,7 +119,7 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
       <div className="flex flex-wrap justify-end gap-2">
         {job ? <Button type="submit" loading={pending}>Save changes</Button> : <>
           <Button type="submit" variant="outline" loading={pending && !publish} onClick={() => setPublish(false)}>Save as draft</Button>
-          <Button type="submit" loading={pending && publish} onClick={() => setPublish(true)}>Publish job</Button>
+          <Button type="submit" loading={pending && publish} onClick={() => setPublish(true)}>{approvalRequired ? "Submit for approval" : "Publish job"}</Button>
         </>}
       </div>
     </form>

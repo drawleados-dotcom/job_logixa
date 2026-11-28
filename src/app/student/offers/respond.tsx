@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ActionButton } from "@/components/app/action-button";
-import { respondOfferAction } from "@/server/actions/student";
+import { respondOfferAction, offerClarificationAction } from "@/server/actions/student";
 
 export function OfferResponse({ id }: { id: string }) {
   const [reason, setReason] = React.useState("");
@@ -25,5 +25,24 @@ export function OfferResponse({ id }: { id: string }) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** Ask the employer to clarify something about the offer before deciding. */
+export function AskQuestion({ id }: { id: string }) {
+  const [open, setOpen] = React.useState(false);
+  const [text, setText] = React.useState("");
+  const [pending, start] = React.useTransition();
+  const router = useRouter();
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button size="sm" variant="ghost">Ask a question</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Request clarification</DialogTitle></DialogHeader>
+        <p className="text-sm text-muted-foreground">Your question goes to the hiring team. The offer stays open while you wait for an answer.</p>
+        <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Is relocation support included?" aria-label="Your question" />
+        <Button loading={pending} disabled={text.trim().length < 5} onClick={() => start(async () => { const r = await offerClarificationAction(id, text); if (r.ok) { toast.success(r.message); setOpen(false); setText(""); router.refresh(); } else toast.error(r.error); })}>Send question</Button>
+      </DialogContent>
+    </Dialog>
   );
 }

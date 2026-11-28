@@ -2,36 +2,45 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
+import { getSetting } from "@/lib/services/settings";
 import { PageHeader, StatusBadge, DL, KpiCard } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/app/action-button";
 import { deleteJobAction, setJobStatusAction } from "@/server/actions/company";
+import { pay } from "@/components/site/job-card";
 import { DuplicateJobButton } from "./duplicate";
 import { STAGE_LABEL } from "@/lib/constants";
-import { formatDate, formatSalaryRange, humanize } from "@/lib/utils";
-import { BarChart3, Pencil, Users } from "lucide-react";
+import { formatDate, humanize } from "@/lib/utils";
+import { Archive, BarChart3, Eye, Pencil, Send, Users } from "lucide-react";
 
 export default async function CompanyJob({ params }: { params: Promise<{ id: string }> }) {
   const actor = await getActor();
   const job = await db.job.findFirst({ where: { id: (await params).id, orgId: actor!.org!.id }, include: { questions: { orderBy: { sortOrder: "asc" } }, allowedColleges: { include: { college: { select: { name: true } } } }, drive: { select: { title: true } }, createdBy: { select: { name: true } } } });
   if (!job) notFound();
-  const stages = await db.application.groupBy({ by: ["stage"], where: { jobId: job.id }, _count: true });
+  const [stages, approvalRequired] = await Promise.all([db.application.groupBy({ by: ["stage"], where: { jobId: job.id }, _count: true }), getSetting("requireJobApproval")]);
   const total = stages.reduce((s, x) => s + x._count, 0);
+  const editable = !["CLOSED", "ARCHIVED"].includes(job.status);
   return (
     <>
-      <PageHeader title={job.title} description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={job.status} />{job.moderationStatus !== "APPROVED" && <StatusBadge status={job.moderationStatus} />} {job.location} · {humanize(job.employmentType)}</span>} back={{ href: "/company/jobs", label: "Jobs" }}
+      <PageHeader title={job.title} description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={job.status} />{job.moderationStatus !== "APPROVED" && <StatusBadge status={job.moderationStatus} />} {job.requisitionId && <span className="font-mono text-xs">{job.requisitionId}</span>} {job.location} · {humanize(job.employmentType)}</span>} back={{ href: "/company/jobs", label: "Jobs" }}
         actions={<>
           <Button asChild variant="outline"><Link href={`/company/candidates?jobId=${job.id}`}><Users /> Candidates ({total})</Link></Button>
           <Button asChild variant="outline"><Link href={`/company/jobs/${job.id}/analytics`}><BarChart3 /> Analytics</Link></Button>
-          {job.status !== "CLOSED" && <Button asChild variant="outline"><Link href={`/company/jobs/${job.id}/edit`}><Pencil /> Edit</Link></Button>}
+          <Button asChild variant="outline"><Link href={`/company/jobs/${job.id}/preview`}><Eye /> Preview</Link></Button>
+          {editable && <Button asChild variant="outline"><Link href={`/company/jobs/${job.id}/edit`}><Pencil /> Edit</Link></Button>}
           <DuplicateJobButton id={job.id} />
-          {(job.status === "DRAFT" || job.status === "PAUSED") && <ActionButton action={setJobStatusAction.bind(null, job.id, "PUBLISHED")}>Publish</ActionButton>}
+          {job.status === "DRAFT" && <ActionButton action={setJobStatusAction.bind(null, job.id, "PUBLISHED")}>{approvalRequired ? <><Send /> Submit for approval</> : "Publish"}</ActionButton>}
+          {job.status === "PAUSED" && <ActionButton action={setJobStatusAction.bind(null, job.id, "PUBLISHED")}>Republish</ActionButton>}
+          {job.status === "PENDING_APPROVAL" && <ActionButton variant="outline" action={setJobStatusAction.bind(null, job.id, "DRAFT")}>Withdraw submission</ActionButton>}
           {job.status === "PUBLISHED" && <ActionButton variant="secondary" action={setJobStatusAction.bind(null, job.id, "PAUSED")}>Pause</ActionButton>}
           {(job.status === "PUBLISHED" || job.status === "PAUSED") && <ActionButton variant="destructive" confirm="Close this job? It can't be reopened." action={setJobStatusAction.bind(null, job.id, "CLOSED")}>Close</ActionButton>}
+          {job.status === "CLOSED" && <ActionButton variant="outline" confirm="Archive this job? It will be hidden from your job list (applications are kept)." action={setJobStatusAction.bind(null, job.id, "ARCHIVED")}><Archive /> Archive</ActionButton>}
           {job.status === "DRAFT" && <ActionButton variant="destructive" confirm="Delete this draft?" action={deleteJobAction.bind(null, job.id)} redirectTo="/company/jobs">Delete draft</ActionButton>}
         </>} />
+      {job.status === "PENDING_APPROVAL" && <div className="mb-4 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">Submitted {formatDate(job.submittedAt)} — waiting for Logixa to review it. You&apos;ll be notified when it goes live.</div>}
+      {job.status === "DRAFT" && job.approvalNote && <div className="mb-4 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm"><b>Changes requested by Logixa:</b> {job.approvalNote}</div>}
       {job.moderationNote && <div className="mb-4 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm"><b>Moderation note:</b> {job.moderationNote}</div>}
       <div className="mb-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {(["NEW", "SCREENING", "SHORTLISTED", "INTERVIEW_1", "SELECTED", "HIRED"] as const).map((s) => <KpiCard key={s} label={STAGE_LABEL[s]} value={stages.find((x) => x.stage === s)?._count ?? 0} href={`/company/candidates?jobId=${job.id}&stage=${s}&view=table`} />)}
@@ -40,17 +49,25 @@ export default async function CompanyJob({ params }: { params: Promise<{ id: str
         <div className="space-y-6 lg:col-span-2">
           <Card><CardHeader><CardTitle>Description</CardTitle></CardHeader><CardContent className="whitespace-pre-line text-sm">{job.description}</CardContent></Card>
           {job.responsibilities && <Card><CardHeader><CardTitle>Responsibilities</CardTitle></CardHeader><CardContent className="whitespace-pre-line text-sm">{job.responsibilities}</CardContent></Card>}
-          <Card><CardHeader><CardTitle>Screening questions</CardTitle></CardHeader><CardContent>{job.questions.length === 0 ? <p className="text-sm text-muted-foreground">None</p> : <ol className="list-decimal space-y-1 pl-5 text-sm">{job.questions.map((q) => <li key={q.id}>{q.question} {q.required && <Badge variant="secondary">required</Badge>}</li>)}</ol>}</CardContent></Card>
+          <Card><CardHeader><CardTitle>Screening</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+            <div><span className="text-muted-foreground">Required documents:</span> {job.requiredDocuments.length ? job.requiredDocuments.map((d) => humanize(d)).join(", ") : "Resume only"}</div>
+            {job.questions.length === 0 ? <p className="text-muted-foreground">No custom questions</p> : <ol className="list-decimal space-y-1 pl-5">{job.questions.map((q) => <li key={q.id}>{q.question} {q.required && <Badge variant="secondary">required</Badge>}</li>)}</ol>}
+          </CardContent></Card>
         </div>
         <Card className="h-fit"><CardHeader><CardTitle>Details</CardTitle></CardHeader><CardContent>
           <DL className="sm:grid-cols-1" items={[
-            ["Compensation", job.employmentType === "INTERNSHIP" ? `${formatSalaryRange(job.stipend, null, job.currency)}/mo · ${job.durationMonths ?? "?"} months` : formatSalaryRange(job.salaryMin, job.salaryMax, job.currency)],
-            ["Work mode", humanize(job.workMode)], ["Experience", `${job.experienceMin}${job.experienceMax ? `–${job.experienceMax}` : "+"} yrs`], ["Vacancies", job.vacancies], ["Deadline", formatDate(job.deadline)],
-            ["Min CGPA", job.minCgpa?.toString() ?? "—"], ["Batches", job.graduationYears.join(", ") || "Any"], ["Departments", job.eligibleDepartments.join(", ") || "Any"],
+            ["Compensation", job.employmentType === "INTERNSHIP" ? `${pay(job)} · ${job.durationMonths ?? "?"} months` : pay(job)],
+            ["Work mode", humanize(job.workMode)], ["Experience", `${job.experienceMin}${job.experienceMax ? `–${job.experienceMax}` : "+"} yrs`], ["Openings", job.vacancies],
+            ["Deadline", formatDate(job.deadline)], ["Expected joining", formatDate(job.expectedJoiningDate)],
+            ["Hiring stages", job.hiringStages.join(" → ") || "—"],
+            ["Degrees", job.eligibleDegrees.join(", ") || "Any"], ["Min CGPA", job.minCgpa?.toString() ?? "—"], ["Batches", job.graduationYears.join(", ") || "Any"], ["Departments", job.eligibleDepartments.join(", ") || "Any"],
             ["Audience", job.drive ? `Drive: ${job.drive.title}` : humanize(job.collegeRestriction)], ...(job.allowedColleges.length ? [["Colleges", job.allowedColleges.map((c) => c.college.name).join(", ")] as [string, string]] : []),
             ["Published", formatDate(job.publishedAt)], ["Created by", job.createdBy?.name ?? "—"],
           ]} />
-          <div className="mt-4 flex flex-wrap gap-1">{job.skills.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}</div>
+          <div className="mt-4 space-y-2">
+            <div className="flex flex-wrap gap-1">{job.skills.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}</div>
+            {job.preferredSkills.length > 0 && <div className="flex flex-wrap gap-1">{job.preferredSkills.map((s) => <Badge key={s} variant="outline">{s}</Badge>)}</div>}
+          </div>
         </CardContent></Card>
       </div>
     </>

@@ -19,6 +19,7 @@ datasource db {
 
 enum UserRole {
   SUPER_ADMIN
+  PLATFORM_ADMIN // operations: approvals, moderation, support (no settings, billing or role management)
   STUDENT
   COMPANY
   COLLEGE
@@ -34,6 +35,7 @@ enum TokenType {
   EMAIL_VERIFY
   PASSWORD_RESET
   ACCOUNT_INVITE
+  PHONE_OTP
 }
 
 enum OrgType {
@@ -90,9 +92,17 @@ enum EmploymentType {
 
 enum JobStatus {
   DRAFT
+  PENDING_APPROVAL // submitted, waiting for platform approval (when job approval is required)
   PUBLISHED
   PAUSED
   CLOSED
+  ARCHIVED
+}
+
+enum SalaryPeriod {
+  YEAR
+  MONTH
+  HOUR
 }
 
 enum ModerationStatus {
@@ -140,6 +150,46 @@ enum InterviewMode {
   ONLINE
   ONSITE
   PHONE
+  CAMPUS
+}
+
+enum InterviewOutcome {
+  PASS
+  HOLD
+  FAIL
+}
+
+enum OfferEventType {
+  CREATED
+  UPDATED
+  SENT
+  CLARIFICATION_REQUESTED
+  CLARIFICATION_RESPONDED
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  JOINED
+}
+
+enum DocumentKind {
+  TRANSCRIPT
+  MARKSHEET
+  CERTIFICATE
+  ID_PROOF
+  OTHER
+}
+
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum ContentKind {
+  FAQ
+  TESTIMONIAL
+  BANNER
 }
 
 enum InterviewStatus {
@@ -253,6 +303,31 @@ enum EmailStatus {
   FAILED
 }
 
+// ───────────────────────────── Embedded documents ─────────────────────────────
+
+type SkillItem {
+  name     String
+  level    SkillLevel @default(INTERMEDIATE)
+  category String     @default("TECHNICAL") // TECHNICAL | TOOL
+}
+
+type CodingProfile {
+  platform String // LeetCode, Codeforces, CodeChef, HackerRank, …
+  handle   String
+  url      String?
+  rating   Int?
+}
+
+/// Placement rules a college sets for its own students (within platform governance).
+type PlacementPolicy {
+  maxOffersPerStudent   Int? // multiple-offer policy: accepted offers allowed per student
+  blockAfterPlacement   Boolean @default(false) // placed students can not apply to further jobs …
+  dreamOfferMinSalary   Int? // … unless the job pays at least this (annual CTC)
+  maxActiveApplications Int?
+  minCgpa               Float?
+  maxBacklogs           Int?
+}
+
 // ───────────────────────────── Identity & tenancy ─────────────────────────────
 
 model User {
@@ -267,10 +342,17 @@ model User {
   emailVerifiedAt DateTime?
   onboardedAt     DateTime?
   lastLoginAt     DateTime?
+  phone           String? // e.g. +919876543210
+  phoneVerifiedAt DateTime?
+  // TOTP multi-factor authentication (secret is AES-GCM encrypted with APP_SECRET)
+  mfaSecret         String?
+  mfaEnabledAt      DateTime?
+  mfaRecoveryHashes String[]
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
   sessions             Session[]
+  savedSearches        SavedSearch[]
   tokens               VerificationToken[]
   memberships          OrgMember[]
   studentProfile       StudentProfile?
@@ -311,6 +393,7 @@ model VerificationToken {
   tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
+  attempts  Int       @default(0) // failed verification attempts (OTP codes)
   createdAt DateTime  @default(now())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -335,7 +418,15 @@ model Organization {
   officialEmail     String?
   hrContactName     String?
   hrContactEmail    String?
+  hrContactDesignation  String?
+  hrContactPhone        String?
+  registrationId        String? // CIN / GSTIN / other registration identifier
+  declarationName       String? // authorized representative who accepted the declaration
+  declarationAcceptedAt DateTime?
   // College specific
+  universityAffiliation String?
+  placementPhone        String?
+  placementPolicy       PlacementPolicy?
   accreditation     String?
   establishedYear   Int?
   placementOfficer  String?
@@ -369,6 +460,8 @@ model Organization {
   auditLogs         AuditLog[]
   activities        Activity[]
   tickets           SupportTicket[]
+  offerTemplates    OfferTemplate[]
+  announcements     Announcement[]
 
   @@index([type, status])
 }
@@ -426,7 +519,10 @@ model StudentProfile {
   gender               String?
   headline             String?
   bio                  String?
+  addressLine          String?
   city                 String?
+  state                String?
+  pincode              String?
   country              String?
   linkedinUrl          String?
   githubUrl            String?
@@ -436,6 +532,9 @@ model StudentProfile {
   collegeLinkStatus    CollegeLinkStatus @default(NONE)
   departmentId         String?
   courseId             String?
+  collegeName          String? // institution typed by the student when it is not on Logixa
+  degree               String? // master data: B.E., B.Tech, MCA, …
+  branch               String? // master data: Computer Science, ECE, …
   rollNumber           String?
   enrollmentYear       Int?
   graduationYear       Int?
@@ -445,8 +544,14 @@ model StudentProfile {
   activeBacklogs       Int               @default(0)
   placementEligible    Boolean           @default(true)
   placementStatus      PlacementStatus   @default(UNPLACED)
-  // preferences
-  skills               String[]
+  academicVerifiedAt   DateTime? // college confirmed CGPA / backlogs / batch
+  academicVerifiedById String?
+  // skills & preferences
+  skills               String[] // names, used for search & matching (kept in sync with skillDetails)
+  skillDetails         SkillItem[]
+  codingProfiles       CodingProfile[]
+  availability         String? // IMMEDIATE | AFTER_GRADUATION | NOTICE_PERIOD | FROM_DATE
+  availableFrom        DateTime?
   preferredRoles       String[]
   preferredLocations   String[]
   preferredWorkModes   WorkMode[]
@@ -472,6 +577,7 @@ model StudentProfile {
   projects       Project[]
   achievements   Achievement[]
   resumes        Resume[]
+  documents      StudentDocument[]
   savedJobs      SavedJob[]
   applications   Application[]
   driveRegs      DriveRegistration[]
@@ -568,6 +674,20 @@ model Resume {
   @@index([studentId])
 }
 
+model StudentDocument {
+  id        String         @id @default(cuid()) @map("_id")
+  studentId String
+  kind      DocumentKind
+  name      String
+  fileKey   String
+  mimeType  String
+  size      Int
+  createdAt DateTime       @default(now())
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, kind])
+}
+
 // ───────────────────────────── Jobs & ATS ─────────────────────────────
 
 model Job {
@@ -575,6 +695,7 @@ model Job {
   orgId              String
   createdById        String?
   title              String
+  requisitionId      String?
   description        String
   responsibilities   String?
   department         String?
@@ -586,11 +707,17 @@ model Job {
   salaryMin          Int?
   salaryMax          Int?
   currency           String             @default("INR")
-  stipend            Int?
+  salaryPeriod       SalaryPeriod       @default(YEAR)
+  stipend            Int? // per month
   durationMonths     Int?
-  skills             String[]
+  skills             String[] // mandatory skills
+  preferredSkills    String[]
   vacancies          Int                @default(1)
   deadline           DateTime?
+  expectedJoiningDate DateTime?
+  hiringStages       String[] // e.g. Aptitude test → Technical interview → HR
+  requiredDocuments  DocumentKind[] // documents a candidate must attach (besides the resume)
+  eligibleDegrees    String[]
   eligibility        String?
   minCgpa            Float?
   maxBacklogs        Int?
@@ -600,9 +727,12 @@ model Job {
   status             JobStatus          @default(DRAFT)
   moderationStatus   ModerationStatus   @default(APPROVED)
   moderationNote     String?
+  approvalNote       String? // platform reviewer note when a submitted job is sent back
+  submittedAt        DateTime?
   driveId            String?
   publishedAt        DateTime?
   closedAt           DateTime?
+  archivedAt         DateTime?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
@@ -665,6 +795,9 @@ model Application {
   assignedToId String?
   rating       Int?
   tags         String[]
+  documentIds  String[] // StudentDocument ids attached at apply time (job.requiredDocuments)
+  placementVerifiedAt   DateTime? // college confirmed the placement outcome (WF-09)
+  placementVerifiedById String?
   appliedAt    DateTime          @default(now())
   stageChangedAt DateTime        @default(now())
   hiredAt      DateTime?
@@ -736,12 +869,14 @@ model Interview {
   applicationId      String
   round              InterviewRound
   scheduledAt        DateTime
+  timezone           String          @default("Asia/Kolkata")
   durationMinutes    Int             @default(45)
   mode               InterviewMode   @default(ONLINE)
   meetingLink        String?
   venue              String?
   instructions       String?
   status             InterviewStatus @default(SCHEDULED)
+  outcome            InterviewOutcome? // final decision for this round
   candidateConfirmed Boolean         @default(false)
   rescheduleCount    Int             @default(0)
   reminderSentAt     DateTime?
@@ -753,9 +888,25 @@ model Interview {
   createdBy   User?               @relation("InterviewCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   panel       InterviewPanelist[]
   feedback    InterviewFeedback[]
+  events      InterviewEvent[]
 
   @@index([applicationId])
   @@index([scheduledAt, status])
+}
+
+/// Auditable history of scheduling, rescheduling and cancellation.
+model InterviewEvent {
+  id          String    @id @default(cuid()) @map("_id")
+  interviewId String
+  action      String // SCHEDULED | RESCHEDULED | CANCELLED | COMPLETED | NO_SHOW | OUTCOME
+  fromTime    DateTime?
+  toTime      DateTime?
+  reason      String?
+  actorId     String?
+  createdAt   DateTime  @default(now())
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@index([interviewId, createdAt])
 }
 
 model InterviewPanelist {
@@ -801,11 +952,50 @@ model Offer {
   sentAt        DateTime?
   respondedAt   DateTime?
   declineReason String?
+  templateId    String?
+  version       Int         @default(1)
+  joinedAt      DateTime? // joining confirmed
+  joiningConfirmedById String?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
   application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  events        OfferEvent[]
 
   @@index([status])
+}
+
+/// Offer history: every version, send, clarification, decision and joining confirmation.
+model OfferEvent {
+  id        String         @id @default(cuid()) @map("_id")
+  offerId   String
+  type      OfferEventType
+  version   Int
+  message   String?
+  snapshot  Json? // offer terms at this version
+  actorId   String?
+  createdAt DateTime       @default(now())
+  offer     Offer          @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@index([offerId, createdAt])
+}
+
+/// Company offer-letter templates. Only approved templates can be used to create offers.
+/// Placeholders: {{candidateName}} {{jobTitle}} {{companyName}} {{salary}} {{joiningDate}} {{location}}
+model OfferTemplate {
+  id           String       @id @default(cuid()) @map("_id")
+  orgId        String
+  name         String
+  title        String
+  body         String
+  approved     Boolean      @default(false)
+  approvedById String?
+  approvedAt   DateTime?
+  createdById  String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
 }
 
 // ───────────────────────────── College ─────────────────────────────
@@ -1141,6 +1331,7 @@ model Notification {
 
 model EmailOutbox {
   id        String      @id @default(cuid()) @map("_id")
+  channel   String      @default("EMAIL") // EMAIL | SMS
   to        String
   subject   String
   html      String
@@ -1189,6 +1380,66 @@ model AuditLog {
   @@index([createdAt])
   @@index([entityType, entityId])
   @@index([actorId])
+}
+
+/// Notices from a college to its students (optionally a department / batch), or platform-wide (orgId null).
+model Announcement {
+  id              String        @id @default(cuid()) @map("_id")
+  orgId           String?
+  title           String
+  body            String
+  departmentIds   String[]
+  graduationYears Int[]
+  createdById     String?
+  createdAt       DateTime      @default(now())
+  org             Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, createdAt])
+}
+
+/// Public website content managed by admins (FAQs, testimonials, home banner).
+model ContentItem {
+  id         String      @id @default(cuid()) @map("_id")
+  kind       ContentKind
+  title      String
+  body       String
+  author     String?
+  authorRole String?
+  audience   String? // STUDENT | COLLEGE | EMPLOYER | GENERAL (FAQ grouping)
+  sortOrder  Int         @default(0)
+  published  Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([kind, published, sortOrder])
+}
+
+/// Messages sent through the public Contact Us form.
+model ContactMessage {
+  id           String    @id @default(cuid()) @map("_id")
+  name         String
+  email        String
+  phone        String?
+  organization String?
+  topic        String
+  message      String
+  status       String    @default("NEW") // NEW | HANDLED
+  handledAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+}
+
+/// A student saved job-search filters.
+model SavedSearch {
+  id        String   @id @default(cuid()) @map("_id")
+  userId    String
+  name      String
+  query     Json
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model SystemSetting {

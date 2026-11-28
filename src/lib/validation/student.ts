@@ -13,16 +13,20 @@ export { list, optInt, optNum, optDate };
 
 export const studentOnboardingSchema = z.object({
   headline: z.string().trim().min(3, "Add a short headline").max(120),
-  phone: optStr(30),
-  city: z.string().trim().min(2, "City is required").max(100),
-  country: z.string().trim().min(2).max(100),
+  city: optStr(100),
+  country: optStr(100),
   collegeId: optStr(40),
   departmentId: optStr(40),
   rollNumber: optStr(40),
   graduationYear: optInt(1980, 2100),
   cgpa: optNum(0, 10),
-  skills: list,
+  activeBacklogs: optInt(0, 50),
+  skills: list.refine((v) => v.length > 0, "Add at least one skill"),
   preferredRoles: list,
+  preferredLocations: list,
+  availability: z.enum(["IMMEDIATE", "AFTER_GRADUATION", "NOTICE_PERIOD", "FROM_DATE"]).optional().or(z.literal("").transform(() => undefined)),
+  linkedinUrl: optUrl,
+  githubUrl: optUrl,
 });
 
 export const personalSchema = z.object({
@@ -31,7 +35,10 @@ export const personalSchema = z.object({
   phone: optStr(30),
   dateOfBirth: optDate,
   gender: optStr(30),
+  addressLine: optStr(200),
   city: optStr(100),
+  state: optStr(100),
+  pincode: optStr(12),
   country: optStr(100),
   linkedinUrl: optUrl,
   githubUrl: optUrl,
@@ -40,6 +47,9 @@ export const personalSchema = z.object({
 
 export const academicSchema = z.object({
   collegeId: optStr(40),
+  collegeName: optStr(200),
+  degree: optStr(60),
+  branch: optStr(120),
   departmentId: optStr(40),
   courseId: optStr(40),
   rollNumber: optStr(40),
@@ -59,7 +69,27 @@ export const preferencesSchema = z.object({
   expectedSalaryMin: optInt(0),
   expectedSalaryMax: optInt(0),
   totalExperienceYears: optNum(0, 60),
+  availability: z.enum(["IMMEDIATE", "AFTER_GRADUATION", "NOTICE_PERIOD", "FROM_DATE"]).optional().or(z.literal("").transform(() => undefined)),
+  availableFrom: optDate,
 }).refine((v) => v.expectedSalaryMin == null || v.expectedSalaryMax == null || v.expectedSalaryMin <= v.expectedSalaryMax, { path: ["expectedSalaryMax"], message: "Max must be ≥ min" });
+
+export const SKILL_LEVELS = ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"] as const;
+export const skillsSchema = z.object({
+  skills: z.array(z.object({
+    name: z.string().trim().min(1, "Name the skill").max(60),
+    level: z.enum(SKILL_LEVELS).default("INTERMEDIATE"),
+    category: z.enum(["TECHNICAL", "TOOL"]).default("TECHNICAL"),
+  })).max(60),
+});
+export const CODING_PLATFORMS = ["LeetCode", "Codeforces", "CodeChef", "HackerRank", "HackerEarth", "GeeksforGeeks", "AtCoder", "Kaggle", "Other"] as const;
+export const codingProfilesSchema = z.object({
+  profiles: z.array(z.object({
+    platform: z.string().trim().min(2).max(40),
+    handle: z.string().trim().min(1, "Enter your username").max(60),
+    url: optUrl,
+    rating: z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().int().min(0).max(10000).optional()),
+  })).max(10),
+});
 
 export const privacySchema = z.object({ shareWithCollege: z.boolean(), openToRecruiters: z.boolean() });
 
@@ -123,6 +153,7 @@ export const applySchema = z.object({
   resumeId: z.string().min(1, "Select a resume"),
   coverLetter: optStr(5000),
   answers: z.record(z.string(), z.string().max(3000)).default({}),
+  documentIds: z.array(z.string().min(1)).max(10).optional().default([]),
   driveId: optStr(40),
 });
-export type ApplyInput = z.infer<typeof applySchema>;
+export type ApplyInput = z.input<typeof applySchema>;

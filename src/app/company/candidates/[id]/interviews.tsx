@@ -2,7 +2,9 @@
 import * as React from "react";
 import { CalendarPlus } from "lucide-react";
 import { interviewSchema, rescheduleSchema, feedbackSchema } from "@/lib/validation/hiring";
-import { scheduleInterviewAction, rescheduleInterviewAction, interviewStatusAction, feedbackAction } from "@/server/actions/company";
+import { scheduleInterviewAction, rescheduleInterviewAction, interviewStatusAction, feedbackAction, interviewOutcomeAction } from "@/server/actions/company";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { useActionForm, FInput, FSelect, FTextarea, FCheckbox, Field } from "@/components/app/form";
 import { ActionButton } from "@/components/app/action-button";
 import { Button } from "@/components/ui/button";
@@ -10,11 +12,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 
 type Member = { id: string; name: string; role: string };
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+export const TIMEZONES = ["Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Europe/London", "Europe/Berlin", "America/New_York", "America/Los_Angeles", "Australia/Sydney", "UTC"];
+const MODES = [{ value: "ONLINE", label: "Online (video)" }, { value: "ONSITE", label: "In person (office)" }, { value: "CAMPUS", label: "Campus interview" }, { value: "PHONE", label: "Phone" }];
 
 export function ScheduleInterview({ applicationId, team }: { applicationId: string; team: Member[] }) {
   const [open, setOpen] = React.useState(false);
   const { form, onSubmit, pending } = useActionForm(interviewSchema, scheduleInterviewAction, {
-    defaultValues: { applicationId, round: "ROUND_1", mode: "ONLINE", durationMinutes: 45, panelistIds: [] } as never,
+    defaultValues: { applicationId, round: "ROUND_1", mode: "ONLINE", durationMinutes: 45, panelistIds: [], timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata" } as never,
     onSuccess: () => setOpen(false), reset: true,
   });
   const mode = form.watch("mode");
@@ -27,9 +31,11 @@ export function ScheduleInterview({ applicationId, team }: { applicationId: stri
           <FSelect form={form} name="round" label="Round" options={[{ value: "ASSESSMENT", label: "Assessment" }, { value: "ROUND_1", label: "Interview Round 1" }, { value: "ROUND_2", label: "Interview Round 2" }, { value: "HR", label: "HR Interview" }]} />
           <FInput form={form} name="scheduledAt" label="Date & time" type="datetime-local" min={local(new Date())} required />
           <FInput form={form} name="durationMinutes" label="Duration (minutes)" type="number" />
-          <FSelect form={form} name="mode" label="Mode" options={[{ value: "ONLINE", label: "Online" }, { value: "ONSITE", label: "On-site" }, { value: "PHONE", label: "Phone" }]} />
-          {mode === "ONLINE" && <FInput form={form} name="meetingLink" label="Meeting link" placeholder="https://meet…" className="sm:col-span-2" required />}
-          {mode === "ONSITE" && <FInput form={form} name="venue" label="Venue" className="sm:col-span-2" required />}
+          <FSelect form={form} name="timezone" label="Time zone" options={[...new Set([form.getValues("timezone") as string, ...TIMEZONES])].filter(Boolean).map((z) => ({ value: z, label: z.replace("_", " ") }))} hint="The candidate sees the time in this zone" />
+          <FSelect form={form} name="mode" label="Mode" options={MODES} />
+          {mode === "ONLINE" && <FInput form={form} name="meetingLink" label="Meeting link" placeholder="https://meet…" hint="Your own Meet / Teams / Zoom link" required />}
+          {(mode === "ONSITE" || mode === "CAMPUS") && <FInput form={form} name="venue" label={mode === "CAMPUS" ? "Campus venue" : "Venue"} required />}
+          <p className="text-xs text-muted-foreground sm:col-span-2">Select 2+ interviewers for a panel interview. Logixa checks that the candidate and every interviewer are free.</p>
           <FTextarea form={form} name="instructions" label="Instructions for candidate" rows={3} className="sm:col-span-2" />
           <Field label="Interviewers" className="sm:col-span-2">
             <div className="grid gap-1 rounded-md border p-2 sm:grid-cols-2">{team.map((m) => <label key={m.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={m.id} {...form.register("panelistIds")} />{m.name} <span className="text-xs text-muted-foreground">({m.role.toLowerCase()})</span></label>)}</div>
@@ -56,7 +62,7 @@ function Reschedule({ interview, appId }: { interview: any; appId: string }) {
           <FInput form={form} name="scheduledAt" label="New date & time" type="datetime-local" required />
           <FInput form={form} name="durationMinutes" label="Duration (minutes)" type="number" />
           {interview.mode === "ONLINE" && <FInput form={form} name="meetingLink" label="Meeting link" />}
-          {interview.mode === "ONSITE" && <FInput form={form} name="venue" label="Venue" />}
+          {(interview.mode === "ONSITE" || interview.mode === "CAMPUS") && <FInput form={form} name="venue" label="Venue" />}
           <FTextarea form={form} name="reason" label="Reason (shared with candidate)" rows={2} />
           <Button type="submit" loading={pending} className="w-full">Reschedule & notify</Button>
         </form>
@@ -89,12 +95,29 @@ function Feedback({ interview, appId }: { interview: any; appId: string }) {
   );
 }
 
+function Outcome({ interview, appId }: { interview: any; appId: string }) {
+  const router = useRouter();
+  const [pending, start] = React.useTransition();
+  const set = (outcome: "PASS" | "HOLD" | "FAIL") => start(async () => {
+    const note = window.prompt(`Note for the record (optional) — decision: ${outcome.toLowerCase()}`) ?? undefined;
+    const r = await interviewOutcomeAction(interview.id, { outcome, note }, appId);
+    if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error);
+  });
+  return (
+    <select aria-label="Round decision" disabled={pending} value="" onChange={(e) => e.target.value && set(e.target.value as never)} className="h-8 rounded-md border border-input bg-background px-2 text-xs">
+      <option value="">{interview.outcome ? `Decision: ${interview.outcome.toLowerCase()}` : "Record decision…"}</option>
+      <option value="PASS">Pass</option><option value="HOLD">Hold</option><option value="FAIL">Fail</option>
+    </select>
+  );
+}
+
 export function InterviewActions({ interview, appId, canRecruit, isPanelist }: { interview: any; appId: string; canRecruit: boolean; isPanelist: boolean }) {
   const started = new Date(interview.scheduledAt) <= new Date();
   return (
     <div className="flex flex-wrap gap-1">
+      {canRecruit && started && !["CANCELLED", "NO_SHOW"].includes(interview.status) && <Outcome interview={interview} appId={appId} />}
       {interview.status === "SCHEDULED" && canRecruit && !started && <Reschedule interview={interview} appId={appId} />}
-      {interview.status === "SCHEDULED" && canRecruit && <ActionButton size="sm" variant="outline" confirm="Cancel this interview? The candidate will be notified." action={() => interviewStatusAction(interview.id, "CANCELLED", appId)}>Cancel</ActionButton>}
+      {interview.status === "SCHEDULED" && canRecruit && <ActionButton size="sm" variant="outline" confirm="Cancel this interview? The candidate will be notified." action={() => interviewStatusAction(interview.id, "CANCELLED", appId, window.prompt("Reason (shared with the candidate, optional)") ?? undefined)}>Cancel</ActionButton>}
       {interview.status === "SCHEDULED" && canRecruit && started && <ActionButton size="sm" variant="outline" action={() => interviewStatusAction(interview.id, "NO_SHOW", appId)}>No-show</ActionButton>}
       {interview.status !== "CANCELLED" && started && (canRecruit || isPanelist) && <Feedback interview={interview} appId={appId} />}
     </div>

@@ -13,8 +13,8 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
   } else {
     const t = await db.verificationToken.findUnique({ where: { tokenHash: sha256(token) }, include: { user: { include: { studentProfile: { include: { college: true } } } } } });
     if (t && t.type === "ACCOUNT_INVITE" && !t.usedAt && t.expiresAt > new Date()) {
-      title = "Activate your student account";
-      subtitle = t.user.studentProfile?.college ? `${t.user.studentProfile.college.name} has added you to JOB OS.` : "Set a password to activate your account.";
+      title = t.user.role === "PLATFORM_ADMIN" ? "Activate your admin account" : "Activate your student account";
+      subtitle = t.user.studentProfile?.college ? `${t.user.studentProfile.college.name} has added you to Logixa.` : "Set a password to activate your account.";
       email = t.user.email; name = t.user.name;
     }
   }

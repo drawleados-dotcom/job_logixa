@@ -17,7 +17,13 @@ export const companyProfileSchema = z.object({
   phone: optStr(30),
   officialEmail: z.string().trim().toLowerCase().email(),
   hrContactName: z.string().trim().min(2, "HR contact is required").max(100),
+  hrContactDesignation: z.string().trim().min(2, "HR contact designation is required").max(100),
   hrContactEmail: z.string().trim().toLowerCase().email(),
+  hrContactPhone: z.string().trim().regex(/^\+?[0-9][0-9\s\-()]{7,18}$/, "Enter a valid phone number"),
+  registrationId: optStr(60), // CIN / GSTIN (where applicable)
+  // Authorized representative declaration (required to complete onboarding)
+  declarationName: optStr(100),
+  acceptDeclaration: z.boolean().optional(),
 });
 export type CompanyProfileInput = z.infer<typeof companyProfileSchema>;
 
@@ -32,6 +38,8 @@ export const collegeProfileSchema = z.object({
   phone: optStr(30),
   officialEmail: z.string().trim().toLowerCase().email(),
   accreditation: optStr(200),
+  universityAffiliation: optStr(200),
+  placementPhone: optStr(30),
   establishedYear: z.coerce.number().int().min(1800).max(2100).optional().or(z.literal("").transform(() => undefined)),
   placementOfficer: z.string().trim().min(2, "Placement officer name is required").max(100),
   placementEmail: z.string().trim().toLowerCase().email(),

@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { jobSearchSchema } from "../validation/job";
 import { findJobPage } from "./job-sort";
+import { commonJobFilters } from "./jobs";
 
 export const PUBLIC_PAGE_SIZE = 12;
 
@@ -28,9 +29,11 @@ export async function searchPublicJobs(raw: Record<string, unknown>) {
   if (f.q) and.push({ OR: [{ title: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { org: { name: { contains: f.q, mode: "insensitive" } } }, { skills: { has: f.q } }] });
   if (f.location) and.push({ location: { contains: f.location, mode: "insensitive" } });
   if (f.company) and.push({ org: { name: { contains: f.company, mode: "insensitive" } } });
-  if (f.type) and.push({ employmentType: f.type });
-  if (f.mode) and.push({ workMode: f.mode });
-  if (f.experience != null) and.push({ experienceMin: { lte: f.experience } });
+  if (f.skills) {
+    const skills = f.skills.split(",").map((s) => s.trim()).filter(Boolean);
+    if (skills.length) and.push({ OR: skills.flatMap((s) => [{ skills: { has: s } }, { preferredSkills: { has: s } }]) });
+  }
+  and.push(...commonJobFilters(f));
   const where: Prisma.JobWhereInput = { AND: and };
   const [items, total] = await Promise.all([
     findJobPage(where, f.sort, (f.page - 1) * PUBLIC_PAGE_SIZE, PUBLIC_PAGE_SIZE, (a) => db.job.findMany({ ...a, include: { org: orgPublic } })),
@@ -45,12 +48,15 @@ export async function getPublicJob(id: string) {
 
 export async function publicHomeStats() {
   const where = publicJobWhere();
-  const [jobs, companies, internships, latest, byType] = await Promise.all([
+  const [jobs, companies, internships, latest, byType, colleges, students, placed] = await Promise.all([
     db.job.count({ where }),
     db.organization.count({ where: { type: "COMPANY", status: "VERIFIED" } }),
     db.job.count({ where: { ...where, employmentType: "INTERNSHIP" } }),
     db.job.findMany({ where, orderBy: { publishedAt: "desc" }, take: 6, include: { org: orgPublic } }),
     db.job.groupBy({ by: ["workMode"], where, _count: true }),
+    db.organization.count({ where: { type: "COLLEGE", status: "VERIFIED" } }),
+    db.studentProfile.count(),
+    db.application.count({ where: { stage: "HIRED" } }),
   ]);
-  return { jobs, companies, internships, latest, byMode: Object.fromEntries(byType.map((b) => [b.workMode, b._count])) as Record<string, number> };
+  return { jobs, companies, internships, latest, colleges, students, placed, byMode: Object.fromEntries(byType.map((b) => [b.workMode, b._count])) as Record<string, number> };
 }

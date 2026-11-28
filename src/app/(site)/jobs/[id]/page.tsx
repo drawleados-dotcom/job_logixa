@@ -5,6 +5,7 @@ import { MapPin, Briefcase, Clock, Users, Building2, Lock } from "lucide-react";
 import { getActor } from "@/lib/auth/current";
 import { getPublicJob } from "@/lib/services/public-jobs";
 import { pay } from "@/components/site/job-card";
+import { JobSections } from "@/components/app/job-sections";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, humanize, initials, timeAgo } from "@/lib/utils";
@@ -57,18 +58,7 @@ export default async function PublicJob({ params }: { params: Promise<{ id: stri
           </div>
           <section className="rounded-xl border bg-card p-6"><h2 className="mb-3 text-lg font-semibold">About the role</h2><p className="whitespace-pre-line text-sm leading-relaxed">{job.description}</p></section>
           {job.responsibilities && <section className="rounded-xl border bg-card p-6"><h2 className="mb-3 text-lg font-semibold">Responsibilities</h2><p className="whitespace-pre-line text-sm leading-relaxed">{job.responsibilities}</p></section>}
-          {(job.minCgpa || job.graduationYears.length > 0 || job.eligibleDepartments.length > 0 || job.eligibility) && (
-            <section className="rounded-xl border bg-card p-6"><h2 className="mb-3 text-lg font-semibold">Eligibility</h2>
-              <ul className="list-disc space-y-1 pl-5 text-sm">
-                {job.minCgpa && <li>Minimum CGPA {job.minCgpa.toString()}</li>}
-                {job.graduationYears.length > 0 && <li>Batches: {job.graduationYears.join(", ")}</li>}
-                {job.eligibleDepartments.length > 0 && <li>Departments: {job.eligibleDepartments.join(", ")}</li>}
-                {job.maxBacklogs != null && <li>Max {job.maxBacklogs} active backlogs</li>}
-                {job.eligibility && <li>{job.eligibility}</li>}
-              </ul>
-            </section>
-          )}
-          {job.skills.length > 0 && <section className="rounded-xl border bg-card p-6"><h2 className="mb-3 text-lg font-semibold">Skills</h2><div className="flex flex-wrap gap-1.5">{job.skills.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}</div></section>}
+          <JobSections job={job} />
         </div>
         <aside className="space-y-4 lg:sticky lg:top-20 lg:h-fit">
           <div className="rounded-xl border bg-card p-5">

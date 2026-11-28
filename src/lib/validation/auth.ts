@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { optStr } from "./org";
+
+const optYear = z.preprocess((v) => (v === "" || v == null || Number.isNaN(v) ? undefined : Number(v)), z.number().int().min(1980).max(2100).optional());
+export const phoneSchema = z.string().trim().regex(/^\+?[0-9][0-9\s\-()]{7,18}$/, "Enter a valid mobile number");
 
 export const passwordSchema = z
   .string()
@@ -16,15 +20,44 @@ export const registerSchema = z
     password: passwordSchema,
     accountType: z.enum(["STUDENT", "COMPANY", "COLLEGE"]),
     orgName: z.string().trim().max(150).optional(),
+    // Student registration (section 5.1)
+    phone: optStr(25),
+    collegeId: optStr(40),
+    collegeName: optStr(200),
+    degree: optStr(60),
+    branch: optStr(120),
+    graduationYear: optYear,
+    rollNumber: optStr(40),
+    addressLine: optStr(200),
+    city: optStr(100),
+    state: optStr(100),
+    pincode: optStr(12),
+    country: optStr(100),
     acceptTerms: z.literal(true, { errorMap: () => ({ message: "You must accept the terms" }) }),
   })
-  .refine((v) => v.accountType === "STUDENT" || (v.orgName && v.orgName.length >= 2), {
-    path: ["orgName"],
-    message: "Organization name is required",
+  .superRefine((v, ctx) => {
+    const need = (path: string, message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+    if (v.accountType !== "STUDENT") {
+      if (!v.orgName || v.orgName.length < 2) need("orgName", "Organization name is required");
+      return;
+    }
+    if (!v.phone) need("phone", "Mobile number is required");
+    else if (!phoneSchema.safeParse(v.phone).success) need("phone", "Enter a valid mobile number");
+    if (!v.collegeId && !v.collegeName) need("collegeId", "Select your college / university (or type its name)");
+    if (v.collegeId && !v.rollNumber) need("rollNumber", "Your college needs your roll number to verify you");
+    if (!v.degree) need("degree", "Select your degree / course");
+    if (!v.branch) need("branch", "Select your branch / specialization");
+    if (!v.graduationYear) need("graduationYear", "Select your graduation year");
+    if (!v.city) need("city", "City is required");
+    if (!v.state) need("state", "State is required");
+    if (!v.pincode) need("pincode", "PIN code is required");
+    else if (!/^[A-Za-z0-9 -]{3,10}$/.test(v.pincode)) need("pincode", "Enter a valid PIN / postal code");
   });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, "Enter your password") });
+export const mfaCodeSchema = z.object({ code: z.string().trim().min(6, "Enter the 6-digit code").max(12) });
+export const otpSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code") });
 export const forgotSchema = z.object({ email: emailSchema });
 export const resetSchema = z
   .object({ token: z.string().min(10), password: passwordSchema, confirm: z.string() })

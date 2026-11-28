@@ -6,6 +6,8 @@ import type { UserRole } from "@prisma/client";
 import { db } from "../db";
 import { env } from "../env";
 import { loadActor, PORTAL_HOME, type Actor } from "./actor";
+import { isAdminRole } from "../permissions";
+import { getSetting } from "../services/settings";
 import { userIdFromSession } from "./service";
 
 import { SESSION_COOKIE } from "./cookie";
@@ -57,8 +59,19 @@ export async function requirePortal(role: UserRole): Promise<Actor> {
   const actor = await getActor();
   if (!actor) redirect("/login");
   if (actor.status === "SUSPENDED") redirect("/suspended");
-  if (actor.role !== role) redirect(PORTAL_HOME[actor.role]);
-  if (role !== "SUPER_ADMIN" && !actor.onboarded) redirect("/onboarding");
+  // The admin portal serves both Super Admins and Platform Admins
+  const allowed = isAdminRole(role) ? isAdminRole(actor.role) : actor.role === role;
+  if (!allowed) redirect(PORTAL_HOME[actor.role]);
+  if (isAdminRole(actor.role)) {
+    if (!actor.mfaEnabled && (await getSetting("requireMfaForAdmins"))) redirect("/account/security?required=1");
+  } else if (!actor.onboarded) redirect("/onboarding");
   if (actor.org && (actor.org.status === "SUSPENDED" || actor.org.status === "REJECTED")) redirect("/suspended");
+  return actor;
+}
+
+/** Page-level gate for Super-Admin-only admin pages (settings, billing, admin accounts). */
+export async function requireSuperAdminPage(): Promise<Actor> {
+  const actor = await requirePortal("SUPER_ADMIN");
+  if (actor.role !== "SUPER_ADMIN") redirect("/admin?denied=1");
   return actor;
 }

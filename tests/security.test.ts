@@ -67,7 +67,7 @@ describe("14. Unauthorized cross-tenant access is rejected", () => {
     const suspended = await actor(companyA.id);
     await expect(moveStage(suspended, appId, "SCREENING")).rejects.toThrow(/suspended/);
     expect((await db.job.findUniqueOrThrow({ where: { id: jobId } })).status).toBe("PAUSED");
-    await expect(setOrgStatus(companyA, companyB.org!.id, "SUSPENDED", "x")).rejects.toThrow(/Super Admin/);
+    await expect(setOrgStatus(companyA, companyB.org!.id, "SUSPENDED", "x")).rejects.toThrow(/Admin access required/);
     await setOrgStatus(admin, companyA.org!.id, "VERIFIED");
     companyA = await actor(companyA.id);
   });
@@ -96,7 +96,7 @@ describe("15. Dashboard analytics match database records", () => {
     const dash = await companyDashboard(companyA);
     const orgId = companyA.org!.id;
     expect(dash.total).toBe(await db.application.count({ where: { job: { orgId } } }));
-    expect(dash.activeJobs).toBe(await db.job.count({ where: { orgId, status: "PUBLISHED" } }));
+    expect(dash.activeJobs).toBe(await db.job.count({ where: { orgId, status: "PUBLISHED", OR: [{ deadline: null }, { deadline: { gte: new Date() } }] } }));
     expect(dash.shortlisted).toBe(await db.application.count({ where: { job: { orgId }, stage: "SHORTLISTED" } }));
     expect(dash.newApps).toBe(0);
     expect(dash.hires).toBe(0);

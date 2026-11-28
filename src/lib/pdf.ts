@@ -101,14 +101,14 @@ export async function generateCertificatePdf(opts: { title: string; recipient: s
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const italic = await doc.embedFont(StandardFonts.TimesRomanItalic);
-  const blue = rgb(0.11, 0.3, 0.85);
+  const blue = rgb(2 / 255, 52 / 255, 149 / 255); // Logixa blue
   page.drawRectangle({ x: 20, y: 20, width: 802, height: 555, borderColor: blue, borderWidth: 3 });
   page.drawRectangle({ x: 32, y: 32, width: 778, height: 531, borderColor: rgb(0.75, 0.8, 0.92), borderWidth: 1 });
   const center = (t: string, y: number, size: number, f: PDFFont, color = rgb(0.1, 0.12, 0.18)) => {
     const s = clean(t);
     page.drawText(s, { x: (842 - f.widthOfTextAtSize(s, size)) / 2, y, size, font: f, color });
   };
-  center("JOB OS", 510, 14, bold, blue);
+  center("LOGIXA", 510, 14, bold, blue);
   center(opts.title.toUpperCase(), 450, 28, bold);
   center("This is to certify that", 400, 13, font, rgb(0.4, 0.42, 0.48));
   center(opts.recipient, 350, 34, italic);
@@ -118,5 +118,21 @@ export async function generateCertificatePdf(opts: { title: string; recipient: s
   page.drawText(clean(opts.date), { x: 620, y: 110, size: 12, font: bold });
   page.drawText("Date", { x: 620, y: 92, size: 10, font, color: rgb(0.4, 0.42, 0.48) });
   center(`Certificate ID: ${opts.certificateId}`, 50, 9, font, rgb(0.5, 0.52, 0.58));
+  return Buffer.from(await doc.save());
+}
+
+/** Offer letter rendered from an approved company template. */
+export async function generateOfferLetterPdf(o: { companyName: string; title: string; body: string; date: string; reference: string }) {
+  const doc = await PDFDocument.create();
+  doc.setTitle(clean(`${o.companyName} - ${o.title}`));
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const w = new Writer(doc, font, bold);
+  w.text(o.companyName, { size: 18, bold: true, color: rgb(2 / 255, 52 / 255, 149 / 255), gap: 6 });
+  w.text(`Date: ${o.date}    Ref: ${o.reference}`, { size: 9, color: rgb(0.4, 0.42, 0.48), gap: 14 });
+  w.text(o.title, { size: 14, bold: true, gap: 10 });
+  for (const para of o.body.split(/\n{2,}/)) { w.text(para.trim(), { size: 11, gap: 5 }); w.y -= 8; }
+  w.y -= 10;
+  w.text("Issued via Logixa", { size: 8, color: rgb(0.55, 0.57, 0.62) });
   return Buffer.from(await doc.save());
 }

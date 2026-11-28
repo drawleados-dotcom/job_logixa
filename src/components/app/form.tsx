@@ -27,7 +27,8 @@ export function useActionForm<S extends z.ZodType<any, any, any>>(
       startTransition(async () => {
         const res = await action(values);
         if (res.ok) {
-          if (opts.successMessage || res.message) toast.success(res.message ?? opts.successMessage);
+          const msg = res.message ?? res.data?.message ?? opts.successMessage;
+          if (msg) toast.success(msg);
           if (opts.reset) form.reset();
           opts.onSuccess?.(res.data);
           if (opts.refresh !== false) router.refresh();

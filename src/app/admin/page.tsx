@@ -17,7 +17,7 @@ export default async function AdminHome() {
   ]);
   return (
     <>
-      <PageHeader title="Platform overview" description="JOB OS across all tenants." />
+      <PageHeader title="Platform overview" description="Logixa across all tenants." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard label="Users" value={a.users} icon={Users} href="/admin/users" />
         <KpiCard label="Companies" value={a.companies} icon={Building2} href="/admin/organizations?type=COMPANY" />

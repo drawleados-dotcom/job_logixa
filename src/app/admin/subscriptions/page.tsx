@@ -1,3 +1,4 @@
+import { requireSuperAdminPage } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -5,6 +6,7 @@ import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { SubscriptionEditor } from "./editor";
 
 export default async function Subscriptions() {
+  await requireSuperAdminPage();
   const orgs = await db.organization.findMany({ include: { subscription: true, _count: { select: { members: true } } }, orderBy: { name: "asc" } });
   return (
     <>

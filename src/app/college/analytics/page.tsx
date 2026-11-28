@@ -7,6 +7,7 @@ import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { BarsChart } from "@/components/app/charts";
 import { formatMoney } from "@/lib/utils";
 import { Download } from "lucide-react";
+import { MetricDefinitions } from "@/components/app/metric-definitions";
 
 export default async function CollegeAnalytics({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const { year } = await searchParams;
@@ -21,7 +22,8 @@ export default async function CollegeAnalytics({ searchParams }: { searchParams:
     <>
       <PageHeader title="Placement analytics" description={y ? `Batch ${y}` : "All batches"} actions={<>
         <form className="flex gap-2"><input name="year" type="number" placeholder="Batch year" defaultValue={year} className="h-9 w-32 rounded-md border px-2 text-sm" /><Button type="submit" variant="outline">Filter</Button></form>
-        <Button asChild variant="outline"><a href="/api/export/college-students"><Download /> CSV report</a></Button>
+        <Button asChild variant="outline"><a href="/api/export/college-students"><Download /> CSV</a></Button>
+        <Button asChild variant="outline"><a href="/api/export/college-students?format=xlsx"><Download /> Excel</a></Button>
       </>} />
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <KpiCard label="Students" value={a.total} />
@@ -41,6 +43,7 @@ export default async function CollegeAnalytics({ searchParams }: { searchParams:
         <Table><THead><TR><TH>Department</TH><TH>Students</TH><TH>Eligible</TH><TH>Avg CGPA</TH><TH>With backlogs</TH><TH>Placement %</TH></TR></THead>
           <TBody>{eligibleRows.map((r) => <TR key={r.dept}><TD className="font-medium">{r.dept}</TD><TD>{r.total}</TD><TD>{r.eligible}</TD><TD>{r.cgpaN ? (r.cgpaSum / r.cgpaN).toFixed(2) : "—"}</TD><TD>{r.backlog}</TD><TD>{a.byDepartment.find((d) => d.name === r.dept)?.pct ?? 0}%</TD></TR>)}</TBody></Table>
       </CardContent></Card>
+      <div className="mt-6"><MetricDefinitions /></div>
     </>
   );
 }

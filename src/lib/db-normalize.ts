@@ -29,7 +29,8 @@ export function fillCreate(modelName: string, data: unknown, skip: ReadonlySet<s
   const fks = new Set<string>(model.fields.flatMap((f) => (f.kind === "object" ? f.relationFromFields ?? [] : [])));
   for (const f of model.fields) {
     if (f.kind === "object") {
-      if (isObj(out[f.name])) out[f.name] = fillNested(f, out[f.name] as Data);
+      // Relations: fill nested creates. Embedded (composite) types have no relationName and are left as given.
+      if (f.relationName && isObj(out[f.name])) out[f.name] = fillNested(f, out[f.name] as Data);
       continue;
     }
     if (out[f.name] !== undefined || f.isId || f.isUpdatedAt || f.type === "Json" || skip.has(f.name)) continue;
@@ -45,7 +46,7 @@ export function fillUpdate(modelName: string, data: unknown): unknown {
   const model = MODELS.get(modelName);
   if (!model || !isObj(data)) return data;
   const out: Data = { ...data };
-  for (const f of model.fields) if (f.kind === "object" && isObj(out[f.name])) out[f.name] = fillNested(f, out[f.name] as Data);
+  for (const f of model.fields) if (f.kind === "object" && f.relationName && isObj(out[f.name])) out[f.name] = fillNested(f, out[f.name] as Data);
   return out;
 }
 

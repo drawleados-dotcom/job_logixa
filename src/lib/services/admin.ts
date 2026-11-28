@@ -4,9 +4,9 @@ import { db } from "../db";
 import { AppError, NotFoundError } from "../errors";
 import { audit } from "../audit";
 import { notify, orgMemberIds } from "../notify";
-import { requireAdmin } from "../auth/guards";
+import { requireAdmin, requireSuperAdmin } from "../auth/guards";
 import type { Actor } from "../auth/actor";
-import { SETTING_DEFAULTS, type SettingKey } from "./settings";
+import { coerceSetting, SETTING_DEFAULTS, type SettingKey } from "./settings";
 
 const ORG_FLOW: Record<OrgStatus, OrgStatus[]> = {
   PENDING: ["VERIFIED", "REJECTED"],
@@ -28,7 +28,7 @@ export async function setOrgStatus(actor: Actor | null, orgId: string, status: O
     await audit({ actorId: admin.id, orgId, action: `org.${status.toLowerCase()}`, entityType: "Organization", entityId: orgId, meta: { from: org.status, reason: reason ?? null }, ip }, tx);
   });
   const verb = { VERIFIED: org.status === "PENDING" ? "verified" : "reactivated", SUSPENDED: "suspended", REJECTED: "rejected", PENDING: "updated" }[status];
-  await notify({ userIds: await orgMemberIds(orgId), type: "org.status", title: `${org.name} has been ${verb}`, body: reason ?? (status === "VERIFIED" ? "You now have full access to JOB OS." : undefined), link: org.type === "COMPANY" ? "/company" : "/college" });
+  await notify({ userIds: await orgMemberIds(orgId), type: "org.status", title: `${org.name} has been ${verb}`, body: reason ?? (status === "VERIFIED" ? "You now have full access to Logixa." : undefined), link: org.type === "COMPANY" ? "/company" : "/college" });
 }
 
 export async function setUserStatus(actor: Actor | null, userId: string, status: UserStatus, ip?: string) {
@@ -37,6 +37,7 @@ export async function setUserStatus(actor: Actor | null, userId: string, status:
   const u = await db.user.findUnique({ where: { id: userId } });
   if (!u) throw new NotFoundError("User");
   if (u.role === "SUPER_ADMIN") throw new AppError("Super Admin accounts are managed via the CLI");
+  if (u.role === "PLATFORM_ADMIN" && admin.role !== "SUPER_ADMIN") throw new AppError("Only a Super Admin can suspend another admin");
   await db.$transaction(async (tx) => {
     await tx.user.update({ where: { id: userId }, data: { status } });
     if (status === "SUSPENDED") await tx.session.deleteMany({ where: { userId } });
@@ -45,7 +46,7 @@ export async function setUserStatus(actor: Actor | null, userId: string, status:
 }
 
 export async function setMemberRoleAsAdmin(actor: Actor | null, memberId: string, role: string) {
-  const admin = requireAdmin(actor);
+  const admin = requireSuperAdmin(actor);
   const parsed = z.enum(["OWNER", "ADMIN", "RECRUITER", "INTERVIEWER", "PLACEMENT_OFFICER", "FACULTY"]).parse(role);
   const m = await db.orgMember.findUnique({ where: { id: memberId } });
   if (!m) throw new NotFoundError("Member");
@@ -66,7 +67,7 @@ export async function moderateJob(actor: Actor | null, jobId: string, status: Mo
 }
 
 export async function updateSubscription(actor: Actor | null, orgId: string, input: { plan: SubscriptionPlan; status: SubscriptionStatus; seats: number; renewsAt?: Date | null; notes?: string }) {
-  const admin = requireAdmin(actor);
+  const admin = requireSuperAdmin(actor);
   const v = z.object({
     plan: z.enum(["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"]), status: z.enum(["TRIALING", "ACTIVE", "PAST_DUE", "CANCELLED"]),
     seats: z.coerce.number().int().min(1).max(10000), renewsAt: z.coerce.date().nullable().optional(), notes: z.string().max(1000).optional(),
@@ -86,11 +87,43 @@ export async function updateTicket(actor: Actor | null, ticketId: string, input:
 }
 
 export async function updateSetting(actor: Actor | null, key: string, value: unknown) {
-  const admin = requireAdmin(actor);
+  const admin = requireSuperAdmin(actor);
   if (!(key in SETTING_DEFAULTS)) throw new AppError("Unknown setting");
-  const expected = typeof SETTING_DEFAULTS[key as SettingKey];
-  const coerced = expected === "boolean" ? value === true || value === "true" : expected === "number" ? Number(value) : String(value ?? "");
-  if (expected === "number" && (!Number.isFinite(coerced as number) || (coerced as number) < 1)) throw new AppError("Must be a positive number");
+  const coerced = coerceSetting(key as SettingKey, value);
+  if (typeof coerced === "number" && (!Number.isFinite(coerced) || coerced < 1)) throw new AppError("Must be a positive number");
+  if (key === "studentRegistrationMode" && !["OPEN", "PARTNER_COLLEGES"].includes(coerced as string)) throw new AppError("Invalid registration mode");
+  if (Array.isArray(coerced) && coerced.length === 0) throw new AppError("Add at least one value");
   await db.systemSetting.upsert({ where: { key }, update: { value: coerced as never }, create: { key, value: coerced as never } });
   await audit({ actorId: admin.id, action: "settings.updated", entityType: "SystemSetting", entityId: key, meta: { value: coerced as never } });
+}
+
+/** Approves a job submitted for review (it goes live) or sends it back to draft with a note. */
+export async function reviewJob(actor: Actor | null, jobId: string, approve: boolean, note?: string, ip?: string) {
+  const admin = requireAdmin(actor);
+  const job = await db.job.findUnique({ where: { id: jobId }, include: { org: { select: { name: true, status: true } } } });
+  if (!job) throw new NotFoundError("Job");
+  if (job.status !== "PENDING_APPROVAL") throw new AppError("This job is not awaiting approval");
+  if (!approve && !note?.trim()) throw new AppError("Tell the employer what to change");
+  if (approve && job.org.status !== "VERIFIED") throw new AppError("Verify the employer before approving its jobs");
+  const now = new Date();
+  await db.$transaction(async (tx) => {
+    await tx.job.update({
+      where: { id: jobId },
+      data: approve
+        ? { status: "PUBLISHED", publishedAt: job.publishedAt ?? now, approvalNote: note?.trim() || null, moderationStatus: "APPROVED" }
+        : { status: "DRAFT", approvalNote: note!.trim() },
+    });
+    await audit({ actorId: admin.id, orgId: job.orgId, action: approve ? "job.approved" : "job.returned", entityType: "Job", entityId: jobId, meta: { note: note ?? null }, ip }, tx);
+  });
+  await notify({
+    userIds: await orgMemberIds(job.orgId, ["OWNER", "ADMIN", "RECRUITER"]),
+    type: approve ? "job.approved" : "job.returned",
+    title: approve ? `Job approved and live: ${job.title}` : `Changes requested: ${job.title}`,
+    body: approve ? "Your job is now visible to candidates." : note,
+    link: `/company/jobs/${jobId}`,
+  });
+  if (approve && !job.publishedAt) {
+    const { announceDriveJob } = await import("./jobs");
+    await announceDriveJob(jobId, job.org.name);
+  }
 }

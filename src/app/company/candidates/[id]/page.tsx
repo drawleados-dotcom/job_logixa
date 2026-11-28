@@ -18,12 +18,14 @@ import { NotesPanel } from "./notes";
 import { ScheduleInterview, InterviewActions } from "./interviews";
 import { OfferPanel } from "./offer";
 import { Download, ExternalLink } from "lucide-react";
+import { humanize } from "@/lib/utils";
+import { formatInTz } from "@/lib/services/hiring";
 
 export default async function CandidatePage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await getActor();
   let data;
   try { data = await getCandidate(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
-  const { app, timeline, communications, otherApps } = data;
+  const { app, timeline, communications, otherApps, documents, templates, eligibility } = data;
   const s = app.student;
   const [members, resumeView, resumeDl, avatar, letterUrl] = await Promise.all([
     db.orgMember.findMany({ where: { orgId: actor!.org!.id }, include: { user: { select: { id: true, name: true } } } }),
@@ -32,6 +34,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
     assetUrl(s.user.avatarKey),
     app.offer?.letterKey ? privateUrl(app.offer.letterKey) : null,
   ]);
+  const docLinks = await Promise.all(documents.map(async (d) => ({ ...d, url: await privateUrl(d.fileKey, d.name) })));
   const team = members.map((m) => ({ id: m.userId, name: m.user.name, role: m.role }));
   const canRecruit = ["OWNER", "ADMIN", "RECRUITER"].includes(actor!.memberRole!);
   const iv = JSON.parse(JSON.stringify(app.interviews));
@@ -56,8 +59,9 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
             <TabsContent value="profile"><Card><CardContent className="space-y-6 pt-5">
               <div className="flex items-center gap-4"><Avatar name={s.user.name} src={avatar} className="h-14 w-14" /><div><div className="font-semibold">{s.user.name}</div><div className="text-sm text-muted-foreground">{s.headline}</div><div className="text-sm">{s.user.email}{s.phone && ` · ${s.phone}`}</div></div></div>
               {s.bio && <p className="text-sm">{s.bio}</p>}
-              <DL items={[["College", s.college?.name], ["Department", s.department?.name], ["Course", s.course?.name], ["Graduation", s.graduationYear], ["CGPA", s.cgpa?.toString()], ["Backlogs", s.activeBacklogs], ["Experience", `${s.totalExperienceYears} yrs`], ["Location", [s.city, s.country].filter(Boolean).join(", ")]]} />
-              <div><div className="mb-1 text-xs text-muted-foreground">Skills</div><div className="flex flex-wrap gap-1">{s.skills.map((k) => <Badge key={k} variant="secondary">{k}</Badge>)}</div></div>
+              <DL items={[["College", s.college?.name ?? s.collegeName], ["Degree / branch", [s.degree, s.branch].filter(Boolean).join(" · ") || s.department?.name], ["Course", s.course?.name], ["Graduation", s.graduationYear], ["CGPA", s.cgpa?.toString()], ["Backlogs", s.activeBacklogs], ["Academic record", s.academicVerifiedAt ? `Verified by college ${formatDate(s.academicVerifiedAt)}` : "Not yet verified"], ["Experience", `${s.totalExperienceYears} yrs`], ["Location", [s.city, s.state, s.country].filter(Boolean).join(", ")], ["Available", s.availability ? humanize(s.availability) + (s.availableFrom ? ` (${formatDate(s.availableFrom)})` : "") : "—"]]} />
+              <div><div className="mb-1 text-xs text-muted-foreground">Skills</div><div className="flex flex-wrap gap-1">{(s.skillDetails.length ? s.skillDetails : s.skills.map((name) => ({ name, level: null as string | null, category: "TECHNICAL" }))).map((k) => <Badge key={k.name} variant={k.category === "TOOL" ? "outline" : "secondary"}>{k.name}{k.level && <span className="ml-1 text-[10px] opacity-70">{k.level.toLowerCase()}</span>}</Badge>)}</div></div>
+              {s.codingProfiles.length > 0 && <div><div className="mb-1 text-xs text-muted-foreground">Coding profiles</div><div className="flex flex-wrap gap-3 text-sm">{s.codingProfiles.map((c) => <a key={c.platform + c.handle} href={c.url ?? "#"} target="_blank" rel="noreferrer" className="text-primary hover:underline">{c.platform}: {c.handle}{c.rating ? ` (${c.rating})` : ""}</a>)}</div></div>}
               <div className="flex flex-wrap gap-3 text-sm">{s.linkedinUrl && <a className="text-primary hover:underline" href={s.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn</a>}{s.githubUrl && <a className="text-primary hover:underline" href={s.githubUrl} target="_blank" rel="noreferrer">GitHub</a>}{s.portfolioPublished && s.portfolioSlug && <a className="inline-flex items-center gap-1 text-primary hover:underline" href={`/p/${s.portfolioSlug}`} target="_blank" rel="noreferrer">Portfolio <ExternalLink className="h-3 w-3" /></a>}</div>
               {s.educations.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Education</h4>{s.educations.map((e) => <div key={e.id} className="text-sm"><b>{e.degree}</b>{e.fieldOfStudy && `, ${e.fieldOfStudy}`} — {e.institution} {[e.startYear, e.endYear].filter(Boolean).join("–")}{e.grade && ` · ${e.grade}`}</div>)}</div>}
               {s.experiences.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Experience</h4>{s.experiences.map((e) => <div key={e.id} className="mb-2 text-sm"><b>{e.title}</b> · {e.company} <span className="text-muted-foreground">({formatDate(e.startDate, "MMM yyyy")} – {e.current ? "Present" : formatDate(e.endDate, "MMM yyyy")})</span>{e.description && <p className="text-muted-foreground">{e.description}</p>}</div>)}</div>}
@@ -74,7 +78,11 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
             </CardContent></Card></TabsContent>
 
             <TabsContent value="application"><Card><CardContent className="space-y-4 pt-5 text-sm">
+              <div className={eligibility.eligible ? "rounded-md border border-success/30 bg-success/10 p-3" : "rounded-md border border-warning/40 bg-warning/10 p-3"}>
+                <b>Eligibility check:</b> {eligibility.eligible ? "meets all eligibility criteria for this job." : eligibility.reasons.join("; ")}
+              </div>
               <DL items={[["Source", app.source.replace("_", " ").toLowerCase()], ["Applied", formatDateTime(app.appliedAt)], ["In stage since", formatDateTime(app.stageChangedAt)], ["Other applications here", otherApps.map((o) => `${o.job.title} (${STAGE_LABEL[o.stage]})`).join(", ") || "None"]]} />
+              <div><div className="text-xs text-muted-foreground">Documents attached</div>{docLinks.length === 0 ? <p>Resume only</p> : <ul className="list-disc pl-5">{docLinks.map((d) => <li key={d.id}><a className="text-primary hover:underline" href={d.url} target="_blank" rel="noreferrer">{d.name}</a> <span className="text-xs text-muted-foreground">({humanize(d.kind).toLowerCase()})</span></li>)}</ul>}</div>
               <div><div className="text-xs text-muted-foreground">Cover letter</div><p className="whitespace-pre-line">{app.coverLetter || "—"}</p></div>
               {app.answers.map((a) => <div key={a.id}><div className="text-xs text-muted-foreground">{a.question.question}</div><p className="whitespace-pre-line">{a.answer}</p></div>)}
             </CardContent></Card></TabsContent>
@@ -87,15 +95,16 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
                     <div className="flex items-center gap-2"><span className="font-medium">{ROUND_LABEL[i.round as keyof typeof ROUND_LABEL]}</span><StatusBadge status={i.status} />{i.candidateConfirmed && <Badge variant="success">Confirmed</Badge>}</div>
                     <InterviewActions interview={i} appId={app.id} canRecruit={canRecruit} isPanelist={i.panel.some((p: any) => p.userId === actor!.id)} />
                   </div>
-                  <div className="mt-1 text-sm text-muted-foreground">{formatDateTime(i.scheduledAt)} · {i.durationMinutes} min · {i.mode.toLowerCase()} {i.meetingLink && <a href={i.meetingLink} className="text-primary" target="_blank" rel="noreferrer">· link</a>}{i.venue && ` · ${i.venue}`}</div>
-                  <div className="text-xs text-muted-foreground">Panel: {i.panel.map((p: any) => p.user.name).join(", ") || "—"}</div>
+                  <div className="mt-1 text-sm text-muted-foreground">{formatInTz(new Date(i.scheduledAt), i.timezone)} · {i.durationMinutes} min · {humanize(i.mode).toLowerCase()} {i.meetingLink && <a href={i.meetingLink} className="text-primary" target="_blank" rel="noreferrer">· link</a>}{i.venue && ` · ${i.venue}`}</div>
+                  <div className="text-xs text-muted-foreground">{i.panel.length > 1 ? "Panel" : "Interviewer"}: {i.panel.map((p: any) => p.user.name).join(", ") || "—"}{i.outcome && <> · Decision: <b>{i.outcome.toLowerCase()}</b></>}{i.rescheduleCount > 0 && ` · rescheduled ${i.rescheduleCount}×`}</div>
+                  {i.events.length > 1 && <details className="mt-1 text-xs"><summary className="cursor-pointer text-muted-foreground">History ({i.events.length})</summary><ul className="mt-1 space-y-0.5">{i.events.map((e: any) => <li key={e.id}>{formatDateTime(e.createdAt)} — {humanize(e.action).toLowerCase()}{e.fromTime && e.toTime && `: ${formatDateTime(e.fromTime)} → ${formatDateTime(e.toTime)}`}{e.reason && ` (${e.reason})`}</li>)}</ul></details>}
                   {i.feedback.map((f: any) => <div key={f.id} className="mt-2 rounded-md bg-muted/50 p-2 text-sm"><div className="font-medium">{f.author.name}: {f.score}/10 · {f.recommendation.replace("_", " ").toLowerCase()} {f.sharedWithCandidate && <Badge variant="outline">shared</Badge>}</div>{f.strengths && <div><b>Strengths:</b> {f.strengths}</div>}{f.weaknesses && <div><b>Concerns:</b> {f.weaknesses}</div>}{f.comments && <div>{f.comments}</div>}</div>)}
                 </div>
               ))}
             </CardContent></Card></TabsContent>
 
             <TabsContent value="offer"><Card><CardContent className="pt-5">
-              <OfferPanel appId={app.id} stage={app.stage} offer={app.offer ? JSON.parse(JSON.stringify(app.offer)) : null} letterUrl={letterUrl} jobTitle={app.job.title} canRecruit={canRecruit} isInternship={app.job.employmentType === "INTERNSHIP"} />
+              <OfferPanel appId={app.id} stage={app.stage} offer={app.offer ? JSON.parse(JSON.stringify(app.offer)) : null} letterUrl={letterUrl} jobTitle={app.job.title} canRecruit={canRecruit} isInternship={app.job.employmentType === "INTERNSHIP"} templates={templates} />
             </CardContent></Card></TabsContent>
 
             <TabsContent value="timeline"><Card><CardContent className="pt-5">
@@ -108,7 +117,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
             </CardContent></Card></TabsContent>
 
             <TabsContent value="comms"><Card><CardContent className="space-y-2 pt-5">
-              <p className="text-xs text-muted-foreground">Messages JOB OS sent to the candidate about this application (in-app + email).</p>
+              <p className="text-xs text-muted-foreground">Messages Logixa sent to the candidate about this application (in-app + email).</p>
               {communications.length === 0 ? <p className="text-sm text-muted-foreground">None yet.</p> : communications.map((c) => <div key={c.id} className="rounded-md border p-2 text-sm"><div className="font-medium">{c.title}</div>{c.body && <div className="text-muted-foreground">{c.body}</div>}<div className="text-xs text-muted-foreground">{formatDateTime(c.createdAt)} · {c.readAt ? "read" : "unread"}</div></div>)}
             </CardContent></Card></TabsContent>
           </Tabs>

@@ -61,6 +61,15 @@ describe("MongoDB data layer", () => {
     expect((await db.application.findUniqueOrThrow({ where: { id: third.id } })).stage).toBe("NEW");
   });
 
+  it("documents that lt/lte also match nulls on MongoDB (queries must add not: null)", async () => {
+    const past = new Date(Date.now() - 86400_000);
+    const j = await createJob(company, jobInput({ questions: [] }));
+    expect(await db.job.count({ where: { id: j.id, deadline: { lt: new Date() } } })).toBe(1); // null deadline matched!
+    expect(await db.job.count({ where: { id: j.id, deadline: { lt: new Date(), not: null } } })).toBe(0);
+    await db.job.update({ where: { id: j.id }, data: { deadline: past } });
+    expect(await db.job.count({ where: { id: j.id, deadline: { lt: new Date(), not: null } } })).toBe(1);
+  });
+
   it("allows only one default resume per student", async () => {
     const r = await db.resume.findFirstOrThrow({ where: { studentId: student.studentId!, isDefault: true } });
     await expect(db.resume.create({ data: { studentId: student.studentId!, name: "dup", fileKey: "k", mimeType: "application/pdf", size: 1, isDefault: true } })).rejects.toMatchObject({ code: "P2002" });
