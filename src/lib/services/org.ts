@@ -1,0 +1,160 @@
+import type { OrgMemberRole } from "@prisma/client";
+import { db } from "../db";
+import { env } from "../env";
+import { randomToken, sha256 } from "../crypto";
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../errors";
+import { audit } from "../audit";
+import { emailLayout, sendEmail } from "../email";
+import { hashPassword } from "../auth/password";
+import { requireOrg, ORG_ADMIN_ROLES } from "../auth/guards";
+import type { Actor } from "../auth/actor";
+import { ORG_ROLES_COLLEGE, ORG_ROLES_COMPANY } from "../constants";
+import { collegeProfileSchema, companyProfileSchema, inviteMemberSchema, memberRoleSchema, type CollegeProfileInput, type CompanyProfileInput } from "../validation/org";
+import { slugify } from "../utils";
+
+export async function updateCompanyProfile(actor: Actor | null, input: CompanyProfileInput, opts: { completeOnboarding?: boolean } = {}) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: ORG_ADMIN_ROLES });
+  const data = companyProfileSchema.parse(input);
+  await db.$transaction(async (tx) => {
+    await tx.organization.update({ where: { id: orgId }, data });
+    if (opts.completeOnboarding) await tx.user.update({ where: { id: actor!.id }, data: { onboardedAt: new Date() } });
+    await audit({ actorId: actor!.id, orgId, action: opts.completeOnboarding ? "org.onboarded" : "org.profile_updated", entityType: "Organization", entityId: orgId }, tx);
+  });
+}
+
+export async function updateCollegeProfile(actor: Actor | null, input: CollegeProfileInput, opts: { completeOnboarding?: boolean } = {}) {
+  const { orgId } = requireOrg(actor, "COLLEGE", { roles: ORG_ADMIN_ROLES });
+  const { departments, ...data } = collegeProfileSchema.parse(input);
+  await db.$transaction(async (tx) => {
+    await tx.organization.update({ where: { id: orgId }, data });
+    if (departments) {
+      for (const entry of departments.split(",").map((s) => s.trim()).filter(Boolean)) {
+        const [name, codeRaw] = entry.split(":").map((s) => s.trim());
+        const code = (codeRaw || slugify(name!).replace(/-/g, "").slice(0, 6)).toUpperCase();
+        await tx.department.upsert({ where: { orgId_code: { orgId, code } }, update: { name: name! }, create: { orgId, name: name!, code } });
+      }
+    }
+    if (opts.completeOnboarding) await tx.user.update({ where: { id: actor!.id }, data: { onboardedAt: new Date() } });
+    await audit({ actorId: actor!.id, orgId, action: opts.completeOnboarding ? "org.onboarded" : "org.profile_updated", entityType: "Organization", entityId: orgId }, tx);
+  });
+}
+
+export async function setOrgLogo(actor: Actor | null, key: string) {
+  const type = actor?.org?.type ?? "COMPANY";
+  const { orgId } = requireOrg(actor, type, { roles: ORG_ADMIN_ROLES });
+  await db.organization.update({ where: { id: orgId }, data: { logoKey: key } });
+}
+
+export async function addOrgDocument(actor: Actor | null, file: { key: string; contentType: string; size: number; name: string }) {
+  const { orgId } = requireOrg(actor, actor?.org?.type ?? "COMPANY", { roles: ORG_ADMIN_ROLES });
+  const doc = await db.orgDocument.create({ data: { orgId, name: file.name, fileKey: file.key, mimeType: file.contentType, size: file.size } });
+  await audit({ actorId: actor!.id, orgId, action: "org.document_uploaded", entityType: "OrgDocument", entityId: doc.id });
+  return doc;
+}
+
+export async function deleteOrgDocument(actor: Actor | null, docId: string) {
+  const { orgId } = requireOrg(actor, actor?.org?.type ?? "COMPANY", { roles: ORG_ADMIN_ROLES });
+  const doc = await db.orgDocument.findFirst({ where: { id: docId, orgId } });
+  if (!doc) throw new NotFoundError("Document");
+  await db.orgDocument.delete({ where: { id: doc.id } });
+  await audit({ actorId: actor!.id, orgId, action: "org.document_deleted", entityType: "OrgDocument", entityId: doc.id });
+}
+
+// ───────── Team management ─────────
+
+export async function inviteMember(actor: Actor | null, input: { email: string; role: string }) {
+  const type = actor?.org?.type ?? "COMPANY";
+  const { orgId } = requireOrg(actor, type, { roles: ORG_ADMIN_ROLES });
+  const { email, role } = inviteMemberSchema.parse(input);
+  const allowed = (type === "COMPANY" ? ORG_ROLES_COMPANY : ORG_ROLES_COLLEGE) as readonly string[];
+  if (!allowed.includes(role)) throw new AppError("That role is not available for this organization type");
+
+  const existingUser = await db.user.findUnique({ where: { email }, include: { memberships: true } });
+  if (existingUser && (existingUser.memberships.length || existingUser.role === "STUDENT" || existingUser.role === "SUPER_ADMIN"))
+    throw new ConflictError("This email already belongs to another account or organization");
+
+  const sub = await db.subscription.findUnique({ where: { orgId } });
+  const [members, pending] = await Promise.all([db.orgMember.count({ where: { orgId } }), db.orgInvite.count({ where: { orgId, acceptedAt: null, expiresAt: { gt: new Date() } } })]);
+  if (sub && members + pending >= sub.seats) throw new AppError(`Your ${sub.plan} plan allows ${sub.seats} team seats. Ask JOB OS support to upgrade.`);
+
+  const raw = randomToken();
+  const invite = await db.orgInvite.create({ data: { orgId, email, role: role as OrgMemberRole, tokenHash: sha256(raw), invitedById: actor!.id, expiresAt: new Date(Date.now() + 7 * 86400_000) } });
+  const url = `${env.appUrl}/invite/${raw}?kind=org`;
+  await sendEmail({ to: email, subject: `You're invited to join ${actor!.org!.name} on JOB OS`, html: emailLayout(`Join ${actor!.org!.name}`, `${actor!.name} invited you to join as <b>${role.replace("_", " ").toLowerCase()}</b>.`, { label: "Accept invitation", url }) });
+  await audit({ actorId: actor!.id, orgId, action: "org.member_invited", entityType: "OrgInvite", entityId: invite.id, meta: { email, role } });
+  return { invite, url };
+}
+
+export async function revokeInvite(actor: Actor | null, inviteId: string) {
+  const { orgId } = requireOrg(actor, actor?.org?.type ?? "COMPANY", { roles: ORG_ADMIN_ROLES });
+  const r = await db.orgInvite.deleteMany({ where: { id: inviteId, orgId, acceptedAt: null } });
+  if (!r.count) throw new NotFoundError("Invite");
+  await audit({ actorId: actor!.id, orgId, action: "org.invite_revoked", entityType: "OrgInvite", entityId: inviteId });
+}
+
+export async function getOrgInvite(raw: string) {
+  const inv = await db.orgInvite.findUnique({ where: { tokenHash: sha256(raw) }, include: { org: true } });
+  if (!inv || inv.acceptedAt || inv.expiresAt < new Date()) return null;
+  return inv;
+}
+
+export async function acceptOrgInvite(raw: string, input: { name: string; password: string }) {
+  const inv = await getOrgInvite(raw);
+  if (!inv) throw new AppError("This invitation is invalid or has expired");
+  const role = inv.org.type === "COMPANY" ? "COMPANY" : "COLLEGE";
+  return db.$transaction(async (tx) => {
+    let user = await tx.user.findUnique({ where: { email: inv.email }, include: { memberships: true } });
+    if (user && (user.memberships.length || user.role !== role)) throw new ConflictError("This email already belongs to another account");
+    const passwordHash = await hashPassword(input.password);
+    user = user
+      ? await tx.user.update({ where: { id: user.id }, data: { name: input.name, passwordHash, status: "ACTIVE", emailVerifiedAt: new Date(), onboardedAt: new Date() }, include: { memberships: true } })
+      : await tx.user.create({ data: { email: inv.email, name: input.name, passwordHash, role, emailVerifiedAt: new Date(), onboardedAt: new Date() }, include: { memberships: true } });
+    await tx.orgMember.create({ data: { orgId: inv.orgId, userId: user.id, role: inv.role } });
+    await tx.orgInvite.update({ where: { id: inv.id }, data: { acceptedAt: new Date() } });
+    await audit({ actorId: user.id, orgId: inv.orgId, action: "org.member_joined", entityType: "OrgMember", entityId: user.id }, tx);
+    return user;
+  });
+}
+
+export async function changeMemberRole(actor: Actor | null, input: { memberId: string; role: string }) {
+  const { orgId } = requireOrg(actor, actor?.org?.type ?? "COMPANY", { roles: ORG_ADMIN_ROLES });
+  const { memberId, role } = memberRoleSchema.parse(input);
+  const m = await db.orgMember.findFirst({ where: { id: memberId, orgId } });
+  if (!m) throw new NotFoundError("Member");
+  if (m.role === "OWNER" && actor!.memberRole !== "OWNER") throw new ForbiddenError("Only an owner can change another owner");
+  if (m.role === "OWNER" && role !== "OWNER" && (await db.orgMember.count({ where: { orgId, role: "OWNER" } })) <= 1) throw new AppError("An organization needs at least one owner");
+  await db.orgMember.update({ where: { id: m.id }, data: { role } });
+  await audit({ actorId: actor!.id, orgId, action: "org.member_role_changed", entityType: "OrgMember", entityId: m.id, meta: { from: m.role, to: role } });
+}
+
+export async function removeMember(actor: Actor | null, memberId: string) {
+  const { orgId } = requireOrg(actor, actor?.org?.type ?? "COMPANY", { roles: ORG_ADMIN_ROLES });
+  const m = await db.orgMember.findFirst({ where: { id: memberId, orgId } });
+  if (!m) throw new NotFoundError("Member");
+  if (m.userId === actor!.id) throw new AppError("You cannot remove yourself");
+  if (m.role === "OWNER") throw new ForbiddenError("Owners cannot be removed; change their role first");
+  await db.$transaction(async (tx) => {
+    await tx.orgMember.delete({ where: { id: m.id } });
+    // Removed staff lose access immediately
+    await tx.session.deleteMany({ where: { userId: m.userId } });
+    await tx.user.update({ where: { id: m.userId }, data: { status: "SUSPENDED" } });
+    await audit({ actorId: actor!.id, orgId, action: "org.member_removed", entityType: "OrgMember", entityId: m.id }, tx);
+  });
+}
+
+export async function createTicket(actor: Actor | null, input: { subject: string; body: string; priority?: string }) {
+  if (!actor) throw new ForbiddenError();
+  const { ticketSchema } = await import("../validation/org");
+  const v = ticketSchema.parse(input);
+  return db.supportTicket.create({ data: { ...v, userId: actor.id, orgId: actor.org?.id } });
+}
+
+export async function replyTicket(actor: Actor | null, ticketId: string, body: string) {
+  if (!actor) throw new ForbiddenError();
+  const t = await db.supportTicket.findUnique({ where: { id: ticketId } });
+  if (!t || (actor.role !== "SUPER_ADMIN" && t.userId !== actor.id)) throw new NotFoundError("Ticket");
+  if (!body.trim()) throw new AppError("Message cannot be empty");
+  await db.ticketMessage.create({ data: { ticketId, authorId: actor.id, body: body.trim().slice(0, 5000) } });
+  await db.supportTicket.update({ where: { id: ticketId }, data: { status: actor.role === "SUPER_ADMIN" && t.status === "OPEN" ? "IN_PROGRESS" : t.status } });
+  return t;
+}

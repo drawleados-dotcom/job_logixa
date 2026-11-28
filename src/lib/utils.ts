@@ -1,0 +1,62 @@
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+import { format, formatDistanceToNow } from "date-fns";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export function slugify(v: string) {
+  return v.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+}
+
+export function formatDate(d?: Date | string | null, fmt = "dd MMM yyyy") {
+  if (!d) return "—";
+  return format(new Date(d), fmt);
+}
+export const formatDateTime = (d?: Date | string | null) => formatDate(d, "dd MMM yyyy, h:mm a");
+export const timeAgo = (d: Date | string) => formatDistanceToNow(new Date(d), { addSuffix: true });
+
+export function formatMoney(v?: number | null, currency = "INR") {
+  if (v == null) return "—";
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(v);
+}
+
+export function formatSalaryRange(min?: number | null, max?: number | null, currency = "INR") {
+  if (min == null && max == null) return "Not disclosed";
+  if (min != null && max != null) return `${formatMoney(min, currency)} – ${formatMoney(max, currency)}`;
+  return formatMoney(min ?? max, currency);
+}
+
+export function pct(part: number, whole: number, digits = 1) {
+  if (!whole) return 0;
+  return Number(((part / whole) * 100).toFixed(digits));
+}
+
+export function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join("");
+}
+
+export function toCsv(rows: Record<string, unknown>[]) {
+  if (!rows.length) return "";
+  const headers = Object.keys(rows[0]!);
+  const esc = (v: unknown) => {
+    const s = v == null ? "" : v instanceof Date ? v.toISOString() : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [headers.join(","), ...rows.map((r) => headers.map((h) => esc(r[h])).join(","))].join("\n");
+}
+
+export function splitList(v?: string | null) {
+  return (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+export function humanize(v: string) {
+  return v.toLowerCase().split("_").map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
+}
+
+export function num(v: unknown) {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}

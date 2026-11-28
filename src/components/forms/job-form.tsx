@@ -1,0 +1,103 @@
+"use client";
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { useFieldArray } from "react-hook-form";
+import { Plus, Trash2 } from "lucide-react";
+import { jobSchema } from "@/lib/validation/job";
+import { createJobAction, updateJobAction } from "@/server/actions/company";
+import { useActionForm, FInput, FSelect, FTextarea, Field } from "@/components/app/form";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+type Opt = { id: string; name: string };
+
+export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId }: { job?: any; colleges: Opt[]; drives: Opt[]; questionsLocked?: boolean; defaultDriveId?: string }) {
+  const router = useRouter();
+  const [publish, setPublish] = React.useState(false);
+  const d = (v: unknown) => (v == null ? "" : String(v));
+  const { form, onSubmit, pending } = useActionForm(jobSchema, (v) => (job ? updateJobAction(job.id, v) : createJobAction(v, publish)), {
+    defaultValues: {
+      title: d(job?.title), description: d(job?.description), responsibilities: d(job?.responsibilities), department: d(job?.department), location: d(job?.location),
+      workMode: job?.workMode ?? "ONSITE", employmentType: job?.employmentType ?? "FULL_TIME", experienceMin: job?.experienceMin ?? 0, experienceMax: d(job?.experienceMax),
+      salaryMin: d(job?.salaryMin), salaryMax: d(job?.salaryMax), stipend: d(job?.stipend), durationMonths: d(job?.durationMonths), currency: job?.currency ?? "INR",
+      skills: (job?.skills ?? []).join(", "), vacancies: job?.vacancies ?? 1, deadline: job?.deadline ? String(job.deadline).slice(0, 10) : "", eligibility: d(job?.eligibility),
+      minCgpa: d(job?.minCgpa), maxBacklogs: d(job?.maxBacklogs), graduationYears: (job?.graduationYears ?? []).join(", "), eligibleDepartments: (job?.eligibleDepartments ?? []).join(", "),
+      collegeRestriction: job?.collegeRestriction ?? "OPEN_TO_ALL", allowedCollegeIds: (job?.allowedColleges ?? []).map((c: any) => c.collegeId),
+      questions: (job?.questions ?? []).map((q: any) => ({ question: q.question, required: q.required })), driveId: job?.driveId ?? defaultDriveId ?? "",
+    } as never,
+    onSuccess: (r) => router.push(job ? `/company/jobs/${job.id}` : `/company/jobs/${r.id}`),
+  });
+  const qs = useFieldArray({ control: form.control, name: "questions" as never });
+  const type = form.watch("employmentType");
+  const restriction = form.watch("collegeRestriction");
+  const driveId = form.watch("driveId");
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-6" noValidate>
+      <Card><CardHeader><CardTitle>Role</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
+        <FInput form={form} name="title" label="Job title" required />
+        <FInput form={form} name="department" label="Department / function" placeholder="Engineering" />
+        <FSelect form={form} name="employmentType" label="Employment type" options={[{ value: "FULL_TIME", label: "Full-time" }, { value: "INTERNSHIP", label: "Internship" }, { value: "PART_TIME", label: "Part-time" }, { value: "CONTRACT", label: "Contract" }]} />
+        <FSelect form={form} name="workMode" label="Work mode" options={[{ value: "ONSITE", label: "On-site" }, { value: "HYBRID", label: "Hybrid" }, { value: "REMOTE", label: "Remote" }]} />
+        <FInput form={form} name="location" label="Location" required />
+        <FInput form={form} name="vacancies" label="Vacancies" type="number" min={1} />
+        <FTextarea form={form} name="description" label="Description" rows={6} className="sm:col-span-2" required />
+        <FTextarea form={form} name="responsibilities" label="Responsibilities" rows={4} className="sm:col-span-2" />
+        <FInput form={form} name="skills" label="Required skills (comma separated)" className="sm:col-span-2" />
+      </CardContent></Card>
+
+      <Card><CardHeader><CardTitle>Compensation & timeline</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-3">
+        {type === "INTERNSHIP" ? <>
+          <FInput form={form} name="stipend" label="Stipend (per month)" type="number" />
+          <FInput form={form} name="durationMonths" label="Duration (months)" type="number" />
+        </> : <>
+          <FInput form={form} name="salaryMin" label="Salary min (per year)" type="number" />
+          <FInput form={form} name="salaryMax" label="Salary max (per year)" type="number" />
+        </>}
+        <FInput form={form} name="currency" label="Currency" maxLength={3} />
+        <FInput form={form} name="experienceMin" label="Min experience (yrs)" type="number" min={0} />
+        <FInput form={form} name="experienceMax" label="Max experience (yrs)" type="number" min={0} />
+        <FInput form={form} name="deadline" label="Application deadline" type="date" />
+      </CardContent></Card>
+
+      <Card><CardHeader><CardTitle>Eligibility & audience</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
+        <FInput form={form} name="minCgpa" label="Minimum CGPA" type="number" step="0.1" />
+        <FInput form={form} name="maxBacklogs" label="Max active backlogs" type="number" />
+        <FInput form={form} name="graduationYears" label="Eligible batches" placeholder="2025, 2026" />
+        <FInput form={form} name="eligibleDepartments" label="Eligible departments" placeholder="CSE, ECE" hint="Department names or codes; leave empty for all" />
+        <FTextarea form={form} name="eligibility" label="Other eligibility criteria" rows={2} className="sm:col-span-2" />
+        {drives.length > 0 && <FSelect form={form} name="driveId" label="Campus placement drive" placeholder="Not part of a drive (open marketplace)" options={drives.map((x) => ({ value: x.id, label: x.name }))} hint="Drive jobs are only visible to registered students of that drive." className="sm:col-span-2" />}
+        {!driveId && <>
+          <FSelect form={form} name="collegeRestriction" label="College applicants" options={[{ value: "OPEN_TO_ALL", label: "Open to all candidates" }, { value: "SELECTED_COLLEGES", label: "Only students of selected colleges" }, { value: "NO_COLLEGE_APPLICANTS", label: "Only candidates without a college (experienced hires)" }]} className="sm:col-span-2" />
+          {restriction === "SELECTED_COLLEGES" && (
+            <Field label="Allowed colleges" error={(form.formState.errors as any).allowedCollegeIds?.message} className="sm:col-span-2">
+              <div className="grid max-h-48 gap-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-2">
+                {colleges.map((c) => <label key={c.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={c.id} {...form.register("allowedCollegeIds")} />{c.name}</label>)}
+              </div>
+            </Field>
+          )}
+        </>}
+      </CardContent></Card>
+
+      <Card><CardHeader><CardTitle>Screening questions</CardTitle></CardHeader><CardContent className="space-y-3">
+        {questionsLocked && <p className="text-sm text-warning">Candidates have already applied, so questions can no longer be changed.</p>}
+        {qs.fields.map((f, i) => (
+          <div key={f.id} className="flex items-center gap-2">
+            <Input placeholder="Question" {...form.register(`questions.${i}.question` as never)} disabled={questionsLocked} />
+            <label className="flex shrink-0 items-center gap-1 text-sm"><input type="checkbox" {...form.register(`questions.${i}.required` as never)} disabled={questionsLocked} /> Required</label>
+            <Button type="button" size="icon" variant="ghost" onClick={() => qs.remove(i)} disabled={questionsLocked}><Trash2 /></Button>
+          </div>
+        ))}
+        {!questionsLocked && <Button type="button" variant="outline" size="sm" onClick={() => qs.append({ question: "", required: true } as never)}><Plus /> Add question</Button>}
+      </CardContent></Card>
+
+      <div className="flex flex-wrap justify-end gap-2">
+        {job ? <Button type="submit" loading={pending}>Save changes</Button> : <>
+          <Button type="submit" variant="outline" loading={pending && !publish} onClick={() => setPublish(false)}>Save as draft</Button>
+          <Button type="submit" loading={pending && publish} onClick={() => setPublish(true)}>Publish job</Button>
+        </>}
+      </div>
+    </form>
+  );
+}

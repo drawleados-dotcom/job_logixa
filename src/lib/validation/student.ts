@@ -1,0 +1,128 @@
+import { z } from "zod";
+import { optStr, optUrl } from "./org";
+
+const list = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .transform((v) => (Array.isArray(v) ? v : (v ?? "").split(",")).map((s) => s.trim()).filter(Boolean).slice(0, 50));
+const optInt = (min = 0, max = 1e9) => z.preprocess((v) => (v === "" || v == null || Number.isNaN(v) ? undefined : Number(v)), z.number().int().min(min).max(max).optional());
+const optNum = (min = 0, max = 1e9) => z.preprocess((v) => (v === "" || v == null || Number.isNaN(v) ? undefined : Number(v)), z.number().min(min).max(max).optional());
+const optDate = z.preprocess((v) => (v === "" || v == null ? undefined : new Date(v as string)), z.date().optional());
+
+export { list, optInt, optNum, optDate };
+
+export const studentOnboardingSchema = z.object({
+  headline: z.string().trim().min(3, "Add a short headline").max(120),
+  phone: optStr(30),
+  city: z.string().trim().min(2, "City is required").max(100),
+  country: z.string().trim().min(2).max(100),
+  collegeId: optStr(40),
+  departmentId: optStr(40),
+  rollNumber: optStr(40),
+  graduationYear: optInt(1980, 2100),
+  cgpa: optNum(0, 10),
+  skills: list,
+  preferredRoles: list,
+});
+
+export const personalSchema = z.object({
+  headline: optStr(120),
+  bio: optStr(2000),
+  phone: optStr(30),
+  dateOfBirth: optDate,
+  gender: optStr(30),
+  city: optStr(100),
+  country: optStr(100),
+  linkedinUrl: optUrl,
+  githubUrl: optUrl,
+  websiteUrl: optUrl,
+});
+
+export const academicSchema = z.object({
+  collegeId: optStr(40),
+  departmentId: optStr(40),
+  courseId: optStr(40),
+  rollNumber: optStr(40),
+  enrollmentYear: optInt(1980, 2100),
+  graduationYear: optInt(1980, 2100),
+  cgpa: optNum(0, 10),
+  percentage10: optNum(0, 100),
+  percentage12: optNum(0, 100),
+  activeBacklogs: optInt(0, 50),
+});
+
+export const preferencesSchema = z.object({
+  skills: list,
+  preferredRoles: list,
+  preferredLocations: list,
+  preferredWorkModes: z.array(z.enum(["REMOTE", "HYBRID", "ONSITE"])).optional().default([]),
+  expectedSalaryMin: optInt(0),
+  expectedSalaryMax: optInt(0),
+  totalExperienceYears: optNum(0, 60),
+}).refine((v) => v.expectedSalaryMin == null || v.expectedSalaryMax == null || v.expectedSalaryMin <= v.expectedSalaryMax, { path: ["expectedSalaryMax"], message: "Max must be ≥ min" });
+
+export const privacySchema = z.object({ shareWithCollege: z.boolean(), openToRecruiters: z.boolean() });
+
+export const educationSchema = z.object({
+  id: optStr(40),
+  institution: z.string().trim().min(2).max(200),
+  degree: z.string().trim().min(2).max(120),
+  fieldOfStudy: optStr(120),
+  startYear: optInt(1950, 2100),
+  endYear: optInt(1950, 2100),
+  grade: optStr(30),
+});
+export const certificationSchema = z.object({
+  id: optStr(40),
+  name: z.string().trim().min(2).max(200),
+  issuer: optStr(200),
+  issuedOn: optDate,
+  credentialUrl: optUrl,
+});
+export const experienceSchema = z.object({
+  id: optStr(40),
+  company: z.string().trim().min(2).max(200),
+  title: z.string().trim().min(2).max(200),
+  location: optStr(120),
+  startDate: optDate,
+  endDate: optDate,
+  current: z.boolean().optional().default(false),
+  description: optStr(3000),
+});
+export const achievementSchema = z.object({ id: optStr(40), title: z.string().trim().min(2).max(200), description: optStr(2000), date: optDate });
+export const projectSchema = z.object({
+  id: optStr(40),
+  title: z.string().trim().min(2).max(150),
+  description: optStr(3000),
+  githubUrl: optUrl,
+  liveUrl: optUrl,
+  skills: list,
+  published: z.boolean().optional().default(true),
+});
+
+export const resumeBuilderSchema = z.object({
+  name: z.string().trim().min(2, "Name your resume").max(100),
+  fullName: z.string().trim().min(2).max(100),
+  email: z.string().trim().email(),
+  phone: optStr(30),
+  location: optStr(100),
+  links: optStr(300),
+  summary: optStr(2000),
+  skills: optStr(1000),
+  includeEducation: z.boolean().default(true),
+  includeExperience: z.boolean().default(true),
+  includeProjects: z.boolean().default(true),
+  includeCertifications: z.boolean().default(true),
+  includeAchievements: z.boolean().default(true),
+  makeDefault: z.boolean().default(false),
+});
+export type ResumeBuilderInput = z.infer<typeof resumeBuilderSchema>;
+
+export const applySchema = z.object({
+  jobId: z.string().min(1),
+  resumeId: z.string().min(1, "Select a resume"),
+  coverLetter: optStr(5000),
+  answers: z.record(z.string(), z.string().max(3000)).default({}),
+  driveId: optStr(40),
+});
+export type ApplyInput = z.infer<typeof applySchema>;

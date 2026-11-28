@@ -1,0 +1,62 @@
+import Link from "next/link";
+import { Briefcase, MapPin, Clock } from "lucide-react";
+import { getActor } from "@/lib/auth/current";
+import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
+import { PageHeader, FilterBar, FilterInput, FilterSelect, Pagination, EmptyState } from "@/components/app/page";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { formatDate, formatSalaryRange, humanize, timeAgo } from "@/lib/utils";
+import { SaveJobButton } from "./save-button";
+
+export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const res = await searchJobs(await getActor(), sp);
+  return (
+    <>
+      <PageHeader title="Find Jobs" description={`${res.total} open role${res.total === 1 ? "" : "s"} matching your filters`} />
+      <FilterBar action="/student/jobs">
+        <FilterInput label="Keyword" name="q" defaultValue={sp.q} placeholder="Title, skill or company" className="min-w-[200px]" />
+        <FilterInput label="Company" name="company" defaultValue={sp.company} />
+        <FilterInput label="Location" name="location" defaultValue={sp.location} />
+        <FilterInput label="Department" name="department" defaultValue={sp.department} />
+        <FilterInput label="Skills" name="skills" defaultValue={sp.skills} placeholder="React, SQL" />
+        <FilterInput label="Your experience (yrs)" name="experience" type="number" min={0} defaultValue={sp.experience} className="max-w-[150px]" />
+        <FilterInput label="Min salary (₹/yr)" name="salaryMin" type="number" min={0} defaultValue={sp.salaryMin} className="max-w-[150px]" />
+        <FilterSelect label="Type" name="type" defaultValue={sp.type} options={["FULL_TIME", "INTERNSHIP", "PART_TIME", "CONTRACT"].map((v) => ({ value: v, label: humanize(v) }))} />
+        <FilterSelect label="Work mode" name="mode" defaultValue={sp.mode} options={["REMOTE", "HYBRID", "ONSITE"].map((v) => ({ value: v, label: humanize(v) }))} />
+        <FilterSelect label="Sort" name="sort" defaultValue={sp.sort} options={[{ value: "recent", label: "Most recent" }, { value: "salary", label: "Highest salary" }, { value: "deadline", label: "Closing soon" }]} />
+        <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="saved" value="1" defaultChecked={!!sp.saved} /> Saved only</label>
+      </FilterBar>
+      {res.items.length === 0 ? <EmptyState icon={Briefcase} title="No jobs match your filters" description="Try removing some filters or broadening your search." /> : (
+        <Card>
+          <ul className="divide-y">
+            {res.items.map((j) => (
+              <li key={j.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <Link href={`/student/jobs/${j.id}`} className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold hover:text-primary">{j.title}</span>
+                    <Badge variant="secondary">{humanize(j.employmentType)}</Badge>
+                    <Badge variant="outline">{humanize(j.workMode)}</Badge>
+                    {j.applied && <Badge variant="success">Applied</Badge>}
+                    {!j.eligibility.eligible && <Badge variant="destructive" title={j.eligibility.reasons.join("; ")}>Not eligible</Badge>}
+                  </div>
+                  <div className="mt-1 text-sm text-muted-foreground">{j.org.name}</div>
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{j.location}</span>
+                    <span>{j.employmentType === "INTERNSHIP" ? `Stipend ${formatSalaryRange(j.stipend, null, j.currency)}/mo` : formatSalaryRange(j.salaryMin, j.salaryMax, j.currency)}</span>
+                    <span>{j.experienceMin}+ yrs</span>
+                    {j.deadline && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />Apply by {formatDate(j.deadline)}</span>}
+                    <span>Posted {timeAgo(j.publishedAt ?? j.createdAt)}</span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1">{j.skills.slice(0, 6).map((s) => <Badge key={s} variant="outline" className="font-normal">{s}</Badge>)}</div>
+                </Link>
+                <SaveJobButton jobId={j.id} saved={j.saved} />
+              </li>
+            ))}
+          </ul>
+          <Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={sp} basePath="/student/jobs" />
+        </Card>
+      )}
+    </>
+  );
+}

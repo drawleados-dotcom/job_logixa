@@ -1,0 +1,342 @@
+import { Prisma, type ApplicationStage } from "@prisma/client";
+import { db, type Tx } from "../db";
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../errors";
+import { activity } from "../audit";
+import { notify, orgMemberIds } from "../notify";
+import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
+import type { Actor } from "../auth/actor";
+import { ACTIVE_STAGES, canRecruiterMove, STAGE_LABEL, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
+import { applySchema, type ApplyInput } from "../validation/student";
+import { checkEligibility, marketplaceWhere } from "./jobs";
+import { checkDriveEligibility } from "./drives";
+import { getSetting } from "./settings";
+
+export const ATS_PAGE_SIZE = 25;
+
+// ───────── Student: apply / withdraw ─────────
+
+export async function applyToJob(actor: Actor | null, input: ApplyInput) {
+  const { actor: a, studentId } = requireStudent(actor);
+  const v = applySchema.parse(input);
+  const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true, user: true } });
+
+  const job = await db.job.findFirst({
+    where: { id: v.jobId, OR: [marketplaceWhere(student), { driveId: { not: null }, status: "PUBLISHED", moderationStatus: { not: "REMOVED" } }] },
+    include: { questions: true, org: { select: { id: true, name: true, status: true } }, drive: { include: { departments: true } }, shares: { where: { collegeId: student.collegeId ?? "-" } } },
+  });
+  if (!job) throw new NotFoundError("Job");
+  if (job.status !== "PUBLISHED") throw new AppError("This job is not accepting applications");
+  if (job.deadline && job.deadline < new Date()) throw new AppError("The application deadline has passed");
+  if (job.org.status !== "VERIFIED") throw new AppError("This employer is not currently accepting applications");
+
+  // Campus-drive roles: only registered, eligible students of the drive's college
+  if (job.drive) {
+    const reg = await db.driveRegistration.findUnique({ where: { driveId_studentId: { driveId: job.drive.id, studentId } } });
+    if (!reg) throw new ForbiddenError("Register for the placement drive before applying to its roles");
+    const de = checkDriveEligibility(job.drive, student);
+    if (!de.eligible) throw new AppError(`Not eligible: ${de.reasons.join("; ")}`);
+  }
+  const elig = checkEligibility(job, student);
+  if (!elig.eligible) throw new AppError(`Not eligible: ${elig.reasons.join("; ")}`);
+
+  const resume = await db.resume.findFirst({ where: { id: v.resumeId, studentId } });
+  if (!resume) throw new AppError("Select one of your resumes");
+
+  for (const q of job.questions) if (q.required && !v.answers[q.id]?.trim()) throw new AppError(`Please answer: "${q.question}"`);
+
+  const maxActive = await getSetting("maxActiveApplicationsPerStudent");
+  const active = await db.application.count({ where: { studentId, stage: { in: ACTIVE_STAGES } } });
+  if (active >= maxActive) throw new AppError(`You can have at most ${maxActive} active applications`);
+
+  let app;
+  try {
+    app = await db.$transaction(async (tx) => {
+      const created = await tx.application.create({
+        data: {
+          jobId: job.id,
+          studentId,
+          resumeId: resume.id,
+          coverLetter: v.coverLetter,
+          source: job.drive ? "CAMPUS_DRIVE" : job.shares.length ? "COLLEGE_SHARE" : "DIRECT",
+          driveId: job.drive?.id,
+          answers: { create: job.questions.filter((q) => v.answers[q.id]?.trim()).map((q) => ({ questionId: q.id, answer: v.answers[q.id]!.trim() })) },
+          history: { create: { toStage: "NEW", changedById: a.id, note: "Application submitted" } },
+        },
+      });
+      await activity({ orgId: job.orgId, actorId: a.id, subjectUserId: a.id, entityType: "Application", entityId: created.id, action: "application.created", summary: `${a.name} applied for ${job.title}` }, tx);
+      return created;
+    });
+  } catch (e) {
+    // Partial unique index "application_active_unique" guards against races/double submits
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new ConflictError("You already have an active application for this job");
+    throw e;
+  }
+
+  await Promise.all([
+    notify({ userIds: await orgMemberIds(job.orgId, RECRUITER_ROLES), type: "application.new", title: `New application: ${job.title}`, body: `${a.name} applied${job.drive ? ` via ${job.drive.title}` : ""}.`, link: `/company/candidates/${app.id}` }),
+    notify({ userIds: [a.id], type: "application.submitted", title: "Application submitted", body: `Your application for ${job.title} at ${job.org.name} was received.`, link: `/student/applications/${app.id}` }),
+  ]);
+  return app;
+}
+
+export async function withdrawApplication(actor: Actor | null, applicationId: string, reason?: string) {
+  const { actor: a, studentId } = requireStudent(actor);
+  const app = await db.application.findFirst({ where: { id: applicationId, studentId }, include: { job: true } });
+  if (!app) throw new NotFoundError("Application");
+  if (["HIRED", "WITHDRAWN", "REJECTED"].includes(app.stage)) throw new AppError("This application can no longer be withdrawn");
+  await db.$transaction(async (tx) => {
+    await transition(tx, app.id, app.stage, "WITHDRAWN", a.id, reason?.slice(0, 500) || "Withdrawn by candidate");
+    await tx.application.update({ where: { id: app.id }, data: { withdrawnAt: new Date() } });
+    await tx.interview.updateMany({ where: { applicationId: app.id, status: "SCHEDULED" }, data: { status: "CANCELLED" } });
+    await tx.offer.updateMany({ where: { applicationId: app.id, status: { in: ["DRAFT", "SENT"] } }, data: { status: "WITHDRAWN" } });
+    await activity({ orgId: app.job.orgId, actorId: a.id, subjectUserId: a.id, entityType: "Application", entityId: app.id, action: "application.withdrawn", summary: `${a.name} withdrew from ${app.job.title}` }, tx);
+  });
+  await notify({ userIds: await orgMemberIds(app.job.orgId, RECRUITER_ROLES), type: "application.withdrawn", title: `Candidate withdrew: ${app.job.title}`, body: `${a.name} withdrew their application.`, link: `/company/candidates/${app.id}`, email: false });
+}
+
+// ───────── Stage transitions ─────────
+
+/**
+ * Optimistic, transaction-safe stage change. Fails if someone else moved the candidate
+ * in the meantime (the WHERE includes the expected current stage). Always writes history.
+ */
+export async function transition(tx: Tx, applicationId: string, from: ApplicationStage, to: ApplicationStage, actorId: string | null, note?: string) {
+  const r = await tx.application.updateMany({
+    where: { id: applicationId, stage: from },
+    data: { stage: to, stageChangedAt: new Date(), ...(to === "HIRED" ? { hiredAt: new Date() } : {}) },
+  });
+  if (r.count !== 1) throw new ConflictError("This application was updated by someone else. Refresh and try again.");
+  await tx.applicationStageHistory.create({ data: { applicationId, fromStage: from, toStage: to, changedById: actorId, note } });
+}
+
+/** Loads an application only if it belongs to the actor's company (tenant isolation). */
+export async function loadCompanyApplication(orgId: string, applicationId: string) {
+  const app = await db.application.findFirst({
+    where: { id: applicationId, job: { orgId } },
+    include: { job: true, student: { include: { user: true } }, offer: true },
+  });
+  if (!app) throw new NotFoundError("Application");
+  return app;
+}
+
+export async function notifyStudentOfStage(app: { id: string; student: { userId: string }; job: { title: string } }, to: ApplicationStage, orgName: string, hasUpcomingInterview = false) {
+  const label = STUDENT_STAGE_LABEL[toStudentStage(to, hasUpcomingInterview)];
+  await notify({
+    userIds: [app.student.userId],
+    type: "application.stage",
+    title: `${app.job.title}: ${label}`,
+    body: to === "REJECTED" ? `${orgName} has decided not to move forward with your application.` : `Your application at ${orgName} is now "${label}".`,
+    link: `/student/applications/${app.id}`,
+  });
+}
+
+export async function moveStage(actor: Actor | null, applicationId: string, to: ApplicationStage, note?: string) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
+  const app = await loadCompanyApplication(orgId, applicationId);
+  const check = canRecruiterMove(app.stage, to);
+  if (!check.ok) throw new AppError(check.reason!);
+  if (to === "HIRED" && app.offer?.status !== "ACCEPTED") throw new AppError("The candidate must accept the offer before being marked hired");
+
+  await db.$transaction(async (tx) => {
+    await transition(tx, app.id, app.stage, to, actor!.id, note?.slice(0, 1000));
+    if (to === "REJECTED") await tx.interview.updateMany({ where: { applicationId: app.id, status: "SCHEDULED" }, data: { status: "CANCELLED" } });
+    if (to === "HIRED") await onHired(tx, app, actor!.id);
+    await activity({ orgId, actorId: actor!.id, subjectUserId: app.student.userId, entityType: "Application", entityId: app.id, action: "application.stage_changed", summary: `Moved ${app.student.user.name} from ${STAGE_LABEL[app.stage]} to ${STAGE_LABEL[to]}`, meta: { from: app.stage, to } }, tx);
+  });
+  await notifyStudentOfStage(app, to, actor!.org!.name);
+}
+
+/** Hiring side-effects: placement record for full-time roles, internship record for internships. */
+async function onHired(tx: Tx, app: Awaited<ReturnType<typeof loadCompanyApplication>>, actorId: string) {
+  if (app.job.employmentType === "INTERNSHIP") {
+    const collegeId = app.student.collegeLinkStatus === "VERIFIED" ? app.student.collegeId : null;
+    await tx.internshipPlacement.upsert({
+      where: { applicationId: app.id },
+      update: {},
+      create: {
+        studentId: app.studentId,
+        applicationId: app.id,
+        companyId: app.job.orgId,
+        companyName: (await tx.organization.findUniqueOrThrow({ where: { id: app.job.orgId } })).name,
+        collegeId,
+        title: app.job.title,
+        startDate: app.offer?.joiningDate,
+        endDate: app.offer?.joiningDate && app.job.durationMonths ? new Date(app.offer.joiningDate.getTime() + app.job.durationMonths * 30 * 86400_000) : null,
+        status: collegeId ? "PENDING_APPROVAL" : "APPROVED",
+      },
+    });
+  } else {
+    await tx.studentProfile.update({ where: { id: app.studentId }, data: { placementStatus: "PLACED" } });
+  }
+  await tx.activity.create({ data: { orgId: app.job.orgId, actorId, subjectUserId: app.student.userId, entityType: "Application", entityId: app.id, action: "application.hired", summary: `Hired ${app.student.user.name} for ${app.job.title}` } });
+}
+
+export async function bulkMoveStage(actor: Actor | null, ids: string[], to: ApplicationStage) {
+  const results = { moved: 0, failed: [] as string[] };
+  for (const id of ids.slice(0, 100)) {
+    try { await moveStage(actor, id, to); results.moved++; } catch (e) { results.failed.push(`${id}: ${e instanceof Error ? e.message : "error"}`); }
+  }
+  return results;
+}
+
+// ───────── Recruiter tools ─────────
+
+export async function assignApplication(actor: Actor | null, applicationId: string, userId: string | null) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
+  const app = await loadCompanyApplication(orgId, applicationId);
+  if (userId) {
+    const m = await db.orgMember.findFirst({ where: { orgId, userId }, include: { user: true } });
+    if (!m) throw new AppError("Assignee must be a member of your team");
+  }
+  await db.application.update({ where: { id: app.id }, data: { assignedToId: userId } });
+  await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: app.id, action: "application.assigned", summary: userId ? `Assigned ${app.student.user.name} to a recruiter` : `Unassigned ${app.student.user.name}` });
+  if (userId && userId !== actor!.id) await notify({ userIds: [userId], type: "application.assigned", title: "Candidate assigned to you", body: `${app.student.user.name} – ${app.job.title}`, link: `/company/candidates/${app.id}`, email: false });
+}
+
+export async function rateApplication(actor: Actor | null, applicationId: string, rating: number | null) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: [...RECRUITER_ROLES, "INTERVIEWER"] });
+  if (rating != null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) throw new AppError("Rating must be 1–5");
+  const app = await loadCompanyApplication(orgId, applicationId);
+  await db.application.update({ where: { id: app.id }, data: { rating } });
+}
+
+export async function setApplicationTags(actor: Actor | null, applicationId: string, tags: string[]) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
+  const app = await loadCompanyApplication(orgId, applicationId);
+  const clean = [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 15).map((t) => t.slice(0, 30));
+  await db.application.update({ where: { id: app.id }, data: { tags: clean } });
+}
+
+export async function addCandidateNote(actor: Actor | null, applicationId: string, body: string) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: [...RECRUITER_ROLES, "INTERVIEWER"] });
+  const text = body.trim();
+  if (text.length < 1 || text.length > 5000) throw new AppError("Note must be 1–5000 characters");
+  const app = await loadCompanyApplication(orgId, applicationId);
+  const note = await db.candidateNote.create({ data: { applicationId: app.id, authorId: actor!.id, body: text } });
+  await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: app.id, action: "note.added", summary: `${actor!.name} added a note` });
+  return note;
+}
+
+export async function deleteCandidateNote(actor: Actor | null, noteId: string) {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  const note = await db.candidateNote.findFirst({ where: { id: noteId, application: { job: { orgId } } } });
+  if (!note) throw new NotFoundError("Note");
+  if (note.authorId !== actor!.id && !["OWNER", "ADMIN"].includes(actor!.memberRole!)) throw new ForbiddenError("You can only delete your own notes");
+  await db.candidateNote.delete({ where: { id: note.id } });
+}
+
+// ───────── Queries ─────────
+
+export type PipelineFilter = { jobId?: string; q?: string; stage?: string; assigned?: string; tag?: string; driveId?: string; source?: string; minRating?: string; page?: number };
+
+export async function listPipeline(actor: Actor | null, f: PipelineFilter, opts: { all?: boolean } = {}) {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  const where: Prisma.ApplicationWhereInput = {
+    job: { orgId, ...(f.jobId ? { id: f.jobId } : {}) },
+    ...(f.stage ? { stage: f.stage as ApplicationStage } : {}),
+    ...(f.assigned === "me" ? { assignedToId: actor!.id } : f.assigned === "none" ? { assignedToId: null } : f.assigned ? { assignedToId: f.assigned } : {}),
+    ...(f.tag ? { tags: { has: f.tag.toLowerCase() } } : {}),
+    ...(f.driveId ? { driveId: f.driveId } : {}),
+    ...(f.source ? { source: f.source as never } : {}),
+    ...(f.minRating ? { rating: { gte: Number(f.minRating) } } : {}),
+    ...(f.q ? { OR: [{ student: { user: { name: { contains: f.q, mode: "insensitive" } } } }, { student: { user: { email: { contains: f.q, mode: "insensitive" } } } }, { student: { skills: { has: f.q } } }, { job: { title: { contains: f.q, mode: "insensitive" } } }] } : {}),
+  };
+  const page = f.page ?? 1;
+  const [items, total] = await Promise.all([
+    db.application.findMany({
+      where,
+      orderBy: { stageChangedAt: "desc" },
+      skip: opts.all ? 0 : (page - 1) * ATS_PAGE_SIZE,
+      take: opts.all ? 500 : ATS_PAGE_SIZE,
+      include: {
+        job: { select: { id: true, title: true } },
+        student: { select: { id: true, skills: true, cgpa: true, graduationYear: true, user: { select: { name: true, email: true, avatarKey: true } }, college: { select: { name: true } } } },
+        assignedTo: { select: { id: true, name: true } },
+        interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: new Date() } }, select: { scheduledAt: true }, orderBy: { scheduledAt: "asc" }, take: 1 },
+      },
+    }),
+    db.application.count({ where }),
+  ]);
+  return { items, total, page };
+}
+
+export async function getCandidate(actor: Actor | null, applicationId: string) {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  const app = await db.application.findFirst({
+    where: { id: applicationId, job: { orgId } },
+    include: {
+      job: { include: { questions: true } },
+      resume: true,
+      answers: { include: { question: true } },
+      assignedTo: { select: { id: true, name: true } },
+      notes: { include: { author: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
+      history: { include: { changedBy: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
+      interviews: { include: { panel: { include: { user: { select: { id: true, name: true } } } }, feedback: { include: { author: { select: { name: true } } } } }, orderBy: { scheduledAt: "desc" } },
+      offer: true,
+      drive: { select: { title: true } },
+      student: {
+        include: {
+          user: { select: { name: true, email: true, avatarKey: true } },
+          college: { select: { name: true } },
+          department: { select: { name: true } },
+          course: { select: { name: true } },
+          educations: { orderBy: { endYear: "desc" } },
+          experiences: { orderBy: { startDate: "desc" } },
+          projects: { where: { published: true } },
+          certifications: true,
+          achievements: true,
+        },
+      },
+    },
+  });
+  if (!app) throw new NotFoundError("Candidate");
+  const [timeline, communications, otherApps] = await Promise.all([
+    db.activity.findMany({ where: { entityType: "Application", entityId: app.id }, orderBy: { createdAt: "desc" }, take: 50, include: { actor: { select: { name: true } } } }),
+    db.notification.findMany({ where: { userId: app.student.userId, link: { contains: app.id } }, orderBy: { createdAt: "desc" }, take: 50 }),
+    db.application.findMany({ where: { studentId: app.studentId, job: { orgId }, id: { not: app.id } }, include: { job: { select: { title: true } } } }),
+  ]);
+  return { app, timeline, communications, otherApps };
+}
+
+export async function listStudentApplications(actor: Actor | null) {
+  const { studentId } = requireStudent(actor);
+  const now = new Date();
+  const [apps, saved] = await Promise.all([
+    db.application.findMany({
+      where: { studentId },
+      orderBy: { stageChangedAt: "desc" },
+      include: {
+        job: { select: { id: true, title: true, location: true, employmentType: true, org: { select: { name: true, logoKey: true } } } },
+        interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: now } }, select: { id: true, scheduledAt: true }, orderBy: { scheduledAt: "asc" } },
+        offer: { select: { status: true } },
+      },
+    }),
+    db.savedJob.findMany({ where: { studentId, job: { applications: { none: { studentId } } } }, include: { job: { select: { id: true, title: true, location: true, deadline: true, org: { select: { name: true } } } } }, orderBy: { createdAt: "desc" } }),
+  ]);
+  return {
+    apps: apps.map((a) => ({ ...a, studentStage: toStudentStage(a.stage, a.interviews.length > 0) })),
+    saved,
+  };
+}
+
+export async function getStudentApplication(actor: Actor | null, applicationId: string) {
+  const { studentId } = requireStudent(actor);
+  const app = await db.application.findFirst({
+    where: { id: applicationId, studentId },
+    include: {
+      job: { include: { org: { select: { name: true, logoKey: true, website: true } } } },
+      resume: { select: { id: true, name: true } },
+      answers: { include: { question: true } },
+      history: { orderBy: { createdAt: "asc" } },
+      interviews: { orderBy: { scheduledAt: "desc" }, include: { feedback: { where: { sharedWithCandidate: true }, select: { id: true, score: true, strengths: true, weaknesses: true, comments: true, createdAt: true } } } },
+      offer: true,
+    },
+  });
+  if (!app) throw new NotFoundError("Application");
+  const upcoming = app.interviews.some((i) => i.status === "SCHEDULED" && i.scheduledAt > new Date());
+  // Students see student-friendly stages; internal notes on history are not exposed.
+  return {
+    app: { ...app, history: app.history.map((h) => ({ id: h.id, createdAt: h.createdAt, toStage: h.toStage, label: STUDENT_STAGE_LABEL[toStudentStage(h.toStage, true)] })) },
+    studentStage: toStudentStage(app.stage, upcoming),
+  };
+}

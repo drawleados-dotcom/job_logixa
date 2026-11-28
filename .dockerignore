@@ -1,0 +1,8 @@
+node_modules
+.next
+.dev-db
+.test-db
+.test-storage
+storage
+.env
+*.log

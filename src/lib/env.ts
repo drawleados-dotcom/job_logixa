@@ -1,0 +1,27 @@
+function required(name: string, fallback?: string) {
+  const v = process.env[name] ?? fallback;
+  if (!v) throw new Error(`Missing required environment variable ${name}`);
+  return v;
+}
+
+export const env = {
+  get appUrl() { return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, ""); },
+  get appSecret() {
+    const s = required("APP_SECRET", process.env.NODE_ENV === "test" ? "test-secret-test-secret-test-secret" : undefined);
+    if (process.env.NODE_ENV === "production" && s.length < 32) throw new Error("APP_SECRET must be at least 32 characters");
+    return s;
+  },
+  /** One-click login for the seeded demo accounts. Never enable on a deployment holding real data. */
+  get demoLoginEnabled() { return process.env.DEMO_LOGIN_ENABLED === "true"; },
+  get authProvider() { return (process.env.AUTH_PROVIDER ?? "local") as "local" | "supabase"; },
+  get storageProvider() { return (process.env.STORAGE_PROVIDER ?? "local") as "local" | "supabase"; },
+  get storageDir() { return process.env.STORAGE_DIR ?? "./storage"; },
+  get sessionTtlDays() { return Number(process.env.SESSION_TTL_DAYS ?? 14); },
+  get supabaseUrl() { return process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""; },
+  get supabaseAnonKey() { return process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""; },
+  get supabaseServiceKey() { return process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""; },
+  get supabaseBucket() { return process.env.SUPABASE_STORAGE_BUCKET ?? "jobos-private"; },
+  get smtpHost() { return process.env.SMTP_HOST ?? ""; },
+  get emailFrom() { return process.env.EMAIL_FROM ?? "JOB OS <no-reply@jobos.local>"; },
+  get cronSecret() { return process.env.CRON_SECRET ?? ""; },
+};

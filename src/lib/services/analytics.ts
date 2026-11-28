@@ -1,0 +1,269 @@
+import type { ApplicationStage, Prisma } from "@prisma/client";
+import { db } from "../db";
+import { requireAdmin, requireOrg, requireStudent } from "../auth/guards";
+import type { Actor } from "../auth/actor";
+import { ACTIVE_STAGES, STAGE_LABEL, toStudentStage } from "../constants";
+import { NotFoundError } from "../errors";
+import { pct } from "../utils";
+import { format, subDays, startOfDay, eachDayOfInterval, differenceInCalendarDays } from "date-fns";
+import { profileCompletion } from "./student";
+import { recommendedJobs } from "./jobs";
+
+export type Range = { from?: Date; to?: Date };
+export function parseRange(sp: { from?: string; to?: string }, defaultDays = 30): Required<Range> {
+  const to = sp.to ? new Date(sp.to + "T23:59:59") : new Date();
+  const from = sp.from ? new Date(sp.from + "T00:00:00") : startOfDay(subDays(to, defaultDays - 1));
+  return { from: isNaN(+from) ? startOfDay(subDays(new Date(), defaultDays - 1)) : from, to: isNaN(+to) ? new Date() : to };
+}
+
+function dailySeries<T extends { date: Date }>(rows: T[], range: Required<Range>, keyFn: (r: T) => string = () => "count") {
+  const days = differenceInCalendarDays(range.to, range.from) > 366 ? [] : eachDayOfInterval({ start: range.from, end: range.to });
+  const map = new Map(days.map((d) => [format(d, "yyyy-MM-dd"), {} as Record<string, number>]));
+  for (const r of rows) {
+    const k = format(r.date, "yyyy-MM-dd");
+    const bucket = map.get(k);
+    if (bucket) bucket[keyFn(r)] = (bucket[keyFn(r)] ?? 0) + 1;
+  }
+  return [...map.entries()].map(([d, v]) => ({ date: format(new Date(d), "dd MMM"), ...v }));
+}
+
+// ───────── Student ─────────
+
+export async function studentDashboard(actor: Actor | null) {
+  const { actor: a, studentId } = requireStudent(actor);
+  const now = new Date();
+  const [apps, upcoming, offers, completion, recommended, recent, student] = await Promise.all([
+    db.application.findMany({ where: { studentId }, select: { stage: true, interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: now } }, select: { id: true } } } }),
+    db.interview.findMany({ where: { application: { studentId }, status: "SCHEDULED", scheduledAt: { gte: now } }, include: { application: { include: { job: { select: { title: true, org: { select: { name: true } } } } } } }, orderBy: { scheduledAt: "asc" }, take: 5 }),
+    db.offer.count({ where: { application: { studentId }, status: { in: ["SENT", "ACCEPTED", "DECLINED"] } } }),
+    profileCompletion(studentId),
+    recommendedJobs(studentId, 5),
+    db.notification.findMany({ where: { userId: a.id }, orderBy: { createdAt: "desc" }, take: 8 }),
+    db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { placementStatus: true, collegeLinkStatus: true, college: { select: { name: true } } } }),
+  ]);
+  const studentStages = apps.map((x) => toStudentStage(x.stage, x.interviews.length > 0));
+  return {
+    completion,
+    total: apps.length,
+    active: apps.filter((x) => ACTIVE_STAGES.includes(x.stage)).length,
+    shortlisted: studentStages.filter((s) => ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"].includes(s)).length,
+    upcomingInterviews: upcoming,
+    offers,
+    hired: apps.some((x) => x.stage === "HIRED"),
+    placementStatus: student.placementStatus,
+    college: student.college?.name ?? null,
+    collegeLinkStatus: student.collegeLinkStatus,
+    byStage: Object.entries(studentStages.reduce<Record<string, number>>((m, s) => ((m[s] = (m[s] ?? 0) + 1), m), {})).map(([name, value]) => ({ name, value })),
+    recommended,
+    recent,
+  };
+}
+
+// ───────── Company ─────────
+
+export async function companyDashboard(actor: Actor | null) {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  const where = { job: { orgId } };
+  const now = new Date();
+  const [activeJobs, total, byStage, interviews, offersReleased, recent, last30] = await Promise.all([
+    db.job.count({ where: { orgId, status: "PUBLISHED" } }),
+    db.application.count({ where }),
+    db.application.groupBy({ by: ["stage"], where, _count: true }),
+    db.interview.count({ where: { application: where, status: "SCHEDULED", scheduledAt: { gte: now } } }),
+    db.offer.count({ where: { application: where, sentAt: { not: null } } }),
+    db.activity.findMany({ where: { orgId }, orderBy: { createdAt: "desc" }, take: 10, include: { actor: { select: { name: true } } } }),
+    db.application.findMany({ where: { ...where, appliedAt: { gte: startOfDay(subDays(now, 29)) } }, select: { appliedAt: true } }),
+  ]);
+  const count = (s: ApplicationStage) => byStage.find((b) => b.stage === s)?._count ?? 0;
+  const hires = count("HIRED");
+  return {
+    activeJobs, total, newApps: count("NEW"), shortlisted: count("SHORTLISTED"), interviews, offersReleased, hires,
+    conversion: pct(hires, total),
+    pipeline: byStage.map((b) => ({ name: STAGE_LABEL[b.stage], value: b._count })),
+    trend: dailySeries(last30.map((a) => ({ date: a.appliedAt })), { from: startOfDay(subDays(now, 29)), to: now }),
+    recent,
+  };
+}
+
+const REACHED: Record<string, ApplicationStage[]> = {
+  screening: ["SCREENING", "SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"],
+  shortlisted: ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"],
+  interviewed: ["INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"],
+  selected: ["SELECTED", "OFFER_RELEASED", "HIRED"],
+  offered: ["OFFER_RELEASED", "HIRED"],
+  hired: ["HIRED"],
+};
+
+/** Funnel/conversion analytics for one job or the whole company, over applications submitted in `range`. */
+export async function recruitmentAnalytics(actor: Actor | null, opts: { jobId?: string; range: Required<Range> }) {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  if (opts.jobId && !(await db.job.findFirst({ where: { id: opts.jobId, orgId } }))) throw new NotFoundError("Job");
+  const where: Prisma.ApplicationWhereInput = { job: { orgId, ...(opts.jobId ? { id: opts.jobId } : {}) }, appliedAt: { gte: opts.range.from, lte: opts.range.to } };
+  const apps = await db.application.findMany({
+    where,
+    select: { id: true, appliedAt: true, hiredAt: true, source: true, stage: true, history: { select: { toStage: true, changedById: true } }, interviews: { select: { createdById: true } } },
+  });
+  const reached = (k: keyof typeof REACHED) => apps.filter((a) => a.stage === "HIRED" || a.history.some((h) => REACHED[k]!.includes(h.toStage))).length;
+  const total = apps.length;
+  const funnel = {
+    applied: total, screening: reached("screening"), shortlisted: reached("shortlisted"), interviewed: reached("interviewed"),
+    selected: reached("selected"), offered: reached("offered"), hired: reached("hired"),
+  };
+  const hiredApps = apps.filter((a) => a.hiredAt);
+  const avgTimeToHire = hiredApps.length ? Math.round(hiredApps.reduce((s, a) => s + differenceInCalendarDays(a.hiredAt!, a.appliedAt), 0) / hiredApps.length) : null;
+
+  const actorIds = new Set<string>();
+  apps.forEach((a) => { a.history.forEach((h) => h.changedById && actorIds.add(h.changedById)); a.interviews.forEach((i) => i.createdById && actorIds.add(i.createdById)); });
+  const members = await db.orgMember.findMany({ where: { orgId, userId: { in: [...actorIds] } }, include: { user: { select: { id: true, name: true } } } });
+  const recruiterPerformance = members.map((m) => ({
+    name: m.user.name,
+    actions: apps.reduce((s, a) => s + a.history.filter((h) => h.changedById === m.userId && h.toStage !== "NEW").length, 0),
+    interviews: apps.reduce((s, a) => s + a.interviews.filter((i) => i.createdById === m.userId).length, 0),
+    hires: apps.reduce((s, a) => s + a.history.filter((h) => h.changedById === m.userId && h.toStage === "HIRED").length, 0),
+  })).sort((a, b) => b.actions - a.actions);
+
+  return {
+    total,
+    funnel,
+    funnelChart: [
+      { name: "Applied", value: funnel.applied }, { name: "Screened", value: funnel.screening }, { name: "Shortlisted", value: funnel.shortlisted },
+      { name: "Interviewed", value: funnel.interviewed }, { name: "Selected", value: funnel.selected }, { name: "Offered", value: funnel.offered }, { name: "Hired", value: funnel.hired },
+    ],
+    rates: {
+      screening: pct(funnel.screening, total),
+      shortlisting: pct(funnel.shortlisted, total),
+      interview: pct(funnel.interviewed, funnel.shortlisted),
+      offer: pct(funnel.offered, funnel.interviewed),
+      hiring: pct(funnel.hired, funnel.offered),
+      overall: pct(funnel.hired, total),
+    },
+    avgTimeToHire,
+    byDate: dailySeries(apps.map((a) => ({ date: a.appliedAt })), opts.range),
+    sources: Object.entries(apps.reduce<Record<string, number>>((m, a) => ((m[a.source] = (m[a.source] ?? 0) + 1), m), {})).map(([name, value]) => ({ name: name.replace("_", " ").toLowerCase(), value })),
+    currentStages: Object.entries(apps.reduce<Record<string, number>>((m, a) => ((m[STAGE_LABEL[a.stage]] = (m[STAGE_LABEL[a.stage]] ?? 0) + 1), m), {})).map(([name, value]) => ({ name, value })),
+    recruiterPerformance,
+  };
+}
+
+export async function applicationsCsvRows(actor: Actor | null, opts: { jobId?: string; range: Required<Range> }) {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  const apps = await db.application.findMany({
+    where: { job: { orgId, ...(opts.jobId ? { id: opts.jobId } : {}) }, appliedAt: { gte: opts.range.from, lte: opts.range.to } },
+    include: { job: { select: { title: true } }, student: { include: { user: { select: { name: true, email: true } }, college: { select: { name: true } } } }, assignedTo: { select: { name: true } }, offer: true },
+    orderBy: { appliedAt: "asc" },
+  });
+  return apps.map((a) => ({
+    applicationId: a.id, job: a.job.title, candidate: a.student.user.name, email: a.student.user.email, college: a.student.college?.name ?? "",
+    graduationYear: a.student.graduationYear ?? "", cgpa: a.student.cgpa?.toString() ?? "", stage: STAGE_LABEL[a.stage], source: a.source,
+    rating: a.rating ?? "", tags: a.tags.join("; "), assignedTo: a.assignedTo?.name ?? "", appliedAt: a.appliedAt, hiredAt: a.hiredAt ?? "",
+    offerStatus: a.offer?.status ?? "", offerSalary: a.offer?.salary ?? "",
+  }));
+}
+
+// ───────── College ─────────
+
+export async function collegeDashboard(actor: Actor | null) {
+  const { orgId } = requireOrg(actor, "COLLEGE");
+  const students = { collegeId: orgId, collegeLinkStatus: "VERIFIED" as const };
+  const now = new Date();
+  const [total, departments, eligible, placed, pending, activeDrives, internships, partners, upcomingEvents, recent] = await Promise.all([
+    db.studentProfile.count({ where: students }),
+    db.department.count({ where: { orgId } }),
+    db.studentProfile.count({ where: { ...students, placementEligible: true } }),
+    db.studentProfile.count({ where: { ...students, placementStatus: "PLACED" } }),
+    db.studentProfile.count({ where: { collegeId: orgId, collegeLinkStatus: "PENDING" } }),
+    db.placementDrive.count({ where: { collegeId: orgId, status: { in: ["PUBLISHED", "ONGOING"] } } }),
+    db.job.count({ where: { employmentType: "INTERNSHIP", status: "PUBLISHED", org: { status: "VERIFIED" }, driveId: null, OR: [{ collegeRestriction: "OPEN_TO_ALL" }, { allowedColleges: { some: { collegeId: orgId } } }] } }),
+    db.partnership.count({ where: { collegeId: orgId, stage: "ACTIVE_PARTNER" } }),
+    db.event.findMany({ where: { orgId, status: "PUBLISHED", startsAt: { gte: now } }, orderBy: { startsAt: "asc" }, take: 5, include: { _count: { select: { registrations: true } } } }),
+    db.activity.findMany({ where: { orgId }, orderBy: { createdAt: "desc" }, take: 8, include: { actor: { select: { name: true } } } }),
+  ]);
+  return { total, departments, eligible, placed, unplaced: total - placed, pending, activeDrives, internships, partners, upcomingEvents, placementPct: pct(placed, eligible), recent };
+}
+
+export async function collegeAnalytics(actor: Actor | null, f: { year?: number } = {}) {
+  const { orgId } = requireOrg(actor, "COLLEGE");
+  const students = await db.studentProfile.findMany({
+    where: { collegeId: orgId, collegeLinkStatus: "VERIFIED", ...(f.year ? { graduationYear: f.year } : {}) },
+    select: {
+      id: true, placementStatus: true, placementEligible: true, graduationYear: true, cgpa: true, activeBacklogs: true,
+      department: { select: { name: true, code: true } }, course: { select: { name: true } },
+      applications: { where: { stage: "HIRED" }, select: { job: { select: { employmentType: true, org: { select: { name: true } } } }, offer: { select: { salary: true, status: true } } } },
+      _count: { select: { internships: true } },
+    },
+  });
+  const group = <K extends string>(keyFn: (s: (typeof students)[number]) => K) => {
+    const m = new Map<K, { total: number; placed: number; eligible: number }>();
+    for (const s of students) {
+      const k = keyFn(s);
+      const g = m.get(k) ?? { total: 0, placed: 0, eligible: 0 };
+      g.total++; if (s.placementStatus === "PLACED") g.placed++; if (s.placementEligible) g.eligible++;
+      m.set(k, g);
+    }
+    return [...m.entries()].map(([name, g]) => ({ name, ...g, unplaced: g.total - g.placed, pct: pct(g.placed, g.eligible || g.total) })).sort((a, b) => b.total - a.total);
+  };
+  const hires = students.flatMap((s) => s.applications.filter((a) => a.job.employmentType !== "INTERNSHIP"));
+  const packages = hires.map((h) => h.offer?.salary).filter((x): x is number => typeof x === "number");
+  const companies = Object.entries(hires.reduce<Record<string, number>>((m, h) => ((m[h.job.org.name] = (m[h.job.org.name] ?? 0) + 1), m), {})).map(([name, hires]) => ({ name, hires })).sort((a, b) => b.hires - a.hires);
+  const total = students.length;
+  const placed = students.filter((s) => s.placementStatus === "PLACED").length;
+  const eligible = students.filter((s) => s.placementEligible).length;
+  return {
+    total, placed, eligible, placementPct: pct(placed, eligible),
+    avgPackage: packages.length ? Math.round(packages.reduce((a, b) => a + b, 0) / packages.length) : null,
+    highestPackage: packages.length ? Math.max(...packages) : null,
+    medianPackage: packages.length ? [...packages].sort((a, b) => a - b)[Math.floor(packages.length / 2)]! : null,
+    internshipParticipation: pct(students.filter((s) => s._count.internships > 0).length, total),
+    internsCount: students.filter((s) => s._count.internships > 0).length,
+    byDepartment: group((s) => s.department?.code ?? "Unassigned"),
+    byCourse: group((s) => s.course?.name ?? "Unassigned"),
+    byYear: group((s) => String(s.graduationYear ?? "Unknown")).sort((a, b) => a.name.localeCompare(b.name)),
+    companies,
+    eligibilityReport: students.map((s) => ({ dept: s.department?.code ?? "", year: s.graduationYear, eligible: s.placementEligible, cgpa: s.cgpa ? Number(s.cgpa) : null, backlogs: s.activeBacklogs })),
+  };
+}
+
+export async function collegeStudentsCsvRows(actor: Actor | null) {
+  const { orgId } = requireOrg(actor, "COLLEGE");
+  const rows = await db.studentProfile.findMany({
+    where: { collegeId: orgId, collegeLinkStatus: "VERIFIED" },
+    include: { user: { select: { name: true, email: true } }, department: true, course: true, applications: { where: { stage: "HIRED" }, include: { job: { include: { org: true } }, offer: true } } },
+    orderBy: [{ department: { code: "asc" } }, { user: { name: "asc" } }],
+  });
+  return rows.map((s) => ({
+    name: s.user.name, email: s.user.email, rollNumber: s.rollNumber ?? "", department: s.department?.code ?? "", course: s.course?.name ?? "",
+    graduationYear: s.graduationYear ?? "", cgpa: s.cgpa?.toString() ?? "", backlogs: s.activeBacklogs, eligible: s.placementEligible ? "yes" : "no",
+    placementStatus: s.placementStatus, placedAt: s.applications.map((a) => a.job.org.name).join("; "), package: s.applications.map((a) => a.offer?.salary ?? "").join("; "),
+  }));
+}
+
+// ───────── Admin ─────────
+
+export async function platformAnalytics(actor: Actor | null, range: Required<Range>) {
+  requireAdmin(actor);
+  const [usersByRole, orgsByType, jobsByStatus, appsByStage, signups, applications, openTickets, hires] = await Promise.all([
+    db.user.groupBy({ by: ["role", "status"], _count: true }),
+    db.organization.groupBy({ by: ["type", "status"], _count: true }),
+    db.job.groupBy({ by: ["status"], _count: true }),
+    db.application.groupBy({ by: ["stage"], _count: true }),
+    db.user.findMany({ where: { createdAt: { gte: range.from, lte: range.to } }, select: { createdAt: true, role: true } }),
+    db.application.findMany({ where: { appliedAt: { gte: range.from, lte: range.to } }, select: { appliedAt: true } }),
+    db.supportTicket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS"] } } }),
+    db.application.count({ where: { stage: "HIRED" } }),
+  ]);
+  const sum = (rows: { _count: number }[]) => rows.reduce((s, r) => s + r._count, 0);
+  return {
+    users: sum(usersByRole),
+    students: sum(usersByRole.filter((r) => r.role === "STUDENT")),
+    companies: sum(orgsByType.filter((r) => r.type === "COMPANY")),
+    colleges: sum(orgsByType.filter((r) => r.type === "COLLEGE")),
+    pendingOrgs: sum(orgsByType.filter((r) => r.status === "PENDING")),
+    jobs: sum(jobsByStatus), liveJobs: jobsByStatus.find((j) => j.status === "PUBLISHED")?._count ?? 0,
+    applications: sum(appsByStage), hires, openTickets,
+    usersByRole: ["STUDENT", "COMPANY", "COLLEGE", "SUPER_ADMIN"].map((r) => ({ name: r.replace("_", " ").toLowerCase(), value: sum(usersByRole.filter((x) => x.role === r)) })),
+    orgStatus: ["PENDING", "VERIFIED", "SUSPENDED", "REJECTED"].map((s) => ({ name: s.toLowerCase(), company: sum(orgsByType.filter((o) => o.type === "COMPANY" && o.status === s)), college: sum(orgsByType.filter((o) => o.type === "COLLEGE" && o.status === s)) })),
+    appsByStage: appsByStage.map((a) => ({ name: STAGE_LABEL[a.stage], value: a._count })),
+    signups: dailySeries(signups.map((s) => ({ date: s.createdAt, role: s.role })), range, (r) => r.role.toLowerCase()),
+    applicationsTrend: dailySeries(applications.map((a) => ({ date: a.appliedAt })), range),
+  };
+}

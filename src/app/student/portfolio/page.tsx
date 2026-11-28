@@ -1,0 +1,18 @@
+import { db } from "@/lib/db";
+import { env } from "@/lib/env";
+import { getActor } from "@/lib/auth/current";
+import { assetUrl } from "@/lib/storage";
+import { PageHeader } from "@/components/app/page";
+import { PortfolioClient } from "./client";
+
+export default async function PortfolioPage() {
+  const actor = await getActor();
+  const p = await db.studentProfile.findUniqueOrThrow({ where: { id: actor!.studentId! }, include: { projects: { orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] } } });
+  const projects = await Promise.all(p.projects.map(async (pr) => ({ ...pr, imageUrl: await assetUrl(pr.imageKey) })));
+  return (
+    <>
+      <PageHeader title="Portfolio" description="Showcase your projects. Publish to get a shareable public URL (contact details are never shown publicly)." />
+      <PortfolioClient published={p.portfolioPublished} slug={p.portfolioSlug ?? ""} baseUrl={`${env.appUrl}/p/`} projects={JSON.parse(JSON.stringify(projects))} />
+    </>
+  );
+}

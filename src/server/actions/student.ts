@@ -1,0 +1,105 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { run } from "@/lib/action";
+import { getActor } from "@/lib/auth/current";
+import { saveUpload } from "@/lib/storage";
+import { AppError } from "@/lib/errors";
+import * as student from "@/lib/services/student";
+import { toggleSaveJob } from "@/lib/services/jobs";
+import { applyToJob, withdrawApplication } from "@/lib/services/applications";
+import { confirmInterview, respondToOffer } from "@/lib/services/hiring";
+import { registerForDrive, unregisterFromDrive } from "@/lib/services/drives";
+import { registerForEvent, unregisterFromEvent } from "@/lib/services/events";
+import { addInternshipUpdate } from "@/lib/services/internships";
+import type { ApplyInput, ResumeBuilderInput } from "@/lib/validation/student";
+
+const rp = (p: string) => revalidatePath(p);
+
+export async function studentOnboardingAction(values: unknown) {
+  return run(async () => { await student.completeStudentOnboarding(await getActor(), values); return { redirectTo: "/student" }; }, "Welcome to JOB OS!");
+}
+export async function updatePersonalAction(values: unknown) {
+  return run(async () => { await student.updatePersonal(await getActor(), values); rp("/student/profile"); return true; }, "Personal details saved");
+}
+export async function updateAcademicAction(values: unknown) {
+  return run(async () => { const r = await student.updateAcademic(await getActor(), values); rp("/student/profile"); return r; }, "Academic details saved");
+}
+export async function updatePreferencesAction(values: unknown) {
+  return run(async () => { await student.updatePreferences(await getActor(), values); rp("/student/profile"); return true; }, "Preferences saved");
+}
+export async function updatePrivacyAction(values: unknown) {
+  return run(async () => { await student.updatePrivacy(await getActor(), values); rp("/student/settings"); return true; }, "Privacy settings saved");
+}
+export async function upsertSectionAction(kind: student.SectionKind, values: unknown) {
+  return run(async () => { const id = await student.upsertSection(await getActor(), kind, values); rp("/student/profile"); rp("/student/portfolio"); return id; }, "Saved");
+}
+export async function deleteSectionAction(kind: student.SectionKind, id: string) {
+  return run(async () => { await student.deleteSection(await getActor(), kind, id); rp("/student/profile"); rp("/student/portfolio"); return true; }, "Deleted");
+}
+export async function uploadProjectImageAction(projectId: string, fd: FormData) {
+  return run(async () => {
+    const actor = await getActor();
+    const f = await saveUpload(fd.get("file") as File, "image", `projects/${actor?.studentId}`);
+    await student.setProjectImage(actor, projectId, f.key);
+    rp("/student/portfolio");
+    return true;
+  }, "Image uploaded");
+}
+
+export async function uploadResumeAction(fd: FormData) {
+  return run(async () => {
+    const actor = await getActor();
+    if (!actor?.studentId) throw new AppError("Student account required", 403);
+    const f = await saveUpload(fd.get("file") as File, "resume", `resumes/${actor.studentId}`);
+    await student.addUploadedResume(actor, f, String(fd.get("name") ?? ""));
+    rp("/student/resumes");
+    return true;
+  }, "Resume uploaded");
+}
+export async function setDefaultResumeAction(id: string) {
+  return run(async () => { await student.setDefaultResume(await getActor(), id); rp("/student/resumes"); return true; }, "Default resume updated");
+}
+export async function deleteResumeAction(id: string) {
+  return run(async () => { await student.deleteResume(await getActor(), id); rp("/student/resumes"); return true; }, "Resume deleted");
+}
+export async function buildResumeAction(values: ResumeBuilderInput) {
+  return run(async () => { const r = await student.buildResume(await getActor(), values); rp("/student/resumes"); return r.id; }, "Resume PDF generated");
+}
+export async function portfolioSettingsAction(values: { published: boolean; slug: string }) {
+  return run(async () => { const slug = await student.updatePortfolioSettings(await getActor(), values); rp("/student/portfolio"); return slug; }, "Portfolio settings saved");
+}
+
+export async function toggleSaveJobAction(jobId: string) {
+  return run(async () => { const r = await toggleSaveJob(await getActor(), jobId); rp("/student/jobs"); rp("/student/applications"); return r; });
+}
+export async function applyAction(values: ApplyInput) {
+  return run(async () => {
+    const app = await applyToJob(await getActor(), values);
+    rp("/student"); rp("/student/applications"); rp("/student/jobs");
+    return { id: app.id };
+  }, "Application submitted!");
+}
+export async function withdrawAction(id: string, reason?: string) {
+  return run(async () => { await withdrawApplication(await getActor(), id, reason); rp("/student/applications"); rp("/student"); return true; }, "Application withdrawn");
+}
+export async function confirmInterviewAction(id: string) {
+  return run(async () => { await confirmInterview(await getActor(), id); rp("/student/interviews"); return true; }, "Attendance confirmed");
+}
+export async function respondOfferAction(id: string, accept: boolean, reason?: string) {
+  return run(async () => { await respondToOffer(await getActor(), id, accept, reason); rp("/student/offers"); rp("/student"); return true; }, accept ? "Offer accepted — congratulations!" : "Offer declined");
+}
+export async function registerDriveAction(id: string) {
+  return run(async () => { await registerForDrive(await getActor(), id); rp(`/student/drives/${id}`); rp("/student/drives"); return true; }, "Registered for drive");
+}
+export async function unregisterDriveAction(id: string) {
+  return run(async () => { await unregisterFromDrive(await getActor(), id); rp(`/student/drives/${id}`); rp("/student/drives"); return true; }, "Registration cancelled");
+}
+export async function registerEventAction(id: string) {
+  return run(async () => { await registerForEvent(await getActor(), id); rp("/student/events"); return true; }, "Registered");
+}
+export async function unregisterEventAction(id: string) {
+  return run(async () => { await unregisterFromEvent(await getActor(), id); rp("/student/events"); return true; }, "Registration cancelled");
+}
+export async function internshipProgressAction(id: string, values: unknown) {
+  return run(async () => { await addInternshipUpdate(await getActor(), id, values); rp("/student/internships"); return true; }, "Update posted");
+}

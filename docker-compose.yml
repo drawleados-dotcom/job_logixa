@@ -1,0 +1,43 @@
+# Local/full-stack deployment: Postgres + JOB OS.
+#   cp .env.example .env   # set APP_SECRET, CRON_SECRET, SMTP_*, etc.
+#   docker compose up --build
+# Seed demo data (optional):  docker compose run --rm seed
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: jobos
+      POSTGRES_PASSWORD: jobos
+      POSTGRES_DB: jobos
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobos"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://jobos:jobos@db:5432/jobos
+      STORAGE_DIR: /app/storage
+    ports: ["3000:3000"]
+    volumes: [uploads:/app/storage]
+    depends_on:
+      db: { condition: service_healthy }
+
+  seed:
+    profiles: ["seed"]
+    build: { context: ., target: build }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://jobos:jobos@db:5432/jobos
+      STORAGE_DIR: /app/storage
+    volumes: [uploads:/app/storage]
+    command: ["sh", "-c", "npx prisma migrate deploy && npm run db:seed"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  uploads:

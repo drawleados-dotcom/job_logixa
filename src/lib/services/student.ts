@@ -1,0 +1,278 @@
+import type { Prisma } from "@prisma/client";
+import { db, type Tx } from "../db";
+import { AppError, NotFoundError } from "../errors";
+import { audit, activity } from "../audit";
+import { notify, orgMemberIds } from "../notify";
+import { requireStudent } from "../auth/guards";
+import type { Actor } from "../auth/actor";
+import { storage } from "../storage";
+import { randomToken } from "../crypto";
+import { generateResumePdf } from "../pdf";
+import { formatDate, slugify } from "../utils";
+import {
+  academicSchema, achievementSchema, certificationSchema, educationSchema, experienceSchema, personalSchema, preferencesSchema,
+  privacySchema, projectSchema, resumeBuilderSchema, studentOnboardingSchema, type ResumeBuilderInput,
+} from "../validation/student";
+import { PLACEMENT_ROLES } from "../auth/guards";
+
+/** Validates that a department/course belongs to the given college (prevents cross-tenant references). */
+async function validateAcademicRefs(tx: Tx, collegeId?: string | null, departmentId?: string | null, courseId?: string | null) {
+  if (collegeId) {
+    const college = await tx.organization.findFirst({ where: { id: collegeId, type: "COLLEGE", status: "VERIFIED" } });
+    if (!college) throw new AppError("Selected college is not available");
+  }
+  if (departmentId) {
+    if (!collegeId) throw new AppError("Select a college before choosing a department");
+    const d = await tx.department.findFirst({ where: { id: departmentId, orgId: collegeId } });
+    if (!d) throw new AppError("Department does not belong to the selected college");
+  }
+  if (courseId) {
+    const c = await tx.course.findFirst({ where: { id: courseId, departmentId: departmentId ?? "-" } });
+    if (!c) throw new AppError("Course does not belong to the selected department");
+  }
+}
+
+/** Changing college puts the link into PENDING until the college verifies it. */
+async function applyCollegeChange(tx: Tx, studentId: string, currentCollegeId: string | null, nextCollegeId: string | null | undefined) {
+  if ((nextCollegeId ?? null) === currentCollegeId) return null;
+  await tx.studentProfile.update({ where: { id: studentId }, data: { collegeId: nextCollegeId ?? null, collegeLinkStatus: nextCollegeId ? "PENDING" : "NONE" } });
+  return nextCollegeId ?? null;
+}
+
+async function notifyCollegeOfLinkRequest(collegeId: string, studentName: string) {
+  await notify({
+    userIds: await orgMemberIds(collegeId, PLACEMENT_ROLES),
+    type: "college.link_request",
+    title: "Student verification request",
+    body: `${studentName} says they study at your institution. Verify them in Students → Pending verification.`,
+    link: "/college/students?link=PENDING",
+  });
+}
+
+export async function completeStudentOnboarding(actor: Actor | null, input: unknown) {
+  const { actor: a, studentId } = requireStudent(actor);
+  const v = studentOnboardingSchema.parse(input);
+  const profile = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId } });
+  let linked: string | null = null;
+  await db.$transaction(async (tx) => {
+    await validateAcademicRefs(tx, v.collegeId, v.departmentId);
+    await tx.studentProfile.update({
+      where: { id: studentId },
+      data: { headline: v.headline, phone: v.phone, city: v.city, country: v.country, departmentId: v.departmentId ?? null, rollNumber: v.rollNumber, graduationYear: v.graduationYear, cgpa: v.cgpa, skills: v.skills, preferredRoles: v.preferredRoles },
+    });
+    linked = await applyCollegeChange(tx, studentId, profile.collegeId, v.collegeId);
+    await tx.user.update({ where: { id: a.id }, data: { onboardedAt: new Date() } });
+  });
+  if (linked) await notifyCollegeOfLinkRequest(linked, a.name);
+}
+
+export async function updatePersonal(actor: Actor | null, input: unknown) {
+  const { studentId } = requireStudent(actor);
+  const v = personalSchema.parse(input);
+  await db.studentProfile.update({ where: { id: studentId }, data: v });
+}
+
+export async function updateAcademic(actor: Actor | null, input: unknown) {
+  const { actor: a, studentId } = requireStudent(actor);
+  const v = academicSchema.parse(input);
+  const profile = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId } });
+  // Once a college has verified a student, academic records are owned by the college.
+  const locked = profile.collegeLinkStatus === "VERIFIED" && (v.collegeId ?? null) === profile.collegeId;
+  let linked: string | null = null;
+  await db.$transaction(async (tx) => {
+    await validateAcademicRefs(tx, v.collegeId, v.departmentId, v.courseId);
+    const { collegeId, ...rest } = v;
+    const data = locked
+      ? { percentage10: rest.percentage10, percentage12: rest.percentage12, enrollmentYear: rest.enrollmentYear }
+      : { ...rest, departmentId: rest.departmentId ?? null, courseId: rest.courseId ?? null };
+    await tx.studentProfile.update({ where: { id: studentId }, data });
+    linked = await applyCollegeChange(tx, studentId, profile.collegeId, collegeId);
+  });
+  if (linked) await notifyCollegeOfLinkRequest(linked, a.name);
+  return { locked };
+}
+
+export async function updatePreferences(actor: Actor | null, input: unknown) {
+  const { studentId } = requireStudent(actor);
+  const v = preferencesSchema.parse(input);
+  await db.studentProfile.update({ where: { id: studentId }, data: v });
+}
+
+export async function updatePrivacy(actor: Actor | null, input: unknown) {
+  const { actor: a, studentId } = requireStudent(actor);
+  const v = privacySchema.parse(input);
+  await db.studentProfile.update({ where: { id: studentId }, data: v });
+  await audit({ actorId: a.id, action: "student.privacy_updated", entityType: "StudentProfile", entityId: studentId, meta: v });
+}
+
+// ───────── Repeatable profile sections ─────────
+
+const SECTIONS = {
+  education: { schema: educationSchema, model: "education" },
+  certification: { schema: certificationSchema, model: "certification" },
+  experience: { schema: experienceSchema, model: "experience" },
+  achievement: { schema: achievementSchema, model: "achievement" },
+  project: { schema: projectSchema, model: "project" },
+} as const;
+export type SectionKind = keyof typeof SECTIONS;
+
+export async function upsertSection(actor: Actor | null, kind: SectionKind, input: unknown) {
+  const { studentId } = requireStudent(actor);
+  const cfg = SECTIONS[kind];
+  if (!cfg) throw new AppError("Unknown section");
+  const { id, ...data } = cfg.schema.parse(input) as { id?: string } & Record<string, unknown>;
+  const delegate = (db as any)[cfg.model];
+  if (id) {
+    const r = await delegate.updateMany({ where: { id, studentId }, data });
+    if (!r.count) throw new NotFoundError("Item");
+    return id;
+  }
+  const row = await delegate.create({ data: { ...data, studentId } });
+  return row.id as string;
+}
+
+export async function deleteSection(actor: Actor | null, kind: SectionKind, id: string) {
+  const { studentId } = requireStudent(actor);
+  const cfg = SECTIONS[kind];
+  if (!cfg) throw new AppError("Unknown section");
+  if (kind === "project") {
+    const p = await db.project.findFirst({ where: { id, studentId } });
+    if (p?.imageKey) await storage().remove(p.imageKey).catch((e) => console.error("[storage] remove failed", e));
+  }
+  const r = await (db as any)[cfg.model].deleteMany({ where: { id, studentId } });
+  if (!r.count) throw new NotFoundError("Item");
+}
+
+export async function setProjectImage(actor: Actor | null, projectId: string, key: string) {
+  const { studentId } = requireStudent(actor);
+  const p = await db.project.findFirst({ where: { id: projectId, studentId } });
+  if (!p) throw new NotFoundError("Project");
+  if (p.imageKey) await storage().remove(p.imageKey).catch(() => {});
+  await db.project.update({ where: { id: p.id }, data: { imageKey: key } });
+}
+
+// ───────── Profile completion ─────────
+
+export async function profileCompletion(studentId: string) {
+  const p = await db.studentProfile.findUniqueOrThrow({
+    where: { id: studentId },
+    include: { user: true, _count: { select: { educations: true, experiences: true, projects: true, certifications: true, resumes: true } } },
+  });
+  const checks: [string, boolean][] = [
+    ["Profile photo", !!p.user.avatarKey],
+    ["Headline", !!p.headline],
+    ["About / bio", !!p.bio],
+    ["Phone", !!p.phone],
+    ["Location", !!p.city],
+    ["College", !!p.collegeId],
+    ["Department", !!p.departmentId],
+    ["Graduation year", !!p.graduationYear],
+    ["CGPA", p.cgpa != null],
+    ["Skills (3+)", p.skills.length >= 3],
+    ["Preferred roles", p.preferredRoles.length > 0],
+    ["Salary expectations", p.expectedSalaryMin != null],
+    ["Education", p._count.educations > 0],
+    ["Projects", p._count.projects > 0],
+    ["Certifications or experience", p._count.certifications + p._count.experiences > 0],
+    ["Resume", p._count.resumes > 0],
+  ];
+  const done = checks.filter(([, ok]) => ok).length;
+  return { percent: Math.round((done / checks.length) * 100), missing: checks.filter(([, ok]) => !ok).map(([l]) => l) };
+}
+
+// ───────── Resumes ─────────
+
+export async function addUploadedResume(actor: Actor | null, file: { key: string; contentType: string; size: number; name: string }, name?: string) {
+  const { studentId } = requireStudent(actor);
+  return db.$transaction(async (tx) => {
+    const hasDefault = await tx.resume.count({ where: { studentId, isDefault: true } });
+    return tx.resume.create({
+      data: { studentId, name: (name?.trim() || file.name).slice(0, 100), fileKey: file.key, mimeType: file.contentType, size: file.size, isDefault: !hasDefault },
+    });
+  });
+}
+
+export async function setDefaultResume(actor: Actor | null, resumeId: string) {
+  const { studentId } = requireStudent(actor);
+  await db.$transaction(async (tx) => {
+    const r = await tx.resume.findFirst({ where: { id: resumeId, studentId } });
+    if (!r) throw new NotFoundError("Resume");
+    await tx.resume.updateMany({ where: { studentId, isDefault: true }, data: { isDefault: false } });
+    await tx.resume.update({ where: { id: r.id }, data: { isDefault: true } });
+  });
+}
+
+export async function deleteResume(actor: Actor | null, resumeId: string) {
+  const { studentId } = requireStudent(actor);
+  const r = await db.resume.findFirst({ where: { id: resumeId, studentId } });
+  if (!r) throw new NotFoundError("Resume");
+  const inUse = await db.application.count({ where: { resumeId: r.id, stage: { notIn: ["WITHDRAWN", "REJECTED", "HIRED"] } } });
+  if (inUse) throw new AppError(`This resume is attached to ${inUse} active application(s) and can't be deleted`);
+  await db.$transaction(async (tx) => {
+    await tx.resume.delete({ where: { id: r.id } });
+    if (r.isDefault) {
+      const next = await tx.resume.findFirst({ where: { studentId }, orderBy: { createdAt: "desc" } });
+      if (next) await tx.resume.update({ where: { id: next.id }, data: { isDefault: true } });
+    }
+  });
+  await storage().remove(r.fileKey).catch((e) => console.error("[storage] remove failed", e));
+}
+
+export async function buildResume(actor: Actor | null, input: ResumeBuilderInput) {
+  const { studentId } = requireStudent(actor);
+  const v = resumeBuilderSchema.parse(input);
+  const p = await db.studentProfile.findUniqueOrThrow({
+    where: { id: studentId },
+    include: { educations: { orderBy: { endYear: "desc" } }, experiences: { orderBy: { startDate: "desc" } }, projects: { where: { published: true }, orderBy: { sortOrder: "asc" } }, certifications: true, achievements: true },
+  });
+  const period = (s?: Date | null, e?: Date | null, cur?: boolean) => [s ? formatDate(s, "MMM yyyy") : null, cur ? "Present" : e ? formatDate(e, "MMM yyyy") : null].filter(Boolean).join(" - ");
+  const pdf = await generateResumePdf({
+    fullName: v.fullName, headline: p.headline, email: v.email, phone: v.phone, location: v.location, links: v.links, summary: v.summary,
+    skills: (v.skills ?? p.skills.join(", ")).split(",").map((s) => s.trim()).filter(Boolean),
+    education: v.includeEducation ? p.educations : [],
+    experience: v.includeExperience ? p.experiences.map((e) => ({ title: e.title, company: e.company, location: e.location, period: period(e.startDate, e.endDate, e.current), description: e.description })) : [],
+    projects: v.includeProjects ? p.projects.map((pr) => ({ title: pr.title, description: pr.description, skills: pr.skills, links: [pr.githubUrl, pr.liveUrl].filter(Boolean).join("  ") })) : [],
+    certifications: v.includeCertifications ? p.certifications.map((c) => ({ name: c.name, issuer: c.issuer, year: c.issuedOn ? String(c.issuedOn.getFullYear()) : undefined })) : [],
+    achievements: v.includeAchievements ? p.achievements : [],
+  });
+  const key = `resumes/${studentId}/${Date.now()}-${randomToken(6)}-${slugify(v.name) || "resume"}.pdf`;
+  await storage().put(key, pdf, "application/pdf");
+  return db.$transaction(async (tx) => {
+    const hasDefault = await tx.resume.count({ where: { studentId, isDefault: true } });
+    if (v.makeDefault && hasDefault) await tx.resume.updateMany({ where: { studentId, isDefault: true }, data: { isDefault: false } });
+    return tx.resume.create({
+      data: { studentId, name: v.name, fileKey: key, mimeType: "application/pdf", size: pdf.length, source: "BUILDER", builderData: v as unknown as Prisma.InputJsonValue, isDefault: v.makeDefault || !hasDefault },
+    });
+  });
+}
+
+// ───────── Portfolio ─────────
+
+export async function updatePortfolioSettings(actor: Actor | null, input: { published: boolean; slug: string }) {
+  const { studentId } = requireStudent(actor);
+  const slug = slugify(input.slug);
+  if (slug.length < 3) throw new AppError("Portfolio URL must be at least 3 characters");
+  const taken = await db.studentProfile.findFirst({ where: { portfolioSlug: slug, id: { not: studentId } } });
+  if (taken) throw new AppError("That portfolio URL is taken");
+  await db.studentProfile.update({ where: { id: studentId }, data: { portfolioSlug: slug, portfolioPublished: input.published } });
+  await activity({ actorId: actor!.id, subjectUserId: actor!.id, entityType: "StudentProfile", entityId: studentId, action: input.published ? "portfolio.published" : "portfolio.unpublished", summary: input.published ? "Published portfolio" : "Unpublished portfolio" });
+  return slug;
+}
+
+export async function getPublicPortfolio(slug: string) {
+  const p = await db.studentProfile.findFirst({
+    where: { portfolioSlug: slug, portfolioPublished: true, user: { status: "ACTIVE" } },
+    include: {
+      user: { select: { name: true, avatarKey: true } },
+      college: { select: { name: true } },
+      department: { select: { name: true } },
+      projects: { where: { published: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] },
+      certifications: true,
+      achievements: true,
+      experiences: { orderBy: { startDate: "desc" } },
+      educations: { orderBy: { endYear: "desc" } },
+      internships: { where: { status: "COMPLETED" }, orderBy: { completedAt: "desc" } },
+    },
+  });
+  return p;
+}
