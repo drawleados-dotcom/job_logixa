@@ -43,12 +43,19 @@ function CompletionRing({ percent, children }: { percent: number; children: Reac
   );
 }
 
-function NavList({ portal, collapsed, onNavigate, superAdmin }: { portal: Portal; collapsed?: boolean; onNavigate?: () => void; superAdmin?: boolean }) {
+/** Portals whose navigation is in the header (a row of tabs) instead of a sidebar. */
+const HEADER_NAV: Portal[] = ["student"];
+
+/** The navigation item for the current page: only the most specific match (e.g. "Offer Templates", not also "Offers"). */
+function useActiveHref(portal: Portal) {
   const pathname = usePathname();
   const root = `/${portal}`;
   const matches = (href: string) => (href === root ? pathname === root : pathname === href || pathname.startsWith(href + "/"));
-  // Highlight only the most specific matching item (e.g. "Offer Templates", not also "Offers")
-  const activeHref = NAV[portal].flatMap((g) => g.items).map((i) => i.href).filter(matches).sort((x, y) => y.length - x.length)[0];
+  return NAV[portal].flatMap((g) => g.items).map((i) => i.href).filter(matches).sort((x, y) => y.length - x.length)[0];
+}
+
+function NavList({ portal, collapsed, onNavigate, superAdmin }: { portal: Portal; collapsed?: boolean; onNavigate?: () => void; superAdmin?: boolean }) {
+  const activeHref = useActiveHref(portal);
   return (
     <nav className="flex-1 space-y-4 overflow-y-auto px-2 py-3 scrollbar-thin">
       {NAV[portal].map((group, gi) => (
@@ -78,6 +85,45 @@ function NavList({ portal, collapsed, onNavigate, superAdmin }: { portal: Portal
             })}
           </ul>
         </div>
+      ))}
+    </nav>
+  );
+}
+
+/** The portal navigation as a row of tabs under the header bar; scrolls sideways on narrow screens. */
+function HeaderNav({ portal, superAdmin }: { portal: Portal; superAdmin?: boolean }) {
+  const activeHref = useActiveHref(portal);
+  const ref = React.useRef<HTMLElement>(null);
+  // On a narrow screen, bring the current tab into view.
+  React.useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeHref]);
+  return (
+    <nav ref={ref} aria-label="Main" className="mx-auto flex max-w-[1400px] items-stretch overflow-x-auto px-1 [scrollbar-width:none] md:px-3 [&::-webkit-scrollbar]:hidden">
+      {NAV[portal].map((group, gi) => (
+        <React.Fragment key={gi}>
+          {gi > 0 && <span aria-hidden="true" className="mx-2 my-3 w-px shrink-0 bg-border" />}
+          <div role="group" aria-label={group.section} className="flex shrink-0">
+            {group.items.filter((item) => !item.superOnly || superAdmin).map((item) => {
+              const active = item.href === activeHref;
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex h-11 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors",
+                    active ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </React.Fragment>
       ))}
     </nav>
   );
@@ -148,13 +194,88 @@ function Notifications({ initialUnread }: { initialUnread: number }) {
   );
 }
 
+function HeaderSearch({ portal }: { portal: Portal }) {
+  const search = SEARCH_TARGET[portal];
+  return (
+    <form action={search.href} className="relative hidden max-w-md flex-1 sm:block">
+      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <input name="q" placeholder={search.placeholder} className="h-9 w-full rounded-md border border-input bg-muted/40 pl-9 pr-3 text-sm outline-none focus:border-ring focus:bg-background" />
+    </form>
+  );
+}
+
+function AccountMenu({ portal, user }: { portal: Portal; user: ShellUser }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-muted">
+        <Avatar name={user.name} src={user.avatarUrl} className="h-8 w-8" />
+        <div className="hidden text-left md:block">
+          <div className="text-sm font-medium leading-tight">{user.name}</div>
+          <div className="text-[11px] text-muted-foreground">{user.roleLabel}</div>
+        </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className={user.profile ? "w-80" : "w-56"}>
+        {user.profile ? (
+          <DropdownMenuItem asChild className="items-center gap-4 p-3">
+            <Link href={user.profile.href} aria-label={`${user.name}, profile ${user.profile.percent}% complete. View and update profile`}>
+              <CompletionRing percent={user.profile.percent}>
+                <Avatar name={user.name} src={user.avatarUrl} className="h-full w-full text-base" />
+              </CompletionRing>
+              <div className="min-w-0">
+                <div className="truncate text-base font-semibold">{user.name}</div>
+                <div className="line-clamp-2 text-sm text-muted-foreground">{user.profile.headline || user.roleLabel}</div>
+                <div className="mt-1 text-sm font-semibold text-primary">View &amp; Update Profile</div>
+              </div>
+            </Link>
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+        )}
+        <DropdownMenuSeparator />
+        {ACCOUNT_MENU[portal].length > 0 ? (
+          ACCOUNT_MENU[portal].map((group, gi) => (
+            <React.Fragment key={gi}>
+              {group.map(({ href, label, icon: Icon }) => (
+                <DropdownMenuItem key={href} asChild><Link href={href}><Icon /> {label}</Link></DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+            </React.Fragment>
+          ))
+        ) : (
+          <DropdownMenuItem asChild><Link href={`/${portal}/settings`}><Settings /> Account settings</Link></DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={() => logoutAction()}><LogOut /> Sign out</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function AppShell({ portal, user, unread, banner, children }: { portal: Portal; user: ShellUser; unread: number; banner?: React.ReactNode; children: React.ReactNode }) {
   const { collapsed, toggle } = useUi();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
   const isCollapsed = mounted && collapsed;
-  const search = SEARCH_TARGET[portal];
+
+  if (HEADER_NAV.includes(portal)) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+          <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-4 px-4 md:px-6">
+            <Logo href={`/${portal}`} className="shrink-0" />
+            <HeaderSearch portal={portal} />
+            <div className="ml-auto flex items-center gap-1">
+              <Notifications initialUnread={unread} />
+              <AccountMenu portal={portal} user={user} />
+            </div>
+          </div>
+          <HeaderNav portal={portal} superAdmin={user.superAdmin} />
+        </header>
+        {banner}
+        <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6">{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen">
@@ -181,53 +302,10 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu /></Button>
-          <form action={search.href} className="relative hidden max-w-md flex-1 sm:block">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input name="q" placeholder={search.placeholder} className="h-9 w-full rounded-md border border-input bg-muted/40 pl-9 pr-3 text-sm outline-none focus:border-ring focus:bg-background" />
-          </form>
+          <HeaderSearch portal={portal} />
           <div className="ml-auto flex items-center gap-1">
             <Notifications initialUnread={unread} />
-            <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-muted">
-                <Avatar name={user.name} src={user.avatarUrl} className="h-8 w-8" />
-                <div className="hidden text-left md:block">
-                  <div className="text-sm font-medium leading-tight">{user.name}</div>
-                  <div className="text-[11px] text-muted-foreground">{user.roleLabel}</div>
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className={user.profile ? "w-80" : "w-56"}>
-                {user.profile ? (
-                  <DropdownMenuItem asChild className="items-center gap-4 p-3">
-                    <Link href={user.profile.href} aria-label={`${user.name}, profile ${user.profile.percent}% complete. View and update profile`}>
-                      <CompletionRing percent={user.profile.percent}>
-                        <Avatar name={user.name} src={user.avatarUrl} className="h-full w-full text-base" />
-                      </CompletionRing>
-                      <div className="min-w-0">
-                        <div className="truncate text-base font-semibold">{user.name}</div>
-                        <div className="line-clamp-2 text-sm text-muted-foreground">{user.profile.headline || user.roleLabel}</div>
-                        <div className="mt-1 text-sm font-semibold text-primary">View &amp; Update Profile</div>
-                      </div>
-                    </Link>
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
-                )}
-                <DropdownMenuSeparator />
-                {ACCOUNT_MENU[portal].length > 0 ? (
-                  ACCOUNT_MENU[portal].map((group, gi) => (
-                    <React.Fragment key={gi}>
-                      {group.map(({ href, label, icon: Icon }) => (
-                        <DropdownMenuItem key={href} asChild><Link href={href}><Icon /> {label}</Link></DropdownMenuItem>
-                      ))}
-                      <DropdownMenuSeparator />
-                    </React.Fragment>
-                  ))
-                ) : (
-                  <DropdownMenuItem asChild><Link href={`/${portal}/settings`}><Settings /> Account settings</Link></DropdownMenuItem>
-                )}
-                <DropdownMenuItem onSelect={() => logoutAction()}><LogOut /> Sign out</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <AccountMenu portal={portal} user={user} />
           </div>
         </header>
         {banner}
