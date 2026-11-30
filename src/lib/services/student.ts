@@ -102,11 +102,38 @@ export async function updateAcademic(actor: Actor | null, input: unknown) {
   return { locked };
 }
 
+/**
+ * Job Preferences. Skills are the profile's skills: ones already there keep their proficiency, new
+ * ones start as intermediate. A typed skill takes the spelling open jobs use ("typescript" →
+ * "TypeScript"), because jobs are matched on the exact name.
+ */
 export async function updatePreferences(actor: Actor | null, input: unknown) {
   const { studentId } = requireStudent(actor);
-  // Skills are edited with their proficiency in updateSkills, so they are ignored here.
-  const { skills: _skills, ...v } = preferencesSchema.parse(input);
-  await db.studentProfile.update({ where: { id: studentId }, data: v });
+  const { skills: names, ...v } = preferencesSchema.parse(input);
+  const [current, jobs] = await Promise.all([
+    db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { skillDetails: true } }),
+    db.job.findMany({ where: { status: "PUBLISHED" }, select: { skills: true }, orderBy: { publishedAt: "desc" }, take: 500 }),
+  ]);
+  const spelling = new Map(jobs.flatMap((j) => j.skills).map((s) => [s.toLowerCase(), s]));
+  const existing = new Map(current.skillDetails.map((s) => [s.name.toLowerCase(), s]));
+  const seen = new Set<string>();
+  const skillDetails = names
+    .filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()))
+    .map((n) => existing.get(n.toLowerCase()) ?? { name: spelling.get(n.toLowerCase()) ?? n, level: "INTERMEDIATE" as const, category: "TECHNICAL" });
+  await db.studentProfile.update({
+    where: { id: studentId },
+    data: {
+      ...v,
+      // A field left empty clears the saved value (undefined would leave it unchanged).
+      expectedSalaryMin: v.expectedSalaryMin ?? null,
+      expectedSalaryMax: v.expectedSalaryMax ?? null,
+      totalExperienceYears: v.totalExperienceYears ?? 0,
+      availability: v.availability ?? null,
+      availableFrom: v.availability === "FROM_DATE" ? v.availableFrom ?? null : null,
+      skillDetails: { set: skillDetails },
+      skills: skillDetails.map((s) => s.name),
+    },
+  });
 }
 
 export async function updatePrivacy(actor: Actor | null, input: unknown) {

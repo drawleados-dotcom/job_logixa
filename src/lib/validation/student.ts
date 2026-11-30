@@ -61,11 +61,13 @@ export const academicSchema = z.object({
   activeBacklogs: optInt(0, 50),
 });
 
+/** Job Preferences page; Find Jobs recommends jobs from these (see services/job-match). */
 export const preferencesSchema = z.object({
   skills: list,
   preferredRoles: list,
   preferredLocations: list,
   preferredWorkModes: z.array(z.enum(["REMOTE", "HYBRID", "ONSITE"])).optional().default([]),
+  preferredJobTypes: z.array(z.enum(["FULL_TIME", "PART_TIME", "INTERNSHIP", "CONTRACT"])).optional().default([]),
   expectedSalaryMin: optInt(0),
   expectedSalaryMax: optInt(0),
   totalExperienceYears: optNum(0, 60),

@@ -555,6 +555,7 @@ model StudentProfile {
   preferredRoles       String[]
   preferredLocations   String[]
   preferredWorkModes   WorkMode[]
+  preferredJobTypes    EmploymentType[]
   expectedSalaryMin    Int?
   expectedSalaryMax    Int?
   totalExperienceYears Float           @default(0)

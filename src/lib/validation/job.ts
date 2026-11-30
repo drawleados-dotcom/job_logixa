@@ -62,7 +62,9 @@ export const jobSearchSchema = z.object({
   eligibleOnly: z.string().optional(),
   type: z.enum(["FULL_TIME", "PART_TIME", "INTERNSHIP", "CONTRACT"]).optional().catch(undefined),
   mode: z.enum(["REMOTE", "HYBRID", "ONSITE"]).optional().catch(undefined),
-  sort: z.enum(["recent", "salary", "deadline"]).optional().catch(undefined),
+  sort: z.enum(["recent", "salary", "deadline", "match"]).optional().catch(undefined),
+  /** Students: "recommended" keeps only jobs that fit their Job Preferences. */
+  view: z.enum(["recommended", "all"]).optional().catch(undefined),
   saved: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1).catch(1),
 });

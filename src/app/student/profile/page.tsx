@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { profileCompletion } from "@/lib/services/student";
@@ -10,6 +11,8 @@ import { privateUrl } from "@/lib/storage";
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const actor = await getActor();
   const { tab } = await searchParams;
+  // Preferences moved out of the profile to their own page.
+  if (tab === "preferences") redirect("/student/preferences");
   const [profile, colleges, completion, settings, docs] = await Promise.all([
     db.studentProfile.findUniqueOrThrow({
       where: { id: actor!.studentId! },

@@ -25,7 +25,7 @@ export async function updateAcademicAction(values: unknown) {
   return run(async () => { const r = await student.updateAcademic(await getActor(), values); rp("/student/profile"); return r; }, "Academic details saved");
 }
 export async function updatePreferencesAction(values: unknown) {
-  return run(async () => { await student.updatePreferences(await getActor(), values); rp("/student/profile"); return true; }, "Preferences saved");
+  return run(async () => { await student.updatePreferences(await getActor(), values); rp("/student/preferences"); rp("/student/jobs"); rp("/student/profile"); return true; }, "Job preferences saved");
 }
 export async function updatePrivacyAction(values: unknown) {
   return run(async () => { await student.updatePrivacy(await getActor(), values); rp("/student/settings"); return true; }, "Privacy settings saved");

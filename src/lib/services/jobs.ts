@@ -8,8 +8,11 @@ import type { Actor } from "../auth/actor";
 import { jobSchema, jobSearchSchema, type JobInput, type JobSearch } from "../validation/job";
 import { getSetting } from "./settings";
 import { findJobPage } from "./job-sort";
+import { hasPreferences, preferenceMatch, preferencesWhere } from "./job-match";
 
 export const JOB_PAGE_SIZE = 12;
+/** "Best match" ranks this many of the newest matching jobs (scores are computed here, not in the database). */
+const MATCH_POOL = 500;
 
 async function assertDriveAccess(companyId: string, driveId?: string | null) {
   if (!driveId) return null;
@@ -207,7 +210,11 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   const { studentId } = requireStudent(actor);
   const f = jobSearchSchema.parse(raw);
   const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
+  const prefs = hasPreferences(student);
+  // Without preferences there is nothing to recommend on, so "recommended" shows all jobs.
+  const view = f.view === "recommended" && prefs ? "recommended" : "all";
   const and: Prisma.JobWhereInput[] = [marketplaceWhere(student)];
+  if (view === "recommended") and.push(...preferencesWhere(student));
   if (f.q) and.push({ OR: [{ title: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { org: { name: { contains: f.q, mode: "insensitive" } } }, { skills: { has: f.q } }] });
   if (f.company) and.push({ org: { name: { contains: f.company, mode: "insensitive" } } });
   if (f.location) and.push({ location: { contains: f.location, mode: "insensitive" } });
@@ -220,16 +227,54 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   if (f.saved) and.push({ savedBy: { some: { studentId } } });
   if (f.eligibleOnly) and.push(...eligibilityWhere(student));
   const where: Prisma.JobWhereInput = { AND: and };
-  const [items, total] = await Promise.all([
-    findJobPage(where, f.sort, (f.page - 1) * JOB_PAGE_SIZE, JOB_PAGE_SIZE, (a) => db.job.findMany({
-      ...a,
-      include: { org: { select: { name: true, logoKey: true, slug: true } }, savedBy: { where: { studentId }, select: { studentId: true } }, applications: { where: { studentId }, select: { stage: true } } },
-    })),
+  const find = (a: { where: Prisma.JobWhereInput; orderBy: Prisma.JobOrderByWithRelationInput[]; skip: number; take: number }) => db.job.findMany({
+    ...a,
+    include: { org: { select: { name: true, logoKey: true, slug: true } }, savedBy: { where: { studentId }, select: { studentId: true } }, applications: { where: { studentId }, select: { stage: true } } },
+  });
+  const skip = (f.page - 1) * JOB_PAGE_SIZE;
+  // Recommended jobs open on "Best match"; it can also be picked on all jobs.
+  const byMatch = prefs && (f.sort === "match" || (view === "recommended" && !f.sort));
+  const [page, total] = await Promise.all([
+    byMatch
+      ? find({ where, orderBy: [{ publishedAt: "desc" }], skip: 0, take: MATCH_POOL }).then((jobs) =>
+        jobs.map((j) => ({ j, score: preferenceMatch(j, student).percent })).sort((a, b) => b.score - a.score).slice(skip, skip + JOB_PAGE_SIZE).map((x) => x.j))
+      : findJobPage(where, f.sort, skip, JOB_PAGE_SIZE, find),
     db.job.count({ where }),
   ]);
   return {
-    total, page: f.page, filters: f,
-    items: items.map((j) => ({ ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility: checkEligibility(j, student) })),
+    total, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort,
+    items: page.map((j) => ({
+      ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility: checkEligibility(j, student),
+      match: prefs ? preferenceMatch(j, student) : null,
+    })),
+  };
+}
+
+/** The Job Preferences page: saved preferences, suggestions taken from open jobs, and how many jobs match. */
+export async function getJobPreferences(actor: Actor | null) {
+  const { studentId } = requireStudent(actor);
+  const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId } });
+  const [open, matching] = await Promise.all([
+    db.job.findMany({ where: marketplaceWhere(student), select: { title: true, location: true, skills: true }, orderBy: { publishedAt: "desc" }, take: 300 }),
+    hasPreferences(student) ? db.job.count({ where: { AND: [marketplaceWhere(student), ...preferencesWhere(student)] } }) : null,
+  ]);
+  const top = (values: string[], n = 8) => {
+    const counts = new Map<string, { name: string; n: number }>();
+    for (const v of values.map((x) => x.trim()).filter(Boolean)) {
+      const c = counts.get(v.toLowerCase());
+      if (c) c.n++; else counts.set(v.toLowerCase(), { name: v, n: 1 });
+    }
+    return [...counts.values()].sort((a, b) => b.n - a.n).slice(0, n).map((c) => c.name);
+  };
+  return {
+    student,
+    matching,
+    suggestions: {
+      roles: top(open.map((j) => j.title)),
+      // "Bengaluru, Karnataka / Chennai" → Bengaluru, Karnataka, Chennai
+      locations: ["Remote", ...top(open.flatMap((j) => j.location.split(/[,/|;]/)), 7).filter((l) => l.toLowerCase() !== "remote")],
+      skills: top(open.flatMap((j) => j.skills), 12),
+    },
   };
 }
 

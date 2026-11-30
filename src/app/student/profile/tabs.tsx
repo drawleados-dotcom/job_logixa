@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useActionForm, FInput, FSelect, FTextarea, Field } from "@/components/app/form";
 import { SectionEditor } from "@/components/forms/section-editor";
-import { personalSchema, academicSchema, preferencesSchema, educationSchema, experienceSchema, certificationSchema, achievementSchema } from "@/lib/validation/student";
-import { updatePersonalAction, updateAcademicAction, updatePreferencesAction } from "@/server/actions/student";
+import { personalSchema, academicSchema, educationSchema, experienceSchema, certificationSchema, achievementSchema } from "@/lib/validation/student";
+import { updatePersonalAction, updateAcademicAction } from "@/server/actions/student";
 import { formatDate } from "@/lib/utils";
 import { SkillsEditor, CodingProfilesEditor } from "./skills";
 import { DocumentsPanel } from "./documents";
@@ -77,28 +77,6 @@ function Academic({ p, colleges, degrees, branches }: { p: any; colleges: Colleg
   );
 }
 
-function Preferences({ p }: { p: any }) {
-  const { form, onSubmit, pending } = useActionForm(preferencesSchema, updatePreferencesAction, {
-    defaultValues: { preferredRoles: p.preferredRoles.join(", "), preferredLocations: p.preferredLocations.join(", "), preferredWorkModes: p.preferredWorkModes, expectedSalaryMin: s(p.expectedSalaryMin), expectedSalaryMax: s(p.expectedSalaryMax), totalExperienceYears: s(p.totalExperienceYears), availability: s(p.availability), availableFrom: d10(p.availableFrom) } as never,
-  });
-  const availability = form.watch("availability");
-  return (
-    <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
-      <FInput form={form} name="preferredRoles" label="Preferred job roles" className="sm:col-span-2" />
-      <FInput form={form} name="preferredLocations" label="Preferred locations" className="sm:col-span-2" />
-      <Field label="Work modes" className="sm:col-span-2">
-        <div className="flex gap-4">{(["REMOTE", "HYBRID", "ONSITE"] as const).map((m) => <label key={m} className="flex items-center gap-2 text-sm"><input type="checkbox" value={m} {...form.register("preferredWorkModes")} className="h-4 w-4" />{m.toLowerCase()}</label>)}</div>
-      </Field>
-      <FInput form={form} name="expectedSalaryMin" label="Expected salary – min (₹/yr)" type="number" />
-      <FInput form={form} name="expectedSalaryMax" label="Expected salary – max (₹/yr)" type="number" />
-      <FInput form={form} name="totalExperienceYears" label="Total experience (years)" type="number" step="0.5" />
-      <FSelect form={form} name="availability" label="Availability to join" placeholder="Select" options={[{ value: "IMMEDIATE", label: "Immediately" }, { value: "AFTER_GRADUATION", label: "After graduation" }, { value: "NOTICE_PERIOD", label: "After notice period" }, { value: "FROM_DATE", label: "From a date" }]} />
-      {availability === "FROM_DATE" && <FInput form={form} name="availableFrom" label="Available from" type="date" />}
-      <div className="sm:col-span-2"><Button type="submit" loading={pending}>Save preferences</Button></div>
-    </form>
-  );
-}
-
 export function ProfileTabs({ profile: p, colleges, initialTab, degrees, branches, documents }: { profile: any; colleges: College[]; initialTab: string; degrees: string[]; branches: string[]; documents: any[] }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -108,7 +86,6 @@ export function ProfileTabs({ profile: p, colleges, initialTab, degrees, branche
         <TabsTrigger value="personal">Personal</TabsTrigger>
         <TabsTrigger value="academic">Academic</TabsTrigger>
         <TabsTrigger value="skills">Skills</TabsTrigger>
-        <TabsTrigger value="preferences">Preferences</TabsTrigger>
         <TabsTrigger value="education">Education</TabsTrigger>
         <TabsTrigger value="experience">Experience</TabsTrigger>
         <TabsTrigger value="certifications">Certifications</TabsTrigger>
@@ -122,7 +99,6 @@ export function ProfileTabs({ profile: p, colleges, initialTab, degrees, branche
           <section><h3 className="mb-1 font-semibold">Technical skills & tools</h3><p className="mb-3 text-sm text-muted-foreground">Rate your proficiency honestly — recruiters filter and match on these.</p><SkillsEditor skills={p.skillDetails} legacy={p.skills} /></section>
           <section><h3 className="mb-1 font-semibold">Coding profiles</h3><CodingProfilesEditor profiles={p.codingProfiles} /></section>
         </TabsContent>
-        <TabsContent value="preferences" className="mt-0"><Preferences p={p} /></TabsContent>
         <TabsContent value="documents" className="mt-0"><DocumentsPanel docs={documents} /></TabsContent>
         <TabsContent value="education" className="mt-0">
           <SectionEditor kind="education" label="Education" items={p.educations} schema={educationSchema}
