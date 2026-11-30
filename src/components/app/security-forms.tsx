@@ -54,7 +54,7 @@ export function PhoneVerification({ phone, verified, onVerified, compact }: { ph
             <Input id="otp-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" />
             <Button type="button" onClick={verify} loading={pending} disabled={code.length !== 6}>Verify</Button>
           </div>
-          {devCode && <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs"><b>Development mode:</b> no SMS gateway is configured, so the code was written to the outbox: <b className="font-mono">{devCode}</b></p>}
+          {devCode && <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs"><b>SMS isn&apos;t set up on this server yet.</b> Your code: <b className="font-mono">{devCode}</b></p>}
         </div>
       )}
     </div>

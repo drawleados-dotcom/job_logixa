@@ -7,7 +7,7 @@ import { PORTAL_HOME } from "@/lib/auth/actor";
 import { getActor, requestMeta, setSessionCookie } from "@/lib/auth/current";
 import { requireActor } from "@/lib/auth/guards";
 import {
-  acceptAccountInvite, changePassword, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount,
+  acceptAccountInvite, changePassword, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount, showUnsentVerification,
   requestPasswordReset, resendVerification, resetPassword,
 } from "@/lib/auth/service";
 import { requestPhoneOtp, verifyPhoneOtp } from "@/lib/auth/phone";
@@ -44,7 +44,7 @@ export async function registerAction(values: RegisterInput) {
     }
     const { verification } = await registerAccount(input, { ip: meta.ip });
     // In development without SMTP we surface the link so the flow is testable end-to-end.
-    return { email: input.email, devVerifyUrl: emailIsSimulated() ? verification?.url ?? null : null };
+    return { email: input.email, devVerifyUrl: showUnsentVerification() ? verification?.url ?? null : null };
   });
 }
 
@@ -155,7 +155,7 @@ export async function signOutOtherSessionsAction() {
 export async function resendVerificationAction(email: string) {
   return run(async () => {
     const r = await resendVerification(email);
-    return { devVerifyUrl: emailIsSimulated() ? r?.url ?? null : null };
+    return { devVerifyUrl: showUnsentVerification() ? r?.url ?? null : null };
   }, "If the account exists and is unverified, a new link has been sent.");
 }
 

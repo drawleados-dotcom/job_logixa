@@ -147,7 +147,9 @@ cp .env.example .env    # set APP_SECRET, CRON_SECRET, APP_URL, SMTP_*, SMS_* â€
 docker compose up --build -d
 docker compose run --rm seed     # optional demo data
 ```
-The image runs `prisma db push` + `scripts/db-indexes.mjs` on start (non-destructive), serves on `:3000`, has a healthcheck on `/api/health`, and stores uploads in the `uploads` volume.
+On every `up`, a one-off `migrate` job syncs collections and indexes (non-destructive) before the app starts. The app binds to `127.0.0.1:${APP_PORT:-3000}` only, has a healthcheck on `/api/health`, and stores uploads in the `uploads` volume; MongoDB is not published outside Docker and its cache is capped by `MONGO_CACHE_GB` (default 0.5). Put nginx or Caddy with TLS in front, and schedule the two cron endpoints.
+
+On a review/staging server without SMTP or an SMS gateway, `SHOW_UNSENT_MESSAGES=true` shows people the verification link and mobile code for their own account on screen. Turn it off once email and SMS are configured.
 
 **Any Node host:** `npm ci && npm run db:push && npm run build && npm start` with a MongoDB Atlas (or other replica-set) URL. For more than one instance, move the in-memory rate limiter (`src/lib/rate-limit.ts`) to Redis.
 
@@ -160,7 +162,7 @@ The image runs `prisma db push` + `scripts/db-indexes.mjs` on start (non-destruc
 **Not verified / limitations**
 - No browser-driven end-to-end tests (forms, drag-and-drop, dialogs were not clicked through automatically). Adding Playwright is the recommended next step.
 - External integrations listed as "not tested" above need real credentials. Google/Microsoft sign-in (optional in 10.1) is not implemented.
-- Docker files were updated for MongoDB but **not built** here (Docker unavailable).
+- The Docker setup is deployed on the review server (logixa.drawlead.com); it was not built on the development machine.
 - Notifications are in-app (polled), email and SMS-ready; no websocket push. Rate limiting is per process.
 - Privacy Policy and Terms pages are drafts that need legal review.
 - Questions in the client's annotated document that need a decision: *"can G2P do"* (campus workflow step 4) and *"value-add service: automated filtering and assessment by us"* (7.2) â€” automated eligibility filtering exists; an assessment service is not built.
