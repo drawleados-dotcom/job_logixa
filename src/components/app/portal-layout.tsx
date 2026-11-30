@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { assetUrl } from "@/lib/storage";
 import { getSetting } from "@/lib/services/settings";
+import { profileCompletion } from "@/lib/services/student";
 import { AppShell } from "./shell";
 import type { Portal } from "./nav";
 
@@ -10,10 +11,17 @@ const ROLE_LABEL: Record<UserRole, string> = { SUPER_ADMIN: "Super Admin", PLATF
 
 export async function PortalLayout({ role, portal, children }: { role: UserRole; portal: Portal; children: React.ReactNode }) {
   const actor = await requirePortal(role);
-  const [unread, avatarUrl, maintenance] = await Promise.all([
+  const studentId = role === "STUDENT" ? actor.studentId : undefined;
+  const [unread, avatarUrl, maintenance, profile] = await Promise.all([
     db.notification.count({ where: { userId: actor.id, readAt: null } }),
     assetUrl(actor.avatarKey),
     getSetting("maintenanceBanner"),
+    // Profile card in the student's account menu; a failure here must not break every page.
+    studentId
+      ? Promise.all([profileCompletion(studentId), db.studentProfile.findUnique({ where: { id: studentId }, select: { headline: true } })])
+          .then(([c, p]) => ({ percent: c.percent, headline: p?.headline ?? null, href: "/student/profile" }))
+          .catch(() => undefined)
+      : undefined,
   ]);
   let banner: React.ReactNode = null;
   if (actor.org?.status === "PENDING")
@@ -21,7 +29,7 @@ export async function PortalLayout({ role, portal, children }: { role: UserRole;
   if (maintenance) banner = <>{banner}<div className="border-b bg-accent px-4 py-2 text-sm text-accent-foreground">{maintenance}</div></>;
   const roleLabel = actor.memberRole ? `${ROLE_LABEL[actor.role]} · ${actor.memberRole.replace("_", " ").toLowerCase()}` : ROLE_LABEL[actor.role];
   return (
-    <AppShell portal={portal} unread={unread} banner={banner} user={{ name: actor.name, email: actor.email, avatarUrl, orgName: actor.org?.name, orgStatus: actor.org?.status, roleLabel, superAdmin: actor.role === "SUPER_ADMIN" }}>
+    <AppShell portal={portal} unread={unread} banner={banner} user={{ name: actor.name, email: actor.email, avatarUrl, orgName: actor.org?.name, orgStatus: actor.org?.status, roleLabel, superAdmin: actor.role === "SUPER_ADMIN", profile }}>
       {children}
     </AppShell>
   );

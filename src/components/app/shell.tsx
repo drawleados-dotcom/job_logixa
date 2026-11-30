@@ -19,7 +19,29 @@ const useUi = create<{ collapsed: boolean; toggle: () => void }>()(
   persist((set) => ({ collapsed: false, toggle: () => set((s) => ({ collapsed: !s.collapsed })) }), { name: "logixa-ui" }),
 );
 
-type ShellUser = { name: string; email: string; avatarUrl?: string | null; orgName?: string; orgStatus?: string; roleLabel: string; superAdmin?: boolean };
+type ShellUser = {
+  name: string; email: string; avatarUrl?: string | null; orgName?: string; orgStatus?: string; roleLabel: string; superAdmin?: boolean;
+  /** Students: profile card at the top of the account menu. */
+  profile?: { percent: number; headline: string | null; href: string };
+};
+
+/** Avatar inside a ring that fills up with the profile completion percentage. */
+function CompletionRing({ percent, children }: { percent: number; children: React.ReactNode }) {
+  const size = 72, stroke = 4, r = (size - stroke) / 2, circumference = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(100, percent));
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      {/* Inline size: menu items shrink every svg inside them to icon size. */}
+      <svg viewBox={`0 0 ${size} ${size}`} style={{ width: size, height: size }} className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-border" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" className="stroke-success"
+          strokeDasharray={circumference} strokeDashoffset={circumference * (1 - p / 100)} />
+      </svg>
+      <div className="absolute inset-[7px]">{children}</div>
+      <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-popover px-1.5 text-[11px] font-semibold leading-4 text-success">{p}%</span>
+    </div>
+  );
+}
 
 function NavList({ portal, collapsed, onNavigate, superAdmin }: { portal: Portal; collapsed?: boolean; onNavigate?: () => void; superAdmin?: boolean }) {
   const pathname = usePathname();
@@ -173,8 +195,23 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
                   <div className="text-[11px] text-muted-foreground">{user.roleLabel}</div>
                 </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+              <DropdownMenuContent align="end" className={user.profile ? "w-80" : "w-56"}>
+                {user.profile ? (
+                  <DropdownMenuItem asChild className="items-center gap-4 p-3">
+                    <Link href={user.profile.href} aria-label={`${user.name}, profile ${user.profile.percent}% complete. View and update profile`}>
+                      <CompletionRing percent={user.profile.percent}>
+                        <Avatar name={user.name} src={user.avatarUrl} className="h-full w-full text-base" />
+                      </CompletionRing>
+                      <div className="min-w-0">
+                        <div className="truncate text-base font-semibold">{user.name}</div>
+                        <div className="line-clamp-2 text-sm text-muted-foreground">{user.profile.headline || user.roleLabel}</div>
+                        <div className="mt-1 text-sm font-semibold text-primary">View &amp; Update Profile</div>
+                      </div>
+                    </Link>
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+                )}
                 <DropdownMenuSeparator />
                 {ACCOUNT_MENU[portal].length > 0 ? (
                   ACCOUNT_MENU[portal].map((group, gi) => (
