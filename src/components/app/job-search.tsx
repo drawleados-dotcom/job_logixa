@@ -63,7 +63,7 @@ export function JobSearchTrigger({ className }: { className?: string }) {
         type="button"
         aria-label={summary ? `Search jobs: ${summary}` : "Search jobs"}
         className={cn(
-          "flex h-10 items-center gap-2 rounded-full border bg-background p-1.5 text-sm shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pl-4",
+          "flex h-10 items-center gap-2 rounded-full border bg-background p-1.5 text-sm text-foreground shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pl-4",
           className,
         )}
       >

@@ -19,6 +19,9 @@ import { JobSearch, JobSearchTrigger } from "./job-search";
 /** Find Jobs filtered to the student's saved jobs. */
 const SAVED_JOBS_HREF = `${SEARCH_TARGET.student.href}?saved=1`;
 
+/** Icon buttons on the dark student header. */
+const HEADER_ICON = "text-sidebar-foreground hover:bg-white/10 hover:text-white";
+
 const useUi = create<{ collapsed: boolean; toggle: () => void }>()(
   persist((set) => ({ collapsed: false, toggle: () => set((s) => ({ collapsed: !s.collapsed })) }), { name: "logixa-ui" }),
 );
@@ -92,8 +95,8 @@ function NavList({ portal, collapsed, onNavigate, superAdmin }: { portal: Portal
 }
 
 /**
- * The portal navigation as tabs: inside the header bar on wide screens, a row under it on narrow ones
- * (where it scrolls sideways). `className` sets the height and when it shows; icons show only below `lg`.
+ * The portal navigation as tabs on the dark header: inside the header bar on wide screens, a row under it
+ * on narrow ones (where it scrolls sideways). `className` sets the height and when it shows; icons show only below `lg`.
  */
 function HeaderNav({ portal, superAdmin, className }: { portal: Portal; superAdmin?: boolean; className?: string }) {
   const activeHref = useActiveHref(portal);
@@ -118,7 +121,7 @@ function HeaderNav({ portal, superAdmin, className }: { portal: Portal; superAdm
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors",
-                    active ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+                    active ? "border-white font-medium text-white" : "border-transparent text-sidebar-foreground/75 hover:border-white/30 hover:text-white",
                   )}
                 >
                   <Icon className="h-4 w-4 shrink-0 lg:hidden" />
@@ -145,7 +148,8 @@ function Brand({ collapsed, sub }: { collapsed?: boolean; sub?: string }) {
   );
 }
 
-function Notifications({ initialUnread }: { initialUnread: number }) {
+/** `className` styles the bell button (e.g. for a dark header). */
+function Notifications({ initialUnread, className }: { initialUnread: number; className?: string }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [data, setData] = React.useState<{ items: any[]; unread: number }>({ items: [], unread: initialUnread });
@@ -161,7 +165,7 @@ function Notifications({ initialUnread }: { initialUnread: number }) {
   return (
     <P.Root open={open} onOpenChange={(o) => { setOpen(o); if (o) load(); }}>
       <P.Trigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
+        <Button variant="ghost" size="icon" className={cn("relative", className)} aria-label="Notifications">
           <Bell />
           {data.unread > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">{data.unread > 99 ? "99+" : data.unread}</span>}
         </Button>
@@ -208,15 +212,16 @@ function HeaderSearch({ portal }: { portal: Portal }) {
   );
 }
 
-/** `nameClassName` sets when the name and role show next to the avatar. */
-function AccountMenu({ portal, user, nameClassName = "hidden md:block" }: { portal: Portal; user: ShellUser; nameClassName?: string }) {
+/** `nameClassName` sets when the name and role show next to the avatar; `tone="dark"` is for a dark header. */
+function AccountMenu({ portal, user, nameClassName = "hidden md:block", tone = "light" }: { portal: Portal; user: ShellUser; nameClassName?: string; tone?: "light" | "dark" }) {
+  const dark = tone === "dark";
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-muted">
-        <Avatar name={user.name} src={user.avatarUrl} className="h-8 w-8" />
+      <DropdownMenuTrigger className={cn("flex items-center gap-2 rounded-md px-2 py-1", dark ? "text-white hover:bg-white/10" : "hover:bg-muted")}>
+        <Avatar name={user.name} src={user.avatarUrl} className={cn("h-8 w-8", dark && "bg-white")} />
         <div className={cn("text-left", nameClassName)}>
           <div className="text-sm font-medium leading-tight">{user.name}</div>
-          <div className="text-[11px] text-muted-foreground">{user.roleLabel}</div>
+          <div className={cn("text-[11px]", dark ? "text-sidebar-muted" : "text-muted-foreground")}>{user.roleLabel}</div>
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className={user.profile ? "w-80" : "w-56"}>
@@ -267,22 +272,23 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
   if (portal === "student") {
     return (
       <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+        {/* Brand navy (the sidebar colour of the other portals) so the header stands apart from the page. */}
+        <header className="sticky top-0 z-30 bg-sidebar text-sidebar-foreground shadow-md">
           <JobSearch href={SEARCH_TARGET.student.href} className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 md:px-6 lg:gap-6">
-            <Logo href={`/${portal}`} className="shrink-0" />
+            <Logo href={`/${portal}`} tone="dark" className="shrink-0" />
             <HeaderNav portal={portal} superAdmin={user.superAdmin} className="hidden self-stretch lg:flex" />
             <div className="ml-auto flex min-w-0 items-center gap-1">
-              <JobSearchTrigger className="mr-1 sm:mr-2 sm:w-56 xl:w-72" />
-              <Button asChild variant="ghost" size="icon" aria-label="Saved jobs" title="Saved jobs">
+              <JobSearchTrigger className="mr-1 border-transparent bg-white sm:mr-2 sm:w-56 xl:w-72" />
+              <Button asChild variant="ghost" size="icon" aria-label="Saved jobs" title="Saved jobs" className={HEADER_ICON}>
                 <Link href={SAVED_JOBS_HREF}><Bookmark /></Link>
               </Button>
-              <Notifications initialUnread={unread} />
-              <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-border sm:block" />
+              <Notifications initialUnread={unread} className={HEADER_ICON} />
+              <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-white/20 sm:block" />
               {/* Name hidden at lg, where the page links take the room. */}
-              <AccountMenu portal={portal} user={user} nameClassName="hidden md:block lg:hidden xl:block" />
+              <AccountMenu portal={portal} user={user} tone="dark" nameClassName="hidden md:block lg:hidden xl:block" />
             </div>
           </JobSearch>
-          <HeaderNav portal={portal} superAdmin={user.superAdmin} className="h-11 border-t px-1 md:px-3 lg:hidden" />
+          <HeaderNav portal={portal} superAdmin={user.superAdmin} className="h-11 border-t border-white/10 px-1 md:px-3 lg:hidden" />
         </header>
         {banner}
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6">{children}</main>
