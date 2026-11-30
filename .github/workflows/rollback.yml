@@ -1,0 +1,38 @@
+name: Rollback
+
+# Puts the previous release back on logixa.drawlead.com (Actions → Rollback → Run workflow).
+# The database is not rolled back; schema syncs only ever add collections and indexes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Roll back logixa.drawlead.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://logixa.drawlead.com
+    env:
+      DEPLOY_HOST: 76.13.189.72
+      DEPLOY_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDwA3/ZETl7kSgaMu5w3xM+NjrBCoP7FtJG00uvE32lT
+    steps:
+      - name: Roll back on the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "$DEPLOY_HOST $DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "root@$DEPLOY_HOST" rollback < /dev/null
+
+      - name: Check the live site
+        run: curl -fsS --retry 6 --retry-delay 5 --retry-all-errors https://logixa.drawlead.com/api/health
