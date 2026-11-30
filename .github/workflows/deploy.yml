@@ -1,0 +1,57 @@
+name: Deploy
+
+# Every push to main: run CI, then build and release that commit on the VPS (logixa.drawlead.com).
+# The server builds the images, syncs the database, swaps the app and rolls back on its own if the
+# new version doesn't report healthy (deploy/ci-deploy.sh, installed there as logixa-deploy). "Run workflow" redeploys main by hand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time. A push that arrives during a deploy waits for it instead of cancelling it.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy to logixa.drawlead.com
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: https://logixa.drawlead.com
+    env:
+      DEPLOY_HOST: 76.13.189.72
+      # The server's SSH host key (public), so the connection can't be redirected elsewhere.
+      DEPLOY_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDwA3/ZETl7kSgaMu5w3xM+NjrBCoP7FtJG00uvE32lT
+    steps:
+      - name: Build and release on the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          # Short-lived, read-only token the server uses to fetch this commit from GitHub.
+          FETCH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "::error::The DEPLOY_SSH_KEY repository secret is not set (see deploy/README.md)."
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "$DEPLOY_HOST $DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+          # This key can only run /usr/local/sbin/logixa-deploy (deploy/ci-deploy.sh) on the server.
+          printf '%s\n' "$FETCH_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 "root@$DEPLOY_HOST" deploy "$GITHUB_SHA"
+
+      - name: Check the live site
+        run: curl -fsS --retry 6 --retry-delay 5 --retry-all-errors https://logixa.drawlead.com/api/health

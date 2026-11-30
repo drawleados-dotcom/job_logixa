@@ -1,13 +1,19 @@
 # Full stack: MongoDB (single-node replica set) + Logixa.
-#   cp .env.example .env   # set APP_SECRET, CRON_SECRET, SMTP_*, etc.
-#   docker compose up --build
-# Seed demo data (optional):  docker compose run --rm seed
+#   cp .env.example .env    # set APP_SECRET, CRON_SECRET, APP_URL, SMTP_*, SMS_* …
+#   docker compose up --build -d
+# Seed demo data (optional, refuses on a non-empty database):  docker compose run --rm seed
+#
+# The app listens on 127.0.0.1:${APP_PORT:-3000} only — put a reverse proxy (nginx / Caddy) with TLS in front.
+name: logixa
+
 services:
   mongo:
     image: mongo:8
-    # Prisma needs a replica set (transactions); a single member is enough.
-    command: ["--replSet", "rs0", "--bind_ip_all"]
+    # Prisma needs a replica set (transactions); one member is enough. The cache is capped so
+    # MongoDB doesn't claim half of a shared server's memory (raise it on a dedicated host).
+    command: ["--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${MONGO_CACHE_GB:-0.5}"]
     volumes: [mongodata:/data/db]
+    restart: unless-stopped
     healthcheck:
       # Initiates the replica set on first start, then reports healthy once this node is primary.
       test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }; quit(db.hello().isWritablePrimary ? 0 : 1)"]
@@ -15,26 +21,43 @@ services:
       retries: 30
       start_period: 10s
 
+  # One-off job on every `up`: syncs collections and indexes (non-destructive), then exits.
+  migrate:
+    build: { context: ., target: build }
+    image: logixa-tools
+    env_file: .env
+    environment:
+      DATABASE_URL: mongodb://mongo:27017/logixa?replicaSet=rs0
+    command: ["npm", "run", "db:push"]
+    restart: "no"
+    depends_on:
+      mongo: { condition: service_healthy }
+
   app:
     build: .
+    image: logixa-app
     env_file: .env
     environment:
       DATABASE_URL: mongodb://mongo:27017/logixa?replicaSet=rs0
       STORAGE_DIR: /app/storage
-    ports: ["3000:3000"]
+    ports: ["127.0.0.1:${APP_PORT:-3000}:3000"]
     volumes: [uploads:/app/storage]
+    restart: unless-stopped
     depends_on:
       mongo: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
   seed:
     profiles: ["seed"]
     build: { context: ., target: build }
+    image: logixa-tools
     env_file: .env
     environment:
       DATABASE_URL: mongodb://mongo:27017/logixa?replicaSet=rs0
       STORAGE_DIR: /app/storage
     volumes: [uploads:/app/storage]
-    command: ["sh", "-c", "npm run db:push && npm run db:seed"]
+    # Files are handed to the app's user (uid 1001) so it can manage them later.
+    command: ["sh", "-c", "npm run db:push && npm run db:seed && chown -R 1001:1001 /app/storage"]
     depends_on:
       mongo: { condition: service_healthy }
 

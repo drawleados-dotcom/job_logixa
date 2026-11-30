@@ -71,6 +71,8 @@ npm test          # needs `npm run db:start`; uses TEST_DATABASE_URL (database n
 npm run smoke     # with the app running: renders every page of every portal as each demo role, checks access control and exports
 ```
 
+CI runs all of this on every pull request and push (see *CI/CD* below).
+
 52 Vitest tests run against a real MongoDB replica set through the service layer (the same code the UI calls):
 
 | File | Covers |
@@ -147,9 +149,21 @@ cp .env.example .env    # set APP_SECRET, CRON_SECRET, APP_URL, SMTP_*, SMS_* �
 docker compose up --build -d
 docker compose run --rm seed     # optional demo data
 ```
-The image runs `prisma db push` + `scripts/db-indexes.mjs` on start (non-destructive), serves on `:3000`, has a healthcheck on `/api/health`, and stores uploads in the `uploads` volume.
+On every `up`, a one-off `migrate` job syncs collections and indexes (non-destructive) before the app starts. The app binds to `127.0.0.1:${APP_PORT:-3000}` only, has a healthcheck on `/api/health`, and stores uploads in the `uploads` volume; MongoDB is not published outside Docker and its cache is capped by `MONGO_CACHE_GB` (default 0.5). Put nginx or Caddy with TLS in front, and schedule the two cron endpoints.
+
+On a review/staging server without SMTP or an SMS gateway, `SHOW_UNSENT_MESSAGES=true` shows people the verification link and mobile code for their own account on screen. Turn it off once email and SMS are configured.
 
 **Any Node host:** `npm ci && npm run db:push && npm run build && npm start` with a MongoDB Atlas (or other replica-set) URL. For more than one instance, move the in-memory rate limiter (`src/lib/rate-limit.ts`) to Redis.
+
+### CI/CD (GitHub Actions)
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | Pull requests and pushes to any branch except `main` | Lint, type-check, the 52 tests (MongoDB replica set in Docker), production build, then `scripts/ci-smoke.sh`: the standalone server with demo data, every page smoke-tested |
+| `deploy.yml` | Every push to `main` (or *Run workflow*) | The same CI, then releases that commit on logixa.drawlead.com. The server builds the images, syncs the database and swaps the app, and puts the previous version back automatically if the new one doesn't report healthy |
+| `rollback.yml` | *Run workflow* | Puts the previous release back |
+
+So the normal flow is: work on a branch → open a pull request (CI runs) → merge to `main` → it goes live. Server-side details and the one-time setup are in `deploy/README.md`.
 
 ---
 
@@ -160,7 +174,7 @@ The image runs `prisma db push` + `scripts/db-indexes.mjs` on start (non-destruc
 **Not verified / limitations**
 - No browser-driven end-to-end tests (forms, drag-and-drop, dialogs were not clicked through automatically). Adding Playwright is the recommended next step.
 - External integrations listed as "not tested" above need real credentials. Google/Microsoft sign-in (optional in 10.1) is not implemented.
-- Docker files were updated for MongoDB but **not built** here (Docker unavailable).
+- The Docker setup is deployed on the review server (logixa.drawlead.com) by the GitHub Actions pipeline; it was not built on the development machine.
 - Notifications are in-app (polled), email and SMS-ready; no websocket push. Rate limiting is per process.
 - Privacy Policy and Terms pages are drafts that need legal review.
 - Questions in the client's annotated document that need a decision: *"can G2P do"* (campus workflow step 4) and *"value-add service: automated filtering and assessment by us"* (7.2) — automated eligibility filtering exists; an assessment service is not built.

@@ -11,8 +11,9 @@ import { db } from "./db";
  *
  * Every message is recorded in EmailOutbox (channel "SMS") with its delivery status.
  */
-export const smsProvider = () => (process.env.SMS_PROVIDER ?? "log") as "log" | "twilio" | "webhook";
-export const smsIsSimulated = () => smsProvider() === "log" && process.env.NODE_ENV !== "production";
+export const smsProvider = () => (process.env.SMS_PROVIDER || "log") as "log" | "twilio" | "webhook"; // empty = not configured
+/** Show the OTP to the signed-in user when no SMS gateway is set: development, or SHOW_UNSENT_MESSAGES=true. */
+export const smsIsSimulated = () => smsProvider() === "log" && (process.env.NODE_ENV !== "production" || process.env.SHOW_UNSENT_MESSAGES === "true");
 
 export async function sendSms(to: string, body: string) {
   const row = await db.emailOutbox.create({ data: { channel: "SMS", to, subject: "SMS", html: body, status: "QUEUED" } });

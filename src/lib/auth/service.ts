@@ -48,6 +48,13 @@ export async function consumeToken(raw: string, type: TokenType, tx: Tx = db) {
 /** True when email can't actually be delivered (dev convenience: UI may show the link). */
 export const emailIsSimulated = () => !env.smtpHost && process.env.NODE_ENV !== "production";
 
+/**
+ * Show a user the verification / activation link for *their own* new account when email can't be
+ * delivered: always in development, and on review servers with SHOW_UNSENT_MESSAGES=true.
+ * Never used for password-reset links (that would let anyone reset any account).
+ */
+export const showUnsentVerification = () => !env.smtpHost && (process.env.NODE_ENV !== "production" || process.env.SHOW_UNSENT_MESSAGES === "true");
+
 export async function sendVerificationEmail(userId: string, email: string) {
   const token = await issueToken(userId, "EMAIL_VERIFY");
   const url = `${env.appUrl}/verify-email?token=${token}`;

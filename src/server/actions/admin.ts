@@ -35,7 +35,7 @@ export async function settingAction(key: string, value: unknown) {
 }
 
 export async function invitePlatformAdminAction(values: { name: string; email: string }) {
-  return run(async () => { const r = await platform.invitePlatformAdmin(await getActor(), values, (await requestMeta()).ip); revalidatePath("/admin/admins"); return { url: process.env.NODE_ENV !== "production" && !process.env.SMTP_HOST ? r.url : null }; }, "Invitation sent");
+  return run(async () => { const r = await platform.invitePlatformAdmin(await getActor(), values, (await requestMeta()).ip); revalidatePath("/admin/admins"); const { showUnsentVerification } = await import("@/lib/auth/service"); return { url: showUnsentVerification() ? r.url : null }; }, "Invitation sent");
 }
 export async function saveContentAction(id: string | null, values: platform.ContentInput) {
   return run(async () => { await platform.upsertContent(await getActor(), id, values); revalidatePath("/admin/content"); revalidatePath("/", "layout"); return true; }, "Content saved");

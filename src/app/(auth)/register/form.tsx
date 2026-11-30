@@ -50,7 +50,7 @@ export function RegisterForm({ initialType, colleges, degrees, branches, years, 
         <p className="text-sm text-muted-foreground">We sent a verification link to <b>{done.email}</b>. Verify your email to sign in{type === "STUDENT" ? ", then confirm your mobile number with a one-time code" : ""}.</p>
         {done.devVerifyUrl && (
           <div className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-            <b>Development mode:</b> SMTP is not configured, so the email was written to the outbox instead of being sent.{" "}
+            <b>Email isn&apos;t set up on this server yet,</b> so the message was saved instead of being sent.{" "}
             <a className="font-medium text-primary underline" href={done.devVerifyUrl}>Open the verification link</a>
           </div>
         )}
