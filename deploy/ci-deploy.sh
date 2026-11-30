@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Server side of the GitHub Actions pipeline (.github/workflows/deploy.yml and rollback.yml).
-# It is the forced command of the pipeline's SSH key in /root/.ssh/authorized_keys, so that key
-# can run nothing but this script:
+# Installed as /usr/local/sbin/logixa-deploy, the forced command of the pipeline's SSH key in
+# /root/.ssh/authorized_keys, so that key can run nothing but this script. Each successful deploy
+# installs the new version there; rollbacks leave it alone, so going back to an older commit can't
+# take the pipeline's entry point away.
 #
 #   deploy <commit>  Build that commit, sync the database, swap the app; if the new version doesn't
 #                    report healthy, the previous one is put back automatically. A GitHub token is
@@ -10,10 +12,11 @@
 #   rollback         Put the previous release back.
 #   status           Show the running release.
 #
-# Admins can run it on the server as well, e.g.  /opt/logixa/deploy/ci-deploy.sh status
+# Admins can run it on the server as well, e.g.  logixa-deploy status
 # (`deploy` without a token uses the commits fetched by the last pipeline run.)
 set -euo pipefail
 
+ENTRY=/usr/local/sbin/logixa-deploy
 APP_DIR=/opt/logixa
 STATE=/var/lib/logixa
 REPO=drawleados-dotcom/job_logixa
@@ -141,6 +144,8 @@ deploy() {  # <commit>
   fi
 
   echo "$sha" > "$STATE/current"
+  # Atomic replace (install writes a new file), so a deploy still reading the old one is unaffected.
+  install -m 755 "$APP_DIR/deploy/ci-deploy.sh" "$ENTRY"
   cleanup
   log "Deployed $tag"
 }
@@ -172,7 +177,7 @@ main() {
       if [ "$1" = deploy ]; then deploy "${2:-}"; else restore_previous; fi
       ;;
     *)
-      echo "usage: ci-deploy.sh deploy <commit> | rollback | status" >&2
+      echo "usage: logixa-deploy deploy <commit> | rollback | status" >&2
       exit 2
       ;;
   esac
