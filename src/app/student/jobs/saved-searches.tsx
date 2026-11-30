@@ -9,11 +9,12 @@ import { Button } from "@/components/ui/button";
 
 type Saved = { id: string; name: string; query: Record<string, string> };
 
-/** Saved job-search filters: one click to re-run, save the current filters, or remove. */
+/** Saved job searches: one click to re-run, save the current search, or remove. */
 export function SavedSearches({ saved, current }: { saved: Saved[]; current: Record<string, string> }) {
   const router = useRouter();
   const [pending, start] = React.useTransition();
-  const hasFilters = Object.entries(current).some(([k, v]) => k !== "page" && v);
+  // Switching between Recommended and All jobs is not a search to save.
+  const hasFilters = Object.entries(current).some(([k, v]) => !["page", "view"].includes(k) && v);
   const save = () => {
     const name = window.prompt("Name this search", current.q || current.skills || "My search");
     if (!name) return;
@@ -29,7 +30,7 @@ export function SavedSearches({ saved, current }: { saved: Saved[]; current: Rec
           <button type="button" aria-label={`Delete saved search ${s.name}`} className="rounded-full p-1 hover:bg-muted" onClick={() => start(async () => { const r = await deleteSavedSearchAction(s.id); if (r.ok) router.refresh(); else toast.error(r.error); })}><X className="h-3 w-3" /></button>
         </span>
       ))}
-      {hasFilters && <Button size="sm" variant="outline" loading={pending} onClick={save}>Save current filters</Button>}
+      {hasFilters && <Button size="sm" variant="outline" loading={pending} onClick={save}>Save this search</Button>}
     </div>
   );
 }
