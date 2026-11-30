@@ -6,6 +6,7 @@ import { saveUpload } from "@/lib/storage";
 import { AppError } from "@/lib/errors";
 import * as student from "@/lib/services/student";
 import { toggleSaveJob } from "@/lib/services/jobs";
+import { listSavedJobs } from "@/lib/services/saved-jobs";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
 import { confirmInterview, respondToOffer } from "@/lib/services/hiring";
 import { registerForDrive, unregisterFromDrive } from "@/lib/services/drives";
@@ -71,6 +72,10 @@ export async function portfolioSettingsAction(values: { published: boolean; slug
 
 export async function toggleSaveJobAction(jobId: string) {
   return run(async () => { const r = await toggleSaveJob(await getActor(), jobId); rp("/student/jobs"); rp("/student/applications"); return r; });
+}
+/** The saved-jobs popup in the header. */
+export async function listSavedJobsAction() {
+  return run(async () => listSavedJobs(await getActor()));
 }
 export async function applyAction(values: ApplyInput) {
   return run(async () => {
