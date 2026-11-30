@@ -5,10 +5,12 @@
 # installs the new version there; rollbacks leave it alone, so going back to an older commit can't
 # take the pipeline's entry point away.
 #
-#   deploy <commit>  Build that commit, sync the database, swap the app; if the new version doesn't
+#   deploy <commit>  Release that commit: pull the images CI built and tested from its source tree
+#                    (ghcr.io, tagged with the tree id; built here instead if there are none), sync
+#                    the database if the schema changed, swap the app; if the new version doesn't
 #                    report healthy, the previous one is put back automatically. A GitHub token is
-#                    read from stdin to fetch the code, and only commits already on the deploy branch
-#                    are accepted, whatever the caller asks for.
+#                    read from stdin to fetch the code and pull the images, and only commits already
+#                    on the deploy branch are accepted, whatever the caller asks for.
 #   rollback         Put the previous release back.
 #   status           Show the running release.
 #
@@ -22,7 +24,8 @@ STATE=/var/lib/logixa
 REPO=drawleados-dotcom/job_logixa
 BRANCH=main
 LOG=/var/log/logixa-deploy.log
-LABEL=com.drawlead.logixa   # set on every image built here; clean-up only ever touches these
+REGISTRY=ghcr.io/drawleados-dotcom   # CI pushes logixa-app / logixa-tools here, tagged <tree id>
+LABEL=com.drawlead.logixa   # set on every Logixa image (built here or by CI); clean-up only ever touches these
 KEEP=3                      # releases whose images are kept for manual rollback
 
 log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
@@ -33,11 +36,11 @@ image_id() { docker image inspect -f '{{.Id}}' "$1" 2>/dev/null || true; }
 healthy() {  # the app answers /api/health with status ok (up to 90 s)
   local port
   port=$(sed -n 's/^APP_PORT=//p' "$APP_DIR/.env" | tr -d '"\r' | tail -n 1)
-  for _ in $(seq 1 45); do
+  for _ in $(seq 1 90); do
     if curl -fsS --max-time 5 "http://127.0.0.1:${port:-3000}/api/health" 2>/dev/null | grep -q '"status":"ok"'; then
       return 0
     fi
-    sleep 2
+    sleep 1
   done
   return 1
 }
@@ -54,6 +57,37 @@ fetch() {  # [token] — update the local copy of the deploy branch from GitHub
   GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
     GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
     git -C "$repo" fetch -q "https://github.com/$REPO.git" "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+}
+
+pull_images() {  # <token> <tree> <tag> — the images CI built and tested from this source tree
+  # Called as a condition, where `set -e` doesn't apply: every step checks its own result.
+  local token=$1 tree=$2 tag=$3 cfg out pid ok=0
+  local app="$REGISTRY/logixa-app:$tree" tools="$REGISTRY/logixa-tools:$tree"
+  [ -n "$token" ] || return 1
+  log "Pulling the images CI built and tested from this source (tree ${tree:0:12})"
+  cfg=$(mktemp -d) || return 1   # throwaway registry login: no credentials are left on the server
+  if out=$(printf '%s\n' "$token" | DOCKER_CONFIG=$cfg docker login ghcr.io -u logixa-deploy --password-stdin 2>&1); then
+    DOCKER_CONFIG=$cfg docker pull -q "$tools" > /dev/null &
+    pid=$!
+    DOCKER_CONFIG=$cfg docker pull -q "$app" > /dev/null && ok=1
+    wait "$pid" || ok=0
+  else
+    log "Registry login failed: $out"
+  fi
+  rm -rf "$cfg"
+  [ "$ok" = 1 ] || return 1
+  docker tag "$app" "logixa-app:$tag" && docker tag "$tools" "logixa-tools:$tag" || return 1
+  docker rmi "$app" "$tools" > /dev/null || true   # drops the registry names; the images stay as logixa-*:<tag>
+}
+
+build_images() {  # <source dir> <commit> <tag> — fallback when CI has no images for this source
+  docker build --progress=plain --target tools --label "$LABEL=$2" -t "logixa-tools:$3" "$1"
+  docker build --progress=plain --label "$LABEL=$2" -t "logixa-app:$3" "$1"
+}
+
+schema_id() {  # <commit> — everything the database sync depends on; the sync is skipped while it's unchanged
+  git -C "$STATE/repo.git" ls-tree "$1" -- prisma/schema.prisma scripts/db-indexes.mjs package.json package-lock.json |
+    sha256sum | cut -c1-64
 }
 
 export_source() {  # <commit> <dir>
@@ -103,7 +137,7 @@ cleanup() {  # keep the newest $KEEP releases; never touches images that weren't
 }
 
 deploy() {  # <commit>
-  local sha=${1:-} token="" tag current
+  local sha=${1:-} token="" tag tree current schema
   [[ $sha =~ ^[0-9a-f]{40}$ ]] || die "usage: deploy <full 40-character commit id>"
   [ -t 0 ] || IFS= read -r -t 10 token || true
 
@@ -112,13 +146,20 @@ deploy() {  # <commit>
     die "commit $sha is not on $BRANCH; refusing to deploy it"
 
   tag=${sha:0:12}
+  tree=$(git -C "$STATE/repo.git" rev-parse "$sha^{tree}")
   current=$(cat "$STATE/current" 2>/dev/null || true)
   log "Deploying $tag (running now: ${current:0:12})"
 
   export_source "$sha" "$STATE/src"
-  log "Building images; the running app is not touched until they are ready"
-  docker build --progress=plain --target build --label "$LABEL=$sha" -t "logixa-tools:$tag" "$STATE/src"
-  docker build --progress=plain --label "$LABEL=$sha" -t "logixa-app:$tag" "$STATE/src"
+  # The running app is not touched until both images are here.
+  if [ -n "$(image_id "logixa-app:$tag")" ] && [ -n "$(image_id "logixa-tools:$tag")" ]; then
+    log "Using the images already on this server for $tag"
+  elif pull_images "$token" "$tree" "$tag"; then
+    log "Pulled"
+  else
+    log "No tested images in $REGISTRY for this source: building them here instead (takes minutes)"
+    build_images "$STATE/src" "$sha" "$tag"
+  fi
 
   if [ "$current" != "$sha" ]; then  # remember what is running, for rollbacks
     [ -z "$(image_id logixa-app:latest)" ] || docker tag logixa-app:latest logixa-app:previous
@@ -128,10 +169,16 @@ deploy() {  # <commit>
 
   sync_files "$STATE/src"
   docker tag "logixa-tools:$tag" logixa-tools:latest
-  log "Syncing database collections and indexes"
-  if ! compose run --rm -T migrate; then
-    [ "$current" = "$sha" ] || restore_previous
-    die "the database sync failed; the app was left on the previous release"
+  schema=$(schema_id "$sha")
+  if [ "$schema" = "$(cat "$STATE/db-synced" 2>/dev/null || true)" ]; then
+    log "Database schema unchanged since the last sync; skipping it"
+  else
+    log "Syncing database collections and indexes"
+    if ! compose run --rm -T migrate; then
+      [ "$current" = "$sha" ] || restore_previous
+      die "the database sync failed; the app was left on the previous release"
+    fi
+    echo "$schema" > "$STATE/db-synced"
   fi
 
   log "Starting the new app container"

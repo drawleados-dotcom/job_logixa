@@ -1,8 +1,14 @@
 name: CI
 
-# Lint, type-check, test, build and smoke-test every page.
-# Runs on pull requests and on pushes to any branch except main; pushes to main run it from the
-# Deploy workflow (deploy.yml), which only deploys when it passes.
+# Lint, type-check, test, build and smoke-test every page, and build the release images.
+# Runs on pull requests and on pushes to any branch except main. Pushes to main use it from the
+# Deploy workflow (deploy.yml) only when it hasn't already run on that exact source.
+#
+# Release images: `image` builds logixa-app and logixa-tools next to the checks and pushes them
+# untagged; once the checks pass too, `publish` tags them in ghcr.io with the commit's *tree* id (a
+# hash of the source files). A merge commit has the same tree as the branch it merges (when main
+# hasn't moved meanwhile), so after merging, the Deploy workflow finds tested images waiting and
+# releases in well under a minute. A tag therefore always means "this source passed CI".
 on:
   pull_request:
   push:
@@ -15,6 +21,9 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
 
 jobs:
   verify:
@@ -67,3 +76,82 @@ jobs:
           DATABASE_URL: mongodb://127.0.0.1:27017/logixa_smoke?replicaSet=rs0
           APP_SECRET: ci-smoke-only-secret-0123456789abcdef
         run: bash scripts/ci-smoke.sh
+
+  image:
+    name: Build the release images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+      app: ${{ steps.build.outputs.app }}
+      tools: ${{ steps.build.outputs.tools }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Log in to the GitHub container registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Check whether this source is already published
+        id: tree
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          if docker buildx imagetools inspect "$REGISTRY/logixa-app:$tree" > /dev/null 2>&1 &&
+            docker buildx imagetools inspect "$REGISTRY/logixa-tools:$tree" > /dev/null 2>&1; then
+            echo "Images for source tree $tree are already built and tested; nothing to do."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and push (untagged until the checks pass)
+        id: build
+        if: steps.tree.outputs.published != 'true'
+        env:
+          TREE: ${{ steps.tree.outputs.tree }}
+        run: |
+          docker buildx create --use --driver docker-container > /dev/null
+          # Layer cache in the registry, so unchanged layers (dependencies above all) keep the same
+          # digest from one release to the next and the server doesn't download them again.
+          cache=type=registry,ref=$REGISTRY/logixa-app:buildcache
+          build() {  # <name> <metadata file> [extra args]
+            local name=$1 meta=$2
+            shift 2
+            docker buildx build "$@" \
+              --provenance=false \
+              --label "com.drawlead.logixa=$TREE" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --cache-from "$cache" \
+              --output "type=image,name=$REGISTRY/$name,push-by-digest=true,name-canonical=true,push=true" \
+              --metadata-file "$meta" . || return 1
+            jq -er '."containerimage.digest"' "$meta"
+          }
+          app=$(build logixa-app "$RUNNER_TEMP/app.json" --cache-to "$cache,mode=max,image-manifest=true,oci-mediatypes=true")
+          tools=$(build logixa-tools "$RUNNER_TEMP/tools.json" --target tools)
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "tools=$tools" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish the tested images
+    needs: [verify, image]
+    if: needs.image.outputs.app != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Tag them with the source tree id
+        env:
+          TOKEN: ${{ github.token }}
+          TREE: ${{ needs.image.outputs.tree }}
+          APP: ${{ needs.image.outputs.app }}
+          TOOLS: ${{ needs.image.outputs.tools }}
+        run: |
+          printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # Tools first: the Deploy workflow treats the app tag as the signal that both are there.
+          docker buildx imagetools create -t "$REGISTRY/logixa-tools:$TREE" "$REGISTRY/logixa-tools@$TOOLS"
+          docker buildx imagetools create -t "$REGISTRY/logixa-app:$TREE" "$REGISTRY/logixa-app@$APP"

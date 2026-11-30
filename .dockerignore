@@ -11,3 +11,7 @@ coverage
 !.env.example
 *.log
 *.tsbuildinfo
+# Pipeline and server files: not used by any image, and leaving them out means a change to them
+# reuses every cached layer instead of rebuilding the app.
+.github
+deploy

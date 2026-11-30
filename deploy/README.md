@@ -16,18 +16,20 @@ It does not use the server's own MongoDB (port 27017) or the other apps' ports.
 
 ## How a release happens (CI/CD)
 
-A push to `main` runs `.github/workflows/deploy.yml`:
+Images are built once, by CI, and the server only pulls them:
 
-1. **CI**: lint, type-check, tests, production build and a smoke test of every page (`ci.yml`).
-2. **Deploy**: GitHub Actions connects over SSH and runs `logixa-deploy deploy <commit>` on the server (`/usr/local/sbin/logixa-deploy`, installed from `deploy/ci-deploy.sh`), which
+1. **CI** (`ci.yml`) runs on every branch push and pull request: lint, type-check, tests, production build and a smoke test of every page, and, in parallel, a Docker build of `logixa-app` and `logixa-tools`. Once both pass, the images are tagged in `ghcr.io/drawleados-dotcom/` with the commit's **tree id** (a hash of the source files). A tag therefore always means "this exact source passed CI".
+2. **Deploy** (`deploy.yml`) runs on every push to `main`. A merge commit has the same tree as the branch it merges (when `main` hasn't moved in the meantime), so its images are normally already there. GitHub Actions then connects over SSH and runs `logixa-deploy deploy <commit>` on the server (`/usr/local/sbin/logixa-deploy`, installed from `deploy/ci-deploy.sh`), which
    - fetches that commit from GitHub with the job's short-lived read-only token, and refuses any commit that isn't on `main`;
-   - builds `logixa-app:<commit>` and `logixa-tools:<commit>` (the running app is untouched until both are ready);
+   - pulls `logixa-app` and `logixa-tools` for the commit's tree with the same token, and tags them `:<commit>`. Usually only the app's code layers are new (tens of MB). The ~1 GB dependency layer is downloaded again only after `package-lock.json` changes. If there are no such images, it builds them on the server instead (several minutes). The running app is untouched until both are ready;
    - syncs the code and deploy files into `/opt/logixa` (never `.env`) and refreshes `/etc/cron.d/logixa`;
-   - runs the `migrate` job (non-destructive collection/index sync);
+   - runs the `migrate` job (non-destructive collection/index sync), but only when the schema, the index script or the dependencies changed since the last sync (`/var/lib/logixa/db-synced`; delete that file to force a sync on the next deploy);
    - restarts the app on the new image and waits for `/api/health`. If it isn't healthy within 90 s, the previous release is started again and the workflow fails;
-   - keeps the last 3 releases' images and deletes older ones (only images it built);
+   - keeps the last 3 releases' images and deletes older ones (only Logixa images);
    - installs its own new version as `/usr/local/sbin/logixa-deploy`. Rollbacks don't touch it, so going back to an old commit never removes the pipeline's entry point.
 3. GitHub checks https://logixa.drawlead.com/api/health.
+
+**For a deploy under a minute, merge after the branch's CI is green.** If `main` is pushed while CI for that source is still running, Deploy waits for it and then releases. If nothing has tested that source yet (a commit made directly on `main`, or `main` moved before the merge), Deploy runs CI itself first. That takes a few minutes, as before.
 
 The app is unavailable for a few seconds while its container restarts. Deploys run one at a time (a push during a deploy waits).
 

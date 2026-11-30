@@ -1,0 +1,36 @@
+name: Release on the server
+description: >
+  Runs `logixa-deploy deploy <commit>` on the VPS with the pipeline's SSH key (which can run nothing
+  else; see deploy/ci-deploy.sh), then checks the live site. Expects DEPLOY_HOST and DEPLOY_HOST_KEY
+  in the environment.
+inputs:
+  ssh-key:
+    description: The pipeline's private SSH key (repository secret DEPLOY_SSH_KEY)
+    required: true
+  token:
+    description: Short-lived GitHub token the server uses to fetch the commit and pull its images (contents + packages read)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Release on the server
+      shell: bash
+      env:
+        SSH_KEY: ${{ inputs.ssh-key }}
+        FETCH_TOKEN: ${{ inputs.token }}
+      run: |
+        if [ -z "$SSH_KEY" ]; then
+          echo "::error::The DEPLOY_SSH_KEY repository secret is not set (see deploy/README.md)."
+          exit 1
+        fi
+        install -m 700 -d ~/.ssh
+        printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+        chmod 600 ~/.ssh/deploy_key
+        echo "$DEPLOY_HOST $DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+        # This key can only run /usr/local/sbin/logixa-deploy (deploy/ci-deploy.sh) on the server.
+        printf '%s\n' "$FETCH_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+          -o ServerAliveInterval=30 "root@$DEPLOY_HOST" deploy "$GITHUB_SHA"
+
+    - name: Check the live site
+      shell: bash
+      run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors https://logixa.drawlead.com/api/health
