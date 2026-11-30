@@ -1,8 +1,16 @@
 name: Deploy
 
-# Every push to main: run CI, then build and release that commit on the VPS (logixa.drawlead.com).
-# The server builds the images, syncs the database, swaps the app and rolls back on its own if the
-# new version doesn't report healthy (deploy/ci-deploy.sh, installed there as logixa-deploy). "Run workflow" redeploys main by hand.
+# Every push to main releases that commit on the VPS (logixa.drawlead.com).
+#
+# Fast path (well under a minute): CI already built and tested this exact source on the branch or
+# pull request before it was merged, and published its images tagged with the commit's tree id
+# (ci.yml). The server pulls them, syncs the database only if the schema changed, swaps the app, and
+# rolls back on its own if the new version doesn't report healthy (deploy/ci-deploy.sh, installed
+# there as logixa-deploy).
+#
+# If those images don't exist yet, the deploy waits while CI runs are still in progress (e.g. the
+# branch was merged before its CI finished), and if none of them publishes the images, it runs CI
+# itself first and then releases (several minutes). "Run workflow" redeploys main by hand.
 on:
   push:
     branches: [main]
@@ -16,42 +24,104 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
-jobs:
-  ci:
-    name: CI
-    uses: ./.github/workflows/ci.yml
+env:
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
+  DEPLOY_HOST: 76.13.189.72
+  # The server's SSH host key (public), so the connection can't be redirected elsewhere.
+  DEPLOY_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDwA3/ZETl7kSgaMu5w3xM+NjrBCoP7FtJG00uvE32lT
 
-  deploy:
+jobs:
+  release:
     name: Deploy to logixa.drawlead.com
-    needs: ci
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read   # the server pulls the images with this job's token
+      actions: read    # to see whether CI runs are still in progress
     environment:
       name: production
       url: https://logixa.drawlead.com
-    env:
-      DEPLOY_HOST: 76.13.189.72
-      # The server's SSH host key (public), so the connection can't be redirected elsewhere.
-      DEPLOY_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDwA3/ZETl7kSgaMu5w3xM+NjrBCoP7FtJG00uvE32lT
+    outputs:
+      ready: ${{ steps.images.outputs.ready }}
     steps:
-      - name: Build and release on the server
-        env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          # Short-lived, read-only token the server uses to fetch this commit from GitHub.
-          FETCH_TOKEN: ${{ github.token }}
-        run: |
-          if [ -z "$SSH_KEY" ]; then
-            echo "::error::The DEPLOY_SSH_KEY repository secret is not set (see deploy/README.md)."
-            exit 1
-          fi
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          echo "$DEPLOY_HOST $DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
-          # This key can only run /usr/local/sbin/logixa-deploy (deploy/ci-deploy.sh) on the server.
-          printf '%s\n' "$FETCH_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o ServerAliveInterval=30 "root@$DEPLOY_HOST" deploy "$GITHUB_SHA"
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/actions
 
-      - name: Check the live site
-        run: curl -fsS --retry 6 --retry-delay 5 --retry-all-errors https://logixa.drawlead.com/api/health
+      - name: Find the images CI built and tested from this source
+        id: images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          printf '%s\n' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin > /dev/null
+          published() {
+            docker buildx imagetools inspect "$REGISTRY/logixa-app:$tree" > /dev/null 2>&1 &&
+              docker buildx imagetools inspect "$REGISTRY/logixa-tools:$tree" > /dev/null 2>&1
+          }
+          ci_running() {  # an API error counts as "no", so the deploy falls back to running CI itself
+            local status count
+            for status in queued in_progress; do
+              count=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=$status&per_page=1" --jq .total_count) || return 1
+              [ "$count" = 0 ] || return 0
+            done
+            return 1
+          }
+          ready=false
+          deadline=$((SECONDS + 1800))
+          while :; do
+            if published; then ready=true; break; fi
+            if ! ci_running; then
+              if published; then ready=true; fi   # it may have been published just now
+              break
+            fi
+            [ "$SECONDS" -lt "$deadline" ] || break
+            echo "Waiting for a CI run in progress to publish the images for source tree $tree…"
+            sleep 10
+          done
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          if [ "$ready" = true ]; then
+            echo "Tested images found for source tree $tree."
+          else
+            echo "::notice::No tested images for source tree $tree, so CI runs here first (slow path). Merge after the branch's CI is green for a fast deploy."
+          fi
+
+      - name: Release
+        if: steps.images.outputs.ready == 'true'
+        uses: ./.github/actions/release
+        with:
+          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          token: ${{ github.token }}
+
+  # Slow path: nothing has tested this source yet.
+  ci:
+    name: CI
+    needs: release
+    if: needs.release.outputs.ready == 'false'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      packages: write
+
+  release-after-ci:
+    name: Deploy to logixa.drawlead.com (after CI)
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production
+      url: https://logixa.drawlead.com
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/actions
+
+      - name: Release
+        uses: ./.github/actions/release
+        with:
+          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          token: ${{ github.token }}

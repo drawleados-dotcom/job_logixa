@@ -23,7 +23,7 @@ services:
 
   # One-off job on every `up`: syncs collections and indexes (non-destructive), then exits.
   migrate:
-    build: { context: ., target: build }
+    build: { context: ., target: tools }
     image: logixa-tools
     env_file: .env
     environment:
@@ -49,7 +49,7 @@ services:
 
   seed:
     profiles: ["seed"]
-    build: { context: ., target: build }
+    build: { context: ., target: tools }
     image: logixa-tools
     env_file: .env
     environment:
