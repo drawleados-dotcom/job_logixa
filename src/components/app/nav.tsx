@@ -11,13 +11,11 @@ export type Portal = "student" | "company" | "college" | "admin";
 
 export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
   student: [
-    // No dashboard for students: /student opens Find Jobs.
-    { section: "Career", items: [
+    // No dashboard for students: /student opens Find Jobs. These are the header links, in order.
+    { items: [
       { href: "/student/jobs", label: "Find Jobs", icon: Search },
-    ] },
-    { section: "Campus", items: [
-      { href: "/student/drives", label: "Placement Drives", icon: Megaphone },
       { href: "/student/internships", label: "Internships", icon: Layers },
+      { href: "/student/drives", label: "Placement Drives", icon: Megaphone },
       { href: "/student/events", label: "Events", icon: CalendarDays },
     ] },
     // Applications, interviews, offers, profile, resumes, portfolio, support and settings are in the account menu (STUDENT_ACCOUNT).

@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, ChevronsLeft, ChevronsRight, LogOut, Menu, Search, Settings, X } from "lucide-react";
+import { Bell, Bookmark, ChevronsLeft, ChevronsRight, LogOut, Menu, Search, Settings, X } from "lucide-react";
 import * as D from "@radix-ui/react-dialog";
 import * as P from "@radix-ui/react-popover";
 import { create } from "zustand";
@@ -14,6 +14,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { ACCOUNT_MENU, NAV, SEARCH_TARGET, type Portal } from "./nav";
 import { listNotificationsAction, logoutAction, markNotificationsReadAction } from "@/server/actions/common";
 import { Logo, LogoMark } from "@/components/brand/logo";
+import { JobSearch, JobSearchTrigger } from "./job-search";
+
+/** Find Jobs filtered to the student's saved jobs. */
+const SAVED_JOBS_HREF = `${SEARCH_TARGET.student.href}?saved=1`;
 
 const useUi = create<{ collapsed: boolean; toggle: () => void }>()(
   persist((set) => ({ collapsed: false, toggle: () => set((s) => ({ collapsed: !s.collapsed })) }), { name: "logixa-ui" }),
@@ -42,9 +46,6 @@ function CompletionRing({ percent, children }: { percent: number; children: Reac
     </div>
   );
 }
-
-/** Portals whose navigation is in the header (a row of tabs) instead of a sidebar. */
-const HEADER_NAV: Portal[] = ["student"];
 
 /** The navigation item for the current page: only the most specific match (e.g. "Offer Templates", not also "Offers"). */
 function useActiveHref(portal: Portal) {
@@ -90,8 +91,11 @@ function NavList({ portal, collapsed, onNavigate, superAdmin }: { portal: Portal
   );
 }
 
-/** The portal navigation as a row of tabs under the header bar; scrolls sideways on narrow screens. */
-function HeaderNav({ portal, superAdmin }: { portal: Portal; superAdmin?: boolean }) {
+/**
+ * The portal navigation as tabs: inside the header bar on wide screens, a row under it on narrow ones
+ * (where it scrolls sideways). `className` sets the height and when it shows; icons show only below `lg`.
+ */
+function HeaderNav({ portal, superAdmin, className }: { portal: Portal; superAdmin?: boolean; className?: string }) {
   const activeHref = useActiveHref(portal);
   const ref = React.useRef<HTMLElement>(null);
   // On a narrow screen, bring the current tab into view.
@@ -99,7 +103,7 @@ function HeaderNav({ portal, superAdmin }: { portal: Portal; superAdmin?: boolea
     ref.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [activeHref]);
   return (
-    <nav ref={ref} aria-label="Main" className="mx-auto flex max-w-[1400px] items-stretch overflow-x-auto px-1 [scrollbar-width:none] md:px-3 [&::-webkit-scrollbar]:hidden">
+    <nav ref={ref} aria-label="Main" className={cn("flex items-stretch overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", className)}>
       {NAV[portal].map((group, gi) => (
         <React.Fragment key={gi}>
           {gi > 0 && <span aria-hidden="true" className="mx-2 my-3 w-px shrink-0 bg-border" />}
@@ -113,11 +117,11 @@ function HeaderNav({ portal, superAdmin }: { portal: Portal; superAdmin?: boolea
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-11 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors",
+                    "flex items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors",
                     active ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
                   )}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className="h-4 w-4 shrink-0 lg:hidden" />
                   {item.label}
                 </Link>
               );
@@ -204,12 +208,13 @@ function HeaderSearch({ portal }: { portal: Portal }) {
   );
 }
 
-function AccountMenu({ portal, user }: { portal: Portal; user: ShellUser }) {
+/** `nameClassName` sets when the name and role show next to the avatar. */
+function AccountMenu({ portal, user, nameClassName = "hidden md:block" }: { portal: Portal; user: ShellUser; nameClassName?: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-muted">
         <Avatar name={user.name} src={user.avatarUrl} className="h-8 w-8" />
-        <div className="hidden text-left md:block">
+        <div className={cn("text-left", nameClassName)}>
           <div className="text-sm font-medium leading-tight">{user.name}</div>
           <div className="text-[11px] text-muted-foreground">{user.roleLabel}</div>
         </div>
@@ -257,19 +262,27 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
   React.useEffect(() => setMounted(true), []);
   const isCollapsed = mounted && collapsed;
 
-  if (HEADER_NAV.includes(portal)) {
+  // Students: navigation in the header instead of a sidebar.
+  // Logo | page links | search pill | saved jobs, notifications | profile.
+  if (portal === "student") {
     return (
       <div className="flex min-h-screen flex-col">
         <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
-          <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-4 px-4 md:px-6">
+          <JobSearch href={SEARCH_TARGET.student.href} className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 md:px-6 lg:gap-6">
             <Logo href={`/${portal}`} className="shrink-0" />
-            <HeaderSearch portal={portal} />
-            <div className="ml-auto flex items-center gap-1">
+            <HeaderNav portal={portal} superAdmin={user.superAdmin} className="hidden self-stretch lg:flex" />
+            <div className="ml-auto flex min-w-0 items-center gap-1">
+              <JobSearchTrigger className="mr-1 sm:mr-2 sm:w-56 xl:w-72" />
+              <Button asChild variant="ghost" size="icon" aria-label="Saved jobs" title="Saved jobs">
+                <Link href={SAVED_JOBS_HREF}><Bookmark /></Link>
+              </Button>
               <Notifications initialUnread={unread} />
-              <AccountMenu portal={portal} user={user} />
+              <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-border sm:block" />
+              {/* Name hidden at lg, where the page links take the room. */}
+              <AccountMenu portal={portal} user={user} nameClassName="hidden md:block lg:hidden xl:block" />
             </div>
-          </div>
-          <HeaderNav portal={portal} superAdmin={user.superAdmin} />
+          </JobSearch>
+          <HeaderNav portal={portal} superAdmin={user.superAdmin} className="h-11 border-t px-1 md:px-3 lg:hidden" />
         </header>
         {banner}
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6">{children}</main>
