@@ -11,7 +11,7 @@ export type Portal = "student" | "company" | "college" | "admin";
 
 export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
   student: [
-    { items: [{ href: "/student", label: "Dashboard", icon: LayoutDashboard }] },
+    // No dashboard for students: /student opens Find Jobs.
     { section: "Career", items: [
       { href: "/student/jobs", label: "Find Jobs", icon: Search },
       { href: "/student/applications", label: "My Applications", icon: KanbanSquare },

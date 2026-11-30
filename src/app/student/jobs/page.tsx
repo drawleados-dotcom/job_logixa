@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Briefcase, MapPin, Clock } from "lucide-react";
+import { Briefcase, MapPin, Clock, Smartphone } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getActor } from "@/lib/auth/current";
 import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
 import { PageHeader, FilterBar, FilterInput, FilterSelect, Pagination, EmptyState } from "@/components/app/page";
@@ -20,6 +21,13 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Find Jobs" description={`${res.total} open role${res.total === 1 ? "" : "s"} matching your filters`} />
+      {/* Find Jobs is where the student portal opens, so the reminder lives here. */}
+      {!actor!.phoneVerified && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
+          <span className="flex items-center gap-2"><Smartphone className="h-4 w-4" /> Verify your mobile number so employers and your college can reach you.</span>
+          <Button asChild size="sm" variant="outline"><Link href="/student/settings#mobile">Verify now</Link></Button>
+        </div>
+      )}
       <SavedSearches saved={saved.map((s) => ({ id: s.id, name: s.name, query: s.query as Record<string, string> }))} current={current} />
       <FilterBar action="/student/jobs">
         <FilterInput label="Keyword" name="q" defaultValue={sp.q} placeholder="Title, skill or company" className="min-w-[200px]" />

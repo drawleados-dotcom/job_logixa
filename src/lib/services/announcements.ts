@@ -25,7 +25,7 @@ export async function createCollegeAnnouncement(actor: Actor | null, input: Anno
   if (v.departmentIds.length && (await db.department.count({ where: { orgId, id: { in: v.departmentIds } } })) !== v.departmentIds.length) throw new AppError("Invalid department selection");
   const a = await db.announcement.create({ data: { orgId, title: v.title, body: v.body, departmentIds: v.departmentIds, graduationYears: v.graduationYears, createdById: actor!.id } });
   const students = await db.studentProfile.findMany({ where: audienceWhere(orgId, v), select: { userId: true } });
-  if (v.notify) await notify({ userIds: students.map((s) => s.userId), type: "announcement", title: `${actor!.org!.name}: ${v.title}`, body: v.body.slice(0, 300), link: "/student", email: false });
+  if (v.notify) await notify({ userIds: students.map((s) => s.userId), type: "announcement", title: `${actor!.org!.name}: ${v.title}`, body: v.body.slice(0, 300), link: "/student/drives", email: false });
   await audit({ actorId: actor!.id, orgId, action: "announcement.created", entityType: "Announcement", entityId: a.id, meta: { audience: students.length } });
   return { id: a.id, audience: students.length };
 }
