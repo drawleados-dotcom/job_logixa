@@ -193,8 +193,11 @@ deploy() {  # <commit>
   echo "$sha" > "$STATE/current"
   # Atomic replace (install writes a new file), so a deploy still reading the old one is unaffected.
   install -m 755 "$APP_DIR/deploy/ci-deploy.sh" "$ENTRY"
-  cleanup
-  log "Deployed $tag"
+  log "Deployed $tag in ${SECONDS}s"
+  # Old images are removed after the pipeline has its answer, since deleting gigabytes of layers can
+  # take a while. The job keeps the deploy lock (fd 9), so the next deploy waits for it, and writes
+  # straight to the log file rather than the SSH session, so the session can close right away.
+  ( trap '' HUP; cleanup; log "Removed old images" ) < /dev/null >> "$LOG" 2>&1 &
 }
 
 status() {
