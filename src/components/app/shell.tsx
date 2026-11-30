@@ -11,7 +11,7 @@ import { cn, timeAgo } from "@/lib/utils";
 import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { NAV, SEARCH_TARGET, type Portal } from "./nav";
+import { ACCOUNT_MENU, NAV, SEARCH_TARGET, type Portal } from "./nav";
 import { listNotificationsAction, logoutAction, markNotificationsReadAction } from "@/server/actions/common";
 import { Logo, LogoMark } from "@/components/brand/logo";
 
@@ -176,7 +176,18 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild><Link href={`/${portal}/settings`}><Settings /> Account settings</Link></DropdownMenuItem>
+                {ACCOUNT_MENU[portal].length > 0 ? (
+                  ACCOUNT_MENU[portal].map((group, gi) => (
+                    <React.Fragment key={gi}>
+                      {group.map(({ href, label, icon: Icon }) => (
+                        <DropdownMenuItem key={href} asChild><Link href={href}><Icon /> {label}</Link></DropdownMenuItem>
+                      ))}
+                      <DropdownMenuSeparator />
+                    </React.Fragment>
+                  ))
+                ) : (
+                  <DropdownMenuItem asChild><Link href={`/${portal}/settings`}><Settings /> Account settings</Link></DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => logoutAction()}><LogOut /> Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

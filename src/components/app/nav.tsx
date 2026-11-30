@@ -105,6 +105,24 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
   ],
 };
 
+/** Sidebar items picked by link, so labels and icons stay identical to the sidebar. */
+function pick(portal: Portal, hrefs: string[]): NavItem[] {
+  const items = NAV[portal].flatMap((g) => g.items);
+  return hrefs.map((href) => {
+    const item = items.find((i) => i.href === href);
+    if (!item) throw new Error(`ACCOUNT_MENU: ${href} is not in the ${portal} navigation`);
+    return item;
+  });
+}
+
+/** Shortcuts in the account menu (avatar, top right), in groups separated by a divider. */
+export const ACCOUNT_MENU: Record<Portal, NavItem[][]> = {
+  student: [pick("student", ["/student/profile", "/student/resumes", "/student/portfolio"]), pick("student", ["/student/support", "/student/settings"])],
+  company: [pick("company", ["/company/profile", "/company/team"]), pick("company", ["/company/support", "/company/settings"])],
+  college: [pick("college", ["/college/profile", "/college/team"]), pick("college", ["/college/support", "/college/settings"])],
+  admin: [], // keeps the single "Account settings" link
+};
+
 export const SEARCH_TARGET: Record<Portal, { href: string; placeholder: string }> = {
   student: { href: "/student/jobs", placeholder: "Search jobs, companies, skills…" },
   company: { href: "/company/candidates", placeholder: "Search candidates…" },
