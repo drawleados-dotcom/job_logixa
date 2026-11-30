@@ -14,16 +14,13 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     // No dashboard for students: /student opens Find Jobs.
     { section: "Career", items: [
       { href: "/student/jobs", label: "Find Jobs", icon: Search },
-      { href: "/student/applications", label: "My Applications", icon: KanbanSquare },
-      { href: "/student/interviews", label: "Interviews", icon: CalendarClock },
-      { href: "/student/offers", label: "Offers", icon: BadgeCheck },
     ] },
     { section: "Campus", items: [
       { href: "/student/drives", label: "Placement Drives", icon: Megaphone },
       { href: "/student/internships", label: "Internships", icon: Layers },
       { href: "/student/events", label: "Events", icon: CalendarDays },
     ] },
-    // Profile, resumes, portfolio, support and settings are in the account menu (STUDENT_ACCOUNT).
+    // Applications, interviews, offers, profile, resumes, portfolio, support and settings are in the account menu (STUDENT_ACCOUNT).
   ],
   company: [
     { items: [{ href: "/company", label: "Dashboard", icon: LayoutDashboard }] },
@@ -110,8 +107,13 @@ function pick(portal: Portal, hrefs: string[]): NavItem[] {
   });
 }
 
-/** Students reach these only from the account menu; they are not in the sidebar. */
+/** Students reach these only from the account menu; they are not in the header navigation. */
 const STUDENT_ACCOUNT: NavItem[][] = [
+  [
+    { href: "/student/applications", label: "My Applications", icon: KanbanSquare },
+    { href: "/student/interviews", label: "Interviews", icon: CalendarClock },
+    { href: "/student/offers", label: "Offers", icon: BadgeCheck },
+  ],
   [
     { href: "/student/profile", label: "My Profile", icon: User },
     { href: "/student/resumes", label: "Resumes", icon: FileText },
