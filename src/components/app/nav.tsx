@@ -23,12 +23,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
       { href: "/student/internships", label: "Internships", icon: Layers },
       { href: "/student/events", label: "Events", icon: CalendarDays },
     ] },
-    { section: "Profile", items: [
-      { href: "/student/profile", label: "My Profile", icon: User },
-      { href: "/student/resumes", label: "Resumes", icon: FileText },
-      { href: "/student/portfolio", label: "Portfolio", icon: FolderKanban },
-    ] },
-    { items: [{ href: "/student/support", label: "Help & Support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },
+    // Profile, resumes, portfolio, support and settings are in the account menu (STUDENT_ACCOUNT).
   ],
   company: [
     { items: [{ href: "/company", label: "Dashboard", icon: LayoutDashboard }] },
@@ -105,7 +100,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
   ],
 };
 
-/** Sidebar items picked by link, so labels and icons stay identical to the sidebar. */
+/** Sidebar items repeated in the account menu, picked by link so labels and icons stay identical. */
 function pick(portal: Portal, hrefs: string[]): NavItem[] {
   const items = NAV[portal].flatMap((g) => g.items);
   return hrefs.map((href) => {
@@ -115,9 +110,22 @@ function pick(portal: Portal, hrefs: string[]): NavItem[] {
   });
 }
 
-/** Shortcuts in the account menu (avatar, top right), in groups separated by a divider. */
+/** Students reach these only from the account menu; they are not in the sidebar. */
+const STUDENT_ACCOUNT: NavItem[][] = [
+  [
+    { href: "/student/profile", label: "My Profile", icon: User },
+    { href: "/student/resumes", label: "Resumes", icon: FileText },
+    { href: "/student/portfolio", label: "Portfolio", icon: FolderKanban },
+  ],
+  [
+    { href: "/student/support", label: "Help & Support", icon: LifeBuoy },
+    { href: "/student/settings", label: "Settings", icon: Settings },
+  ],
+];
+
+/** The account menu (avatar, top right), in groups separated by a divider. */
 export const ACCOUNT_MENU: Record<Portal, NavItem[][]> = {
-  student: [pick("student", ["/student/profile", "/student/resumes", "/student/portfolio"]), pick("student", ["/student/support", "/student/settings"])],
+  student: STUDENT_ACCOUNT,
   company: [pick("company", ["/company/profile", "/company/team"]), pick("company", ["/company/support", "/company/settings"])],
   college: [pick("college", ["/college/profile", "/college/team"]), pick("college", ["/college/support", "/college/settings"])],
   admin: [], // keeps the single "Account settings" link
