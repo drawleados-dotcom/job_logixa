@@ -63,6 +63,8 @@
   }
   * { @apply border-border; }
   body { @apply bg-background text-foreground antialiased; }
+  /* Edge adds its own reveal button to password fields; ours (PasswordInput) replaces it. */
+  input::-ms-reveal { display: none; }
 }
 
 @layer utilities {
