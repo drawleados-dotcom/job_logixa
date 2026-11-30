@@ -7,7 +7,7 @@ The server (Ubuntu 24.04) also hosts other sites, so Logixa is fully self-contai
 | Code + `.env` (root-only, secrets generated on the server) | `/opt/logixa` |
 | Containers (`docker compose`, project `logixa`) | `logixa-mongo-1` (replica set, not published), `logixa-app-1` on `127.0.0.1:3100`, one-off `migrate` |
 | Data | Docker volumes `logixa_mongodata`, `logixa_uploads` |
-| nginx site + Let's Encrypt | `/etc/nginx/sites-available/logixa.drawlead.com` (from `nginx-logixa.conf`) |
+| nginx site + Let's Encrypt | `/etc/nginx/sites-available/logixa.drawlead.com` (from `nginx-logixa.conf`). `auto-cert.sh` (cron `/etc/cron.d/logixa-cert`, every 5 min, log `/var/log/logixa-cert.log`) runs `certbot --nginx` once DNS points only at this server, then removes itself |
 | Scheduled jobs | `/etc/cron.d/logixa` (from `logixa.cron`): reminders every 15 min, retention 02:30, backup 03:15 |
 | Backups | `/var/backups/logixa` (database archive + uploads, 14 days) |
 
