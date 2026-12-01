@@ -47,7 +47,12 @@ async function extractPdf(data: Buffer): Promise<ExtractedResume> {
       },
     };
   } finally {
-    await (doc as unknown as { destroy: () => Promise<void> }).destroy().catch(() => undefined);
+    // Frees pdf.js memory. pdf.js 5 (unpdf 2) destroys a document through its loading task; the
+    // document itself has no destroy(), and calling it threw and broke every PDF check. Cleanup
+    // is best-effort: it must never fail a check that has already read the resume.
+    try {
+      await doc.loadingTask?.destroy();
+    } catch { /* already gone */ }
   }
 }
 
