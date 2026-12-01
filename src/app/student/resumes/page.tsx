@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/utils";
 import { FileText, Download, Eye, Star, Trash2 } from "lucide-react";
 import { ResumeBuilder } from "./builder";
 import { scoreLabel, scoreTone } from "@/lib/ats/score";
+import { withBase } from "@/lib/base-path";
 
 export default async function ResumesPage() {
   const actor = await getActor();
@@ -44,7 +45,7 @@ export default async function ResumesPage() {
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button asChild size="sm"><a href={`/student/resumes/ats?resumeId=${r.id}`}>{r.atsScore === null ? "Check ATS score" : "View ATS score"}</a></Button>
+                <Button asChild size="sm"><a href={withBase(`/student/resumes/ats?resumeId=${r.id}`)}>{r.atsScore === null ? "Check ATS score" : "View ATS score"}</a></Button>
                 <Button asChild size="sm" variant="outline"><a href={urls[i]!.view} target="_blank" rel="noreferrer"><Eye /> View</a></Button>
                 <Button asChild size="sm" variant="outline"><a href={urls[i]!.download}><Download /> Download</a></Button>
                 {!r.isDefault && <ActionButton size="sm" variant="outline" action={setDefaultResumeAction.bind(null, r.id)}><Star /> Make default</ActionButton>}

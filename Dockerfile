@@ -47,6 +47,6 @@ COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
 USER app
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD node -e "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD node -e "fetch('http://localhost:3000/demo-old/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 # Collections and indexes are synced by the `migrate` job (docker-compose.yml) before the app starts.
 CMD ["node", "server.js"]

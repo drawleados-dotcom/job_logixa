@@ -2,10 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
+import { withBase } from "@/lib/base-path";
 
 /** The "LX" mark from the Logixa logo (transparent background). */
 export function LogoMark({ className, priority }: { className?: string; priority?: boolean }) {
-  return <Image src="/brand/logixa-mark.png" alt="" width={512} height={354} priority={priority} className={cn("h-7 w-auto", className)} />;
+  return <Image src={withBase("/brand/logixa-mark.png")} alt="" width={512} height={354} priority={priority} className={cn("h-7 w-auto", className)} />;
 }
 
 /**

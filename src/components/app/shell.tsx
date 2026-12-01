@@ -17,6 +17,7 @@ import { Logo, LogoMark } from "@/components/brand/logo";
 import { CompletionRing } from "./completion-ring";
 import { JobSearch, JobSearchTrigger } from "./job-search";
 import { SavedJobs } from "./saved-jobs";
+import { withBase } from "@/lib/base-path";
 
 /** Icon buttons on the dark student header. */
 const HEADER_ICON = "text-sidebar-foreground hover:bg-white/10 hover:text-white";
@@ -186,7 +187,7 @@ function Notifications({ initialUnread, className }: { initialUnread: number; cl
 function HeaderSearch({ portal }: { portal: Portal }) {
   const search = SEARCH_TARGET[portal];
   return (
-    <form action={search.href} className="relative hidden max-w-md flex-1 sm:block">
+    <form action={withBase(search.href)} className="relative hidden max-w-md flex-1 sm:block">
       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <input name="q" placeholder={search.placeholder} className="h-9 w-full rounded-md border border-input bg-muted/40 pl-9 pr-3 text-sm outline-none focus:border-ring focus:bg-background" />
     </form>

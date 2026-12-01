@@ -7,6 +7,7 @@ import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { cn, humanize } from "@/lib/utils";
 import { STAGE_LABEL, STUDENT_STAGE_LABEL, type StudentStage } from "@/lib/constants";
 import type { ApplicationStage } from "@prisma/client";
+import { withBase } from "@/lib/base-path";
 
 export function PageHeader({ title, description, actions, back }: { title: string; description?: React.ReactNode; actions?: React.ReactNode; back?: { href: string; label: string } }) {
   return (
@@ -83,7 +84,7 @@ export function Pagination({ page, pageSize, total, searchParams, basePath }: { 
 /** GET form that writes filters into the URL (server components read them). */
 export function FilterBar({ children, action, className }: { children: React.ReactNode; action?: string; className?: string }) {
   return (
-    <form action={action} className={cn("mb-4 flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3", className)}>
+    <form action={action && withBase(action)} className={cn("mb-4 flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3", className)}>
       {children}
       <button type="submit" className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Apply</button>
       <Link href={action ?? "?"} className="h-9 rounded-md border px-3 py-2 text-sm hover:bg-muted">Reset</Link>

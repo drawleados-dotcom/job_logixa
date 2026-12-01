@@ -14,6 +14,7 @@ import { STAGE_LABEL } from "@/lib/constants";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { StudentRecordForm } from "./record-form";
 import { Lock } from "lucide-react";
+import { withBase } from "@/lib/base-path";
 
 export default async function CollegeStudent({ params }: { params: Promise<{ id: string }> }) {
   const actor = await getActor();
@@ -59,7 +60,7 @@ export default async function CollegeStudent({ params }: { params: Promise<{ id:
           <Card><CardHeader><CardTitle>Resumes & portfolio</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
             {!consent ? <p className="flex items-center gap-2 text-muted-foreground"><Lock className="h-4 w-4" /> Not shared by student</p> : <>
               {resumes.length === 0 ? <p className="text-muted-foreground">No resumes.</p> : resumes.map((r) => <a key={r.id} href={r.url} target="_blank" rel="noreferrer" className="block text-primary hover:underline">{r.name}{r.isDefault && " (default)"}</a>)}
-              {s.portfolioPublished && s.portfolioSlug && <a href={`/p/${s.portfolioSlug}`} target="_blank" rel="noreferrer" className="block text-primary hover:underline">Public portfolio</a>}
+              {s.portfolioPublished && s.portfolioSlug && <a href={withBase(`/p/${s.portfolioSlug}`)} target="_blank" rel="noreferrer" className="block text-primary hover:underline">Public portfolio</a>}
               {s.projects.map((p) => <div key={p.id}>• {p.title}</div>)}
               {documents.length > 0 && <div className="pt-2"><div className="text-xs text-muted-foreground">Documents</div>{documents.map((d) => <a key={d.id} href={d.url} target="_blank" rel="noreferrer" className="block text-primary hover:underline">{d.name} <span className="text-xs text-muted-foreground">({humanize(d.kind).toLowerCase()})</span></a>)}</div>}
             </>}

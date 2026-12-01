@@ -6,6 +6,7 @@ import { JobCard } from "@/components/site/job-card";
 import { Pagination, FilterInput, FilterSelect, EmptyState } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { humanize } from "@/lib/utils";
+import { withBase } from "@/lib/base-path";
 
 /** Public job board with the filters from requirement 4 (type, skills, location, eligibility, stipend, salary, deadline). */
 export async function JobBoard({ sp, basePath, title, internshipsOnly }: { sp: Record<string, string | undefined>; basePath: string; title: string; internshipsOnly?: boolean }) {
@@ -16,7 +17,7 @@ export async function JobBoard({ sp, basePath, title, internshipsOnly }: { sp: R
       <h1 className="text-3xl font-bold">{title}</h1>
       <p className="mt-1 text-muted-foreground">{res.total} open {internshipsOnly ? "internship" : "role"}{res.total === 1 ? "" : "s"}{sp.q && <> matching “{sp.q}”</>}</p>
       <div className="mt-6 grid gap-6 lg:grid-cols-[270px_1fr]">
-        <form action={basePath} className="h-fit space-y-3 rounded-xl border bg-card p-4 lg:sticky lg:top-20" aria-label="Filter jobs">
+        <form action={withBase(basePath)} className="h-fit space-y-3 rounded-xl border bg-card p-4 lg:sticky lg:top-20" aria-label="Filter jobs">
           <FilterInput label="Keyword" name="q" defaultValue={sp.q} placeholder="Title, skill, company" />
           <FilterInput label="Skills" name="skills" defaultValue={sp.skills} placeholder="React, SQL" />
           <FilterInput label="Location" name="location" defaultValue={sp.location} placeholder="City or Remote" />

@@ -7,6 +7,7 @@ import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { TrendChart, FunnelViz, DonutChart, BarsChart } from "./charts";
 import { format } from "date-fns";
 import { Download } from "lucide-react";
+import { withBase } from "@/lib/base-path";
 
 /** Shared by the company-wide and per-job analytics pages. */
 export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }: { jobId?: string; sp: Record<string, string | undefined>; basePath: string; extraFilters?: React.ReactNode }) {
@@ -15,7 +16,7 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
   const from = format(range.from, "yyyy-MM-dd"), to = format(range.to, "yyyy-MM-dd");
   return (
     <>
-      <form action={basePath} className="mb-6 flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3">
+      <form action={withBase(basePath)} className="mb-6 flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3">
         {extraFilters}
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">From<input type="date" name="from" defaultValue={from} className="h-9 rounded-md border px-2 text-sm text-foreground" /></label>
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">To<input type="date" name="to" defaultValue={to} className="h-9 rounded-md border px-2 text-sm text-foreground" /></label>

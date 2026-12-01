@@ -7,6 +7,7 @@ import { publicHomeStats } from "@/lib/services/public-jobs";
 import { publicContent } from "@/lib/services/platform";
 import { JobCard } from "@/components/site/job-card";
 import { Button } from "@/components/ui/button";
+import { withBase } from "@/lib/base-path";
 
 const BENEFITS = [
   { icon: ShieldCheck, t: "Verified employers & colleges", d: "Every company and institution is reviewed before it can post jobs or run drives." },
@@ -44,7 +45,7 @@ export default async function Home() {
             <p className="mb-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-medium">Campus recruitment · Employment · Career readiness</p>
             <h1 className="max-w-3xl text-4xl font-bold tracking-tight md:text-5xl">From campus to career — on one platform.</h1>
             <p className="mt-4 max-w-2xl text-lg text-white/85">Logixa connects students, colleges and employers: find jobs and internships, run placement drives, and hire with a complete, verified recruitment pipeline.</p>
-            <form action="/jobs" className="mt-8 flex max-w-3xl flex-col gap-2 rounded-xl bg-white p-2 text-foreground shadow-lg sm:flex-row" role="search">
+            <form action={withBase("/jobs")} className="mt-8 flex max-w-3xl flex-col gap-2 rounded-xl bg-white p-2 text-foreground shadow-lg sm:flex-row" role="search">
               <label className="flex flex-1 items-center gap-2 px-3"><Search className="h-4 w-4 text-muted-foreground" /><span className="sr-only">Keyword</span><input name="q" placeholder="Job title, skill or company" className="h-10 w-full bg-transparent text-sm outline-none" /></label>
               <label className="flex flex-1 items-center gap-2 border-t px-3 sm:border-l sm:border-t-0"><MapPin className="h-4 w-4 text-muted-foreground" /><span className="sr-only">Location</span><input name="location" placeholder="City or Remote" className="h-10 w-full bg-transparent text-sm outline-none" /></label>
               <Button type="submit" size="lg">Search jobs</Button>
@@ -57,7 +58,7 @@ export default async function Home() {
           </div>
           <div className="hidden justify-center lg:flex">
             <div className="rounded-full bg-white p-2 shadow-2xl ring-8 ring-white/20">
-              <Image src="/brand/logixa-logo.png" alt="Logixa" width={300} height={300} priority className="h-72 w-72 rounded-full" />
+              <Image src={withBase("/brand/logixa-logo.png")} alt="Logixa" width={300} height={300} priority className="h-72 w-72 rounded-full" />
             </div>
           </div>
         </div>

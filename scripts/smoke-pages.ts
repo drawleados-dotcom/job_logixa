@@ -33,7 +33,7 @@ async function fetchWithRetry(url: string, init: RequestInit) {
 
 /** `expectRedirect`: the page must redirect to a URL containing this string (access control checks). */
 async function check(path: string, token: string | null, failures: string[], expectRedirect?: string) {
-  const { res, body } = await fetchWithRetry(BASE + path, { redirect: "manual", headers: token ? { cookie: `${SESSION_COOKIE}=${token}` } : {} });
+  const { res, body } = await fetchWithRetry(BASE + (path === "/" ? "" : path), { redirect: "manual", headers: token ? { cookie: `${SESSION_COOKIE}=${token}` } : {} });
   if (expectRedirect) {
     // HTTP redirect, or the streamed redirect Next.js emits inside a loading (Suspense) boundary
     const meta = body.match(/__next-page-redirect"[^>]*url=([^"]+)"/)?.[1] ?? "";

@@ -6,6 +6,7 @@ import { Building2, GraduationCap, School, ShieldCheck, LogIn, Loader2 } from "l
 import { demoLoginAction } from "@/server/actions/auth";
 import { cn } from "@/lib/utils";
 import type { DemoAccount } from "@/lib/demo";
+import { withBase } from "@/lib/base-path";
 
 const ICON = { Student: GraduationCap, Company: Building2, College: School, Admin: ShieldCheck } as const;
 
@@ -91,7 +92,7 @@ export function DemoQuickLogin({ accounts, focus, next }: { accounts: DemoAccoun
           );
         })}
       </div>
-      <a href="/demo" className="mt-3 block text-center text-xs text-primary hover:underline">See all {accounts.length} demo accounts →</a>
+      <a href={withBase("/demo")} className="mt-3 block text-center text-xs text-primary hover:underline">See all {accounts.length} demo accounts →</a>
     </div>
   );
 }

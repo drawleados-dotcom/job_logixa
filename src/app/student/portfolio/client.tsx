@@ -10,6 +10,7 @@ import { UploadForm } from "@/components/app/action-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { withBase } from "@/lib/base-path";
 
 const settingsSchema = z.object({ published: z.boolean(), slug: z.string().trim().min(3).max(60) });
 
@@ -25,7 +26,7 @@ export function PortfolioClient({ published, slug, baseUrl, projects }: { publis
             <FCheckbox form={form} name="published" label="Published (visible to anyone with the link)" />
             <Button type="submit" loading={pending} className="w-full">Save</Button>
           </form>
-          {published && <a href={`/p/${slug}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm text-primary hover:underline">Open public page <ExternalLink className="h-3 w-3" /></a>}
+          {published && <a href={withBase(`/p/${slug}`)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm text-primary hover:underline">Open public page <ExternalLink className="h-3 w-3" /></a>}
         </CardContent>
       </Card>
       <div className="lg:col-span-2">

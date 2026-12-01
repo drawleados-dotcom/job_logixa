@@ -5,6 +5,7 @@ import { contactSchema } from "@/lib/validation/site";
 import { contactAction } from "@/server/actions/site";
 import { useActionForm, FInput, FSelect, FTextarea } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
+import { withBase } from "@/lib/base-path";
 
 const TOPICS = [
   { value: "STUDENT", label: "I'm a student" }, { value: "COLLEGE", label: "College / placements" }, { value: "EMPLOYER", label: "Hiring on Logixa" },
@@ -29,7 +30,7 @@ export function ContactForm({ topic }: { topic?: string }) {
       {/* Honeypot: hidden from people, filled in by bots */}
       <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" {...form.register("website")} />
       <div className="sm:col-span-2"><Button type="submit" loading={pending}>Send message</Button></div>
-      <p className="text-xs text-muted-foreground sm:col-span-2">We use your details only to answer your message. See our <a href="/privacy" className="underline">Privacy Policy</a>.</p>
+      <p className="text-xs text-muted-foreground sm:col-span-2">We use your details only to answer your message. See our <a href={withBase("/privacy")} className="underline">Privacy Policy</a>.</p>
     </form>
   );
 }

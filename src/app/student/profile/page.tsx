@@ -22,6 +22,7 @@ import { CodingProfilesEditor, SkillsEditor } from "./skills";
 import { DocumentsPanel } from "./documents";
 import { PhotoButton, ResumeUpload } from "./uploads";
 import { AchievementList, CertificationList, EducationList, ExperienceList, ProjectList } from "./sections";
+import { withBase } from "@/lib/base-path";
 
 /** Old ?tab= links (notifications, emails) land on the matching section. */
 const TAB_SECTION: Record<string, string> = { personal: "personal", academic: "academic", education: "academic", skills: "skills", experience: "experience", certifications: "documents", achievements: "experience", documents: "documents" };
@@ -364,7 +365,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 <div className="min-w-0 flex-1">
                   <div className="text-xs text-muted-foreground">Logixa portfolio</div>
                   {p.portfolioPublished && p.portfolioSlug
-                    ? <a href={`/p/${p.portfolioSlug}`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-primary hover:underline">{`${env.appUrl.replace(/^https?:\/\//, "")}/p/${p.portfolioSlug}`}</a>
+                    ? <a href={withBase(`/p/${p.portfolioSlug}`)} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-primary hover:underline">{`${env.appUrl.replace(/^https?:\/\//, "")}/p/${p.portfolioSlug}`}</a>
                     : <div className="text-sm text-muted-foreground">Not published</div>}
                 </div>
                 <Link href="/student/portfolio" className="shrink-0 text-xs font-semibold text-primary hover:underline">Manage</Link>

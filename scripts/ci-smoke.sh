@@ -36,12 +36,12 @@ SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 
 for _ in $(seq 1 30); do
-  curl -fsS "http://127.0.0.1:$PORT/api/health" > /dev/null 2>&1 && break
+  curl -fsS "http://127.0.0.1:$PORT/demo-old/api/health" > /dev/null 2>&1 && break
   if ! kill -0 $SERVER 2>/dev/null; then cat "$WORK/server.log"; echo "The server exited during start-up" >&2; exit 1; fi
   sleep 2
 done
 
-if ! BASE_URL="http://127.0.0.1:$PORT" npm run --silent smoke; then
+if ! BASE_URL="http://127.0.0.1:$PORT/demo-old" npm run --silent smoke; then
   echo "----- server log (last 100 lines) -----"
   tail -n 100 "$WORK/server.log"
   exit 1

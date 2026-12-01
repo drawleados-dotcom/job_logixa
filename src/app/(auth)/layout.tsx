@@ -6,6 +6,7 @@ import { PORTAL_HOME } from "@/lib/auth/actor";
 import { isAdminRole } from "@/lib/permissions";
 import { BRAND } from "@/lib/brand";
 import { Logo } from "@/components/brand/logo";
+import { withBase } from "@/lib/base-path";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const actor = await getActor();
@@ -25,7 +26,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           </ul>
         </div>
         <p className="text-xs text-white/70">© {new Date().getFullYear()} {BRAND.name}</p>
-        <Image src="/brand/logixa-mark.png" alt="" width={512} height={354} className="pointer-events-none absolute -bottom-10 -right-16 w-96 opacity-10" />
+        <Image src={withBase("/brand/logixa-mark.png")} alt="" width={512} height={354} className="pointer-events-none absolute -bottom-10 -right-16 w-96 opacity-10" />
       </div>
       <div className="flex flex-col items-center justify-center p-6">
         <div className="mb-8 lg:hidden"><Logo /></div>
