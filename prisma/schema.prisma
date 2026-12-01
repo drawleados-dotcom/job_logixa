@@ -352,6 +352,7 @@ model User {
   updatedAt       DateTime   @updatedAt
 
   sessions             Session[]
+  identities           AuthIdentity[]
   savedSearches        SavedSearch[]
   tokens               VerificationToken[]
   memberships          OrgMember[]
@@ -384,6 +385,21 @@ model Session {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// A Google or Microsoft account the user signs in with (OpenID Connect). One per provider per user.
+model AuthIdentity {
+  id        String   @id @default(cuid()) @map("_id")
+  userId    String
+  provider  String // google | microsoft
+  subject   String // the provider's stable user id (Microsoft: tenant id:object id)
+  email     String? // as the provider reported it when linked
+  createdAt DateTime @default(now())
+  lastUsedAt DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
 }
 
 model VerificationToken {
@@ -555,6 +571,7 @@ model StudentProfile {
   preferredRoles       String[]
   preferredLocations   String[]
   preferredWorkModes   WorkMode[]
+  preferredJobTypes    EmploymentType[]
   expectedSalaryMin    Int?
   expectedSalaryMax    Int?
   totalExperienceYears Float           @default(0)
@@ -617,6 +634,7 @@ model Certification {
 model Experience {
   id          String         @id @default(cuid()) @map("_id")
   studentId   String
+  kind        String? // INTERNSHIP | EMPLOYMENT (unset = employment)
   company     String
   title       String
   location    String?
@@ -667,6 +685,8 @@ model Resume {
   isDefault   Boolean        @default(false)
   source      ResumeSource   @default(UPLOAD)
   builderData Json?
+  atsScore    Int?
+  atsCheckedAt DateTime?
   createdAt   DateTime       @default(now())
   student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   applications Application[]

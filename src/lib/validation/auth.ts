@@ -17,7 +17,9 @@ export const registerSchema = z
   .object({
     name: z.string().trim().min(2, "Enter your full name").max(100),
     email: emailSchema,
-    password: passwordSchema,
+    /** Optional only when signing up with Google / Microsoft (withProvider; the server checks the provider account). */
+    password: passwordSchema.optional(),
+    withProvider: z.boolean().optional(),
     accountType: z.enum(["STUDENT", "COMPANY", "COLLEGE"]),
     orgName: z.string().trim().max(150).optional(),
     // Student registration (section 5.1)
@@ -37,6 +39,7 @@ export const registerSchema = z
   })
   .superRefine((v, ctx) => {
     const need = (path: string, message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+    if (!v.password && !v.withProvider) need("password", "Choose a password");
     if (v.accountType !== "STUDENT") {
       if (!v.orgName || v.orgName.length < 2) need("orgName", "Organization name is required");
       return;
@@ -64,6 +67,10 @@ export const resetSchema = z
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match" });
 export const changePasswordSchema = z
   .object({ current: z.string().min(1, "Enter your current password"), password: passwordSchema, confirm: z.string() })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match" });
+/** First password for an account that signs in with Google / Microsoft. */
+export const setPasswordSchema = z
+  .object({ password: passwordSchema, confirm: z.string() })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match" });
 export const acceptInviteSchema = z
   .object({ token: z.string().min(10), name: z.string().trim().min(2).max(100), password: passwordSchema, confirm: z.string() })

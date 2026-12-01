@@ -108,7 +108,7 @@ export async function addCollegeStudent(actor: Actor | null, input: CollegeStude
     if (existing.studentProfile.collegeId === orgId) throw new ConflictError(`${v.email} is already linked to your college`);
     if (existing.studentProfile.collegeLinkStatus === "VERIFIED") throw new ConflictError(`${v.email} is verified at another college`);
     await db.studentProfile.update({ where: { id: existing.studentProfile.id }, data: { collegeId: orgId, collegeLinkStatus: "PENDING" } });
-    await notify({ userIds: [existing.id], type: "college.link_invite", title: `${actor!.org!.name} added you as a student`, body: "Confirm your college link from your profile (Academic tab).", link: "/student/profile?tab=academic" });
+    await notify({ userIds: [existing.id], type: "college.link_invite", title: `${actor!.org!.name} added you as a student`, body: "Confirm your college link in My Profile → Academic details.", link: "/student/profile#academic" });
     return { status: "linked-existing" as const, userId: existing.id, inviteUrl: null };
   }
 
@@ -209,7 +209,7 @@ export async function reviewCollegeLink(actor: Actor | null, studentId: string, 
   if (!s) throw new NotFoundError("Pending student");
   await db.studentProfile.update({ where: { id: s.id }, data: approve ? { collegeLinkStatus: "VERIFIED" } : { collegeLinkStatus: "REJECTED", collegeId: null, departmentId: null, courseId: null } });
   await audit({ actorId: actor!.id, orgId, action: approve ? "college.student_verified" : "college.student_rejected", entityType: "StudentProfile", entityId: s.id });
-  await notify({ userIds: [s.userId], type: "college.link_review", title: approve ? `${actor!.org!.name} verified you` : `${actor!.org!.name} could not verify you`, body: approve ? "You can now access campus drives, internships and events." : "Check your academic details and try again.", link: "/student/profile?tab=academic" });
+  await notify({ userIds: [s.userId], type: "college.link_review", title: approve ? `${actor!.org!.name} verified you` : `${actor!.org!.name} could not verify you`, body: approve ? "You can now access campus drives, internships and events." : "Check your academic details and try again.", link: "/student/profile#academic" });
 }
 
 export async function updateCollegeStudent(actor: Actor | null, studentId: string, input: unknown) {

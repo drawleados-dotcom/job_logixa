@@ -28,7 +28,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
         )}
         <Card>
           <CardHeader><CardTitle>Two-factor authentication</CardTitle><CardDescription>{actor.email}</CardDescription></CardHeader>
-          <CardContent><MfaSettings enabled={actor.mfaEnabled} /></CardContent>
+          <CardContent><MfaSettings enabled={actor.mfaEnabled} hasPassword={actor.hasPassword} /></CardContent>
         </Card>
         <Card>
           <CardHeader><CardTitle>Mobile number</CardTitle></CardHeader>

@@ -3,6 +3,7 @@ import {
   LayoutDashboard, User, FileText, FolderKanban, Search, KanbanSquare, CalendarClock, BadgeCheck, GraduationCap, Briefcase,
   Users, BarChart3, Building2, Settings, Handshake, CalendarDays, Layers, ShieldCheck, ScrollText, LifeBuoy, CreditCard,
   ClipboardList, Mail, School, UserCog, Megaphone, BadgeCheckIcon, Scale, FileText as FileTextIcon, KeyRound, Inbox, Newspaper, FileSpreadsheet,
+  SlidersHorizontal,
 } from "lucide-react";
 
 /** `superOnly` items are hidden from Platform Admins (pages and actions are also guarded server-side). */
@@ -108,6 +109,7 @@ function pick(portal: Portal, hrefs: string[]): NavItem[] {
 /** Students reach these only from the account menu; they are not in the header navigation. */
 const STUDENT_ACCOUNT: NavItem[][] = [
   [
+    { href: "/student/preferences", label: "Job Preferences", icon: SlidersHorizontal },
     { href: "/student/applications", label: "My Applications", icon: KanbanSquare },
     { href: "/student/interviews", label: "Interviews", icon: CalendarClock },
     { href: "/student/offers", label: "Offers", icon: BadgeCheck },

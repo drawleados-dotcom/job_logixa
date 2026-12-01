@@ -31,7 +31,7 @@ export default async function StudentDrives() {
   const actor = await getActor();
   const [{ student, drives }, announcements] = await Promise.all([listDrivesForStudent(actor), studentAnnouncements(actor, 10)]);
   if (student.collegeLinkStatus !== "VERIFIED")
-    return (<><PageHeader title="Placement Drives" /><Announcements items={announcements} /><EmptyState icon={Megaphone} title="Campus drives need a verified college" description={student.collegeLinkStatus === "PENDING" ? "Your college hasn't verified you yet." : "Add your college in My Profile → Academic to request verification."} action={<Link href="/student/profile?tab=academic" className="text-sm font-medium text-primary">Go to profile →</Link>} /></>);
+    return (<><PageHeader title="Placement Drives" /><Announcements items={announcements} /><EmptyState icon={Megaphone} title="Campus drives need a verified college" description={student.collegeLinkStatus === "PENDING" ? "Your college hasn't verified you yet." : "Add your college in My Profile → Academic to request verification."} action={<Link href="/student/profile#academic" className="text-sm font-medium text-primary">Go to profile →</Link>} /></>);
   return (
     <>
       <PageHeader title="Placement Drives" description="Campus recruitment drives and announcements from your college." />

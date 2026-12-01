@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { getAllSettings, graduationYearOptions } from "@/lib/services/settings";
+import { SIGNUP_COOKIE, enabledProviders, unseal, type PendingSignup } from "@/lib/auth/oauth";
+import { providerErrorMessage } from "@/components/auth/provider-buttons";
 import { RegisterForm } from "./form";
 
 export const metadata: Metadata = { title: "Create account" };
 export const dynamic = "force-dynamic";
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const { type } = await searchParams;
+export default async function Page({ searchParams }: { searchParams: Promise<{ type?: string; oauth_error?: string; provider?: string }> }) {
+  const { type, oauth_error, provider } = await searchParams;
   const [colleges, settings] = await Promise.all([
     db.organization.findMany({ where: { type: "COLLEGE", status: "VERIFIED" }, select: { id: true, name: true, city: true, state: true }, orderBy: { name: "asc" } }),
     getAllSettings(),
   ]);
+  // A Google / Microsoft account with no Logixa account yet: finish signing up with it.
+  const pending = unseal<PendingSignup>((await cookies()).get(SIGNUP_COOKIE)?.value);
   return (
     <RegisterForm
       initialType={type === "COMPANY" || type === "COLLEGE" ? type : "STUDENT"}
@@ -20,6 +25,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       branches={settings.masterBranches}
       years={graduationYearOptions()}
       partnerOnly={settings.studentRegistrationMode === "PARTNER_COLLEGES"}
+      providers={enabledProviders()}
+      providerAccount={pending ? { provider: pending.provider, email: pending.email, emailVerified: pending.emailVerified, name: pending.name } : null}
+      error={providerErrorMessage(oauth_error, provider) ?? undefined}
     />
   );
 }

@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { run } from "@/lib/action";
 import { getActor } from "@/lib/auth/current";
 import { saveUpload } from "@/lib/storage";
+import { storage } from "@/lib/storage";
+import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import * as student from "@/lib/services/student";
 import { toggleSaveJob } from "@/lib/services/jobs";
@@ -25,7 +27,7 @@ export async function updateAcademicAction(values: unknown) {
   return run(async () => { const r = await student.updateAcademic(await getActor(), values); rp("/student/profile"); return r; }, "Academic details saved");
 }
 export async function updatePreferencesAction(values: unknown) {
-  return run(async () => { await student.updatePreferences(await getActor(), values); rp("/student/profile"); return true; }, "Preferences saved");
+  return run(async () => { await student.updatePreferences(await getActor(), values); rp("/student/preferences"); rp("/student/jobs"); rp("/student/profile"); return true; }, "Job preferences saved");
 }
 export async function updatePrivacyAction(values: unknown) {
   return run(async () => { await student.updatePrivacy(await getActor(), values); rp("/student/settings"); return true; }, "Privacy settings saved");
@@ -64,6 +66,36 @@ export async function deleteResumeAction(id: string) {
 }
 export async function buildResumeAction(values: ResumeBuilderInput) {
   return run(async () => { const r = await student.buildResume(await getActor(), values); rp("/student/resumes"); return r.id; }, "Resume PDF generated");
+}
+export async function checkResumeAtsAction(resumeId: string, jobText = "") {
+  return run(async () => {
+    const actor = await getActor();
+    if (!actor?.studentId) throw new AppError("Student account required", 403);
+    const resume = await db.resume.findFirst({ where: { id: resumeId, studentId: actor.studentId } });
+    if (!resume) throw new AppError("Resume not found", 404);
+    const { extractResume } = await import("@/lib/ats/extract");
+    const { analyzeResume } = await import("@/lib/ats/analyze");
+    const extracted = await extractResume(await storage().get(resume.fileKey), resume.mimeType);
+    const job = jobText.trim() ? { title: "Target role", text: jobText.slice(0, 12000) } : undefined;
+    const report = analyzeResume(extracted, { id: resume.id, name: resume.name }, job);
+    await db.resume.update({ where: { id: resume.id }, data: { atsScore: report.baseScore, atsCheckedAt: new Date(report.checkedAt) } });
+    revalidatePath("/student/resumes");
+    return report;
+  }, "ATS check complete");
+}
+export async function reviewResumeAiAction(resumeId: string, jobText = "") {
+  return run(async () => {
+    const actor = await getActor();
+    if (!actor?.studentId) throw new AppError("Student account required", 403);
+    const resume = await db.resume.findFirst({ where: { id: resumeId, studentId: actor.studentId } });
+    if (!resume) throw new AppError("Resume not found", 404);
+    const { extractResume } = await import("@/lib/ats/extract");
+    const { analyzeResume } = await import("@/lib/ats/analyze");
+    const { reviewResumeWithAi } = await import("@/lib/ats/ai-review");
+    const extracted = await extractResume(await storage().get(resume.fileKey), resume.mimeType);
+    const job = jobText.trim() ? { title: "Target role", text: jobText.slice(0, 12000) } : undefined;
+    return reviewResumeWithAi(analyzeResume(extracted, { id: resume.id, name: resume.name }, job));
+  }, "AI review complete");
 }
 export async function portfolioSettingsAction(values: { published: boolean; slug: string }) {
   return run(async () => { const slug = await student.updatePortfolioSettings(await getActor(), values); rp("/student/portfolio"); return slug; }, "Portfolio settings saved");

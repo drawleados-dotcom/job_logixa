@@ -76,7 +76,7 @@ export async function verifyAcademicRecord(actor: Actor | null, studentId: strin
   if (!s) throw new NotFoundError("Verified student");
   await db.studentProfile.update({ where: { id: s.id }, data: verified ? { academicVerifiedAt: new Date(), academicVerifiedById: actor!.id } : { academicVerifiedAt: null, academicVerifiedById: null } });
   await audit({ actorId: actor!.id, orgId, action: verified ? "college.academics_verified" : "college.academics_unverified", entityType: "StudentProfile", entityId: s.id });
-  if (verified) await notify({ userIds: [s.userId], type: "college.academics_verified", title: "Academic record verified", body: `${actor!.org!.name} verified your academic details.`, link: "/student/profile?tab=academic", email: false });
+  if (verified) await notify({ userIds: [s.userId], type: "college.academics_verified", title: "Academic record verified", body: `${actor!.org!.name} verified your academic details.`, link: "/student/profile#academic", email: false });
 }
 
 /** Platform override (permission matrix: "Verify academics — Admin: Override"). Always audited with a reason. */

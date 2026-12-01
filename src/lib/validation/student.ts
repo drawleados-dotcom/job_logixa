@@ -30,6 +30,7 @@ export const studentOnboardingSchema = z.object({
 });
 
 export const personalSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name").max(100).optional(),
   headline: optStr(120),
   bio: optStr(2000),
   phone: optStr(30),
@@ -61,11 +62,13 @@ export const academicSchema = z.object({
   activeBacklogs: optInt(0, 50),
 });
 
+/** Job Preferences page; Find Jobs recommends jobs from these (see services/job-match). */
 export const preferencesSchema = z.object({
   skills: list,
   preferredRoles: list,
   preferredLocations: list,
   preferredWorkModes: z.array(z.enum(["REMOTE", "HYBRID", "ONSITE"])).optional().default([]),
+  preferredJobTypes: z.array(z.enum(["FULL_TIME", "PART_TIME", "INTERNSHIP", "CONTRACT"])).optional().default([]),
   expectedSalaryMin: optInt(0),
   expectedSalaryMax: optInt(0),
   totalExperienceYears: optNum(0, 60),
@@ -109,8 +112,10 @@ export const certificationSchema = z.object({
   issuedOn: optDate,
   credentialUrl: optUrl,
 });
+export const EXPERIENCE_KINDS = ["EMPLOYMENT", "INTERNSHIP"] as const;
 export const experienceSchema = z.object({
   id: optStr(40),
+  kind: z.enum(EXPERIENCE_KINDS).optional().default("EMPLOYMENT"),
   company: z.string().trim().min(2).max(200),
   title: z.string().trim().min(2).max(200),
   location: optStr(120),

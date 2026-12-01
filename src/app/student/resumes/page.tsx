@@ -11,6 +11,7 @@ import { deleteResumeAction, setDefaultResumeAction, uploadResumeAction } from "
 import { formatDate } from "@/lib/utils";
 import { FileText, Download, Eye, Star, Trash2 } from "lucide-react";
 import { ResumeBuilder } from "./builder";
+import { scoreLabel, scoreTone } from "@/lib/ats/score";
 
 export default async function ResumesPage() {
   const actor = await getActor();
@@ -37,12 +38,13 @@ export default async function ResumesPage() {
                 <div className="flex min-w-0 gap-3">
                   <div className="rounded-lg bg-primary/10 p-2 text-primary"><FileText className="h-5 w-5" /></div>
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 font-medium"><span className="truncate">{r.name}</span>{r.isDefault && <Badge variant="success">Default</Badge>}<Badge variant="secondary">{r.source === "BUILDER" ? "Generated" : "Uploaded"}</Badge></div>
+                    <div className="flex flex-wrap items-center gap-2 font-medium"><span className="truncate">{r.name}</span>{r.isDefault && <Badge variant="success">Default</Badge>}<Badge variant="secondary">{r.source === "BUILDER" ? "Generated" : "Uploaded"}</Badge>{r.atsScore !== null && <Badge variant={scoreTone(r.atsScore)}>{r.atsScore} · {scoreLabel(r.atsScore)}</Badge>}</div>
                     <div className="text-xs text-muted-foreground">{r.mimeType === "application/pdf" ? "PDF" : "DOCX"} · {(r.size / 1024).toFixed(0)} KB · {formatDate(r.createdAt)} · used in {r._count.applications} application(s)</div>
                   </div>
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
+                <Button asChild size="sm"><a href={`/student/resumes/ats?resumeId=${r.id}`}>{r.atsScore === null ? "Check ATS score" : "View ATS score"}</a></Button>
                 <Button asChild size="sm" variant="outline"><a href={urls[i]!.view} target="_blank" rel="noreferrer"><Eye /> View</a></Button>
                 <Button asChild size="sm" variant="outline"><a href={urls[i]!.download}><Download /> Download</a></Button>
                 {!r.isDefault && <ActionButton size="sm" variant="outline" action={setDefaultResumeAction.bind(null, r.id)}><Star /> Make default</ActionButton>}

@@ -67,10 +67,10 @@ async function main() {
     public: { email: null, paths: ["/", "/jobs", "/jobs?type=INTERNSHIP&closingWithin=30&degree=B.E.", `/jobs/${pub.id}`, "/internships", "/about", "/for-students", "/for-colleges", "/for-employers", "/faqs", "/contact", "/help", "/privacy", "/terms", "/login", "/login?as=company", "/register", "/register?type=COLLEGE", "/forgot-password", "/demo", ...(priya.studentProfile!.portfolioSlug ? [`/p/${priya.studentProfile!.portfolioSlug}`] : [])] },
     student: {
       email: "priya@student.dev",
-      paths: ["/student/jobs", `/student/applications`, `/student/applications/${priyaApp.id}`, "/student/interviews", "/student/offers", "/student/drives", "/student/internships", "/student/events", "/student/profile", "/student/resumes", "/student/portfolio", "/student/settings", "/student/support", "/student/jobs?eligibleOnly=1&closingWithin=30", "/student/profile?tab=documents", "/account/security"],
+      paths: ["/student/jobs", `/student/applications`, `/student/applications/${priyaApp.id}`, "/student/interviews", "/student/offers", "/student/drives", "/student/internships", "/student/events", "/student/profile", "/student/resumes", "/student/resumes/ats", "/student/portfolio", "/student/settings", "/student/support", "/student/jobs?eligibleOnly=1&closingWithin=30", "/student/jobs?view=all&sort=match", "/student/jobs?view=recommended&sort=salary&type=FULL_TIME", "/student/preferences", "/account/security"],
     },
     studentDrive: { email: "divya@student.dev", paths: [`/student/drives/${drive.id}`, `/student/jobs/${job.id}`] },
-    studentOffer: { email: "ananya@student.dev", paths: ["/student/jobs", "/student/drives", "/student/offers", "/student/profile?tab=skills"] },
+    studentOffer: { email: "ananya@student.dev", paths: ["/student/jobs", "/student/drives", "/student/offers", "/student/preferences"] },
     studentPending: { email: "pending@student.dev", paths: ["/student/jobs", "/student/drives", "/student/settings"] },
     company: {
       email: "hr@nimbus.dev",
@@ -91,6 +91,8 @@ async function main() {
   // students can't open other portals. Students have no dashboard: /student opens Find Jobs.
   const deny: { email: string; path: string; to: string }[] = [
     { email: "priya@student.dev", path: "/student", to: "/student/jobs" },
+    { email: "priya@student.dev", path: "/student/profile?tab=preferences", to: "/student/preferences" },
+    { email: "priya@student.dev", path: "/student/profile?tab=documents", to: "/student/profile#documents" },
     { email: "ops@logixa.dev", path: "/admin/subscriptions", to: "/admin?denied=1" },
     { email: "ops@logixa.dev", path: "/admin/admins", to: "/admin?denied=1" },
     { email: "priya@student.dev", path: "/admin", to: "/student" },
