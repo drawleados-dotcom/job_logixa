@@ -685,6 +685,8 @@ model Resume {
   isDefault   Boolean        @default(false)
   source      ResumeSource   @default(UPLOAD)
   builderData Json?
+  atsScore    Int?
+  atsCheckedAt DateTime?
   createdAt   DateTime       @default(now())
   student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   applications Application[]

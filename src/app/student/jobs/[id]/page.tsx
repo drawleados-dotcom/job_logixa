@@ -44,6 +44,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
           <JobSections job={job} />
         </div>
         <div className="space-y-6">
+          <Card><CardContent className="p-4"><Button asChild variant="outline" className="w-full"><Link href={`/student/resumes/ats?jobId=${job.id}`}>Check resume match</Link></Button><p className="mt-2 text-xs text-muted-foreground">Compare a saved resume with this role&apos;s skills and description.</p></CardContent></Card>
           <Card><CardHeader><CardTitle>Details</CardTitle></CardHeader><CardContent>
             <DL className="sm:grid-cols-1" items={[
               ["Type", humanize(job.employmentType)], ["Work mode", humanize(job.workMode)], ["Department", job.department],

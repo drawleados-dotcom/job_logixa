@@ -24,6 +24,7 @@ export const env = {
   get smtpHost() { return process.env.SMTP_HOST ?? ""; },
   get emailFrom() { return process.env.EMAIL_FROM ?? "Logixa <no-reply@logixa.local>"; },
   get cronSecret() { return process.env.CRON_SECRET ?? ""; },
+  get anthropicApiKey() { return process.env.ANTHROPIC_API_KEY ?? ""; },
   // "Continue with Google / Microsoft" (local auth). A provider shows only when both values are set.
   get googleClientId() { return process.env.GOOGLE_CLIENT_ID ?? ""; },
   get googleClientSecret() { return process.env.GOOGLE_CLIENT_SECRET ?? ""; },
