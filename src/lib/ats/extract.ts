@@ -47,7 +47,9 @@ async function extractPdf(data: Buffer): Promise<ExtractedResume> {
       },
     };
   } finally {
-    await (doc as unknown as { destroy: () => Promise<void> }).destroy().catch(() => undefined);
+    // The document proxy in unpdf's PDF.js build has no destroy(); its loading task does (unpdf's
+    // own helpers clean up this way). Cleanup must never replace the result or the real error.
+    await Promise.resolve().then(() => doc.loadingTask.destroy()).catch(() => undefined);
   }
 }
 
