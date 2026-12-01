@@ -8,6 +8,8 @@ import { toggleSaveJobAction } from "@/server/actions/student";
 
 export function SaveJobButton({ jobId, saved: initial }: { jobId: string; saved: boolean }) {
   const [saved, setSaved] = React.useState(initial);
+  // Follow the server after a refresh, e.g. when the job is unsaved from the header's saved-jobs popup.
+  React.useEffect(() => setSaved(initial), [initial]);
   const [pending, start] = React.useTransition();
   const router = useRouter();
   return (

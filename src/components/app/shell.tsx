@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Bookmark, ChevronsLeft, ChevronsRight, LogOut, Menu, Search, Settings, X } from "lucide-react";
+import { Bell, ChevronsLeft, ChevronsRight, LogOut, Menu, Search, Settings, X } from "lucide-react";
 import * as D from "@radix-ui/react-dialog";
 import * as P from "@radix-ui/react-popover";
 import { create } from "zustand";
@@ -16,9 +16,7 @@ import { listNotificationsAction, logoutAction, markNotificationsReadAction } fr
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { CompletionRing } from "./completion-ring";
 import { JobSearch, JobSearchTrigger } from "./job-search";
-
-/** Find Jobs filtered to the student's saved jobs. */
-const SAVED_JOBS_HREF = `${SEARCH_TARGET.student.href}?saved=1`;
+import { SavedJobs } from "./saved-jobs";
 
 /** Icon buttons on the dark student header. */
 const HEADER_ICON = "text-sidebar-foreground hover:bg-white/10 hover:text-white";
@@ -262,9 +260,7 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
             <HeaderNav portal={portal} superAdmin={user.superAdmin} className="hidden self-stretch lg:flex" />
             <div className="ml-auto flex min-w-0 items-center gap-1">
               <JobSearchTrigger className="mr-1 border-transparent bg-white sm:mr-2 sm:w-56 xl:w-72" />
-              <Button asChild variant="ghost" size="icon" aria-label="Saved jobs" title="Saved jobs" className={HEADER_ICON}>
-                <Link href={SAVED_JOBS_HREF}><Bookmark /></Link>
-              </Button>
+              <SavedJobs className={HEADER_ICON} />
               <Notifications initialUnread={unread} className={HEADER_ICON} />
               <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-white/20 sm:block" />
               {/* Name hidden at lg, where the page links take the room. */}
