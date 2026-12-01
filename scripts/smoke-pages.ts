@@ -43,7 +43,9 @@ async function check(path: string, token: string | null, failures: string[], exp
     if (!ok) failures.push(`${res.status} ${path} (expected redirect to ${expectRedirect})`);
     return;
   }
-  const broken = /Application error|Internal Server Error|__next_error__|"digest":"/.test(body);
+  // A render error streamed after the page started shows up only in the escaped RSC payload as
+  // \"digest\":\"<number>\" (healthy pages carry \"digest\":\"$undefined\", which must not match).
+  const broken = /Application error|Internal Server Error|__next_error__|"digest":"|\\"digest\\":\\"\d/.test(body);
   const ok = res.status === 200 && !broken;
   console.log(`${ok ? "ok  " : "FAIL"} ${res.status} ${path}${res.status >= 300 && res.status < 400 ? ` → ${res.headers.get("location")}` : ""}${broken ? " (error rendered)" : ""}`);
   if (!ok) failures.push(`${res.status} ${path}`);

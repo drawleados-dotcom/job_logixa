@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  BadgeCheck, Briefcase, CalendarClock, CheckCircle2, Code2, Download, ExternalLink, Eye, FileText, Globe, Link2, Mail, MapPin, Phone, Star, Trash2, Wallet,
+  BadgeCheck, Briefcase, CalendarClock, CheckCircle2, Code2, Download, Eye, FileText, Globe, Link2, Mail, MapPin, Phone, Star, Trash2, Wallet,
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -9,20 +9,19 @@ import { getActor } from "@/lib/auth/current";
 import { profileCompletion } from "@/lib/services/student";
 import { getAllSettings } from "@/lib/services/settings";
 import { assetUrl, privateUrl } from "@/lib/storage";
-import { achievementSchema, certificationSchema, educationSchema, experienceSchema, projectSchema } from "@/lib/validation/student";
 import { deleteResumeAction, setDefaultResumeAction } from "@/server/actions/student";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/misc";
 import { ActionButton } from "@/components/app/action-button";
 import { CompletionRing } from "@/components/app/completion-ring";
-import { SectionEditor } from "@/components/forms/section-editor";
 import { formatDate, humanize } from "@/lib/utils";
 import { EditDialog } from "./edit-dialog";
 import { AcademicForm, LinksForm, PersonalForm } from "./forms";
 import { CodingProfilesEditor, SkillsEditor } from "./skills";
 import { DocumentsPanel } from "./documents";
 import { PhotoButton, ResumeUpload } from "./uploads";
+import { AchievementList, CertificationList, EducationList, ExperienceList, ProjectList } from "./sections";
 
 /** Old ?tab= links (notifications, emails) land on the matching section. */
 const TAB_SECTION: Record<string, string> = { personal: "personal", academic: "academic", education: "academic", skills: "skills", experience: "experience", certifications: "documents", achievements: "experience", documents: "documents" };
@@ -43,12 +42,6 @@ const CODING_URL: Record<string, (h: string) => string> = {
 
 const JOINING: Record<string, string> = { IMMEDIATE: "Can join immediately", AFTER_GRADUATION: "Joins after graduation", NOTICE_PERIOD: "Joins after notice period" };
 const lakhs = (rupees: number) => +(rupees / 100_000).toFixed(2);
-function duration(start?: Date | null, end?: Date | null) {
-  if (!start) return "";
-  const months = Math.max(1, ((end ?? new Date()).getFullYear() - start.getFullYear()) * 12 + (end ?? new Date()).getMonth() - start.getMonth() + 1);
-  const y = Math.floor(months / 12), m = months % 12;
-  return [y && `${y} yr${y > 1 ? "s" : ""}`, m && `${m} mo${m > 1 ? "s" : ""}`].filter(Boolean).join(" ");
-}
 
 /** A profile section: title, optional description and action (Edit / Add), then its content. */
 function Section({ id, title, description, action, children }: { id: string; title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
@@ -262,9 +255,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               ["12th / diploma", p.percentage12 != null && `${p.percentage12}%`],
             ]} />
             <Part title="Education history">
-              <SectionEditor inline kind="education" label="Education" items={plain.educations} schema={educationSchema} empty="Add your school and any earlier degrees."
-                fields={[{ name: "institution", label: "Institution", required: true, full: true }, { name: "degree", label: "Degree / class", required: true }, { name: "fieldOfStudy", label: "Field of study" }, { name: "startYear", label: "Start year", type: "number" }, { name: "endYear", label: "End year", type: "number" }, { name: "grade", label: "Grade / CGPA / %" }]}
-                render={(e) => ({ title: `${e.degree}${e.fieldOfStudy ? `, ${e.fieldOfStudy}` : ""}`, subtitle: [e.institution, [e.startYear, e.endYear].filter(Boolean).join(" – "), e.grade].filter(Boolean).join(" · ") })} />
+              <EducationList items={plain.educations} />
             </Part>
           </Section>
 
@@ -294,33 +285,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           {/* ───── Experience ───── */}
           <Section id="experience" title="Experience" description="Internships, jobs, projects, coding profiles and achievements.">
             <Part title="Internships & employment">
-              <SectionEditor inline kind="experience" label="Experience" items={plain.experiences} schema={experienceSchema} empty="Add internships and jobs, with what you worked on."
-                fields={[
-                  { name: "kind", label: "Type", type: "select", options: [{ value: "INTERNSHIP", label: "Internship" }, { value: "EMPLOYMENT", label: "Employment (job)" }] },
-                  { name: "title", label: "Role / designation", required: true }, { name: "company", label: "Company", required: true }, { name: "location", label: "Location" },
-                  { name: "startDate", label: "Start date", type: "date" }, { name: "endDate", label: "End date", type: "date" }, { name: "current", label: "I currently work here", type: "checkbox" },
-                  { name: "description", label: "What you did", type: "textarea", placeholder: "Responsibilities, technologies used, results" },
-                ]}
-                render={(e) => ({
-                  title: <span className="flex flex-wrap items-center gap-2">{e.title}<Badge variant="secondary">{e.kind === "INTERNSHIP" ? "Internship" : "Employment"}</Badge></span>,
-                  subtitle: [e.company, e.location].filter(Boolean).join(" · ") + (e.startDate ? ` · ${formatDate(e.startDate, "MMM yyyy")} – ${e.current ? "Present" : e.endDate ? formatDate(e.endDate, "MMM yyyy") : "?"} (${duration(new Date(e.startDate), e.current || !e.endDate ? null : new Date(e.endDate))})` : ""),
-                  body: e.description,
-                })} />
+              <ExperienceList items={plain.experiences} />
             </Part>
             <Part id="projects" title="Projects">
-              <SectionEditor inline kind="project" label="Project" items={plain.projects} schema={projectSchema} empty="Add projects you've built. They also appear on your public portfolio."
-                fields={[{ name: "title", label: "Title", required: true, full: true }, { name: "description", label: "Description", type: "textarea" }, { name: "githubUrl", label: "Code (GitHub) URL", type: "url" }, { name: "liveUrl", label: "Live URL", type: "url" }, { name: "skills", label: "Skills used (comma separated)", full: true }, { name: "published", label: "Show on my public portfolio", type: "checkbox" }]}
-                render={(pr) => ({
-                  title: <span className="flex flex-wrap items-center gap-2">{pr.title}{!pr.published && <Badge variant="secondary">Hidden from portfolio</Badge>}</span>,
-                  body: pr.description,
-                  extra: (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                      {pr.skills.map((s: string) => <Badge key={s} variant="outline" className="font-normal">{s}</Badge>)}
-                      {pr.githubUrl && <a href={pr.githubUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><Code2 className="h-3 w-3" /> Code</a>}
-                      {pr.liveUrl && <a href={pr.liveUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><ExternalLink className="h-3 w-3" /> Live</a>}
-                    </div>
-                  ),
-                })} />
+              <ProjectList items={plain.projects} />
             </Part>
             <Part id="coding" title="Coding profiles" action={<EditDialog title="Coding profiles" description="LeetCode, Codeforces, CodeChef and more. Add a row for each." wide add={p.codingProfiles.length === 0}><CodingProfilesEditor profiles={plain.codingProfiles} /></EditDialog>}>
               {p.codingProfiles.length === 0 ? <p className="text-sm text-muted-foreground">Show your problem-solving record from LeetCode, Codeforces and others.</p> : (
@@ -341,9 +309,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               )}
             </Part>
             <Part title="Achievements">
-              <SectionEditor inline kind="achievement" label="Achievement" items={plain.achievements} schema={achievementSchema} empty="Hackathons, competitions, awards, scholarships."
-                fields={[{ name: "title", label: "Title", required: true, full: true }, { name: "date", label: "Date", type: "date" }, { name: "description", label: "Description", type: "textarea" }]}
-                render={(a) => ({ title: a.title, subtitle: a.date && formatDate(a.date), body: a.description })} />
+              <AchievementList items={plain.achievements} />
             </Part>
           </Section>
 
@@ -377,9 +343,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <DocumentsPanel docs={JSON.parse(JSON.stringify(documents))} />
             </Part>
             <Part title="Certifications">
-              <SectionEditor inline kind="certification" label="Certification" items={plain.certifications} schema={certificationSchema} empty="Courses and certifications with a credential link."
-                fields={[{ name: "name", label: "Name", required: true, full: true }, { name: "issuer", label: "Issued by" }, { name: "issuedOn", label: "Issued on", type: "date" }, { name: "credentialUrl", label: "Credential URL", type: "url", full: true }]}
-                render={(c) => ({ title: c.name, subtitle: [c.issuer, c.issuedOn && formatDate(c.issuedOn, "MMM yyyy")].filter(Boolean).join(" · "), extra: c.credentialUrl && <a href={c.credentialUrl} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View credential</a> })} />
+              <CertificationList items={plain.certifications} />
             </Part>
           </Section>
 
