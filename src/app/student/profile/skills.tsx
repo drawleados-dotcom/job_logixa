@@ -7,6 +7,7 @@ import { updateCodingProfilesAction, updateSkillsAction } from "@/server/actions
 import { useActionForm } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
+import { useCloseDialog } from "./edit-dialog";
 
 type Skill = { name: string; level: string; category: string };
 type Coding = { platform: string; handle: string; url: string | null; rating: number | null };
@@ -14,7 +15,8 @@ type Coding = { platform: string; handle: string; url: string | null; rating: nu
 /** Technical skills and tools, each with a proficiency level. */
 export function SkillsEditor({ skills, legacy }: { skills: Skill[]; legacy: string[] }) {
   const initial = skills.length ? skills : legacy.map((name) => ({ name, level: "INTERMEDIATE", category: "TECHNICAL" }));
-  const { form, onSubmit, pending } = useActionForm(skillsSchema, updateSkillsAction, { defaultValues: { skills: initial } as never });
+  const close = useCloseDialog();
+  const { form, onSubmit, pending } = useActionForm(skillsSchema, updateSkillsAction, { defaultValues: { skills: initial.length ? initial : [{ name: "", level: "INTERMEDIATE", category: "TECHNICAL" }] } as never, onSuccess: close });
   const rows = useFieldArray({ control: form.control, name: "skills" as never });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
@@ -38,8 +40,10 @@ export function SkillsEditor({ skills, legacy }: { skills: Skill[]; legacy: stri
 
 /** Competitive-programming and practice profiles (LeetCode, Codeforces, …). */
 export function CodingProfilesEditor({ profiles }: { profiles: Coding[] }) {
+  const close = useCloseDialog();
   const { form, onSubmit, pending } = useActionForm(codingProfilesSchema, updateCodingProfilesAction, {
-    defaultValues: { profiles: profiles.map((p) => ({ platform: p.platform, handle: p.handle, url: p.url ?? "", rating: p.rating ?? "" })) } as never,
+    defaultValues: { profiles: profiles.length ? profiles.map((p) => ({ platform: p.platform, handle: p.handle, url: p.url ?? "", rating: p.rating ?? "" })) : [{ platform: "LeetCode", handle: "", url: "", rating: "" }] } as never,
+    onSuccess: close,
   });
   const rows = useFieldArray({ control: form.control, name: "profiles" as never });
   return (

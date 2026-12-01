@@ -75,10 +75,19 @@ export async function completeStudentOnboarding(actor: Actor | null, input: unkn
   if (linked) await notifyCollegeOfLinkRequest(linked, a.name);
 }
 
+/**
+ * Personal details and links, edited in separate dialogs: only the fields a form sends are saved,
+ * and a field sent empty is cleared. The name is the account's.
+ */
 export async function updatePersonal(actor: Actor | null, input: unknown) {
-  const { studentId } = requireStudent(actor);
-  const v = personalSchema.parse(input);
-  await db.studentProfile.update({ where: { id: studentId }, data: v });
+  const { actor: a, studentId } = requireStudent(actor);
+  const v = personalSchema.parse(input) as Record<string, unknown>;
+  const sent = Object.keys(input && typeof input === "object" ? input : {}).filter((k) => k in personalSchema.shape);
+  const { name, ...profile } = Object.fromEntries(sent.map((k) => [k, v[k] === "" ? null : v[k] ?? null])) as Record<string, unknown>;
+  await db.$transaction(async (tx) => {
+    if (Object.keys(profile).length) await tx.studentProfile.update({ where: { id: studentId }, data: profile });
+    if (typeof name === "string") await tx.user.update({ where: { id: a.id }, data: { name } });
+  });
 }
 
 export async function updateAcademic(actor: Actor | null, input: unknown) {

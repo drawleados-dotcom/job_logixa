@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { ACCOUNT_MENU, NAV, SEARCH_TARGET, type Portal } from "./nav";
 import { listNotificationsAction, logoutAction, markNotificationsReadAction } from "@/server/actions/common";
 import { Logo, LogoMark } from "@/components/brand/logo";
+import { CompletionRing } from "./completion-ring";
 import { JobSearch, JobSearchTrigger } from "./job-search";
 import { SavedJobs } from "./saved-jobs";
 
@@ -29,24 +30,6 @@ type ShellUser = {
   /** Students: profile card at the top of the account menu. */
   profile?: { percent: number; headline: string | null; href: string };
 };
-
-/** Avatar inside a ring that fills up with the profile completion percentage. */
-function CompletionRing({ percent, children }: { percent: number; children: React.ReactNode }) {
-  const size = 72, stroke = 4, r = (size - stroke) / 2, circumference = 2 * Math.PI * r;
-  const p = Math.max(0, Math.min(100, percent));
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      {/* Inline size: menu items shrink every svg inside them to icon size. */}
-      <svg viewBox={`0 0 ${size} ${size}`} style={{ width: size, height: size }} className="absolute inset-0 -rotate-90" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-border" />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" className="stroke-success"
-          strokeDasharray={circumference} strokeDashoffset={circumference * (1 - p / 100)} />
-      </svg>
-      <div className="absolute inset-[7px]">{children}</div>
-      <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-popover px-1.5 text-[11px] font-semibold leading-4 text-success">{p}%</span>
-    </div>
-  );
-}
 
 /** The navigation item for the current page: only the most specific match (e.g. "Offer Templates", not also "Offers"). */
 function useActiveHref(portal: Portal) {

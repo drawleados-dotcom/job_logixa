@@ -1,0 +1,40 @@
+"use client";
+import * as React from "react";
+import { Pencil, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+
+const Close = React.createContext<() => void>(() => {});
+/** Inside an EditDialog: closes it (forms call this after saving). Outside one it does nothing. */
+export const useCloseDialog = () => React.useContext(Close);
+
+/**
+ * A profile section's "Edit" (pencil) or "Add" button and the dialog with its form.
+ * The form mounts each time the dialog opens, so it starts from the saved values.
+ */
+export function EditDialog({ title, description, add, label, iconOnly, wide, className, children }: {
+  title: string; description?: string; add?: boolean; label?: string; iconOnly?: boolean; wide?: boolean; className?: string; children: React.ReactNode;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const Icon = add ? Plus : Pencil;
+  const text = label ?? (add ? "Add" : "Edit");
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {iconOnly ? (
+          <Button type="button" variant="ghost" size="icon" aria-label={`${text} ${title.toLowerCase()}`} className={cn("h-8 w-8 text-muted-foreground hover:text-primary", className)}><Icon /></Button>
+        ) : (
+          <Button type="button" variant="ghost" size="sm" className={cn("font-semibold text-primary hover:text-primary", className)}><Icon /> {text}</Button>
+        )}
+      </DialogTrigger>
+      <DialogContent wide={wide} className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
+        </DialogHeader>
+        <Close.Provider value={() => setOpen(false)}>{open && children}</Close.Provider>
+      </DialogContent>
+    </Dialog>
+  );
+}

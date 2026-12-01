@@ -634,6 +634,7 @@ model Certification {
 model Experience {
   id          String         @id @default(cuid()) @map("_id")
   studentId   String
+  kind        String? // INTERNSHIP | EMPLOYMENT (unset = employment)
   company     String
   title       String
   location    String?

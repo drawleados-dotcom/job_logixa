@@ -38,7 +38,7 @@ export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpe
         {resumes.length === 0 ? (
           <div className="space-y-3 text-sm"><p>You need a resume to apply.</p><Button asChild><Link href="/student/resumes">Upload or build a resume</Link></Button></div>
         ) : missingKinds.length > 0 ? (
-          <div className="space-y-3 text-sm"><p>This employer asks for: <b>{missingKinds.map((k) => KIND_LABEL[k] ?? k).join(", ")}</b>. Upload {missingKinds.length > 1 ? "them" : "it"} to your profile first.</p><Button asChild><Link href="/student/profile?tab=documents">Upload documents</Link></Button></div>
+          <div className="space-y-3 text-sm"><p>This employer asks for: <b>{missingKinds.map((k) => KIND_LABEL[k] ?? k).join(", ")}</b>. Upload {missingKinds.length > 1 ? "them" : "it"} to your profile first.</p><Button asChild><Link href="/student/profile#documents">Upload documents</Link></Button></div>
         ) : (
           <form onSubmit={submit} className="space-y-4" noValidate>
             <FSelect form={form} name="resumeId" label="Resume" required options={resumes.map((r) => ({ value: r.id, label: `${r.name}${r.isDefault ? " (default)" : ""}` }))} />
