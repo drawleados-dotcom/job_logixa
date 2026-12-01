@@ -7,14 +7,17 @@ import { loginSchema, mfaCodeSchema } from "@/lib/validation/auth";
 import { loginAction, mfaLoginAction, resendVerificationAction } from "@/server/actions/auth";
 import { useActionForm, FInput } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
+import { ProviderButtons, type ProviderId } from "@/components/auth/provider-buttons";
 
 const TITLE = { student: "Student sign in", company: "Company sign in", college: "College sign in" } as const;
 const REG = { student: "STUDENT", company: "COMPANY", college: "COLLEGE" } as const;
 
-export function LoginForm({ notice, as, next }: { notice?: string; as?: keyof typeof TITLE; next?: string }) {
+export function LoginForm({ notice, error, as, next, providers, initialChallenge }: {
+  notice?: string; error?: string; as?: keyof typeof TITLE; next?: string; providers: ProviderId[]; initialChallenge?: string;
+}) {
   const router = useRouter();
   const [unverified, setUnverified] = React.useState<string | null>(null);
-  const [challenge, setChallenge] = React.useState<string | null>(null);
+  const [challenge, setChallenge] = React.useState<string | null>(initialChallenge ?? null);
   const { form, onSubmit, pending } = useActionForm(
     loginSchema,
     async (v) => {
@@ -32,6 +35,8 @@ export function LoginForm({ notice, as, next }: { notice?: string; as?: keyof ty
         <p className="text-sm text-muted-foreground">{as ? "Or sign in with your email and password" : "Sign in to your Logixa account"}</p>
       </div>
       {notice && <div className="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</div>}
+      {error && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+      <ProviderButtons providers={providers} href={(p) => `/auth/oauth/${p}${next ? `?next=${encodeURIComponent(next)}` : ""}`} />
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <FInput form={form} name="email" label="Email" type="email" autoComplete="email" />
         <FInput form={form} name="password" label="Password" type="password" autoComplete="current-password" />

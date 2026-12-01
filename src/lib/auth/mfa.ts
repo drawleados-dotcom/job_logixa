@@ -91,9 +91,12 @@ export async function confirmMfaEnrollment(userId: string, code: string) {
   return { recovery };
 }
 
-export async function disableMfa(userId: string, password: string) {
+/** Confirmed with the password, or, for accounts that sign in with Google / Microsoft only, a current code. */
+export async function disableMfa(userId: string, passwordOrCode: string) {
   const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  if (!u.passwordHash || !(await verifyPassword(password, u.passwordHash))) throw new AppError("Password is incorrect");
+  if (u.passwordHash) {
+    if (!(await verifyPassword(passwordOrCode, u.passwordHash))) throw new AppError("Password is incorrect");
+  } else if (!u.mfaSecret || !verifyTotp(decryptSecret(u.mfaSecret), passwordOrCode)) throw new AppError("That code didn't match");
   await db.user.update({ where: { id: userId }, data: { mfaSecret: null, mfaEnabledAt: null, mfaRecoveryHashes: [] } });
   await audit({ actorId: userId, action: "user.mfa_disabled", entityType: "User", entityId: userId });
 }

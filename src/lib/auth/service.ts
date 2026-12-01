@@ -67,13 +67,25 @@ export async function sendVerificationEmail(userId: string, email: string) {
  * Creates the user and, for organisation accounts, the Organization (PENDING verification),
  * the OWNER membership and a FREE subscription — atomically.
  */
-export async function registerAccount(input: RegisterInput, opts: { externalAuthId?: string; ip?: string; skipEmail?: boolean } = {}) {
+export async function registerAccount(
+  input: RegisterInput,
+  opts: {
+    externalAuthId?: string; ip?: string; skipEmail?: boolean;
+    /** Signing up with Google / Microsoft instead of a password. Their verified email counts as verified here. */
+    identity?: { provider: string; subject: string; email: string | null; emailVerified: boolean };
+  } = {},
+) {
   const data = registerSchema.parse(input);
   rateLimit(`register:${opts.ip ?? "na"}`, 10);
   const existing = await db.user.findUnique({ where: { email: data.email } });
   if (existing) throw new ConflictError("An account with this email already exists");
+  if (opts.identity && (await db.authIdentity.findUnique({ where: { provider_subject: { provider: opts.identity.provider, subject: opts.identity.subject } } }))) {
+    throw new ConflictError("This account is already connected to another Logixa account");
+  }
 
-  const passwordHash = opts.externalAuthId ? null : await hashPassword(data.password);
+  if (!data.password && !opts.externalAuthId && !opts.identity) throw new AppError("Choose a password");
+  const passwordHash = opts.externalAuthId || !data.password ? null : await hashPassword(data.password);
+  const emailVerifiedAt = opts.identity?.emailVerified && opts.identity.email === data.email ? new Date() : null;
   const role = data.accountType as UserRole;
 
   // Students: mobile, college (pending verification), course details and address
@@ -90,7 +102,8 @@ export async function registerAccount(input: RegisterInput, opts: { externalAuth
   }
 
   const user = await db.$transaction(async (tx) => {
-    const u = await tx.user.create({ data: { email: data.email, name: data.name, role, passwordHash, externalAuthId: opts.externalAuthId, phone } });
+    const u = await tx.user.create({ data: { email: data.email, name: data.name, role, passwordHash, externalAuthId: opts.externalAuthId, phone, emailVerifiedAt } });
+    if (opts.identity) await tx.authIdentity.create({ data: { userId: u.id, provider: opts.identity.provider, subject: opts.identity.subject, email: opts.identity.email, lastUsedAt: new Date() } });
     if (role === "STUDENT") {
       await tx.studentProfile.create({
         data: {
@@ -116,7 +129,7 @@ export async function registerAccount(input: RegisterInput, opts: { externalAuth
       await tx.orgMember.create({ data: { orgId: org.id, userId: u.id, role: "OWNER" } });
       await audit({ actorId: u.id, orgId: org.id, action: "org.registered", entityType: "Organization", entityId: org.id }, tx);
     }
-    await audit({ actorId: u.id, action: "user.registered", entityType: "User", entityId: u.id, meta: { role }, ip: opts.ip }, tx);
+    await audit({ actorId: u.id, action: "user.registered", entityType: "User", entityId: u.id, meta: { role, ...(opts.identity ? { via: opts.identity.provider } : {}) }, ip: opts.ip }, tx);
     return u;
   });
 
@@ -129,7 +142,7 @@ export async function registerAccount(input: RegisterInput, opts: { externalAuth
       link: "/college/students?link=PENDING",
     });
   }
-  const verification = opts.externalAuthId || opts.skipEmail ? null : await sendVerificationEmail(user.id, user.email);
+  const verification = opts.externalAuthId || opts.skipEmail || emailVerifiedAt ? null : await sendVerificationEmail(user.id, user.email);
   return { user, verification };
 }
 
@@ -187,10 +200,11 @@ export async function loginWithPassword(emailIn: string, password: string, meta:
   return { user, token: await startSession(user.id, meta), mfaChallenge: null };
 }
 
-async function startSession(userId: string, meta: { ip?: string; userAgent?: string }) {
+/** `via`: the Google / Microsoft sign-in used, recorded in the audit log. */
+export async function startSession(userId: string, meta: { ip?: string; userAgent?: string }, via?: string) {
   const token = await createSession(userId, meta);
   await db.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
-  await audit({ actorId: userId, action: "user.login", entityType: "User", entityId: userId, ip: meta.ip });
+  await audit({ actorId: userId, action: "user.login", entityType: "User", entityId: userId, ip: meta.ip, ...(via ? { meta: { via } } : {}) });
   return token;
 }
 
@@ -230,9 +244,11 @@ export async function resetPassword(rawToken: string, password: string) {
   });
 }
 
-export async function changePassword(userId: string, current: string, next: string) {
+/** Accounts that sign in only with Google / Microsoft have no password yet; they set one without `current`. */
+export async function changePassword(userId: string, current: string | undefined, next: string) {
   const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  if (!u.passwordHash || !(await verifyPassword(current, u.passwordHash))) throw new AppError("Current password is incorrect");
+  if (u.passwordHash && !(current && (await verifyPassword(current, u.passwordHash)))) throw new AppError("Current password is incorrect");
+  if (!u.passwordHash && u.externalAuthId) throw new AppError("This account's password is managed elsewhere");
   await db.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(next) } });
   await audit({ actorId: userId, action: "user.password_changed", entityType: "User", entityId: userId });
 }

@@ -15,15 +15,20 @@ import { sha256 } from "@/lib/crypto";
 import { isAdminRole } from "@/lib/permissions";
 import { AccountForm, PasswordForm, PrivacyForm } from "./settings-forms";
 import { formatDateTime } from "@/lib/utils";
+import { enabledProviders, isOAuthProvider, type OAuthProvider } from "@/lib/auth/oauth";
+import { SignInMethods } from "./sign-in-methods";
 
 export async function SettingsPage({ actor }: { actor: Actor }) {
   const current = await readSessionCookie();
   const currentHash = current ? sha256(current) : null;
-  const [avatar, sessions, student] = await Promise.all([
+  const [avatar, sessions, student, identities] = await Promise.all([
     assetUrl(actor.avatarKey),
     db.session.findMany({ where: { userId: actor.id, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, take: 10 }),
     actor.studentId ? db.studentProfile.findUnique({ where: { id: actor.studentId }, select: { shareWithCollege: true, openToRecruiters: true } }) : null,
+    db.authIdentity.findMany({ where: { userId: actor.id }, select: { provider: true, email: true }, orderBy: { createdAt: "asc" } }),
   ]);
+  const providers = enabledProviders();
+  const connected = identities.filter((i): i is { provider: OAuthProvider; email: string | null } => isOAuthProvider(i.provider));
   return (
     <>
       <PageHeader title="Account settings" description={actor.email} />
@@ -38,11 +43,15 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
           </div>
           <AccountForm name={actor.name} />
         </CardContent></Card>
-        {env.authProvider === "local" && <Card><CardHeader><CardTitle>Change password</CardTitle></CardHeader><CardContent><PasswordForm /></CardContent></Card>}
+        {env.authProvider === "local" && <Card><CardHeader><CardTitle>{actor.hasPassword ? "Change password" : "Set a password"}</CardTitle></CardHeader><CardContent><PasswordForm hasPassword={actor.hasPassword} /></CardContent></Card>}
+        {env.authProvider === "local" && (providers.length > 0 || connected.length > 0) && (
+          <Card id="sign-in-methods"><CardHeader><CardTitle>Sign-in methods</CardTitle><CardDescription>Sign in with Google or Microsoft instead of typing your password.</CardDescription></CardHeader>
+            <CardContent><SignInMethods providers={providers} connected={connected} hasPassword={actor.hasPassword} /></CardContent></Card>
+        )}
         {student && <Card><CardHeader><CardTitle>Privacy & consent</CardTitle><CardDescription>Control who can see your profile data. Employers always see the profile and resume you submit with an application.</CardDescription></CardHeader><CardContent><PrivacyForm {...student} /></CardContent></Card>}
         <Card id="mobile"><CardHeader><CardTitle>Mobile number</CardTitle><CardDescription>Used for verification codes and important alerts.</CardDescription></CardHeader><CardContent><PhoneVerification phone={actor.phone} verified={actor.phoneVerified} /></CardContent></Card>
         {env.authProvider === "local" && (
-          <Card id="two-factor"><CardHeader><CardTitle>Two-factor authentication</CardTitle><CardDescription>{isAdminRole(actor.role) || actor.memberRole === "OWNER" ? "Strongly recommended for privileged accounts." : "Optional extra protection for your account."}</CardDescription></CardHeader><CardContent><MfaSettings enabled={actor.mfaEnabled} /></CardContent></Card>
+          <Card id="two-factor"><CardHeader><CardTitle>Two-factor authentication</CardTitle><CardDescription>{isAdminRole(actor.role) || actor.memberRole === "OWNER" ? "Strongly recommended for privileged accounts." : "Optional extra protection for your account."}</CardDescription></CardHeader><CardContent><MfaSettings enabled={actor.mfaEnabled} hasPassword={actor.hasPassword} /></CardContent></Card>
         )}
         <Card><CardHeader><CardTitle>Active sessions</CardTitle><CardDescription>Devices signed in to your account.</CardDescription></CardHeader><CardContent className="space-y-3">
           {sessions.length === 0 ? <p className="text-sm text-muted-foreground">Sessions are managed by Supabase Auth.</p> : (

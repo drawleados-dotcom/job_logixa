@@ -13,6 +13,8 @@ export type Actor = {
   phone: string | null;
   phoneVerified: boolean;
   mfaEnabled: boolean;
+  /** False for accounts that sign in only with Google / Microsoft (or Supabase). */
+  hasPassword: boolean;
   studentId?: string;
   org?: { id: string; type: OrgType; status: OrgStatus; name: string; slug: string; logoKey: string | null };
   memberRole?: OrgMemberRole;
@@ -40,6 +42,7 @@ export async function loadActor(userId: string): Promise<Actor | null> {
     phone: u.phone,
     phoneVerified: !!u.phoneVerifiedAt,
     mfaEnabled: !!u.mfaEnabledAt,
+    hasPassword: !!u.passwordHash,
     studentId: u.studentProfile?.id,
     org: m?.org,
     memberRole: m?.role,

@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client";
 import { PORTAL_HOME } from "./auth/actor";
+import { isAdminRole } from "./permissions";
 
 /**
  * Validates a post-login "next" path. Only same-origin relative paths inside the user's own
@@ -9,4 +10,10 @@ export function safeNext(next: unknown, role: UserRole): string | null {
   if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return null;
   const home = PORTAL_HOME[role];
   return next === home || next.startsWith(home + "/") || next.startsWith(home + "?") ? next : null;
+}
+
+/** Where a user goes after signing in: onboarding until it is done, then `next` or their portal. */
+export function landingPath(user: { role: UserRole; onboardedAt: Date | null }, next?: string | null) {
+  if (!isAdminRole(user.role) && !user.onboardedAt) return "/onboarding";
+  return safeNext(next, user.role) ?? PORTAL_HOME[user.role];
 }

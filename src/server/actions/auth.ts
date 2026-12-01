@@ -3,13 +3,14 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { run } from "@/lib/action";
 import { AppError, ForbiddenError } from "@/lib/errors";
-import { PORTAL_HOME } from "@/lib/auth/actor";
 import { getActor, requestMeta, setSessionCookie } from "@/lib/auth/current";
 import { requireActor } from "@/lib/auth/guards";
 import {
   acceptAccountInvite, changePassword, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount, showUnsentVerification,
-  requestPasswordReset, resendVerification, resetPassword,
+  requestPasswordReset, resendVerification, resetPassword, startSession,
 } from "@/lib/auth/service";
+import { MFA_COOKIE, SIGNUP_COOKIE, isOAuthProvider, unlinkIdentity, unseal, type PendingSignup } from "@/lib/auth/oauth";
+import { cookies } from "next/headers";
 import { requestPhoneOtp, verifyPhoneOtp } from "@/lib/auth/phone";
 import { beginMfaEnrollment, confirmMfaEnrollment, disableMfa } from "@/lib/auth/mfa";
 import { sha256 } from "@/lib/crypto";
@@ -17,17 +18,14 @@ import { acceptOrgInvite } from "@/lib/services/org";
 import { saveUpload } from "@/lib/storage";
 import { audit } from "@/lib/audit";
 import {
-  acceptInviteSchema, accountSchema, changePasswordSchema, forgotSchema, loginSchema, registerSchema, resetSchema,
+  acceptInviteSchema, accountSchema, changePasswordSchema, forgotSchema, loginSchema, registerSchema, resetSchema, setPasswordSchema,
   type RegisterInput,
 } from "@/lib/validation/auth";
 import { revalidatePath } from "next/cache";
-import { safeNext } from "@/lib/redirects";
-import { isAdminRole } from "@/lib/permissions";
+import { landingPath } from "@/lib/redirects";
 
 async function nextPathFor(userId: string, next?: string | null) {
-  const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  if (!isAdminRole(u.role) && !u.onboardedAt) return "/onboarding";
-  return safeNext(next, u.role) ?? PORTAL_HOME[u.role];
+  return landingPath(await db.user.findUniqueOrThrow({ where: { id: userId } }), next);
 }
 
 export async function registerAction(values: RegisterInput) {
@@ -35,16 +33,38 @@ export async function registerAction(values: RegisterInput) {
     const input = registerSchema.parse(values);
     const meta = await requestMeta();
     if (env.authProvider === "supabase") {
+      if (!input.password) throw new AppError("Choose a password");
       const { supabaseServer } = await import("@/lib/auth/supabase");
       const sb = await supabaseServer();
       const { data, error } = await sb.auth.signUp({ email: input.email, password: input.password, options: { emailRedirectTo: `${env.appUrl}/auth/callback` } });
       if (error || !data.user) throw new AppError(error?.message ?? "Sign up failed");
       await registerAccount(input, { externalAuthId: data.user.id, ip: meta.ip });
-      return { email: input.email, devVerifyUrl: null as string | null };
+      return { email: input.email, devVerifyUrl: null as string | null, redirectTo: null as string | null };
+    }
+    if (!input.password) {
+      // Signing up with Google / Microsoft: the account the callback left in the signup cookie.
+      const store = await cookies();
+      const pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
+      if (!pending || !isOAuthProvider(pending.provider)) throw new AppError("Your Google / Microsoft sign-in has expired. Continue with it again, or choose a password.");
+      const { user, verification } = await registerAccount(input, { ip: meta.ip, identity: pending });
+      store.delete(SIGNUP_COOKIE);
+      if (user.emailVerifiedAt) {
+        await setSessionCookie(await startSession(user.id, meta, pending.provider));
+        return { email: input.email, devVerifyUrl: null, redirectTo: landingPath(user) as string | null };
+      }
+      return { email: input.email, devVerifyUrl: showUnsentVerification() ? verification?.url ?? null : null, redirectTo: null };
     }
     const { verification } = await registerAccount(input, { ip: meta.ip });
     // In development without SMTP we surface the link so the flow is testable end-to-end.
-    return { email: input.email, devVerifyUrl: showUnsentVerification() ? verification?.url ?? null : null };
+    return { email: input.email, devVerifyUrl: showUnsentVerification() ? verification?.url ?? null : null, redirectTo: null as string | null };
+  });
+}
+
+/** Drops the Google / Microsoft account waiting on the sign-up form ("use a different method"). */
+export async function cancelProviderSignupAction() {
+  return run(async () => {
+    (await cookies()).delete(SIGNUP_COOKIE);
+    return true;
   });
 }
 
@@ -75,6 +95,7 @@ export async function loginAction(values: { email: string; password: string }, n
 export async function mfaLoginAction(challenge: string, code: string, next?: string | null) {
   return run(async () => {
     const { user, token } = await completeMfaLogin(challenge, code, await requestMeta());
+    (await cookies()).delete(MFA_COOKIE); // set after a Google / Microsoft sign-in
     await setSessionCookie(token);
     return { redirectTo: await nextPathFor(user.id, next) };
   });
@@ -205,6 +226,29 @@ export async function changePasswordAction(values: { current: string; password: 
     await changePassword(actor.id, v.current, v.password);
     return true;
   }, "Password changed");
+}
+
+/** First password for an account that signs in with Google / Microsoft. */
+export async function setPasswordAction(values: { password: string; confirm: string }) {
+  return run(async () => {
+    const actor = requireActor(await getActor());
+    const v = setPasswordSchema.parse(values);
+    if (actor.hasPassword) throw new AppError("This account already has a password. Change it instead.");
+    await changePassword(actor.id, undefined, v.password);
+    revalidatePath("/", "layout");
+    return true;
+  }, "Password set. You can now also sign in with your email and password.");
+}
+
+/** Disconnects Google / Microsoft sign-in from the current account. */
+export async function unlinkIdentityAction(provider: string) {
+  return run(async () => {
+    const actor = requireActor(await getActor());
+    if (!isOAuthProvider(provider)) throw new AppError("Unknown sign-in method");
+    await unlinkIdentity(actor.id, provider);
+    revalidatePath("/", "layout");
+    return true;
+  }, "Disconnected");
 }
 
 export async function updateAccountAction(values: { name: string }) {

@@ -62,7 +62,8 @@ export function PhoneVerification({ phone, verified, onVerified, compact }: { ph
 }
 
 /** Two-factor authentication (TOTP) enrolment and removal. */
-export function MfaSettings({ enabled }: { enabled: boolean }) {
+/** `hasPassword`: false for Google / Microsoft-only accounts, which confirm turning it off with a code instead. */
+export function MfaSettings({ enabled, hasPassword = true }: { enabled: boolean; hasPassword?: boolean }) {
   const router = useRouter();
   const [setup, setSetup] = React.useState<{ secret: string; qr: string } | null>(null);
   const [code, setCode] = React.useState("");
@@ -84,8 +85,10 @@ export function MfaSettings({ enabled }: { enabled: boolean }) {
     return (
       <div className="space-y-3 text-sm">
         <p className="flex items-center gap-2 font-medium text-success"><ShieldCheck className="h-4 w-4" /> Two-factor authentication is on.</p>
-        <div className="space-y-1.5"><Label htmlFor="mfa-pw">Enter your password to turn it off</Label>
-          <div className="flex gap-2"><Input id="mfa-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+        <div className="space-y-1.5"><Label htmlFor="mfa-pw">{hasPassword ? "Enter your password to turn it off" : "Enter a code from your authenticator app to turn it off"}</Label>
+          <div className="flex gap-2">{hasPassword
+            ? <Input id="mfa-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            : <Input id="mfa-pw" value={password} onChange={(e) => setPassword(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" />}
             <Button variant="outline" loading={pending} disabled={!password} onClick={() => start(async () => { const r = await disableMfaAction(password); if (r.ok) { toast.success(r.message); setPassword(""); router.refresh(); } else toast.error(r.error); })}>Turn off</Button></div>
         </div>
       </div>
@@ -93,7 +96,7 @@ export function MfaSettings({ enabled }: { enabled: boolean }) {
   if (!setup)
     return (
       <div className="space-y-3 text-sm">
-        <p className="text-muted-foreground">Protect your account with a code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy) in addition to your password.</p>
+        <p className="text-muted-foreground">Protect your account with a code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy) each time you sign in, with your password or with Google / Microsoft.</p>
         <Button loading={pending} onClick={() => start(async () => { const r = await beginMfaAction(); if (r.ok) setSetup(r.data); else toast.error(r.error); })}><ShieldCheck className="h-4 w-4" /> Set up two-factor authentication</Button>
       </div>
     );
