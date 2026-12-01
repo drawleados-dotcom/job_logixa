@@ -15,6 +15,10 @@ export async function orgStatusAction(orgId: string, status: OrgStatus, reason?:
 export async function userStatusAction(userId: string, status: UserStatus) {
   return run(async () => { await admin.setUserStatus(await getActor(), userId, status, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, status === "SUSPENDED" ? "User suspended" : "User reactivated");
 }
+/** Permanently deletes a student account; `confirmEmail` repeats the student's email. */
+export async function deleteStudentAction(userId: string, confirmEmail: string) {
+  return run(async () => { await admin.deleteStudentAccount(await getActor(), userId, confirmEmail, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, "Student account deleted");
+}
 export async function adminMemberRoleAction(memberId: string, role: string) {
   return run(async () => { await admin.setMemberRoleAsAdmin(await getActor(), memberId, role); revalidatePath("/admin/recruiters"); return true; }, "Role updated");
 }

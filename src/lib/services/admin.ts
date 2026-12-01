@@ -6,6 +6,7 @@ import { audit } from "../audit";
 import { notify, orgMemberIds } from "../notify";
 import { requireAdmin, requireSuperAdmin } from "../auth/guards";
 import type { Actor } from "../auth/actor";
+import { storage } from "../storage";
 import { coerceSetting, SETTING_DEFAULTS, type SettingKey } from "./settings";
 
 const ORG_FLOW: Record<OrgStatus, OrgStatus[]> = {
@@ -43,6 +44,63 @@ export async function setUserStatus(actor: Actor | null, userId: string, status:
     if (status === "SUSPENDED") await tx.session.deleteMany({ where: { userId } });
     await audit({ actorId: admin.id, action: status === "SUSPENDED" ? "user.suspended" : "user.reactivated", entityType: "User", entityId: userId, meta: { from: u.status }, ip }, tx);
   });
+}
+
+/**
+ * Permanently deletes a student account (Super Admin and Platform Admin). The schema cascades the
+ * profile, resumes, documents, applications with their interviews and offers, drive and event
+ * registrations, internships, tickets, notifications, sessions and sign-in methods. This also
+ * removes the activity feed about the student, the emails and SMS sent to them, staff
+ * notifications and logged emails that link to their records, and their uploaded files. The audit
+ * log keeps who deleted whom. `confirmEmail` must repeat the student's email.
+ */
+export async function deleteStudentAccount(actor: Actor | null, userId: string, confirmEmail: string, ip?: string) {
+  const admin = requireAdmin(actor);
+  const u = await db.user.findUnique({
+    where: { id: userId },
+    include: {
+      studentProfile: {
+        include: {
+          college: { select: { name: true } },
+          resumes: { select: { fileKey: true } },
+          documents: { select: { fileKey: true } },
+          projects: { select: { imageKey: true } },
+          internships: { select: { certificateKey: true } },
+          applications: { select: { id: true, offer: { select: { letterKey: true } } } },
+        },
+      },
+    },
+  });
+  if (!u) throw new NotFoundError("Student");
+  if (u.role !== "STUDENT") throw new AppError("Only student accounts can be deleted here");
+  if (confirmEmail.trim().toLowerCase() !== u.email) throw new AppError("Type the student's email exactly to confirm");
+
+  const p = u.studentProfile;
+  const files = [
+    u.avatarKey,
+    ...(p?.resumes.map((r) => r.fileKey) ?? []),
+    ...(p?.documents.map((d) => d.fileKey) ?? []),
+    ...(p?.projects.map((x) => x.imageKey) ?? []),
+    ...(p?.internships.map((i) => i.certificateKey) ?? []),
+    ...(p?.applications.map((a) => a.offer?.letterKey) ?? []),
+  ].filter((k): k is string => !!k);
+  const addresses = [...new Set([u.email, u.phone, p?.phone].filter((v): v is string => !!v))];
+  // The student's records that staff activity, notifications and emails point to ("New application …").
+  const linkedIds = [u.id, ...(p ? [p.id, ...p.applications.map((a) => a.id)] : [])];
+
+  await db.$transaction(async (tx) => {
+    await tx.activity.deleteMany({ where: { OR: [{ subjectUserId: u.id }, { entityId: { in: linkedIds } }] } });
+    await tx.emailOutbox.deleteMany({ where: { OR: [{ to: { in: addresses } }, ...linkedIds.map((id) => ({ html: { contains: id } }))] } });
+    await tx.notification.deleteMany({ where: { OR: linkedIds.map((id) => ({ link: { contains: id } })) } });
+    await tx.user.delete({ where: { id: u.id } }); // cascades everything that belongs to the student
+    await audit({
+      actorId: admin.id, action: "admin.student_deleted", entityType: "User", entityId: u.id, ip,
+      meta: { name: u.name, email: u.email, college: p?.college?.name ?? null, applications: p?.applications.length ?? 0, offers: p?.applications.filter((a) => a.offer).length ?? 0, placementStatus: p?.placementStatus ?? null },
+    }, tx);
+  }, { timeout: 60_000 });
+
+  // Files go once the records are gone; a file that fails to delete only leaves an unreachable blob.
+  await Promise.all(files.map((k) => storage().remove(k).catch((e) => console.error("[storage] remove failed", k, e))));
 }
 
 export async function setMemberRoleAsAdmin(actor: Actor | null, memberId: string, role: string) {

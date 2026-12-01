@@ -164,8 +164,8 @@ export const MATRIX: Capability[] = [
     },
   },
   {
-    key: "users", label: "User accounts (suspend / reactivate)",
-    grants: { PLATFORM_ADMIN: { view: true, edit: true, export: true }, SUPER_ADMIN: { view: true, create: true, edit: true, export: true } },
+    key: "users", label: "User accounts (suspend / reactivate; delete student accounts)",
+    grants: { PLATFORM_ADMIN: { view: true, edit: true, export: true, delete: true }, SUPER_ADMIN: { view: true, create: true, edit: true, export: true, delete: true } },
   },
   {
     key: "analytics", label: "Reports & analytics",
