@@ -20,9 +20,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
   }
   const next = q.get("next");
   const type = q.get("type");
+  const popup = q.get("popup"); // opened in a popup window: the id the page that opened it listens for
   const { url, cookie } = startOAuth(provider, {
     intent,
     userId,
+    popup: popup && /^[A-Za-z0-9_-]{8,64}$/.test(popup) ? popup : undefined,
     next: next?.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : undefined,
     type: type === "STUDENT" || type === "COMPANY" || type === "COLLEGE" ? type : undefined,
   });

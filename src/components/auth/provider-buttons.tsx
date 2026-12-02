@@ -24,39 +24,9 @@ export function ProviderIcon({ provider, className }: { provider: ProviderId; cl
   );
 }
 
-/**
- * "Continue with Google / Microsoft" buttons with an "or" divider between them and the email form.
- * `placement` says which side of the form they sit on: "before" (above it) or "after" (under its submit button).
- * Plain links: the provider sign-in is a full-page redirect.
- */
-export function ProviderButtons({ providers, href, verb = "Continue", placement = "before" }: {
-  providers: ProviderId[]; href: (p: ProviderId) => string; verb?: string; placement?: "before" | "after";
-}) {
-  if (!providers.length) return null;
-  const divider = (
-    <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground" role="separator">
-      <span className="h-px flex-1 bg-border" />{placement === "before" ? "or use your email" : "or"}<span className="h-px flex-1 bg-border" />
-    </div>
-  );
-  return (
-    <div className="space-y-4">
-      {placement === "after" && divider}
-      <div className={cn("grid gap-3", providers.length > 1 && "sm:grid-cols-2")}>
-        {providers.map((p) => (
-          <a
-            key={p}
-            href={href(p)}
-            className="inline-flex h-10 items-center justify-center gap-2.5 rounded-xl border border-input bg-background px-4 text-sm font-medium shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ProviderIcon provider={p} />
-            {verb} with {PROVIDER_NAME[p]}
-          </a>
-        ))}
-      </div>
-      {placement === "before" && divider}
-    </div>
-  );
-}
+/** The look of a "Continue with Google" button (outlined, full width in its column). */
+export const PROVIDER_BUTTON_CLASS =
+  "inline-flex h-10 items-center justify-center gap-2.5 rounded-xl border border-input bg-background px-4 text-sm font-medium shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Messages for ?oauth_error= after a provider sign-in. */
 export function providerErrorMessage(code: string | undefined, provider: string | undefined): string | null {

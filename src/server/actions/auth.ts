@@ -9,7 +9,7 @@ import {
   acceptAccountInvite, changePassword, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount, showUnsentVerification,
   requestPasswordReset, resendVerification, resetPassword, startSession,
 } from "@/lib/auth/service";
-import { MFA_COOKIE, SIGNUP_COOKIE, isOAuthProvider, unlinkIdentity, unseal, type PendingSignup } from "@/lib/auth/oauth";
+import { MFA_COOKIE, SIGNUP_COOKIE, enabledProviders, isOAuthProvider, unlinkIdentity, unseal, type PendingSignup } from "@/lib/auth/oauth";
 import { cookies } from "next/headers";
 import { requestPhoneOtp, verifyPhoneOtp } from "@/lib/auth/phone";
 import { requestSignupEmailCode, verifySignupEmailCode } from "@/lib/auth/email-code";
@@ -43,11 +43,14 @@ export async function registerAction(values: RegisterInput) {
       return { email: input.email, devVerifyUrl: null as string | null, redirectTo: null as string | null };
     }
     const store = await cookies();
-    let pending: PendingSignup | null = null;
-    if (!input.password) {
-      // Signing up with Google / Microsoft: the account the callback left in the signup cookie.
-      pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
-      if (!pending || !isOAuthProvider(pending.provider)) throw new AppError("Your Google / Microsoft sign-in has expired. Continue with it again, or choose a password.");
+    // The Google / Microsoft account the callback left in the signup cookie: signed up with it
+    // (no password), or connected on the form after the email code (with a password).
+    let pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
+    if (pending && !isOAuthProvider(pending.provider)) pending = null;
+    if (!input.password && !pending) throw new AppError("Your Google / Microsoft sign-in has expired. Continue with it again, or choose a password.");
+    // Every new account is connected to Google when Google sign-in is set up on this server.
+    if (enabledProviders().includes("google") && pending?.provider !== "google") {
+      throw new AppError("Connect your Google account to finish signing up. If you connected it more than 2 hours ago, connect it again.");
     }
     // The email is confirmed before the account exists (the 6-digit code, or Google / Microsoft), so they're signed straight in.
     const { user } = await registerAccount(input, { ip: meta.ip, identity: pending ?? undefined, requireConfirmedEmail: true });

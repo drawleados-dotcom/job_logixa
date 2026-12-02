@@ -7,7 +7,8 @@ import { loginSchema, mfaCodeSchema } from "@/lib/validation/auth";
 import { loginAction, mfaLoginAction, resendVerificationAction } from "@/server/actions/auth";
 import { useActionForm, FInput } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
-import { ProviderButtons, type ProviderId } from "@/components/auth/provider-buttons";
+import type { ProviderId } from "@/components/auth/provider-buttons";
+import { ProviderButtons } from "@/components/auth/provider-popup";
 
 const TITLE = { student: "Student sign in", company: "Company sign in", college: "College sign in" } as const;
 const REG = { student: "STUDENT", company: "COMPANY", college: "COLLEGE" } as const;

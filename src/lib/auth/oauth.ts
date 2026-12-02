@@ -48,6 +48,8 @@ export function enabledProviders(): OAuthProvider[] {
 
 export const FLOW_COOKIE = "logixa_oauth"; // state, PKCE verifier and nonce while the user is at the provider
 export const SIGNUP_COOKIE = "logixa_oauth_signup"; // a provider account waiting for the registration form
+/** How long a connected provider account waits for the registration form: long enough for the three-step student form. */
+export const SIGNUP_TTL_S = 2 * 3600;
 export const MFA_COOKIE = "logixa_mfa"; // two-factor challenge after a provider sign-in
 
 export function seal(data: object, ttlSeconds: number, now = Date.now()) {
@@ -72,7 +74,17 @@ export type OAuthIntent = "login" | "register" | "link";
 export type OAuthFlow = {
   provider: OAuthProvider; state: string; verifier: string; nonce: string; intent: OAuthIntent;
   next?: string; type?: string; userId?: string; // userId: the signed-in user connecting an account
+  popup?: string; // started in a popup window: the id the page that opened it listens for
 };
+
+/**
+ * What a popup sign-in tells the page that opened it: go to a page, or (sign-up form) the provider
+ * account is now connected, or it failed. Sent with `source: "logixa-oauth"` and the popup's `id`.
+ */
+export type PopupMessage =
+  | { to: string; connected?: never; error?: never }
+  | { connected: Pick<OAuthProfile, "provider" | "email" | "emailVerified" | "name">; to?: never; error?: never }
+  | { error: { code: string; provider: string }; to?: never; connected?: never };
 
 /** Errors end the flow with a message on the login, register or settings page. */
 export type OAuthErrorCode = "expired" | "cancelled" | "failed" | "unverified" | "linked_elsewhere" | "other_account" | "suspended" | "verify_email";
@@ -80,7 +92,7 @@ export class OAuthError extends Error {
   constructor(public code: OAuthErrorCode, public flow?: OAuthFlow) { super(code); }
 }
 
-export function startOAuth(provider: OAuthProvider, opts: Pick<OAuthFlow, "intent" | "next" | "type" | "userId">) {
+export function startOAuth(provider: OAuthProvider, opts: Pick<OAuthFlow, "intent" | "next" | "type" | "userId" | "popup">) {
   const flow: OAuthFlow = { provider, state: randomToken(16), verifier: randomToken(32), nonce: randomToken(16), ...opts };
   const url = new URL(endpoints(provider).authorize);
   url.search = new URLSearchParams({
