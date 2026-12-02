@@ -25,17 +25,27 @@ function useCurrentSearch(href: string) {
 const Ctx = React.createContext<{ href: string; close: () => void } | null>(null);
 
 /**
- * Wraps the header bar. The full search opens inside the bar (centred in it on large screens,
+ * Wraps the header bar. The full search opens inside the bar (centred on the page on large screens,
  * from its top on small ones) and everything behind it blurs until it closes.
  * Put `JobSearchTrigger` (the small pill) anywhere inside.
  */
 export function JobSearch({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
   const [open, setOpen] = React.useState(false);
   const ctx = React.useMemo(() => ({ href, close: () => setOpen(false) }), [href]);
+  // The bar sits beside the sidebar, so anchor to a strip as tall as the bar but as wide as the
+  // window: the search then centres on the page rather than on the bar.
+  const barRef = React.useRef<HTMLDivElement>(null);
+  const anchor = React.useRef({
+    getBoundingClientRect() {
+      const r = barRef.current?.getBoundingClientRect();
+      return DOMRect.fromRect({ x: 0, y: r?.top ?? 0, width: document.documentElement.clientWidth, height: r?.height ?? 0 });
+    },
+  });
   return (
     <Ctx.Provider value={ctx}>
       <P.Root open={open} onOpenChange={setOpen} modal>
-        <P.Anchor asChild><div className={className}>{children}</div></P.Anchor>
+        <P.Anchor virtualRef={anchor} />
+        <div ref={barRef} className={className}>{children}</div>
         {/* Blurs the page, header included; a click on it closes the search. (A popover portal takes one child.) */}
         <P.Portal>
           <div aria-hidden="true" className="fixed inset-0 z-40 bg-primary/10 backdrop-blur-md duration-200 animate-in fade-in-0" />
