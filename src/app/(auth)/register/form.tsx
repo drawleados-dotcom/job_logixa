@@ -199,8 +199,7 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
         {/* ── Step 1 (or the whole form for employers and colleges) ── */}
         {(!student || step === 0) && (
           <div className="space-y-4">
-            {/* After the account type: the provider buttons carry the chosen type to the sign-up that follows. */}
-            {account ? (
+            {account && (
               <div className="flex items-start gap-3 rounded-2xl bg-muted p-4 text-sm">
                 <ProviderIcon provider={account.provider} className="mt-0.5" />
                 <div className="min-w-0 flex-1">
@@ -208,8 +207,6 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
                   <button type="button" onClick={useOtherMethod} disabled={leaving} className="mt-1 text-xs font-medium text-primary hover:underline disabled:opacity-50">Use a different sign-up method</button>
                 </div>
               </div>
-            ) : (
-              <ProviderButtons providers={providers} verb="Sign up" href={(p) => `/auth/oauth/${p}?intent=register&type=${type}`} />
             )}
             <FInput form={form} name="name" label="Full name" autoComplete="name" required />
             {!student && <FInput form={form} name="orgName" label={type === "COMPANY" ? "Registered company name" : "Institution name"} required />}
@@ -286,6 +283,11 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
             ? <Button type="button" size="lg" className="flex-1" onClick={() => void next()}>Continue <ArrowRight /></Button>
             : <Button type="submit" size="lg" className="flex-1" loading={pending}>Create account</Button>}
         </div>
+
+        {/* Under the first step's button. The links carry the chosen account type to the sign-up that follows. */}
+        {(!student || step === 0) && !account && (
+          <ProviderButtons providers={providers} verb="Sign up" placement="after" href={(p) => `/auth/oauth/${p}?intent=register&type=${type}`} />
+        )}
       </form>
       <p className="text-center text-sm text-muted-foreground">Already have an account? <Link href="/login" className="font-semibold text-primary hover:underline">Sign in</Link></p>
     </div>
