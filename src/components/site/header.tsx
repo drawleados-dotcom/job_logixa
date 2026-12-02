@@ -78,7 +78,6 @@ export function SiteFooter() {
         <div aria-hidden="true" className="pointer-events-none select-none px-8 font-display text-[18vw] font-semibold leading-[0.8] tracking-tighter text-white/[0.05] md:px-12 lg:text-[13rem]">LOGIXA</div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-8 py-5 text-xs text-primary-foreground/60 md:px-12">
           <span>© {new Date().getFullYear()} {BRAND.name}. All rights reserved.</span>
-          <span>Place lists from <a href="https://www.geonames.org" className="underline hover:text-white">GeoNames</a> (CC BY 4.0) and Wikidata · Photos from Unsplash</span>
         </div>
       </div>
     </footer>
