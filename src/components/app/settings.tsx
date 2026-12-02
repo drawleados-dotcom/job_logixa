@@ -5,10 +5,9 @@ import { assetUrl } from "@/lib/storage";
 import { PageHeader } from "./page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/misc";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { UploadForm, ActionButton } from "./action-button";
-import { uploadAvatarAction, signOutEverywhereAction, revokeSessionAction, signOutOtherSessionsAction } from "@/server/actions/auth";
+import { ActionButton } from "./action-button";
+import { AvatarCropUpload } from "./avatar-crop-upload";
+import { signOutEverywhereAction, revokeSessionAction, signOutOtherSessionsAction } from "@/server/actions/auth";
 import { MfaSettings, PhoneVerification } from "./security-forms";
 import { readSessionCookie } from "@/lib/auth/current";
 import { sha256 } from "@/lib/crypto";
@@ -36,10 +35,7 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
         <Card><CardHeader><CardTitle>Profile</CardTitle></CardHeader><CardContent className="space-y-5">
           <div className="flex items-center gap-4">
             <Avatar name={actor.name} src={avatar} className="h-16 w-16 text-lg" />
-            <UploadForm action={uploadAvatarAction} success="Profile picture updated" className="flex flex-1 flex-col gap-2 sm:flex-row">
-              <Input type="file" name="file" accept=".png,.jpg,.jpeg,.webp" required />
-              <Button type="submit" variant="outline">Upload</Button>
-            </UploadForm>
+            <AvatarCropUpload className="w-fit">Choose and position photo</AvatarCropUpload>
           </div>
           <AccountForm name={actor.name} />
         </CardContent></Card>
