@@ -22,8 +22,9 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} {BRAND.name} · {BRAND.tagline}</p>
       </div>
 
-      {/* Photo panel with a few floating product cards */}
-      <aside aria-hidden="true" className="relative hidden overflow-hidden rounded-[2rem] bg-primary lg:block">
+      {/* Photo panel with a few floating product cards. It is pinned to the viewport height so a long
+          form (sign-up, or any form at a high zoom level) scrolls beside it instead of stretching it. */}
+      <aside aria-hidden="true" className="relative hidden overflow-hidden rounded-[2rem] bg-primary lg:sticky lg:top-3 lg:block lg:h-[calc(100dvh-1.5rem)] lg:min-h-[32rem]">
         <Image src={photo.src} alt="" fill priority sizes="50vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/30 to-transparent" />
         <div className="absolute left-8 top-8 flex animate-float items-center gap-3 rounded-full bg-card/95 py-2 pl-2 pr-5 shadow-xl backdrop-blur">
