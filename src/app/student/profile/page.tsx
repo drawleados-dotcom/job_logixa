@@ -179,7 +179,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               {p.degree && <span className="mt-3 w-fit max-w-full truncate rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm">{p.degree}{p.branch ? ` · ${p.branch}` : ""}</span>}
               {institution && <p className="mt-auto pt-3 text-xs text-muted-foreground">{institution}</p>}
             </div>
-            <div className="relative mr-2 mt-6 h-[11rem] w-[8.5rem] shrink-0 self-end overflow-hidden rounded-t-[1.4rem] bg-primary/10">
+            <div className="relative my-3 mr-3 h-[11rem] w-[8.5rem] shrink-0 self-end overflow-hidden rounded-[1.4rem] bg-primary/10">
               {avatar
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={avatar} alt={actor.name} className="h-full w-full object-cover" />

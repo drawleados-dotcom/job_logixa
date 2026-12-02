@@ -8,7 +8,7 @@ import { uploadResumeAction } from "@/server/actions/student";
 /** Camera button on the profile photo: picking a file uploads it straight away. */
 export function PhotoButton({ hasPhoto }: { hasPhoto: boolean }) {
   return (
-    <UploadForm action={uploadAvatarAction} success="Profile photo updated" className="absolute bottom-1 right-1">
+    <UploadForm action={uploadAvatarAction} success="Profile photo updated" className="absolute bottom-2 right-2">
       <label title={hasPhoto ? "Change photo" : "Add a photo"} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-md transition-transform hover:scale-105 focus-within:ring-2 focus-within:ring-ring">
         <Camera className="h-4 w-4" />
         <span className="sr-only">{hasPhoto ? "Change profile photo" : "Add a profile photo"}</span>
