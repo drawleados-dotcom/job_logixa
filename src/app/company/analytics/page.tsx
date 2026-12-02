@@ -3,6 +3,7 @@ import { getActor } from "@/lib/auth/current";
 import { PageHeader } from "@/components/app/page";
 import { RecruitmentAnalytics } from "@/components/app/recruitment-analytics";
 import { MetricDefinitions } from "@/components/app/metric-definitions";
+import { NativeSelect } from "@/components/ui/input";
 
 export default async function CompanyAnalytics({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -14,7 +15,7 @@ export default async function CompanyAnalytics({ searchParams }: { searchParams:
       <PageHeader title="Recruitment analytics" description={jobId ? jobs.find((j) => j.id === jobId)!.title : "All jobs"} />
       <RecruitmentAnalytics jobId={jobId} sp={sp} basePath="/company/analytics" extraFilters={
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">Job
-          <select name="jobId" defaultValue={jobId ?? ""} className="h-9 rounded-xl border bg-background px-2 text-sm text-foreground"><option value="">All jobs</option>{jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select>
+          <NativeSelect name="jobId" defaultValue={jobId ?? ""} className="h-9 rounded-xl border bg-background px-2 text-sm text-foreground"><option value="">All jobs</option>{jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</NativeSelect>
         </label>} />
       <div className="mt-6"><MetricDefinitions /></div>
     </>

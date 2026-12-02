@@ -12,8 +12,8 @@ export function TicketControls({ id, status, priority }: { id: string; status: T
   const save = (v: { status?: TicketStatus; priority?: TicketPriority }) => start(async () => { const r = await ticketAction(id, v); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); });
   return (
     <div className="flex flex-wrap gap-2 text-sm">
-      <label className="flex items-center gap-1">Status <NativeSelect disabled={pending} className="h-8 w-36" defaultValue={status} onChange={(e) => save({ status: e.target.value as TicketStatus })}>{["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"].map((s) => <option key={s}>{s}</option>)}</NativeSelect></label>
-      <label className="flex items-center gap-1">Priority <NativeSelect disabled={pending} className="h-8 w-28" defaultValue={priority} onChange={(e) => save({ priority: e.target.value as TicketPriority })}>{["LOW", "MEDIUM", "HIGH", "URGENT"].map((s) => <option key={s}>{s}</option>)}</NativeSelect></label>
+      <label className="flex items-center gap-1">Status <NativeSelect disabled={pending} className="h-8 w-36" value={status} onChange={(e) => save({ status: e.target.value as TicketStatus })}>{["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"].map((s) => <option key={s}>{s}</option>)}</NativeSelect></label>
+      <label className="flex items-center gap-1">Priority <NativeSelect disabled={pending} className="h-8 w-28" value={priority} onChange={(e) => save({ priority: e.target.value as TicketPriority })}>{["LOW", "MEDIUM", "HIGH", "URGENT"].map((s) => <option key={s}>{s}</option>)}</NativeSelect></label>
     </div>
   );
 }

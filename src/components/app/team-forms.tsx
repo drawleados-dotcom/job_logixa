@@ -27,7 +27,7 @@ export function RoleSelect({ memberId, value, roles }: { memberId: string; value
   const router = useRouter();
   const [pending, start] = React.useTransition();
   return (
-    <NativeSelect className="h-8 w-40" disabled={pending} defaultValue={value} onChange={(e) => { const v = e.target.value; start(async () => { const r = await changeMemberRoleAction(memberId, v); if (r.ok) { toast.success(r.message); router.refresh(); } else { toast.error(r.error); e.target.value = value; } }); }}>
+    <NativeSelect className="h-8 w-40" disabled={pending} value={value} onChange={(e) => { const v = e.target.value; start(async () => { const r = await changeMemberRoleAction(memberId, v); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); }); }}>
       {roles.map((r) => <option key={r} value={r}>{r.replace("_", " ").toLowerCase()}</option>)}
     </NativeSelect>
   );

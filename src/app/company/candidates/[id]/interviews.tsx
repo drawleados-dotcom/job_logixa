@@ -4,6 +4,7 @@ import { CalendarPlus } from "lucide-react";
 import { interviewSchema, rescheduleSchema, feedbackSchema } from "@/lib/validation/hiring";
 import { scheduleInterviewAction, rescheduleInterviewAction, interviewStatusAction, feedbackAction, interviewOutcomeAction } from "@/server/actions/company";
 import { toast } from "sonner";
+import { NativeSelect } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { useActionForm, FInput, FSelect, FTextarea, FCheckbox, Field } from "@/components/app/form";
 import { ActionButton } from "@/components/app/action-button";
@@ -104,10 +105,10 @@ function Outcome({ interview, appId }: { interview: any; appId: string }) {
     if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error);
   });
   return (
-    <select aria-label="Round decision" disabled={pending} value="" onChange={(e) => e.target.value && set(e.target.value as never)} className="h-8 rounded-xl border border-input bg-background px-2 text-xs">
+    <NativeSelect aria-label="Round decision" disabled={pending} value="" onChange={(e) => e.target.value && set(e.target.value as never)} className="h-8 rounded-xl border border-input bg-background px-2 text-xs">
       <option value="">{interview.outcome ? `Decision: ${interview.outcome.toLowerCase()}` : "Record decision…"}</option>
       <option value="PASS">Pass</option><option value="HOLD">Hold</option><option value="FAIL">Fail</option>
-    </select>
+    </NativeSelect>
   );
 }
 

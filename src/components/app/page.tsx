@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Inbox, RotateCcw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { NativeSelect } from "@/components/ui/input";
 import { cn, humanize } from "@/lib/utils";
 import { STAGE_LABEL, STUDENT_STAGE_LABEL, type StudentStage } from "@/lib/constants";
 import type { ApplicationStage } from "@prisma/client";
@@ -135,10 +136,10 @@ export function FilterSelect({ label, options, className, allLabel = "All", ...p
   return (
     <label className={cn("flex min-w-[150px] flex-col gap-1.5 text-xs font-medium text-muted-foreground", className)}>
       <span className="pl-1">{label}</span>
-      <select className={cn(filterField, "cursor-pointer pr-8")} {...props}>
+      <NativeSelect className={cn(filterField, "cursor-pointer pr-8")} {...props}>
         <option value="">{allLabel}</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+      </NativeSelect>
     </label>
   );
 }

@@ -66,9 +66,11 @@ export function FTextarea<T extends FieldValues>({ form, name, label, hint, clas
   return <Field label={label} hint={hint} error={err(form, name)} className={className} required={required}><Textarea {...rest} {...form.register(name as string)} /></Field>;
 }
 export function FSelect<T extends FieldValues>({ form, name, label, hint, className, required, options, placeholder, ...rest }: FP<T> & Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "form"> & { options: { value: string; label: string }[]; placeholder?: string }) {
+  const registered = form.register(name as string);
+  const initialValue = form.getValues(name as string);
   return (
     <Field label={label} hint={hint} error={err(form, name)} className={className} required={required}>
-      <NativeSelect {...rest} {...form.register(name as string)}>
+      <NativeSelect {...rest} {...registered} defaultValue={String(initialValue ?? (placeholder === undefined ? options[0]?.value ?? "" : ""))}>
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </NativeSelect>

@@ -11,7 +11,7 @@ export function AdminRoleSelect({ memberId, value, type }: { memberId: string; v
   const [pending, start] = React.useTransition();
   const roles = type === "COMPANY" ? ORG_ROLES_COMPANY : ORG_ROLES_COLLEGE;
   return (
-    <NativeSelect className="h-8 w-40" defaultValue={value} disabled={pending} onChange={(e) => { const v = e.target.value; start(async () => { const r = await adminMemberRoleAction(memberId, v); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); }); }}>
+    <NativeSelect className="h-8 w-40" value={value} disabled={pending} onChange={(e) => { const v = e.target.value; start(async () => { const r = await adminMemberRoleAction(memberId, v); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); }); }}>
       {roles.map((r) => <option key={r} value={r}>{r.replace("_", " ").toLowerCase()}</option>)}
     </NativeSelect>
   );

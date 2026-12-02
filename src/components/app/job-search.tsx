@@ -2,9 +2,10 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import * as P from "@radix-ui/react-popover";
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/input";
 
 /** The fields the header search sets on the jobs page (see jobSearchSchema). */
 const FIELDS = ["q", "experience", "location"] as const;
@@ -131,7 +132,7 @@ function SearchForm() {
       />
       {divider}
       <div className="relative border-b lg:flex-1 lg:border-0">
-        <select
+        <NativeSelect
           name="experience"
           value={experience}
           onChange={(e) => setExperience(e.target.value)}
@@ -139,9 +140,8 @@ function SearchForm() {
           className={cn(field, "cursor-pointer appearance-none pr-10 lg:pr-10", !experience && "text-muted-foreground")}
         >
           <option value="">Select experience</option>
-          {EXPERIENCE.map((o) => <option key={o.value} value={o.value} className="text-foreground">{o.label}</option>)}
-        </select>
-        <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          {EXPERIENCE.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </NativeSelect>
       </div>
       {divider}
       <input
