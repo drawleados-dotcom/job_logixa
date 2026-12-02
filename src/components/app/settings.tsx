@@ -35,7 +35,7 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
         <Card><CardHeader><CardTitle>Profile</CardTitle></CardHeader><CardContent className="space-y-5">
           <div className="flex items-center gap-4">
             <Avatar name={actor.name} src={avatar} className="h-16 w-16 text-lg" />
-            <AvatarCropUpload className="w-fit">Choose and position photo</AvatarCropUpload>
+            <AvatarCropUpload currentImageUrl={avatar} className="w-fit">Choose and position photo</AvatarCropUpload>
           </div>
           <AccountForm name={actor.name} />
         </CardContent></Card>

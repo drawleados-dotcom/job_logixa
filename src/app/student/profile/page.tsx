@@ -185,7 +185,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={avatar} alt={actor.name} className="h-full w-full object-cover" />
                 : <span className="flex h-full w-full items-center justify-center font-display text-4xl font-semibold text-primary">{initials(actor.name)}</span>}
-              <PhotoButton hasPhoto={!!avatar} />
+              <PhotoButton hasPhoto={!!avatar} avatarUrl={avatar} />
             </div>
           </div>
           <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-4">
