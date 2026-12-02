@@ -25,13 +25,22 @@ export function ProviderIcon({ provider, className }: { provider: ProviderId; cl
 }
 
 /**
- * "Continue with Google / Microsoft" buttons, then an "or" divider before the email form.
+ * "Continue with Google / Microsoft" buttons with an "or" divider between them and the email form.
+ * `placement` says which side of the form they sit on: "before" (above it) or "after" (under its submit button).
  * Plain links: the provider sign-in is a full-page redirect.
  */
-export function ProviderButtons({ providers, href, verb = "Continue" }: { providers: ProviderId[]; href: (p: ProviderId) => string; verb?: string }) {
+export function ProviderButtons({ providers, href, verb = "Continue", placement = "before" }: {
+  providers: ProviderId[]; href: (p: ProviderId) => string; verb?: string; placement?: "before" | "after";
+}) {
   if (!providers.length) return null;
+  const divider = (
+    <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground" role="separator">
+      <span className="h-px flex-1 bg-border" />{placement === "before" ? "or use your email" : "or"}<span className="h-px flex-1 bg-border" />
+    </div>
+  );
   return (
     <div className="space-y-4">
+      {placement === "after" && divider}
       <div className={cn("grid gap-3", providers.length > 1 && "sm:grid-cols-2")}>
         {providers.map((p) => (
           <a
@@ -44,9 +53,7 @@ export function ProviderButtons({ providers, href, verb = "Continue" }: { provid
           </a>
         ))}
       </div>
-      <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground" role="separator">
-        <span className="h-px flex-1 bg-border" />or use your email<span className="h-px flex-1 bg-border" />
-      </div>
+      {placement === "before" && divider}
     </div>
   );
 }

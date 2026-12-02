@@ -256,7 +256,7 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 bg-background/85 backdrop-blur-md">
-          {/* The students' full job search opens under this bar. */}
+          {/* The students' full job search opens inside this bar. */}
           {(() => {
             const bar = (
               <>

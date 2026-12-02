@@ -36,7 +36,6 @@ export function LoginForm({ notice, error, as, next, providers, initialChallenge
       </div>
       {notice && <div className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-      <ProviderButtons providers={providers} href={(p) => `/auth/oauth/${p}${next ? `?next=${encodeURIComponent(next)}` : ""}`} />
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <FInput form={form} name="email" label="Email" type="email" autoComplete="email" />
         <FInput form={form} name="password" label="Password" type="password" autoComplete="current-password" />
@@ -52,6 +51,7 @@ export function LoginForm({ notice, error, as, next, providers, initialChallenge
           }}>Resend verification email</button>
         </div>
       )}
+      <ProviderButtons providers={providers} placement="after" href={(p) => `/auth/oauth/${p}${next ? `?next=${encodeURIComponent(next)}` : ""}`} />
       <p className="text-center text-sm text-muted-foreground">New to Logixa? <Link href={`/register${as ? `?type=${REG[as]}` : ""}`} className="font-medium text-primary hover:underline">Create an account</Link></p>
     </div>
   );

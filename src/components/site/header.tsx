@@ -75,9 +75,9 @@ export function SiteFooter() {
             </div>
           ))}
         </div>
-        <div aria-hidden="true" className="pointer-events-none select-none px-8 font-display text-[18vw] font-semibold leading-[0.8] tracking-tighter text-white/[0.05] md:px-12 lg:text-[13rem]">LOGIXA</div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-8 py-5 text-xs text-primary-foreground/60 md:px-12">
-          <span>© {new Date().getFullYear()} {BRAND.name}. All rights reserved.</span>
+        <div aria-hidden="true" className="pointer-events-none select-none px-8 text-center font-display text-[18vw] font-semibold leading-[0.8] tracking-tighter text-white/[0.05] md:px-12 lg:text-[13rem]">LOGIXA</div>
+        <div className="border-t border-white/10 px-8 py-5 text-center text-xs text-primary-foreground/60 md:px-12">
+          © {new Date().getFullYear()} {BRAND.name}. All rights reserved.
         </div>
       </div>
     </footer>

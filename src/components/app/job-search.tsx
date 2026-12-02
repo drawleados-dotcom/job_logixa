@@ -25,7 +25,8 @@ function useCurrentSearch(href: string) {
 const Ctx = React.createContext<{ href: string; close: () => void } | null>(null);
 
 /**
- * Wraps the header bar: the full search opens under it, centred on the page.
+ * Wraps the header bar. The full search opens inside the bar (centred in it on large screens,
+ * from its top on small ones) and everything behind it blurs until it closes.
  * Put `JobSearchTrigger` (the small pill) anywhere inside.
  */
 export function JobSearch({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
@@ -33,18 +34,28 @@ export function JobSearch({ href, className, children }: { href: string; classNa
   const ctx = React.useMemo(() => ({ href, close: () => setOpen(false) }), [href]);
   return (
     <Ctx.Provider value={ctx}>
-      <P.Root open={open} onOpenChange={setOpen}>
+      <P.Root open={open} onOpenChange={setOpen} modal>
         <P.Anchor asChild><div className={className}>{children}</div></P.Anchor>
+        {/* Blurs the page, header included; a click on it closes the search. (A popover portal takes one child.) */}
         <P.Portal>
+          <div aria-hidden="true" className="fixed inset-0 z-40 bg-primary/10 backdrop-blur-md duration-200 animate-in fade-in-0" />
+        </P.Portal>
+        <P.Portal>
+          {/* Placed under the bar, then moved up into it. No collision flipping: the bar is always at the top. */}
           <P.Content
             side="bottom"
             align="center"
-            sideOffset={8}
-            collisionPadding={16}
+            sideOffset={0}
+            avoidCollisions={false}
             aria-label="Search jobs"
-            className="z-50 w-[calc(100vw-2rem)] rounded-3xl border border-black/5 bg-popover p-2 shadow-2xl sm:w-[28rem] lg:w-[min(60rem,calc(100vw-2rem))] lg:rounded-full"
+            className={cn(
+              "z-50 w-[calc(100vw-2rem)] outline-none sm:w-[28rem] lg:w-[min(60rem,calc(var(--radix-popover-trigger-width)_-_2rem))]",
+              "translate-y-[calc(0.75rem_-_var(--radix-popover-trigger-height))] lg:translate-y-[calc(-50%_-_var(--radix-popover-trigger-height)_/_2)]",
+            )}
           >
-            <SearchForm />
+            <div className="rounded-3xl border border-black/5 bg-popover p-2 shadow-2xl duration-200 animate-in fade-in-0 zoom-in-95 lg:rounded-full">
+              <SearchForm />
+            </div>
           </P.Content>
         </P.Portal>
       </P.Root>
@@ -115,7 +126,7 @@ function SearchForm() {
           value={experience}
           onChange={(e) => setExperience(e.target.value)}
           aria-label="Experience"
-          className={cn(field, "cursor-pointer appearance-none pr-10", !experience && "text-muted-foreground")}
+          className={cn(field, "cursor-pointer appearance-none pr-10 lg:pr-10", !experience && "text-muted-foreground")}
         >
           <option value="">Select experience</option>
           {EXPERIENCE.map((o) => <option key={o.value} value={o.value} className="text-foreground">{o.label}</option>)}
