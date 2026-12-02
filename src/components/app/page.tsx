@@ -1,50 +1,73 @@
 import * as React from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Inbox } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Inbox, RotateCcw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { cn, humanize } from "@/lib/utils";
 import { STAGE_LABEL, STUDENT_STAGE_LABEL, type StudentStage } from "@/lib/constants";
 import type { ApplicationStage } from "@prisma/client";
 
-export function PageHeader({ title, description, actions, back }: { title: string; description?: React.ReactNode; actions?: React.ReactNode; back?: { href: string; label: string } }) {
+/**
+ * Big page title (with an optional muted "/ crumb" after it), a description and actions on the right.
+ * `back` shows a pill link above the title.
+ */
+export function PageHeader({ title, description, actions, back, crumb }: {
+  title: string; description?: React.ReactNode; actions?: React.ReactNode; back?: { href: string; label: string }; crumb?: string;
+}) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {back && <Link href={back.href} className="mb-1 inline-block text-xs text-muted-foreground hover:text-foreground">← {back.label}</Link>}
-        <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+        {back && (
+          <Link href={back.href} className="mb-3 inline-flex max-w-full items-center gap-1.5 rounded-full bg-card py-1.5 pl-2 pr-3.5 text-xs font-medium text-muted-foreground shadow-sm ring-1 ring-black/[0.04] transition-colors hover:text-foreground">
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{back.label}</span>
+          </Link>
+        )}
+        <h1 className="break-words font-display text-3xl font-medium tracking-tight md:text-[2.5rem] md:leading-[1.1]">
+          {title}
+          {crumb && <span className="ml-2 align-middle text-base font-normal tracking-normal text-muted-foreground">/ {crumb}</span>}
+        </h1>
+        {description && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function KpiCard({ label, value, hint, icon: Icon, href, tone = "default" }: { label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: LucideIcon; href?: string; tone?: "default" | "success" | "warning" | "destructive" }) {
-  const toneCls = { default: "bg-primary/10 text-primary", success: "bg-success/15 text-success", warning: "bg-warning/15 text-warning", destructive: "bg-destructive/10 text-destructive" }[tone];
+const TONE = {
+  default: "bg-primary/[0.07] text-primary",
+  success: "bg-brand-teal/[0.12] text-brand-teal",
+  warning: "bg-warning/[0.14] text-warning",
+  destructive: "bg-destructive/10 text-destructive",
+} as const;
+
+export function KpiCard({ label, value, hint, icon: Icon, href, tone = "default" }: { label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: LucideIcon; href?: string; tone?: keyof typeof TONE }) {
   const body = (
-    <Card className={cn("p-4 transition-shadow", href && "hover:shadow-md")}>
+    <Card className={cn("relative h-full p-5 transition-shadow", href && "group hover:shadow-lg")}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
-          <div className="mt-1.5 text-2xl font-semibold tabular-nums">{value}</div>
-          {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
+        <div className="flex min-w-0 items-center gap-2.5">
+          {Icon && <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", TONE[tone])}><Icon className="h-4 w-4" /></span>}
+          <div className="truncate text-sm font-medium text-muted-foreground">{label}</div>
         </div>
-        {Icon && <div className={cn("rounded-lg p-2", toneCls)}><Icon className="h-4 w-4" /></div>}
+        {href && <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />}
       </div>
+      <div className="mt-4 font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{value}</div>
+      {hint && <div className="mt-2 text-xs text-muted-foreground">{hint}</div>}
     </Card>
   );
-  return href ? <Link href={href}>{body}</Link> : body;
+  return href ? <Link href={href} className="block h-full rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{body}</Link> : body;
 }
 
 export function EmptyState({ title, description, action, icon: Icon = Inbox }: { title: string; description?: string; action?: React.ReactNode; icon?: LucideIcon }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card px-6 py-12 text-center">
-      <div className="mb-3 rounded-full bg-muted p-3"><Icon className="h-5 w-5 text-muted-foreground" /></div>
-      <h3 className="text-sm font-semibold">{title}</h3>
+    <div className="panel flex flex-col items-center justify-center px-6 py-14 text-center">
+      <div className="relative mb-4">
+        <div className="hatch absolute -inset-2 rounded-full text-brand-teal/25" aria-hidden="true" />
+        <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-card shadow-sm ring-1 ring-black/5"><Icon className="h-6 w-6 text-primary" /></div>
+      </div>
+      <h3 className="text-base font-semibold">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
@@ -57,7 +80,11 @@ const STAGE_VARIANT: Partial<Record<string, BadgeProps["variant"]>> = {
 
 export function StatusBadge({ status, label, className }: { status: string; label?: string; className?: string }) {
   const text = label ?? STAGE_LABEL[status as ApplicationStage] ?? STUDENT_STAGE_LABEL[status as StudentStage] ?? humanize(status);
-  return <Badge variant={STAGE_VARIANT[status] ?? "default"} className={className}>{text}</Badge>;
+  return (
+    <Badge variant={STAGE_VARIANT[status] ?? "default"} className={className}>
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{text}
+    </Badge>
+  );
 }
 
 export function Pagination({ page, pageSize, total, searchParams, basePath }: { page: number; pageSize: number; total: number; searchParams: Record<string, string | string[] | undefined>; basePath: string }) {
@@ -68,13 +95,14 @@ export function Pagination({ page, pageSize, total, searchParams, basePath }: { 
     sp.set("page", String(p));
     return `${basePath}?${sp.toString()}`;
   };
+  const pill = "icon-btn h-9 w-9";
   return (
-    <div className="flex items-center justify-between gap-2 border-t px-3 py-3 text-sm text-muted-foreground">
+    <div className="flex items-center justify-between gap-2 border-t px-6 py-4 text-sm text-muted-foreground">
       <span>{total === 0 ? "No results" : `Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total}`}</span>
-      <div className="flex gap-1">
-        <Link aria-disabled={page <= 1} className={cn("rounded-md border px-3 py-1 hover:bg-muted", page <= 1 && "pointer-events-none opacity-40")} href={href(page - 1)}>Prev</Link>
-        <span className="px-2 py-1">{page} / {pages}</span>
-        <Link aria-disabled={page >= pages} className={cn("rounded-md border px-3 py-1 hover:bg-muted", page >= pages && "pointer-events-none opacity-40")} href={href(page + 1)}>Next</Link>
+      <div className="flex items-center gap-2">
+        <Link aria-label="Previous page" aria-disabled={page <= 1} className={cn(pill, page <= 1 && "pointer-events-none opacity-40")} href={href(page - 1)}><ChevronLeft /></Link>
+        <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium tabular-nums text-foreground">{page} / {pages}</span>
+        <Link aria-label="Next page" aria-disabled={page >= pages} className={cn(pill, page >= pages && "pointer-events-none opacity-40")} href={href(page + 1)}><ChevronRight /></Link>
       </div>
     </div>
   );
@@ -83,27 +111,31 @@ export function Pagination({ page, pageSize, total, searchParams, basePath }: { 
 /** GET form that writes filters into the URL (server components read them). */
 export function FilterBar({ children, action, className }: { children: React.ReactNode; action?: string; className?: string }) {
   return (
-    <form action={action} className={cn("mb-4 flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3", className)}>
+    <form action={action} className={cn("panel mb-5 flex flex-wrap items-end gap-3 p-4", className)}>
       {children}
-      <button type="submit" className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Apply</button>
-      <Link href={action ?? "?"} className="h-9 rounded-md border px-3 py-2 text-sm hover:bg-muted">Reset</Link>
+      <div className="flex gap-2">
+        <button type="submit" className="h-10 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">Apply</button>
+        <Link href={action ?? "?"} className="inline-flex h-10 items-center gap-1.5 rounded-full border bg-card px-4 text-sm hover:bg-muted"><RotateCcw className="h-3.5 w-3.5" />Reset</Link>
+      </div>
     </form>
   );
 }
 
+const filterField = "h-10 rounded-full border border-transparent bg-muted px-4 text-sm text-foreground outline-none transition-colors hover:border-border focus:border-ring focus:bg-card";
+
 export function FilterInput({ label, className, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
-    <label className={cn("flex min-w-[140px] flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground", className)}>
-      {label}
-      <input className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-ring" {...props} />
+    <label className={cn("flex min-w-[150px] flex-1 flex-col gap-1.5 text-xs font-medium text-muted-foreground", className)}>
+      <span className="pl-1">{label}</span>
+      <input className={filterField} {...props} />
     </label>
   );
 }
 export function FilterSelect({ label, options, className, allLabel = "All", ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: { value: string; label: string }[]; allLabel?: string }) {
   return (
-    <label className={cn("flex min-w-[140px] flex-col gap-1 text-xs font-medium text-muted-foreground", className)}>
-      {label}
-      <select className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" {...props}>
+    <label className={cn("flex min-w-[150px] flex-col gap-1.5 text-xs font-medium text-muted-foreground", className)}>
+      <span className="pl-1">{label}</span>
+      <select className={cn(filterField, "cursor-pointer pr-8")} {...props}>
         <option value="">{allLabel}</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
@@ -113,9 +145,9 @@ export function FilterSelect({ label, options, className, allLabel = "All", ...p
 
 export function DL({ items, className }: { items: [string, React.ReactNode][]; className?: string }) {
   return (
-    <dl className={cn("grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2", className)}>
+    <dl className={cn("grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-2", className)}>
       {items.map(([k, v]) => (
-        <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-0.5 break-words font-medium">{v ?? "—"}</dd></div>
+        <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 break-words font-medium">{v ?? "—"}</dd></div>
       ))}
     </dl>
   );

@@ -20,12 +20,12 @@ export default async function StudentDrive({ params }: { params: Promise<{ id: s
       <PageHeader title={drive.title} description={`${drive.college.name} · ${formatDate(drive.driveDate)}`} back={{ href: "/student/drives", label: "Placement drives" }}
         actions={registered ? <ActionButton variant="outline" confirm="Cancel your registration?" action={unregisterDriveAction.bind(null, drive.id)}>Unregister</ActionButton>
           : <ActionButton disabled={!eligibility.eligible || !open} action={registerDriveAction.bind(null, drive.id)}>Register for drive</ActionButton>} />
-      {!eligibility.eligible && <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Not eligible: {eligibility.reasons.join("; ")}</div>}
+      {!eligibility.eligible && <div className="mb-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Not eligible: {eligibility.reasons.join("; ")}</div>}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card><CardHeader><CardTitle>Roles in this drive</CardTitle></CardHeader><CardContent className="space-y-3">
             {drive.jobs.length === 0 ? <p className="text-sm text-muted-foreground">Participating companies haven&apos;t posted roles yet. You&apos;ll be notified.</p> : drive.jobs.map((j) => (
-              <div key={j.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
+              <div key={j.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3">
                 <div><div className="font-medium">{j.title}</div><div className="text-sm text-muted-foreground">{j.org.name} · {formatSalaryRange(j.salaryMin, j.salaryMax, j.currency)}</div></div>
                 {j.applications[0] ? <Link href={`/student/applications/${j.applications[0].id}`}><StatusBadge status={j.applications[0].stage} /></Link>
                   : registered ? <Button asChild size="sm"><Link href={`/student/jobs/${j.id}`}>View & apply</Link></Button> : <span className="text-xs text-muted-foreground">Register to apply</span>}
@@ -33,7 +33,7 @@ export default async function StudentDrive({ params }: { params: Promise<{ id: s
             ))}
           </CardContent></Card>
           <Card><CardHeader><CardTitle>Schedule</CardTitle></CardHeader><CardContent>
-            {drive.schedule.length === 0 ? <p className="text-sm text-muted-foreground">Schedule not published yet.</p> : <ol className="space-y-3">{drive.schedule.map((s) => <li key={s.id} className="rounded-lg border p-3"><div className="font-medium">{s.title}</div><div className="text-sm text-muted-foreground">{formatDateTime(s.startsAt)}{s.venue && ` · ${s.venue}`}</div>{s.description && <p className="text-sm">{s.description}</p>}</li>)}</ol>}
+            {drive.schedule.length === 0 ? <p className="text-sm text-muted-foreground">Schedule not published yet.</p> : <ol className="space-y-3">{drive.schedule.map((s) => <li key={s.id} className="rounded-2xl border p-3"><div className="font-medium">{s.title}</div><div className="text-sm text-muted-foreground">{formatDateTime(s.startsAt)}{s.venue && ` · ${s.venue}`}</div>{s.description && <p className="text-sm">{s.description}</p>}</li>)}</ol>}
           </CardContent></Card>
         </div>
         <Card className="h-fit"><CardHeader><CardTitle>Details</CardTitle></CardHeader><CardContent>

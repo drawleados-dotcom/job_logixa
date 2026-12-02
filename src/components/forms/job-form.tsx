@@ -80,7 +80,7 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
         <FInput form={form} name="graduationYears" label="Eligible batches" placeholder="2025, 2026" />
         {degrees.length > 0 && (
           <Field label="Eligible degrees" hint="Leave empty to accept all degrees" className="sm:col-span-2">
-            <div className="grid max-h-40 gap-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-3">
+            <div className="grid max-h-40 gap-1 overflow-y-auto rounded-xl border p-2 sm:grid-cols-3">
               {degrees.map((deg) => <label key={deg} className="flex items-center gap-2 text-sm"><input type="checkbox" value={deg} {...form.register("eligibleDegrees")} />{deg}</label>)}
             </div>
           </Field>
@@ -92,7 +92,7 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
           <FSelect form={form} name="collegeRestriction" label="College applicants" options={[{ value: "OPEN_TO_ALL", label: "Open to all candidates" }, { value: "SELECTED_COLLEGES", label: "Only students of selected colleges" }, { value: "NO_COLLEGE_APPLICANTS", label: "Only candidates without a college (experienced hires)" }]} className="sm:col-span-2" />
           {restriction === "SELECTED_COLLEGES" && (
             <Field label="Allowed colleges" error={(form.formState.errors as any).allowedCollegeIds?.message} className="sm:col-span-2">
-              <div className="grid max-h-48 gap-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-2">
+              <div className="grid max-h-48 gap-1 overflow-y-auto rounded-xl border p-2 sm:grid-cols-2">
                 {colleges.map((c) => <label key={c.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={c.id} {...form.register("allowedCollegeIds")} />{c.name}</label>)}
               </div>
             </Field>

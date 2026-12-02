@@ -34,8 +34,8 @@ export function LoginForm({ notice, error, as, next, providers, initialChallenge
         <h1 className="text-2xl font-semibold">{as ? TITLE[as] : "Welcome back"}</h1>
         <p className="text-sm text-muted-foreground">{as ? "Or sign in with your email and password" : "Sign in to your Logixa account"}</p>
       </div>
-      {notice && <div className="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</div>}
-      {error && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+      {notice && <div className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</div>}
+      {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
       <ProviderButtons providers={providers} href={(p) => `/auth/oauth/${p}${next ? `?next=${encodeURIComponent(next)}` : ""}`} />
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <FInput form={form} name="email" label="Email" type="email" autoComplete="email" />
@@ -44,7 +44,7 @@ export function LoginForm({ notice, error, as, next, providers, initialChallenge
         <Button type="submit" className="w-full" loading={pending}>Sign in</Button>
       </form>
       {unverified && (
-        <div className="rounded-md border bg-muted/50 p-3 text-sm">
+        <div className="rounded-xl border bg-muted/50 p-3 text-sm">
           Your email isn&apos;t verified yet.{" "}
           <button className="font-medium text-primary hover:underline" onClick={async () => {
             const r = await resendVerificationAction(unverified);

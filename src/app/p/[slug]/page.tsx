@@ -33,7 +33,7 @@ export default async function PublicPortfolio({ params }: { params: Promise<{ sl
         <h2 className="mb-4 mt-10 text-lg font-semibold">Projects</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {p.projects.map((pr, i) => (
-            <div key={pr.id} className="overflow-hidden rounded-xl border bg-card">
+            <div key={pr.id} className="overflow-hidden rounded-3xl border border-black/[0.05] bg-card">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {images[i] && <img src={images[i]!} alt={pr.title} className="h-40 w-full object-cover" />}
               <div className="p-4">
@@ -50,7 +50,7 @@ export default async function PublicPortfolio({ params }: { params: Promise<{ sl
         </div>
         {(p.experiences.length > 0 || p.internships.length > 0) && <h2 className="mb-4 mt-10 text-lg font-semibold">Experience</h2>}
         <div className="space-y-3">
-          {p.experiences.map((e) => <div key={e.id} className="rounded-lg border bg-card p-4"><div className="font-medium">{e.title} · {e.company}</div><div className="text-xs text-muted-foreground">{formatDate(e.startDate, "MMM yyyy")} – {e.current ? "Present" : formatDate(e.endDate, "MMM yyyy")}</div></div>)}
+          {p.experiences.map((e) => <div key={e.id} className="rounded-2xl border bg-card p-4"><div className="font-medium">{e.title} · {e.company}</div><div className="text-xs text-muted-foreground">{formatDate(e.startDate, "MMM yyyy")} – {e.current ? "Present" : formatDate(e.endDate, "MMM yyyy")}</div></div>)}
         </div>
         {p.certifications.length > 0 && <><h2 className="mb-4 mt-10 text-lg font-semibold">Certifications</h2><ul className="list-disc space-y-1 pl-5 text-sm">{p.certifications.map((c) => <li key={c.id}>{c.name}{c.issuer && ` – ${c.issuer}`}</li>)}</ul></>}
         {p.achievements.length > 0 && <><h2 className="mb-4 mt-10 text-lg font-semibold">Achievements</h2><ul className="list-disc space-y-1 pl-5 text-sm">{p.achievements.map((a) => <li key={a.id}>{a.title}</li>)}</ul></>}

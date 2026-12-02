@@ -9,7 +9,7 @@ import { formatDate, humanize, initials } from "@/lib/utils";
 export function JobPreview({ job, orgName }: { job: Job & { questions: { id: string; question: string; required: boolean }[] }; orgName: string }) {
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-3xl border border-black/[0.05] bg-card p-6">
         <div className="flex items-start gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-lg font-bold text-primary">{initials(orgName)}</div>
           <div className="min-w-0">
@@ -25,10 +25,10 @@ export function JobPreview({ job, orgName }: { job: Job & { questions: { id: str
           <div className="flex items-center gap-2"><Clock className="h-4 w-4 text-muted-foreground" />{job.deadline ? `Apply by ${formatDate(job.deadline)}` : "Open until filled"}</div>
         </div>
       </div>
-      <section className="rounded-xl border bg-card p-6"><h3 className="mb-3 text-lg font-semibold">About the role</h3><p className="whitespace-pre-line text-sm leading-relaxed">{job.description}</p></section>
-      {job.responsibilities && <section className="rounded-xl border bg-card p-6"><h3 className="mb-3 text-lg font-semibold">Responsibilities</h3><p className="whitespace-pre-line text-sm leading-relaxed">{job.responsibilities}</p></section>}
+      <section className="rounded-3xl border border-black/[0.05] bg-card p-6"><h3 className="mb-3 text-lg font-semibold">About the role</h3><p className="whitespace-pre-line text-sm leading-relaxed">{job.description}</p></section>
+      {job.responsibilities && <section className="rounded-3xl border border-black/[0.05] bg-card p-6"><h3 className="mb-3 text-lg font-semibold">Responsibilities</h3><p className="whitespace-pre-line text-sm leading-relaxed">{job.responsibilities}</p></section>}
       <JobSections job={job} />
-      {job.questions.length > 0 && <section className="rounded-xl border bg-card p-6"><h3 className="mb-3 text-lg font-semibold">Screening questions</h3><ol className="list-decimal space-y-1 pl-5 text-sm">{job.questions.map((q) => <li key={q.id}>{q.question}{q.required ? " *" : ""}</li>)}</ol></section>}
+      {job.questions.length > 0 && <section className="rounded-3xl border border-black/[0.05] bg-card p-6"><h3 className="mb-3 text-lg font-semibold">Screening questions</h3><ol className="list-decimal space-y-1 pl-5 text-sm">{job.questions.map((q) => <li key={q.id}>{q.question}{q.required ? " *" : ""}</li>)}</ol></section>}
     </div>
   );
 }

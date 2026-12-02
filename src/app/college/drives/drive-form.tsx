@@ -34,7 +34,7 @@ export function DriveDialog({ departments, drive }: { departments: { id: string;
           <FInput form={form} name="minCgpa" label="Minimum CGPA" type="number" step="0.1" />
           <FInput form={form} name="maxBacklogs" label="Max active backlogs" type="number" />
           <Field label="Eligible departments (none = all)" className="sm:col-span-2">
-            <div className="grid gap-1 rounded-md border p-2 sm:grid-cols-3">{departments.map((d) => <label key={d.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={d.id} {...form.register("departmentIds")} />{d.code}</label>)}</div>
+            <div className="grid gap-1 rounded-xl border p-2 sm:grid-cols-3">{departments.map((d) => <label key={d.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={d.id} {...form.register("departmentIds")} />{d.code}</label>)}</div>
           </Field>
           <div className="flex justify-end sm:col-span-2"><Button type="submit" loading={pending}>Save</Button></div>
         </form>

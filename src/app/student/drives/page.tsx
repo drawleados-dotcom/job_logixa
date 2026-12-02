@@ -16,7 +16,7 @@ function Announcements({ items }: { items: Awaited<ReturnType<typeof studentAnno
       <CardHeader><CardTitle className="flex items-center gap-2"><Megaphone className="h-4 w-4 text-primary" /> Placement announcements</CardTitle></CardHeader>
       <CardContent className="grid gap-3 md:grid-cols-2">
         {items.map((a) => (
-          <div key={a.id} className="rounded-lg border p-3">
+          <div key={a.id} className="rounded-2xl border p-3">
             <div className="text-sm font-medium">{a.title}</div>
             <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{a.body}</p>
             <div className="mt-1 text-[11px] text-muted-foreground">{a.org?.name ?? "Logixa"} · {timeAgo(a.createdAt)}</div>

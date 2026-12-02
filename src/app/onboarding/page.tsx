@@ -37,7 +37,7 @@ export default async function OnboardingPage() {
         <div className="mb-6"><Logo href={null} /></div>
         <h1 className="text-2xl font-semibold">{titles[actor.role as keyof typeof titles]}</h1>
         <p className="mb-6 text-sm text-muted-foreground">{actor.role === "STUDENT" ? "Two quick steps" : "One step"} · You can edit everything later.</p>
-        <div className="rounded-xl border bg-card p-6 shadow-sm">{body}</div>
+        <div className="rounded-3xl border border-black/[0.05] bg-card p-6 shadow-sm">{body}</div>
       </div>
     </div>
   );

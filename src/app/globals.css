@@ -4,69 +4,80 @@
 
 @layer base {
   :root {
-    --background: 220 33% 98%;
-    --foreground: 222 47% 11%;
+    /* Soft page canvas with white panels on top; the Logixa brand colours drive everything else. */
+    --background: 220 26% 95%;
+    --foreground: 224 45% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 224 45% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 220 90% 36%;
+    --popover-foreground: 224 45% 12%;
+    /* Brand navy: buttons, active navigation, tab bars, links. */
+    --primary: 223 90% 24%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 94%;
-    --secondary-foreground: 222 47% 18%;
-    --muted: 220 14% 95%;
-    --muted-foreground: 220 9% 44%;
-    --accent: 214 95% 95%;
-    --accent-foreground: 220 90% 30%;
-    --destructive: 0 72% 50%;
+    --secondary: 220 24% 92.5%;
+    --secondary-foreground: 224 40% 18%;
+    --muted: 220 24% 95.5%;
+    --muted-foreground: 222 10% 44%;
+    --accent: 220 34% 93.5%;
+    --accent-foreground: 223 90% 24%;
+    --destructive: 356 72% 50%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 62% 34%;
+    --success: 170 88% 28%;
     --success-foreground: 0 0% 100%;
     --warning: 32 92% 42%;
     --warning-foreground: 0 0% 100%;
-    --border: 220 13% 89%;
-    --input: 220 13% 86%;
-    --ring: 220 90% 45%;
-    --radius: 0.6rem;
-    --sidebar: 224 92% 15%;
-    --sidebar-foreground: 210 40% 96%;
-    --sidebar-muted: 218 35% 72%;
-    --sidebar-accent: 221 75% 26%;
+    --border: 220 20% 89%;
+    --input: 220 18% 85%;
+    --ring: 173 97% 30%;
+    --radius: 1rem;
+    /* The portal sidebar sits on the page canvas. */
+    --sidebar: 220 26% 95%;
+    --sidebar-foreground: 224 45% 12%;
+    --sidebar-muted: 222 10% 46%;
+    --sidebar-accent: 220 24% 90%;
     /* Logixa brand palette (from the logo) */
     --brand-navy: 223 98% 22%;
     --brand-blue: 220 97% 30%;
     --brand-teal: 173 97% 30%;
   }
-  .dark {
-    --background: 222 47% 7%;
-    --foreground: 210 40% 96%;
-    --card: 222 40% 10%;
-    --card-foreground: 210 40% 96%;
-    --popover: 222 40% 10%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 8%;
-    --secondary: 217 25% 18%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 217 25% 15%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 217 40% 20%;
-    --accent-foreground: 210 40% 96%;
-    --destructive: 0 70% 55%;
-    --success: 152 55% 45%;
-    --warning: 38 92% 55%;
-    --border: 217 25% 20%;
-    --input: 217 25% 24%;
-    --ring: 217 91% 60%;
-    --sidebar: 224 80% 8%;
-    --sidebar-accent: 217 40% 16%;
-  }
   * { @apply border-border; }
+  html { scroll-behavior: smooth; }
   body { @apply bg-background text-foreground antialiased; }
+  h1, h2, h3 { @apply font-display; }
   /* Edge adds its own reveal button to password fields; ours (PasswordInput) replaces it. */
   input::-ms-reveal { display: none; }
+  ::selection { background: hsl(var(--brand-teal) / 0.2); }
+}
+
+@layer components {
+  /** The white panels everything sits on. */
+  .panel {
+    @apply rounded-3xl border border-black/[0.04] bg-card text-card-foreground shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-18px_rgba(15,23,42,0.12)];
+  }
+  /** Circular icon button (download, print, edit…). */
+  .icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:h-4 [&_svg]:w-4;
+  }
 }
 
 @layer utilities {
   .scrollbar-thin { scrollbar-width: thin; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  /** Diagonal hatching in the current text colour (progress and match bars). */
+  .hatch { background-image: repeating-linear-gradient(-45deg, currentColor 0 1.5px, transparent 1.5px 7px); }
+  /** Faint dot grid for hero backgrounds. */
+  .dot-grid { background-image: radial-gradient(hsl(var(--foreground) / 0.09) 1px, transparent 1px); background-size: 22px 22px; }
+  .text-balance { text-wrap: balance; }
+}
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.animate-marquee { animation: marquee 40s linear infinite; }
+.animate-float { animation: float-y 6s ease-in-out infinite; }
+.animate-rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee, .animate-float, .animate-rise { animation: none; }
+  html { scroll-behavior: auto; }
 }

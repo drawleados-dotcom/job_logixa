@@ -63,7 +63,7 @@ function ClarificationReply({ offerId, appId }: { offerId: string; appId: string
   const [text, setText] = React.useState("");
   const [pending, start] = React.useTransition();
   return (
-    <div className="space-y-2 rounded-md border border-warning/40 p-3">
+    <div className="space-y-2 rounded-xl border border-warning/40 p-3">
       <div className="text-sm font-medium">Reply to the candidate&apos;s question</div>
       <Textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label="Reply" />
       <Button size="sm" loading={pending} disabled={!text.trim()} onClick={() => start(async () => { const r = await offerClarificationReplyAction(offerId, appId, text); if (r.ok) { toast.success(r.message); setText(""); router.refresh(); } else toast.error(r.error); })}>Send reply</Button>
@@ -92,7 +92,7 @@ export function OfferPanel({ appId, stage, offer, letterUrl, jobTitle, canRecrui
   return (
     <div className="space-y-5">
       {offer && (
-        <div className="space-y-3 rounded-lg border p-4">
+        <div className="space-y-3 rounded-2xl border p-4">
           <div className="flex items-center justify-between"><span className="font-semibold">{offer.title} <span className="text-xs font-normal text-muted-foreground">v{offer.version}</span></span><StatusBadge status={offer.joinedAt ? "HIRED" : offer.status} label={offer.joinedAt ? "Joined" : undefined} /></div>
           <DL items={[["Compensation", formatMoney(offer.salary, offer.currency)], ["Bonus", offer.bonus ? formatMoney(offer.bonus, offer.currency) : "—"], ["Joining", formatDate(offer.joiningDate)], ["Respond by", formatDate(offer.expiresAt)], ["Sent", formatDateTime(offer.sentAt)], ["Responded", formatDateTime(offer.respondedAt)], ...(offer.joinedAt ? [["Joined on", formatDate(offer.joinedAt)] as [string, string]] : [])]} />
           {offer.declineReason && <p className="text-sm text-destructive">Decline reason: {offer.declineReason}</p>}

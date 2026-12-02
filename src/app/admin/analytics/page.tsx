@@ -12,9 +12,9 @@ export default async function PlatformAnalytics({ searchParams }: { searchParams
   return (
     <>
       <PageHeader title="Platform analytics" />
-      <form className="mb-6 flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3">
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">From<input type="date" name="from" defaultValue={format(range.from, "yyyy-MM-dd")} className="h-9 rounded-md border px-2 text-sm text-foreground" /></label>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">To<input type="date" name="to" defaultValue={format(range.to, "yyyy-MM-dd")} className="h-9 rounded-md border px-2 text-sm text-foreground" /></label>
+      <form className="mb-6 flex flex-wrap items-end gap-2 rounded-3xl border border-black/[0.05] bg-card p-3">
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">From<input type="date" name="from" defaultValue={format(range.from, "yyyy-MM-dd")} className="h-9 rounded-xl border px-2 text-sm text-foreground" /></label>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">To<input type="date" name="to" defaultValue={format(range.to, "yyyy-MM-dd")} className="h-9 rounded-xl border px-2 text-sm text-foreground" /></label>
         <Button type="submit">Apply</Button>
       </form>
       <div className="grid gap-4 sm:grid-cols-4"><KpiCard label="Users" value={a.users} /><KpiCard label="Applications" value={a.applications} /><KpiCard label="Hires" value={a.hires} tone="success" /><KpiCard label="Live jobs" value={a.liveJobs} /></div>

@@ -42,7 +42,7 @@ export function JobSearch({ href, className, children }: { href: string; classNa
             sideOffset={8}
             collisionPadding={16}
             aria-label="Search jobs"
-            className="z-50 w-[calc(100vw-2rem)] rounded-2xl border bg-popover p-2 shadow-xl sm:w-[28rem] lg:w-[min(60rem,calc(100vw-2rem))] lg:rounded-full"
+            className="z-50 w-[calc(100vw-2rem)] rounded-3xl border border-black/5 bg-popover p-2 shadow-2xl sm:w-[28rem] lg:w-[min(60rem,calc(100vw-2rem))] lg:rounded-full"
           >
             <SearchForm />
           </P.Content>
@@ -63,12 +63,12 @@ export function JobSearchTrigger({ className }: { className?: string }) {
         type="button"
         aria-label={summary ? `Search jobs: ${summary}` : "Search jobs"}
         className={cn(
-          "flex h-10 items-center gap-2 rounded-full border bg-background p-1.5 text-sm text-foreground shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pl-4",
+          "flex h-12 items-center gap-2 rounded-full bg-card p-1.5 text-sm text-foreground shadow-sm ring-1 ring-black/[0.04] transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pl-4",
           className,
         )}
       >
         <span className={cn("hidden min-w-0 flex-1 truncate text-left sm:block", !summary && "text-muted-foreground")}>{summary || "Search jobs here"}</span>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
           <Search className="h-4 w-4" />
         </span>
       </button>

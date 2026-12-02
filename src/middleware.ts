@@ -25,4 +25,5 @@ export function middleware(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/files).*)"] };
+// /demo-old is the previous version, proxied to its own container (next.config.ts).
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/files|demo-old).*)"] };

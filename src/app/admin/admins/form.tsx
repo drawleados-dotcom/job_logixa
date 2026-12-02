@@ -15,7 +15,7 @@ export function InviteAdminForm() {
       <FInput form={form} name="name" label="Full name" required />
       <FInput form={form} name="email" label="Work email" type="email" required />
       <Button type="submit" loading={pending} className="w-full">Send invitation</Button>
-      {devUrl && <p className="break-all rounded-md border border-warning/40 bg-warning/10 p-2 text-xs"><b>Email isn&apos;t set up on this server.</b> Activation link: <a className="text-primary underline" href={devUrl}>{devUrl}</a></p>}
+      {devUrl && <p className="break-all rounded-xl border border-warning/40 bg-warning/10 p-2 text-xs"><b>Email isn&apos;t set up on this server.</b> Activation link: <a className="text-primary underline" href={devUrl}>{devUrl}</a></p>}
     </form>
   );
 }

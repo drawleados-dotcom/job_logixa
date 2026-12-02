@@ -12,14 +12,25 @@ export type Portal = "student" | "company" | "college" | "admin";
 
 export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
   student: [
-    // No dashboard for students: /student opens Find Jobs. These are the header links, in order.
+    // No dashboard for students: /student opens Find Jobs.
     { items: [
       { href: "/student/jobs", label: "Find Jobs", icon: Search },
       { href: "/student/internships", label: "Internships", icon: Layers },
       { href: "/student/drives", label: "Placement Drives", icon: Megaphone },
       { href: "/student/events", label: "Events", icon: CalendarDays },
     ] },
-    // Applications, interviews, offers, profile, resumes, portfolio, support and settings are in the account menu (STUDENT_ACCOUNT).
+    { section: "My activity", items: [
+      { href: "/student/applications", label: "My Applications", icon: KanbanSquare },
+      { href: "/student/interviews", label: "Interviews", icon: CalendarClock },
+      { href: "/student/offers", label: "Offers", icon: BadgeCheck },
+    ] },
+    { section: "My career", items: [
+      { href: "/student/profile", label: "My Profile", icon: User },
+      { href: "/student/preferences", label: "Job Preferences", icon: SlidersHorizontal },
+      { href: "/student/resumes", label: "Resumes", icon: FileText },
+      { href: "/student/portfolio", label: "Portfolio", icon: FolderKanban },
+    ] },
+    { items: [{ href: "/student/support", label: "Help & Support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },
   ],
   company: [
     { items: [{ href: "/company", label: "Dashboard", icon: LayoutDashboard }] },
@@ -106,28 +117,9 @@ function pick(portal: Portal, hrefs: string[]): NavItem[] {
   });
 }
 
-/** Students reach these only from the account menu; they are not in the header navigation. */
-const STUDENT_ACCOUNT: NavItem[][] = [
-  [
-    { href: "/student/preferences", label: "Job Preferences", icon: SlidersHorizontal },
-    { href: "/student/applications", label: "My Applications", icon: KanbanSquare },
-    { href: "/student/interviews", label: "Interviews", icon: CalendarClock },
-    { href: "/student/offers", label: "Offers", icon: BadgeCheck },
-  ],
-  [
-    { href: "/student/profile", label: "My Profile", icon: User },
-    { href: "/student/resumes", label: "Resumes", icon: FileText },
-    { href: "/student/portfolio", label: "Portfolio", icon: FolderKanban },
-  ],
-  [
-    { href: "/student/support", label: "Help & Support", icon: LifeBuoy },
-    { href: "/student/settings", label: "Settings", icon: Settings },
-  ],
-];
-
 /** The account menu (avatar, top right), in groups separated by a divider. */
 export const ACCOUNT_MENU: Record<Portal, NavItem[][]> = {
-  student: STUDENT_ACCOUNT,
+  student: [pick("student", ["/student/applications", "/student/preferences", "/student/resumes"]), pick("student", ["/student/support", "/student/settings"])],
   company: [pick("company", ["/company/profile", "/company/team"]), pick("company", ["/company/support", "/company/settings"])],
   college: [pick("college", ["/college/profile", "/college/team"]), pick("college", ["/college/support", "/college/settings"])],
   admin: [], // keeps the single "Account settings" link

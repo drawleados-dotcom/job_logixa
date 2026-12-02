@@ -57,7 +57,7 @@ export default async function ContentPage() {
             <PlatformAnnouncementForm />
             <div className="space-y-3">
               {announcements.length === 0 ? <p className="text-sm text-muted-foreground">No platform announcements.</p> : announcements.map((a) => (
-                <div key={a.id} className="rounded-lg border p-3">
+                <div key={a.id} className="rounded-2xl border p-3">
                   <div className="flex items-start justify-between gap-2"><div className="text-sm font-medium">{a.title}</div><ActionButton size="sm" variant="ghost" className="text-destructive" confirm="Delete this announcement?" action={deletePlatformAnnouncementAction.bind(null, a.id)}>Delete</ActionButton></div>
                   <p className="line-clamp-3 whitespace-pre-line text-sm text-muted-foreground">{a.body}</p>
                   <p className="text-xs text-muted-foreground">{timeAgo(a.createdAt)}</p>

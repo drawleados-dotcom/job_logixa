@@ -49,6 +49,8 @@ export const personalSchema = z.object({
 export const academicSchema = z.object({
   collegeId: optStr(40),
   collegeName: optStr(200),
+  collegeCity: optStr(200),
+  university: optStr(200),
   degree: optStr(60),
   branch: optStr(120),
   departmentId: optStr(40),

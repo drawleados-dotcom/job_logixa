@@ -23,9 +23,9 @@ export function EditDialog({ title, description, add, label, iconOnly, wide, cla
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {iconOnly ? (
-          <Button type="button" variant="ghost" size="icon" aria-label={`${text} ${title.toLowerCase()}`} className={cn("h-8 w-8 text-muted-foreground hover:text-primary", className)}><Icon /></Button>
+          <Button type="button" variant="outline" size="icon" aria-label={`${text} ${title.toLowerCase()}`} className={cn("text-foreground hover:text-primary", className)}><Icon /></Button>
         ) : (
-          <Button type="button" variant="ghost" size="sm" className={cn("font-semibold text-primary hover:text-primary", className)}><Icon /> {text}</Button>
+          <Button type="button" variant="outline" size="sm" className={cn("h-9 font-semibold", className)}><Icon /> {text}</Button>
         )}
       </DialogTrigger>
       <DialogContent wide={wide} className="max-h-[90vh] overflow-y-auto">

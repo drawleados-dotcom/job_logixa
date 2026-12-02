@@ -56,7 +56,7 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
         <Card><CardHeader><CardTitle>Active sessions</CardTitle><CardDescription>Devices signed in to your account.</CardDescription></CardHeader><CardContent className="space-y-3">
           {sessions.length === 0 ? <p className="text-sm text-muted-foreground">Sessions are managed by Supabase Auth.</p> : (
             <ul className="space-y-2 text-sm">{sessions.map((s) => (
-              <li key={s.id} className="flex items-start justify-between gap-2 rounded-md border p-2">
+              <li key={s.id} className="flex items-start justify-between gap-2 rounded-xl border p-2">
                 <div className="min-w-0"><div className="truncate">{s.userAgent ?? "Unknown device"}</div><div className="text-xs text-muted-foreground">{s.ip ?? "—"} · signed in {formatDateTime(s.createdAt)}</div></div>
                 {s.tokenHash === currentHash ? <span className="shrink-0 rounded bg-success/15 px-2 py-0.5 text-xs font-medium text-success">This device</span> : <ActionButton size="sm" variant="ghost" action={revokeSessionAction.bind(null, s.id)}>Sign out</ActionButton>}
               </li>

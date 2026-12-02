@@ -49,7 +49,7 @@ export function SavedJobs({ className }: { className?: string }) {
         </Button>
       </P.Trigger>
       <P.Portal>
-        <P.Content align="end" sideOffset={8} collisionPadding={8} className="z-50 w-[24rem] max-w-[calc(100vw-1rem)] rounded-xl border bg-popover shadow-lg">
+        <P.Content align="end" sideOffset={8} collisionPadding={8} className="z-50 w-[24rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-3xl border border-black/5 bg-popover shadow-2xl">
           <div className="flex items-center justify-between border-b px-4 py-3">
             <span className="text-sm font-semibold">Saved jobs{data && data.total > 0 && <span className="ml-1.5 font-normal text-muted-foreground">{data.total}</span>}</span>
           </div>

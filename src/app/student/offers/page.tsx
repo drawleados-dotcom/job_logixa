@@ -32,7 +32,7 @@ export default async function StudentOffers() {
                 <CardContent className="space-y-4">
                   <DL items={[["Salary", `${formatMoney(o.salary, o.currency)}${o.application.job.employmentType === "INTERNSHIP" ? " /month" : " /year"}`], ["Bonus", o.bonus ? formatMoney(o.bonus, o.currency) : "—"], ["Joining date", formatDate(o.joiningDate)], ["Location", o.location], ["Respond by", formatDate(o.expiresAt)], ["Responded", formatDate(o.respondedAt)], ["Version", `v${o.version}`], ...(o.joinedAt ? [["Joined on", formatDate(o.joinedAt)] as [string, string]] : [])]} />
                   {o.events.some((e) => e.type.startsWith("CLARIFICATION")) && (
-                    <div className="space-y-2 rounded-md border p-3 text-sm">
+                    <div className="space-y-2 rounded-xl border p-3 text-sm">
                       <div className="font-medium">Questions & answers</div>
                       {o.events.filter((e) => e.type.startsWith("CLARIFICATION")).map((e) => <div key={e.id} className={e.type === "CLARIFICATION_REQUESTED" ? "" : "rounded bg-primary/5 p-2"}><span className="text-xs text-muted-foreground">{e.type === "CLARIFICATION_REQUESTED" ? "You asked" : o.application.job.org.name} · {formatDate(e.createdAt)}</span><p>{e.message}</p></div>)}
                     </div>

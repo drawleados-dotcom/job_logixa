@@ -18,7 +18,7 @@ export default function ForgotPasswordPage() {
       {sent ? (
         <div className="space-y-3 text-sm">
           <p>If an account exists for that email, a reset link is on its way.</p>
-          {sent.devResetUrl && <p className="rounded-md border border-warning/40 bg-warning/10 p-3"><b>Development mode:</b> <a className="text-primary underline" href={sent.devResetUrl}>open the reset link</a></p>}
+          {sent.devResetUrl && <p className="rounded-xl border border-warning/40 bg-warning/10 p-3"><b>Development mode:</b> <a className="text-primary underline" href={sent.devResetUrl}>open the reset link</a></p>}
         </div>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4" noValidate>

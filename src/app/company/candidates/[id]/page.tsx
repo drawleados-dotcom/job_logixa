@@ -65,7 +65,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
               <div className="flex flex-wrap gap-3 text-sm">{s.linkedinUrl && <a className="text-primary hover:underline" href={s.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn</a>}{s.githubUrl && <a className="text-primary hover:underline" href={s.githubUrl} target="_blank" rel="noreferrer">GitHub</a>}{s.portfolioPublished && s.portfolioSlug && <a className="inline-flex items-center gap-1 text-primary hover:underline" href={`/p/${s.portfolioSlug}`} target="_blank" rel="noreferrer">Portfolio <ExternalLink className="h-3 w-3" /></a>}</div>
               {s.educations.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Education</h4>{s.educations.map((e) => <div key={e.id} className="text-sm"><b>{e.degree}</b>{e.fieldOfStudy && `, ${e.fieldOfStudy}`} — {e.institution} {[e.startYear, e.endYear].filter(Boolean).join("–")}{e.grade && ` · ${e.grade}`}</div>)}</div>}
               {s.experiences.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Experience</h4>{s.experiences.map((e) => <div key={e.id} className="mb-2 text-sm"><b>{e.title}</b> · {e.company} <span className="text-muted-foreground">({formatDate(e.startDate, "MMM yyyy")} – {e.current ? "Present" : formatDate(e.endDate, "MMM yyyy")})</span>{e.description && <p className="text-muted-foreground">{e.description}</p>}</div>)}</div>}
-              {s.projects.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Portfolio projects</h4><div className="grid gap-2 sm:grid-cols-2">{s.projects.map((p) => <div key={p.id} className="rounded-lg border p-3 text-sm"><div className="font-medium">{p.title}</div><p className="line-clamp-3 text-muted-foreground">{p.description}</p><div className="mt-1 flex gap-2">{p.githubUrl && <a href={p.githubUrl} className="text-xs text-primary" target="_blank" rel="noreferrer">Code</a>}{p.liveUrl && <a href={p.liveUrl} className="text-xs text-primary" target="_blank" rel="noreferrer">Live</a>}</div></div>)}</div></div>}
+              {s.projects.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Portfolio projects</h4><div className="grid gap-2 sm:grid-cols-2">{s.projects.map((p) => <div key={p.id} className="rounded-2xl border p-3 text-sm"><div className="font-medium">{p.title}</div><p className="line-clamp-3 text-muted-foreground">{p.description}</p><div className="mt-1 flex gap-2">{p.githubUrl && <a href={p.githubUrl} className="text-xs text-primary" target="_blank" rel="noreferrer">Code</a>}{p.liveUrl && <a href={p.liveUrl} className="text-xs text-primary" target="_blank" rel="noreferrer">Live</a>}</div></div>)}</div></div>}
               {s.certifications.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Certifications</h4><ul className="list-disc pl-5 text-sm">{s.certifications.map((c) => <li key={c.id}>{c.name}{c.issuer && ` — ${c.issuer}`}</li>)}</ul></div>}
               {s.achievements.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Achievements</h4><ul className="list-disc pl-5 text-sm">{s.achievements.map((a) => <li key={a.id}>{a.title}</li>)}</ul></div>}
             </CardContent></Card></TabsContent>
@@ -73,12 +73,12 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
             <TabsContent value="resume"><Card><CardContent className="space-y-3 pt-5">
               {!app.resume ? <p className="text-sm text-muted-foreground">The resume attached to this application was deleted.</p> : <>
                 <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-medium">{app.resume.name}</span><Button asChild size="sm" variant="outline"><a href={resumeDl!}><Download /> Download</a></Button></div>
-                {app.resume.mimeType === "application/pdf" ? <iframe src={resumeView!} title="Resume preview" className="h-[75vh] w-full rounded-lg border" /> : <p className="text-sm text-muted-foreground">DOCX files can&apos;t be previewed in the browser — download to view.</p>}
+                {app.resume.mimeType === "application/pdf" ? <iframe src={resumeView!} title="Resume preview" className="h-[75vh] w-full rounded-2xl border" /> : <p className="text-sm text-muted-foreground">DOCX files can&apos;t be previewed in the browser — download to view.</p>}
               </>}
             </CardContent></Card></TabsContent>
 
             <TabsContent value="application"><Card><CardContent className="space-y-4 pt-5 text-sm">
-              <div className={eligibility.eligible ? "rounded-md border border-success/30 bg-success/10 p-3" : "rounded-md border border-warning/40 bg-warning/10 p-3"}>
+              <div className={eligibility.eligible ? "rounded-xl border border-success/30 bg-success/10 p-3" : "rounded-xl border border-warning/40 bg-warning/10 p-3"}>
                 <b>Eligibility check:</b> {eligibility.eligible ? "meets all eligibility criteria for this job." : eligibility.reasons.join("; ")}
               </div>
               <DL items={[["Source", app.source.replace("_", " ").toLowerCase()], ["Applied", formatDateTime(app.appliedAt)], ["In stage since", formatDateTime(app.stageChangedAt)], ["Other applications here", otherApps.map((o) => `${o.job.title} (${STAGE_LABEL[o.stage]})`).join(", ") || "None"]]} />
@@ -90,7 +90,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
             <TabsContent value="interviews"><Card><CardContent className="space-y-4 pt-5">
               {canRecruit && !["HIRED", "WITHDRAWN", "REJECTED", "OFFER_RELEASED"].includes(app.stage) && <ScheduleInterview applicationId={app.id} team={team} />}
               {iv.length === 0 ? <p className="text-sm text-muted-foreground">No interviews yet.</p> : iv.map((i: any) => (
-                <div key={i.id} className="rounded-lg border p-4">
+                <div key={i.id} className="rounded-2xl border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2"><span className="font-medium">{ROUND_LABEL[i.round as keyof typeof ROUND_LABEL]}</span><StatusBadge status={i.status} />{i.candidateConfirmed && <Badge variant="success">Confirmed</Badge>}</div>
                     <InterviewActions interview={i} appId={app.id} canRecruit={canRecruit} isPanelist={i.panel.some((p: any) => p.userId === actor!.id)} />
@@ -118,7 +118,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
 
             <TabsContent value="comms"><Card><CardContent className="space-y-2 pt-5">
               <p className="text-xs text-muted-foreground">Messages Logixa sent to the candidate about this application (in-app + email).</p>
-              {communications.length === 0 ? <p className="text-sm text-muted-foreground">None yet.</p> : communications.map((c) => <div key={c.id} className="rounded-md border p-2 text-sm"><div className="font-medium">{c.title}</div>{c.body && <div className="text-muted-foreground">{c.body}</div>}<div className="text-xs text-muted-foreground">{formatDateTime(c.createdAt)} · {c.readAt ? "read" : "unread"}</div></div>)}
+              {communications.length === 0 ? <p className="text-sm text-muted-foreground">None yet.</p> : communications.map((c) => <div key={c.id} className="rounded-xl border p-2 text-sm"><div className="font-medium">{c.title}</div>{c.body && <div className="text-muted-foreground">{c.body}</div>}<div className="text-xs text-muted-foreground">{formatDateTime(c.createdAt)} · {c.readAt ? "read" : "unread"}</div></div>)}
             </CardContent></Card></TabsContent>
           </Tabs>
         </div>

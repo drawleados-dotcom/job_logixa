@@ -9,6 +9,7 @@ import { useActionForm, Field, FInput, FSelect } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { inputClass } from "@/components/ui/input";
+import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { cn } from "@/lib/utils";
 
 export type Prefs = {
@@ -35,8 +36,13 @@ function experienceOptions(saved: number) {
   return values.sort((a, b) => a - b).map((v) => ({ value: String(v), label: v === 0 ? "Fresher (no experience)" : `${v} year${v === 1 ? "" : "s"}` }));
 }
 
-/** Free-text tags: Enter or comma adds one, Backspace on an empty box removes the last; suggestions add with a click. */
-function TagInput({ value, onChange, label, placeholder, suggestions = [], max = 20 }: { value: string[]; onChange: (v: string[]) => void; label: string; placeholder: string; suggestions?: string[]; max?: number }) {
+const REMOTE: PlaceOption = { name: "Remote", city: null, state: null, country: "Work from anywhere", cc: "", label: "Remote", badge: "Any location" };
+
+/**
+ * Free-text tags: Enter or comma adds one, Backspace on an empty box removes the last; suggestions add with a click.
+ * `cities`: the box searches every city in the world (and "Remote"); picking one adds it.
+ */
+function TagInput({ value, onChange, label, placeholder, suggestions = [], max = 20, cities }: { value: string[]; onChange: (v: string[]) => void; label: string; placeholder: string; suggestions?: string[]; max?: number; cities?: boolean }) {
   const [text, setText] = React.useState("");
   const input = React.useRef<HTMLInputElement>(null);
   const has = (s: string) => value.some((v) => v.toLowerCase() === s.toLowerCase());
@@ -47,17 +53,49 @@ function TagInput({ value, onChange, label, placeholder, suggestions = [], max =
     setText("");
   }
   const open = suggestions.filter((s) => !has(s));
+  const chips = value.map((v) => (
+    <span key={v} className="inline-flex items-center gap-1 rounded-full bg-primary/[0.08] py-1 pl-3 pr-1 text-xs font-medium text-primary">
+      {v}
+      <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(value.filter((x) => x !== v))} className="rounded-full p-0.5 hover:bg-primary/15">
+        <X className="h-3 w-3" />
+      </button>
+    </span>
+  ));
+  const popular = open.length > 0 && value.length < max && (
+    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-muted-foreground">Popular in open jobs:</span>
+      {open.map((s) => (
+        <button key={s} type="button" onClick={() => add(s)} className="inline-flex items-center gap-1 rounded-full border bg-card px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-brand-teal hover:text-brand-teal">
+          <Plus className="h-3 w-3" />{s}
+        </button>
+      ))}
+    </div>
+  );
+  if (cities)
+    return (
+      <div>
+        {value.length > 0 && <div className="mb-2.5 flex flex-wrap gap-1.5">{chips}</div>}
+        <PlaceInput
+          kind="city"
+          value={text}
+          onChange={setText}
+          onPick={(c) => add(c.name)}
+          extra={has("Remote") ? [] : [REMOTE]}
+          aria-label={label}
+          placeholder={value.length ? "Add another city…" : placeholder}
+          disabled={value.length >= max}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") { e.preventDefault(); if (text.trim()) add(text); }
+            else if (e.key === "Backspace" && !text && value.length) onChange(value.slice(0, -1));
+          }}
+        />
+        {popular}
+      </div>
+    );
   return (
     <div>
-      <div className={cn(inputClass, "h-auto min-h-10 cursor-text flex-wrap items-center gap-1.5 py-1.5 focus-within:ring-2 focus-within:ring-ring")} onClick={() => input.current?.focus()}>
-        {value.map((v) => (
-          <span key={v} className="inline-flex items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-2.5 pr-1 text-xs font-medium text-primary">
-            {v}
-            <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(value.filter((x) => x !== v))} className="rounded-full p-0.5 hover:bg-primary/15">
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        ))}
+      <div className={cn(inputClass, "h-auto min-h-11 cursor-text flex-wrap items-center gap-1.5 py-1.5 focus-within:border-ring focus-within:ring-4 focus-within:ring-ring/15")} onClick={() => input.current?.focus()}>
+        {chips}
         <input
           ref={input}
           value={text}
@@ -73,16 +111,7 @@ function TagInput({ value, onChange, label, placeholder, suggestions = [], max =
           className="h-7 min-w-[10rem] flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
       </div>
-      {open.length > 0 && value.length < max && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">Popular in open jobs:</span>
-          {open.map((s) => (
-            <button key={s} type="button" onClick={() => add(s)} className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary">
-              <Plus className="h-3 w-3" />{s}
-            </button>
-          ))}
-        </div>
-      )}
+      {popular}
     </div>
   );
 }
@@ -101,7 +130,7 @@ function Choices({ value, onChange, options, label }: { value: string[]; onChang
             onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
             className={cn(
               "inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              on ? "border-primary bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+              on ? "border-brand-teal bg-brand-teal text-white font-medium" : "bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground",
             )}
           >
             {on && <Check className="h-4 w-4" />}{o.label}
@@ -115,7 +144,7 @@ function Choices({ value, onChange, options, label }: { value: string[]; onChang
 function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
     <Card>
-      <CardContent className="space-y-5 pt-5">
+      <CardContent className="space-y-5 p-6">
         <div>
           <h2 className="font-semibold">{title}</h2>
           <p className="text-sm text-muted-foreground">{description}</p>
@@ -138,7 +167,7 @@ export function PreferencesForm({ prefs: p, suggestions, matching }: { prefs: Pr
   const err = (name: string) => (form.formState.errors as Record<string, { message?: string } | undefined>)[name]?.message;
   const tags = (name: "preferredRoles" | "preferredLocations" | "skills", label: string, placeholder: string, options: string[]) => (
     <Controller control={form.control} name={name as never} render={({ field }) => (
-      <TagInput value={(field.value as string[]) ?? []} onChange={field.onChange} label={label} placeholder={placeholder} suggestions={options} />
+      <TagInput value={(field.value as string[]) ?? []} onChange={field.onChange} label={label} placeholder={placeholder} suggestions={options} cities={name === "preferredLocations"} />
     )} />
   );
   const choices = (name: "preferredWorkModes" | "preferredJobTypes", label: string, options: { value: string; label: string }[]) => (
@@ -158,7 +187,7 @@ export function PreferencesForm({ prefs: p, suggestions, matching }: { prefs: Pr
         </Section>
 
         <Section title="Where you want to work" description="A remote job counts as being in any location.">
-          <Field label="Locations" error={err("preferredLocations")}>{tags("preferredLocations", "Locations", "e.g. Bengaluru, Chennai, Remote", suggestions.locations)}</Field>
+          <Field label="Locations" error={err("preferredLocations")}>{tags("preferredLocations", "Locations", "Search any city in the world, or Remote", suggestions.locations)}</Field>
         </Section>
 
         <Section title="Skills and experience" description="Jobs asking for your skills are recommended, ranked by how many of their skills you have.">
@@ -182,7 +211,7 @@ export function PreferencesForm({ prefs: p, suggestions, matching }: { prefs: Pr
 
       <aside className="lg:sticky lg:top-20 lg:self-start">
         <Card>
-          <CardContent className="space-y-3 pt-5">
+          <CardContent className="space-y-3 p-6">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary"><Sparkles className="h-4 w-4" /></div>
             {matching == null ? (
               <>

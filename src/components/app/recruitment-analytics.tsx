@@ -15,10 +15,10 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
   const from = format(range.from, "yyyy-MM-dd"), to = format(range.to, "yyyy-MM-dd");
   return (
     <>
-      <form action={basePath} className="mb-6 flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3">
+      <form action={basePath} className="mb-6 flex flex-wrap items-end gap-2 rounded-3xl border border-black/[0.05] bg-card p-3">
         {extraFilters}
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">From<input type="date" name="from" defaultValue={from} className="h-9 rounded-md border px-2 text-sm text-foreground" /></label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">To<input type="date" name="to" defaultValue={to} className="h-9 rounded-md border px-2 text-sm text-foreground" /></label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">From<input type="date" name="from" defaultValue={from} className="h-9 rounded-xl border px-2 text-sm text-foreground" /></label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">To<input type="date" name="to" defaultValue={to} className="h-9 rounded-xl border px-2 text-sm text-foreground" /></label>
         <Button type="submit">Apply</Button>
         <Button asChild variant="outline" className="ml-auto"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}`}><Download /> CSV</a></Button>
         <Button asChild variant="outline"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}&format=xlsx`}><Download /> Excel</a></Button>

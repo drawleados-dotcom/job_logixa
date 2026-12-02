@@ -21,7 +21,7 @@ export default async function CollegeAnalytics({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader title="Placement analytics" description={y ? `Batch ${y}` : "All batches"} actions={<>
-        <form className="flex gap-2"><input name="year" type="number" placeholder="Batch year" defaultValue={year} className="h-9 w-32 rounded-md border px-2 text-sm" /><Button type="submit" variant="outline">Filter</Button></form>
+        <form className="flex gap-2"><input name="year" type="number" placeholder="Batch year" defaultValue={year} className="h-9 w-32 rounded-xl border px-2 text-sm" /><Button type="submit" variant="outline">Filter</Button></form>
         <Button asChild variant="outline"><a href="/api/export/college-students"><Download /> CSV</a></Button>
         <Button asChild variant="outline"><a href="/api/export/college-students?format=xlsx"><Download /> Excel</a></Button>
       </>} />

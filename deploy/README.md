@@ -52,6 +52,16 @@ so it can only run that script (no shell, no forwarding), and the script only de
 3. In GitHub → repository → Settings → Secrets and variables → Actions, add `DEPLOY_SSH_KEY` with the private key, then delete the local copy.
 4. If the server's SSH host key changes, update `DEPLOY_HOST_KEY` in `deploy.yml` and `rollback.yml` (`cat /etc/ssh/ssh_host_ed25519_key.pub`).
 
+## The previous version at /demo-old
+
+The design before the December 2026 redesign stays available at https://logixa.drawlead.com/demo-old:
+
+- Its code is the `demo-old` branch: the old `main` plus `basePath: "/demo-old"` (and a few links, forms and images that Next doesn't prefix by itself). CI builds and tests it like any branch and publishes `logixa-app:<tree id>`.
+- `deploy/demo-old.tree` (on `main`) names that tree id. After each successful release, `logixa-deploy` pulls the image, tags it `logixa-app-old`, and starts the `app-old` service (compose profile `demo-old`). It never fails a release: if the image can't be pulled, `/demo-old` stays as it was.
+- The main app proxies `/demo-old` and `/demo-old/*` to `http://app-old:3000` (rewrites in `next.config.ts`), so nginx needs no change. Both apps use the same database, uploads volume and `.env`, so they show the same data and share sign-ins. Uploaded files, exports and certificates are served by the main app for both.
+- To change the old version: commit to `demo-old`, wait for its CI, put the new `git rev-parse demo-old^{tree}` in `deploy/demo-old.tree` on `main`.
+- To remove it: delete `deploy/demo-old.tree` and the rewrites, then `docker compose --profile demo-old rm -sf app-old`.
+
 ## Useful commands (on the server)
 
 ```bash

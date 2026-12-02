@@ -13,7 +13,7 @@ type Q = { id: string; question: string; required: boolean };
 type Doc = { id: string; kind: string; name: string };
 const KIND_LABEL: Record<string, string> = { TRANSCRIPT: "Transcript", MARKSHEET: "Mark sheets", CERTIFICATE: "Certificates", ID_PROOF: "ID proof", OTHER: "Other document" };
 
-export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpen }: { job: { id: string; title: string; questions: Q[]; requiredDocuments?: string[] }; resumes: { id: string; name: string; isDefault: boolean }[]; documents?: Doc[]; disabled?: boolean; defaultOpen?: boolean }) {
+export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpen, triggerClassName }: { job: { id: string; title: string; questions: Q[]; requiredDocuments?: string[] }; resumes: { id: string; name: string; isDefault: boolean }[]; documents?: Doc[]; disabled?: boolean; defaultOpen?: boolean; triggerClassName?: string }) {
   const required = job.requiredDocuments ?? [];
   const missingKinds = required.filter((k) => !documents.some((d) => d.kind === k));
   const router = useRouter();
@@ -32,7 +32,7 @@ export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpe
   };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button disabled={disabled}>Apply now</Button></DialogTrigger>
+      <DialogTrigger asChild><Button variant="accent" disabled={disabled} className={triggerClassName}>Apply now</Button></DialogTrigger>
       <DialogContent wide>
         <DialogHeader><DialogTitle>Apply: {job.title}</DialogTitle><DialogDescription>Your profile, selected resume and answers will be shared with the employer.</DialogDescription></DialogHeader>
         {resumes.length === 0 ? (
@@ -44,7 +44,7 @@ export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpe
             <FSelect form={form} name="resumeId" label="Resume" required options={resumes.map((r) => ({ value: r.id, label: `${r.name}${r.isDefault ? " (default)" : ""}` }))} />
             {required.length > 0 && (
               <Field label="Documents to attach" required hint="Choose at least one document of each requested type">
-                <div className="space-y-1 rounded-md border p-2">
+                <div className="space-y-1 rounded-xl border p-2">
                   {documents.filter((d) => required.includes(d.kind) || d.kind === "OTHER").map((d) => <label key={d.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={d.id} {...form.register("documentIds")} />{d.name} <span className="text-xs text-muted-foreground">({KIND_LABEL[d.kind] ?? d.kind})</span></label>)}
                 </div>
               </Field>

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { getAllSettings, graduationYearOptions } from "@/lib/services/settings";
 import { SIGNUP_COOKIE, enabledProviders, unseal, type PendingSignup } from "@/lib/auth/oauth";
+import { listCountries } from "@/lib/places";
 import { providerErrorMessage } from "@/components/auth/provider-buttons";
 import { RegisterForm } from "./form";
 
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<{ type?: string; oauth_error?: string; provider?: string }> }) {
   const { type, oauth_error, provider } = await searchParams;
   const [colleges, settings] = await Promise.all([
-    db.organization.findMany({ where: { type: "COLLEGE", status: "VERIFIED" }, select: { id: true, name: true, city: true, state: true }, orderBy: { name: "asc" } }),
+    db.organization.findMany({ where: { type: "COLLEGE", status: "VERIFIED" }, select: { id: true, name: true, city: true, state: true, country: true, universityAffiliation: true }, orderBy: { name: "asc" } }),
     getAllSettings(),
   ]);
   // A Google / Microsoft account with no Logixa account yet: finish signing up with it.
@@ -21,6 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     <RegisterForm
       initialType={type === "COMPANY" || type === "COLLEGE" ? type : "STUDENT"}
       colleges={colleges}
+      countries={listCountries().map((c) => c.name)}
       degrees={settings.masterDegrees}
       branches={settings.masterBranches}
       years={graduationYearOptions()}

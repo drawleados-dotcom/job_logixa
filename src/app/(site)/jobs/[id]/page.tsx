@@ -40,7 +40,7 @@ export default async function PublicJob({ params }: { params: Promise<{ id: stri
       <Link href="/jobs" className="text-sm text-muted-foreground hover:text-foreground">← All jobs</Link>
       <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
-          <div className="rounded-xl border bg-card p-6">
+          <div className="rounded-3xl border border-black/[0.05] bg-card p-6">
             <div className="flex items-start gap-4">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-lg font-bold text-primary">{initials(job.org.name)}</div>
               <div className="min-w-0">
@@ -56,17 +56,17 @@ export default async function PublicJob({ params }: { params: Promise<{ id: stri
               <div className="flex items-center gap-2"><Clock className="h-4 w-4 text-muted-foreground" />{job.deadline ? `Apply by ${formatDate(job.deadline)}` : "Open until filled"} · posted {timeAgo(job.publishedAt ?? job.createdAt)}</div>
             </div>
           </div>
-          <section className="rounded-xl border bg-card p-6"><h2 className="mb-3 text-lg font-semibold">About the role</h2><p className="whitespace-pre-line text-sm leading-relaxed">{job.description}</p></section>
-          {job.responsibilities && <section className="rounded-xl border bg-card p-6"><h2 className="mb-3 text-lg font-semibold">Responsibilities</h2><p className="whitespace-pre-line text-sm leading-relaxed">{job.responsibilities}</p></section>}
+          <section className="rounded-3xl border border-black/[0.05] bg-card p-6"><h2 className="mb-3 text-lg font-semibold">About the role</h2><p className="whitespace-pre-line text-sm leading-relaxed">{job.description}</p></section>
+          {job.responsibilities && <section className="rounded-3xl border border-black/[0.05] bg-card p-6"><h2 className="mb-3 text-lg font-semibold">Responsibilities</h2><p className="whitespace-pre-line text-sm leading-relaxed">{job.responsibilities}</p></section>}
           <JobSections job={job} />
         </div>
         <aside className="space-y-4 lg:sticky lg:top-20 lg:h-fit">
-          <div className="rounded-xl border bg-card p-5">
+          <div className="rounded-3xl border border-black/[0.05] bg-card p-5">
             <div className="mb-3 text-sm font-semibold">Interested in this role?</div>
             {apply}
             {job.questions.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Includes {job.questions.length} short screening question{job.questions.length > 1 ? "s" : ""}.</p>}
           </div>
-          <div className="rounded-xl border bg-card p-5 text-sm">
+          <div className="rounded-3xl border border-black/[0.05] bg-card p-5 text-sm">
             <div className="mb-2 flex items-center gap-2 font-semibold"><Building2 className="h-4 w-4" />{job.org.name}</div>
             <p className="text-muted-foreground">{[job.org.industry, job.org.companySize && `${job.org.companySize} employees`, job.org.city].filter(Boolean).join(" · ")}</p>
             {job.org.description && <p className="mt-2">{job.org.description}</p>}

@@ -38,7 +38,7 @@ export function ScheduleInterview({ applicationId, team }: { applicationId: stri
           <p className="text-xs text-muted-foreground sm:col-span-2">Select 2+ interviewers for a panel interview. Logixa checks that the candidate and every interviewer are free.</p>
           <FTextarea form={form} name="instructions" label="Instructions for candidate" rows={3} className="sm:col-span-2" />
           <Field label="Interviewers" className="sm:col-span-2">
-            <div className="grid gap-1 rounded-md border p-2 sm:grid-cols-2">{team.map((m) => <label key={m.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={m.id} {...form.register("panelistIds")} />{m.name} <span className="text-xs text-muted-foreground">({m.role.toLowerCase()})</span></label>)}</div>
+            <div className="grid gap-1 rounded-xl border p-2 sm:grid-cols-2">{team.map((m) => <label key={m.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={m.id} {...form.register("panelistIds")} />{m.name} <span className="text-xs text-muted-foreground">({m.role.toLowerCase()})</span></label>)}</div>
           </Field>
           <div className="flex justify-end sm:col-span-2"><Button type="submit" loading={pending}>Schedule & notify</Button></div>
         </form>
@@ -104,7 +104,7 @@ function Outcome({ interview, appId }: { interview: any; appId: string }) {
     if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error);
   });
   return (
-    <select aria-label="Round decision" disabled={pending} value="" onChange={(e) => e.target.value && set(e.target.value as never)} className="h-8 rounded-md border border-input bg-background px-2 text-xs">
+    <select aria-label="Round decision" disabled={pending} value="" onChange={(e) => e.target.value && set(e.target.value as never)} className="h-8 rounded-xl border border-input bg-background px-2 text-xs">
       <option value="">{interview.outcome ? `Decision: ${interview.outcome.toLowerCase()}` : "Record decision…"}</option>
       <option value="PASS">Pass</option><option value="HOLD">Hold</option><option value="FAIL">Fail</option>
     </select>

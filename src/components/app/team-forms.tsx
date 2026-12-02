@@ -18,7 +18,7 @@ export function InviteForm({ roles }: { roles: string[] }) {
         <FSelect form={form} name="role" label="Role" options={roles.map((r) => ({ value: r, label: r.replace("_", " ").toLowerCase() }))} className="sm:w-48" />
         <Button type="submit" loading={pending}>Send invite</Button>
       </form>
-      {devUrl && <p className="mt-3 rounded-md border border-warning/40 bg-warning/10 p-2 text-xs"><b>Dev mode (no SMTP):</b> invite link — <a className="break-all text-primary underline" href={devUrl}>{devUrl}</a></p>}
+      {devUrl && <p className="mt-3 rounded-xl border border-warning/40 bg-warning/10 p-2 text-xs"><b>Dev mode (no SMTP):</b> invite link — <a className="break-all text-primary underline" href={devUrl}>{devUrl}</a></p>}
     </>
   );
 }

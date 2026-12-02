@@ -123,7 +123,10 @@ function sniff(buf: Buffer, ext: string) {
 /** Public-ish assets (logos/avatars/project images) get longer-lived signed URLs. */
 export async function assetUrl(key?: string | null) {
   if (!key) return null;
-  return storage().signedUrl(key, { expiresIn: 60 * 60 * 24 });
+  // 24–25 hours, ending on the hour: the URL stays the same between page refreshes, so the browser
+  // keeps the cached image (pages that refresh themselves would otherwise reload every logo).
+  const now = Math.floor(Date.now() / 1000);
+  return storage().signedUrl(key, { expiresIn: 60 * 60 * 25 - (now % 3600) });
 }
 export async function privateUrl(key: string, download?: string) {
   return storage().signedUrl(key, { expiresIn: 60 * 10, download });

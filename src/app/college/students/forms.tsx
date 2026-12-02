@@ -40,7 +40,7 @@ export function AddStudentDialog({ departments, courses }: { departments: D[]; c
           <FCheckbox form={form} name="sendInvite" label="Email an invitation to activate the account" className="sm:col-span-2" />
           <div className="flex justify-end sm:col-span-2"><Button type="submit" loading={pending}>Add student</Button></div>
         </form>
-        {devUrl && <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs"><b>Dev mode (no SMTP):</b> activation link — <a href={devUrl} className="break-all text-primary underline">{devUrl}</a></p>}
+        {devUrl && <p className="rounded-xl border border-warning/40 bg-warning/10 p-2 text-xs"><b>Dev mode (no SMTP):</b> activation link — <a href={devUrl} className="break-all text-primary underline">{devUrl}</a></p>}
       </DialogContent>
     </Dialog>
   );
@@ -69,7 +69,7 @@ export function ImportDialog() {
         </form>
         <a className="text-xs text-primary underline" href={`data:text/csv;charset=utf-8,${encodeURIComponent("Name,Email,Department,Roll Number,Graduation Year,CGPA,Backlogs\nJane Doe,jane@example.edu,CSE,CS101,2026,8.4,0\n")}`} download="students-template.csv">Download template</a>
         {result && (
-          <div className="rounded-lg border p-3 text-sm">
+          <div className="rounded-2xl border p-3 text-sm">
             <p><b>{result.created}</b> created · <b>{result.linked}</b> linked (pending student confirmation) · <b className={result.failed.length ? "text-destructive" : ""}>{result.failed.length}</b> failed</p>
             {result.failed.length > 0 && <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-xs text-destructive">{result.failed.map((f) => <li key={f.row}>Row {f.row}{f.email && ` (${f.email})`}: {f.error}</li>)}</ul>}
           </div>

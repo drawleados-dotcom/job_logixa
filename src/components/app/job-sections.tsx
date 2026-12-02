@@ -5,7 +5,7 @@ import { formatDate, humanize } from "@/lib/utils";
 
 type J = Pick<Job, "minCgpa" | "graduationYears" | "eligibleDepartments" | "eligibleDegrees" | "maxBacklogs" | "eligibility" | "skills" | "preferredSkills" | "hiringStages" | "requiredDocuments" | "expectedJoiningDate" | "requisitionId">;
 
-const card = "rounded-xl border bg-card p-6";
+const card = "rounded-3xl border border-black/[0.05] bg-card p-6";
 
 /** Candidate-facing job details shared by the public page, student view, company preview and admin review. */
 export function JobSections({ job }: { job: J }) {

@@ -1,36 +1,51 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
+import { BadgeCheck, CalendarClock, Sparkles } from "lucide-react";
 import { getActor } from "@/lib/auth/current";
 import { PORTAL_HOME } from "@/lib/auth/actor";
 import { isAdminRole } from "@/lib/permissions";
 import { BRAND } from "@/lib/brand";
+import { SITE_IMAGES } from "@/lib/site-images";
 import { Logo } from "@/components/brand/logo";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const actor = await getActor();
   if (actor && actor.status !== "SUSPENDED") redirect(actor.onboarded || isAdminRole(actor.role) ? PORTAL_HOME[actor.role] : "/onboarding");
+  const photo = SITE_IMAGES.hero;
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-navy via-brand-blue to-brand-teal p-10 text-white lg:flex">
-        <Logo tone="dark" />
-        <div className="space-y-6">
-          <h2 className="max-w-md text-3xl font-semibold leading-tight">From campus to career — one platform for students, colleges and employers.</h2>
-          <ul className="space-y-3 text-sm text-white/85">
-            {[
-              "Students build verified profiles, apply in one click and track every stage.",
-              "Employers post jobs, run a full ATS, interview and issue offers.",
-              "Colleges manage drives, placement policies and verified outcomes.",
-            ].map((t) => <li key={t} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-200" />{t}</li>)}
-          </ul>
+    <div className="grid min-h-screen grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
+      <div className="flex flex-col rounded-[2rem] bg-card px-6 py-6 shadow-sm ring-1 ring-black/[0.04] sm:px-10">
+        <Logo />
+        <div className="flex flex-1 items-center justify-center py-10">
+          <main id="main" className="w-full max-w-xl">{children}</main>
         </div>
-        <p className="text-xs text-white/70">© {new Date().getFullYear()} {BRAND.name}</p>
-        <Image src="/brand/logixa-mark.png" alt="" width={512} height={354} className="pointer-events-none absolute -bottom-10 -right-16 w-96 opacity-10" />
+        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} {BRAND.name} · {BRAND.tagline}</p>
       </div>
-      <div className="flex flex-col items-center justify-center p-6">
-        <div className="mb-8 lg:hidden"><Logo /></div>
-        <main id="main" className="w-full max-w-lg">{children}</main>
-      </div>
+
+      {/* Photo panel with a few floating product cards */}
+      <aside aria-hidden="true" className="relative hidden overflow-hidden rounded-[2rem] bg-primary lg:block">
+        <Image src={photo.src} alt="" fill priority sizes="50vw" className="object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/30 to-transparent" />
+        <div className="absolute left-8 top-8 flex animate-float items-center gap-3 rounded-full bg-card/95 py-2 pl-2 pr-5 shadow-xl backdrop-blur">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-teal text-white"><Sparkles className="h-5 w-5" /></span>
+          <div><div className="font-display text-lg font-semibold leading-none">96%</div><div className="text-xs text-muted-foreground">Job match</div></div>
+        </div>
+        <div className="absolute right-8 top-36 flex animate-float items-center gap-3 rounded-2xl bg-card/95 p-3 pr-5 shadow-xl backdrop-blur [animation-delay:-3s]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white"><CalendarClock className="h-5 w-5" /></span>
+          <div><div className="text-sm font-semibold">Interview scheduled</div><div className="text-xs text-muted-foreground">Round 1 · Tomorrow, 10:30 AM</div></div>
+        </div>
+        <div className="absolute inset-x-8 bottom-8 text-white">
+          <div className="mb-5 flex flex-wrap gap-2">
+            {["Applied", "Shortlisted", "Interview", "Offer"].map((s, i) => (
+              <span key={s} className={i === 3 ? "flex items-center gap-1.5 rounded-full bg-brand-teal px-3.5 py-1.5 text-sm font-medium" : "rounded-full bg-white/15 px-3.5 py-1.5 text-sm backdrop-blur"}>
+                {i === 3 && <BadgeCheck className="h-4 w-4" />}{s}
+              </span>
+            ))}
+          </div>
+          <h2 className="max-w-md font-display text-4xl font-medium leading-tight tracking-tight">From campus to career, on one platform.</h2>
+          <p className="mt-3 max-w-md text-white/80">Students, colleges and employers: jobs, internships, placement drives and verified outcomes.</p>
+        </div>
+      </aside>
     </div>
   );
 }

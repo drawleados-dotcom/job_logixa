@@ -54,7 +54,7 @@ export function PhoneVerification({ phone, verified, onVerified, compact }: { ph
             <Input id="otp-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" />
             <Button type="button" onClick={verify} loading={pending} disabled={code.length !== 6}>Verify</Button>
           </div>
-          {devCode && <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs"><b>SMS isn&apos;t set up on this server yet.</b> Your code: <b className="font-mono">{devCode}</b></p>}
+          {devCode && <p className="rounded-xl border border-warning/40 bg-warning/10 p-2 text-xs"><b>SMS isn&apos;t set up on this server yet.</b> Your code: <b className="font-mono">{devCode}</b></p>}
         </div>
       )}
     </div>
@@ -76,7 +76,7 @@ export function MfaSettings({ enabled, hasPassword = true }: { enabled: boolean;
       <div className="space-y-3 text-sm">
         <p className="flex items-center gap-2 font-medium text-success"><ShieldCheck className="h-4 w-4" /> Two-factor authentication is on.</p>
         <p>Save these recovery codes somewhere safe. Each works once if you lose your phone. They won&apos;t be shown again.</p>
-        <ul className="grid grid-cols-2 gap-1 rounded-md border bg-muted/40 p-3 font-mono text-xs">{recovery.map((r) => <li key={r}>{r}</li>)}</ul>
+        <ul className="grid grid-cols-2 gap-1 rounded-xl border bg-muted/40 p-3 font-mono text-xs">{recovery.map((r) => <li key={r}>{r}</li>)}</ul>
         <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(recovery.join("\n")); toast.success("Copied"); }}>Copy codes</Button>
         <Button size="sm" className="ml-2" onClick={() => { setRecovery(null); router.refresh(); }}>Done</Button>
       </div>
@@ -104,7 +104,7 @@ export function MfaSettings({ enabled, hasPassword = true }: { enabled: boolean;
     <div className="space-y-3 text-sm">
       <p>1. Scan this QR code with your authenticator app.</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={setup.qr} alt="QR code for your authenticator app" width={180} height={180} className="rounded-md border bg-white p-1" />
+      <img src={setup.qr} alt="QR code for your authenticator app" width={180} height={180} className="rounded-xl border bg-white p-1" />
       <p className="text-xs text-muted-foreground">Can&apos;t scan? Enter this key manually: <span className="select-all font-mono">{setup.secret.match(/.{1,4}/g)?.join(" ")}</span></p>
       <p>2. Enter the 6-digit code it shows.</p>
       <div className="flex gap-2">

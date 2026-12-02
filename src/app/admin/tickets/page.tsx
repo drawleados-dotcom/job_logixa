@@ -24,7 +24,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
           <CardHeader className="flex-row items-start justify-between space-y-0"><div><CardTitle className="text-base">{t.subject}</CardTitle><p className="text-xs text-muted-foreground">{t.user.name} ({t.user.email}, {t.user.role.toLowerCase()}){t.org && ` · ${t.org.name}`} · {formatDateTime(t.createdAt)}</p></div><div className="flex gap-1"><StatusBadge status={t.priority} /><StatusBadge status={t.status} /></div></CardHeader>
           <CardContent className="space-y-3">
             <p className="whitespace-pre-line text-sm">{t.body}</p>
-            {t.messages.map((m) => <div key={m.id} className={`rounded-lg p-3 text-sm ${isAdminRole(m.author.role) ? "bg-primary/5" : "bg-muted/50"}`}><div className="text-xs font-medium">{m.author.name} · {formatDateTime(m.createdAt)}</div><p className="whitespace-pre-line">{m.body}</p></div>)}
+            {t.messages.map((m) => <div key={m.id} className={`rounded-2xl p-3 text-sm ${isAdminRole(m.author.role) ? "bg-primary/5" : "bg-muted/50"}`}><div className="text-xs font-medium">{m.author.name} · {formatDateTime(m.createdAt)}</div><p className="whitespace-pre-line">{m.body}</p></div>)}
             <TicketReply ticketId={t.id} />
             <TicketControls id={t.id} status={t.status} priority={t.priority} />
           </CardContent>

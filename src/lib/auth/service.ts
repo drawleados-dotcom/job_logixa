@@ -112,6 +112,8 @@ export async function registerAccount(
           collegeId: college?.id ?? null,
           collegeLinkStatus: college ? "PENDING" : "NONE",
           collegeName: college ? null : data.collegeName ?? null,
+          collegeCity: data.collegeCity ?? null, university: data.university ?? null,
+          dateOfBirth: data.dateOfBirth && !Number.isNaN(Date.parse(data.dateOfBirth)) ? new Date(data.dateOfBirth) : null, gender: data.gender ?? null,
           degree: data.degree, branch: data.branch, graduationYear: data.graduationYear, rollNumber: data.rollNumber,
           addressLine: data.addressLine, city: data.city, state: data.state, pincode: data.pincode, country: data.country ?? "India",
         },

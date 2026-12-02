@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 export function SignInMenu() {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-sm font-medium hover:bg-muted">Sign in <ChevronDown className="h-3.5 w-3.5" /></DropdownMenuTrigger>
+      <DropdownMenuTrigger className="inline-flex h-12 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors hover:bg-muted">Sign in <ChevronDown className="h-3.5 w-3.5" /></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild><Link href="/login?as=student"><GraduationCap /> Student</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href="/login?as=company"><Building2 /> Employer</Link></DropdownMenuItem>

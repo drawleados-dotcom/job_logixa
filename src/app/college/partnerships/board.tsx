@@ -53,7 +53,7 @@ function Card_({ p, companies }: { p: any; companies: Company[] }) {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: p.id });
   const overdue = p.nextFollowUpAt && new Date(p.nextFollowUpAt) < new Date();
   return (
-    <div ref={setNodeRef} {...listeners} {...attributes} style={transform ? { transform: `translate(${transform.x}px,${transform.y}px)`, zIndex: 50, position: "relative" } : undefined} className="cursor-grab touch-none rounded-lg border bg-card p-3 text-sm shadow-sm">
+    <div ref={setNodeRef} {...listeners} {...attributes} style={transform ? { transform: `translate(${transform.x}px,${transform.y}px)`, zIndex: 50, position: "relative" } : undefined} className="cursor-grab touch-none rounded-2xl border bg-card p-3 text-sm shadow-sm">
       <div className="flex items-start justify-between gap-2"><span className="font-medium">{p.companyName}</span><PartnershipDialog companies={companies} item={p} /></div>
       <div className="text-xs text-muted-foreground">{humanize(p.type)}{p.contactName && ` · ${p.contactName}`}</div>
       {p.nextFollowUpAt && <Badge variant={overdue ? "destructive" : "outline"} className="mt-1">Follow up {formatDate(p.nextFollowUpAt)}</Badge>}

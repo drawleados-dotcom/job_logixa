@@ -31,9 +31,9 @@ export function ResumeUpload({ first }: { first: boolean }) {
           const input = e.currentTarget.querySelector("input");
           if (input && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; input.form?.requestSubmit(); }
         }}
-        className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors hover:border-primary hover:bg-primary/5 ${over ? "border-primary bg-primary/5" : ""}`}
+        className={`flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed p-7 text-center transition-colors hover:border-brand-teal hover:bg-brand-teal/[0.04] ${over ? "border-brand-teal bg-brand-teal/[0.06]" : ""}`}
       >
-        <span className="inline-flex items-center gap-2 rounded-full border border-primary px-4 py-1.5 text-sm font-semibold text-primary"><Upload className="h-4 w-4" /> {first ? "Upload resume" : "Upload a new version"}</span>
+        <span className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground"><Upload className="h-4 w-4" /> {first ? "Upload resume" : "Upload a new version"}</span>
         <span className="text-xs text-muted-foreground">PDF or DOCX, up to 5 MB. Drop the file here or click to choose.</span>
         <input type="file" name="file" accept=".pdf,.docx" className="sr-only" onChange={(e) => e.currentTarget.form?.requestSubmit()} />
       </label>

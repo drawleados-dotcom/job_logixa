@@ -23,7 +23,7 @@ export default function DemoPage() {
         {env.demoLoginEnabled ? (
           <div className="mt-8"><DemoAccountGrid accounts={DEMO_ACCOUNTS} password={DEMO_PASSWORD} /></div>
         ) : (
-          <div className="mt-8 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">One-click demo login is disabled on this deployment. Set <code>DEMO_LOGIN_ENABLED=true</code> (only on demo environments) or sign in at <Link href="/login" className="text-primary underline">/login</Link> with the credentials above.</div>
+          <div className="mt-8 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm">One-click demo login is disabled on this deployment. Set <code>DEMO_LOGIN_ENABLED=true</code> (only on demo environments) or sign in at <Link href="/login" className="text-primary underline">/login</Link> with the credentials above.</div>
         )}
       </main>
     </div>

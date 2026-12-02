@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms of service" };
 export default function Terms() {
   return (
     <ProsePage title="Terms of service" updated="28 November 2026">
-      <p className="rounded-md border border-warning/40 bg-warning/10 p-3">These terms are a working draft that must be reviewed by legal counsel before public launch.</p>
+      <p className="rounded-xl border border-warning/40 bg-warning/10 p-3">These terms are a working draft that must be reviewed by legal counsel before public launch.</p>
       <h2>Using Logixa</h2>
       <p>By creating an account you agree to these terms. You must provide accurate information, keep your password and verification codes confidential, and use the platform only for genuine education, recruitment and placement purposes.</p>
       <h2>Students</h2>

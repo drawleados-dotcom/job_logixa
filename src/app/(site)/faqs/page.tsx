@@ -26,7 +26,7 @@ export default async function Faqs() {
           return (
             <section key={g.key} aria-labelledby={`faq-${g.key}`}>
               <h2 id={`faq-${g.key}`} className="mb-3 text-lg font-semibold">{g.label}</h2>
-              <div className="divide-y rounded-xl border bg-card">
+              <div className="divide-y rounded-3xl border border-black/[0.05] bg-card">
                 {list.map((f) => <details key={f.q} className="p-4"><summary className="cursor-pointer font-medium">{f.q}</summary><p className="mt-2 text-sm text-muted-foreground">{f.a}</p></details>)}
               </div>
             </section>

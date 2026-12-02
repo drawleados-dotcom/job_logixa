@@ -36,7 +36,7 @@ export default async function ResumesPage() {
             <Card key={r.id} className="p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 gap-3">
-                  <div className="rounded-lg bg-primary/10 p-2 text-primary"><FileText className="h-5 w-5" /></div>
+                  <div className="rounded-2xl bg-primary/10 p-2 text-primary"><FileText className="h-5 w-5" /></div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 font-medium"><span className="truncate">{r.name}</span>{r.isDefault && <Badge variant="success">Default</Badge>}<Badge variant="secondary">{r.source === "BUILDER" ? "Generated" : "Uploaded"}</Badge>{r.atsScore !== null && <Badge variant={scoreTone(r.atsScore)}>{r.atsScore} · {scoreLabel(r.atsScore)}</Badge>}</div>
                     <div className="text-xs text-muted-foreground">{r.mimeType === "application/pdf" ? "PDF" : "DOCX"} · {(r.size / 1024).toFixed(0)} KB · {formatDate(r.createdAt)} · used in {r._count.applications} application(s)</div>

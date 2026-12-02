@@ -343,7 +343,7 @@ export async function listStudentApplications(actor: Actor | null) {
         offer: { select: { status: true } },
       },
     }),
-    db.savedJob.findMany({ where: { studentId, job: { applications: { none: { studentId } } } }, include: { job: { select: { id: true, title: true, location: true, deadline: true, org: { select: { name: true } } } } }, orderBy: { createdAt: "desc" } }),
+    db.savedJob.findMany({ where: { studentId, job: { applications: { none: { studentId } } } }, include: { job: { select: { id: true, title: true, location: true, deadline: true, org: { select: { name: true, logoKey: true } } } } }, orderBy: { createdAt: "desc" } }),
   ]);
   return {
     apps: apps.map((a) => ({ ...a, studentStage: toStudentStage(a.stage, a.interviews.length > 0) })),

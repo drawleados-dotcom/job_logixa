@@ -47,6 +47,22 @@ services:
       mongo: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
 
+  # The previous version of Logixa, kept at https://<domain>/demo-old: `app` proxies /demo-old/* to it
+  # (next.config.ts). Its image is built and tested by CI from the `demo-old` branch (basePath
+  # /demo-old); deploy/ci-deploy.sh pulls the one named in deploy/demo-old.tree and starts it. Same
+  # database, files and secrets as `app`, so both versions show the same data and share sign-ins.
+  app-old:
+    profiles: ["demo-old"]
+    image: logixa-app-old:latest
+    env_file: .env
+    environment:
+      DATABASE_URL: mongodb://mongo:27017/logixa?replicaSet=rs0
+      STORAGE_DIR: /app/storage
+    volumes: [uploads:/app/storage]
+    restart: unless-stopped
+    depends_on:
+      mongo: { condition: service_healthy }
+
   seed:
     profiles: ["seed"]
     build: { context: ., target: tools }

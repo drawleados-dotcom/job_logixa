@@ -39,7 +39,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
             <CardHeader><CardTitle>Interviews</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {app.interviews.length === 0 ? <p className="text-sm text-muted-foreground">No interviews yet.</p> : app.interviews.map((iv) => (
-                <div key={iv.id} className="rounded-lg border p-3">
+                <div key={iv.id} className="rounded-2xl border p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{ROUND_LABEL[iv.round]}</span><StatusBadge status={iv.status} /></div>
                   <div className="text-sm text-muted-foreground">{formatDateTime(iv.scheduledAt)} · {iv.durationMinutes} min · {iv.mode.toLowerCase()}</div>
                   {iv.feedback.map((f) => (

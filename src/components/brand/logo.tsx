@@ -15,7 +15,7 @@ export function LogoMark({ className, priority }: { className?: string; priority
 export function Logo({ href = "/", tone = "light", className, sub }: { href?: string | null; tone?: "light" | "dark"; className?: string; sub?: string }) {
   const body = (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <span className={cn("flex shrink-0 items-center justify-center", tone === "dark" && "rounded-lg bg-white px-1.5 py-1")}>
+      <span className={cn("flex shrink-0 items-center justify-center", tone === "dark" && "rounded-2xl bg-white px-1.5 py-1")}>
         <LogoMark className={tone === "dark" ? "h-6" : "h-8"} priority />
       </span>
       <span className="leading-tight">

@@ -37,7 +37,7 @@ export function PortfolioClient({ published, slug, baseUrl, projects }: { publis
             extra: (
               <div className="mt-2 space-y-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {pr.imageUrl && <img src={pr.imageUrl} alt={pr.title} className="h-32 rounded-md border object-cover" />}
+                {pr.imageUrl && <img src={pr.imageUrl} alt={pr.title} className="h-32 rounded-xl border object-cover" />}
                 <div className="flex flex-wrap gap-1">{pr.skills.map((s: string) => <Badge key={s} variant="secondary">{s}</Badge>)}</div>
                 <div className="flex flex-wrap items-center gap-3 text-xs">
                   {pr.githubUrl && <a href={pr.githubUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary"><Github className="h-3 w-3" /> Code</a>}

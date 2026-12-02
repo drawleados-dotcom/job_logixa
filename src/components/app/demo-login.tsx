@@ -34,7 +34,7 @@ export function DemoAccountGrid({ accounts, password }: { accounts: DemoAccount[
             <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><Icon className="h-5 w-5 text-primary" /> {g} portal</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {accounts.filter((a) => a.group === g).map((a) => (
-                <div key={a.email} className="flex flex-col justify-between rounded-xl border bg-card p-4 shadow-sm">
+                <div key={a.email} className="flex flex-col justify-between rounded-3xl border border-black/[0.05] bg-card p-4 shadow-sm">
                   <div>
                     <div className="font-semibold">{a.name}</div>
                     {a.org && <div className="text-xs text-muted-foreground">{a.org}</div>}
@@ -67,11 +67,11 @@ export function DemoQuickLogin({ accounts, focus, next }: { accounts: DemoAccoun
   const primary = focus ? picks.find((a) => a.group === focus) : undefined;
   const others = picks.filter((a) => a !== primary);
   return (
-    <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+    <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
       {primary ? (
         <>
           <div className="mb-2 text-sm font-semibold">Demo access</div>
-          <button onClick={() => login(primary.email)} disabled={!!pending} className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+          <button onClick={() => login(primary.email)} disabled={!!pending} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
             {pending === primary.email ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
             Continue as demo {primary.group.toLowerCase()} ({primary.name})
           </button>
@@ -84,7 +84,7 @@ export function DemoQuickLogin({ accounts, focus, next }: { accounts: DemoAccoun
           const Icon = ICON[a.group];
           return (
             <button key={a.email} onClick={() => login(a.email)} disabled={!!pending}
-              className={cn("flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-left text-sm hover:border-primary disabled:opacity-50")}>
+              className={cn("flex items-center gap-2 rounded-2xl border bg-background px-3 py-2 text-left text-sm hover:border-primary disabled:opacity-50")}>
               {pending === a.email ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4 text-primary" />}
               <span><span className="block font-medium">{a.group}</span><span className="block text-[11px] text-muted-foreground">{a.name}</span></span>
             </button>

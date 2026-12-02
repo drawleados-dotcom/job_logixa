@@ -25,8 +25,8 @@ export async function PortalLayout({ role, portal, children }: { role: UserRole;
   ]);
   let banner: React.ReactNode = null;
   if (actor.org?.status === "PENDING")
-    banner = <div className="border-b border-warning/30 bg-warning/10 px-4 py-2 text-sm text-warning">Your organization is <b>pending verification</b> by Logixa. You can set things up now; {actor.org.type === "COMPANY" ? "publishing jobs" : "some features"} unlock once verified.</div>;
-  if (maintenance) banner = <>{banner}<div className="border-b bg-accent px-4 py-2 text-sm text-accent-foreground">{maintenance}</div></>;
+    banner = <div className="rounded-2xl border border-warning/25 bg-warning/[0.08] px-4 py-2.5 text-sm text-warning">Your organization is <b>pending verification</b> by Logixa. You can set things up now; {actor.org.type === "COMPANY" ? "publishing jobs" : "some features"} unlock once verified.</div>;
+  if (maintenance) banner = <>{banner}<div className="rounded-2xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">{maintenance}</div></>;
   const roleLabel = actor.memberRole ? `${ROLE_LABEL[actor.role]} · ${actor.memberRole.replace("_", " ").toLowerCase()}` : ROLE_LABEL[actor.role];
   return (
     <AppShell portal={portal} unread={unread} banner={banner} user={{ name: actor.name, email: actor.email, avatarUrl, orgName: actor.org?.name, orgStatus: actor.org?.status, roleLabel, superAdmin: actor.role === "SUPER_ADMIN", profile }}>

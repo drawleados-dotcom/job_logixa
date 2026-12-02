@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  BadgeCheck, Briefcase, CalendarClock, CheckCircle2, Code2, Download, Eye, FileText, Globe, Link2, Mail, MapPin, Phone, Star, Trash2, Wallet,
+  BadgeCheck, Briefcase, CalendarClock, CheckCircle2, ChevronDown, Code2, Download, Eye, FileText, Globe, Link2, Mail, MapPin, Phone, Star, Trash2, Wallet,
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -10,21 +10,27 @@ import { profileCompletion } from "@/lib/services/student";
 import { getAllSettings } from "@/lib/services/settings";
 import { assetUrl, privateUrl } from "@/lib/storage";
 import { deleteResumeAction, setDefaultResumeAction } from "@/server/actions/student";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Avatar } from "@/components/ui/misc";
+import { HatchBar } from "@/components/ui/misc";
+import { TabsContent } from "@/components/ui/tabs";
 import { ActionButton } from "@/components/app/action-button";
-import { CompletionRing } from "@/components/app/completion-ring";
-import { formatDate, humanize } from "@/lib/utils";
+import { cn, formatDate, humanize, initials } from "@/lib/utils";
 import { EditDialog } from "./edit-dialog";
 import { AcademicForm, LinksForm, PersonalForm } from "./forms";
 import { CodingProfilesEditor, SkillsEditor } from "./skills";
 import { DocumentsPanel } from "./documents";
 import { PhotoButton, ResumeUpload } from "./uploads";
+import { ProfileTabs } from "./profile-tabs";
 import { AchievementList, CertificationList, EducationList, ExperienceList, ProjectList } from "./sections";
 
 /** Old ?tab= links (notifications, emails) land on the matching section. */
 const TAB_SECTION: Record<string, string> = { personal: "personal", academic: "academic", education: "academic", skills: "skills", experience: "experience", certifications: "documents", achievements: "experience", documents: "documents" };
+
+/** Which tab holds each section (for #section links). */
+const SECTION_TAB: Record<string, string> = {
+  top: "overview", personal: "overview", academic: "academic", skills: "skills", coding: "skills",
+  experience: "experience", projects: "experience", documents: "documents", resume: "documents", links: "links",
+};
 
 /** Where each "still missing" item of the completion score is fixed. */
 const FIX: Record<string, string> = {
@@ -43,28 +49,28 @@ const CODING_URL: Record<string, (h: string) => string> = {
 const JOINING: Record<string, string> = { IMMEDIATE: "Can join immediately", AFTER_GRADUATION: "Joins after graduation", NOTICE_PERIOD: "Joins after notice period" };
 const lakhs = (rupees: number) => +(rupees / 100_000).toFixed(2);
 
-/** A profile section: title, optional description and action (Edit / Add), then its content. */
+/** A section inside a tab: title, optional description and action (Edit / Add), then its content. */
 function Section({ id, title, description, action, children }: { id: string; title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Card id={id} className="scroll-mt-24">
-      <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-5">
+    <section id={id} className="panel scroll-mt-28">
+      <div className="flex items-start justify-between gap-3 border-b px-6 py-5">
         <div>
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
           {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
         {action}
       </div>
-      <div className="space-y-6 px-6 pb-6">{children}</div>
-    </Card>
+      <div className="space-y-6 px-6 py-5">{children}</div>
+    </section>
   );
 }
 
 /** A part of a section, with its own heading (and anchor). */
 function Part({ id, title, action, children }: { id?: string; title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div id={id} className="scroll-mt-24 border-t pt-5 first:border-t-0 first:pt-0">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="font-semibold">{title}</h3>
+    <div id={id} className="scroll-mt-28 border-t pt-5 first:border-t-0 first:pt-0">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
         {action}
       </div>
       {children}
@@ -72,26 +78,36 @@ function Part({ id, title, action, children }: { id?: string; title: string; act
   );
 }
 
-/** Label / value pairs; empty values show a muted dash. */
+/** Label / value tiles; empty values show a muted dash. */
 function Facts({ items }: { items: [string, React.ReactNode][] }) {
   return (
-    <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+    <dl className="grid gap-3 sm:grid-cols-2">
       {items.map(([label, value]) => (
-        <div key={label} className="min-w-0">
+        <div key={label} className="min-w-0 rounded-2xl bg-muted/70 px-4 py-3">
           <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="mt-0.5 break-words text-sm font-medium">{value === null || value === undefined || value === "" || value === false ? <span className="font-normal text-muted-foreground">—</span> : value}</dd>
+          <dd className="mt-1 break-words text-sm font-medium">{value === null || value === undefined || value === "" || value === false ? <span className="font-normal text-muted-foreground">—</span> : value}</dd>
         </div>
       ))}
     </dl>
   );
 }
 
-function HeaderFact({ icon: Icon, children }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
-  return <div className="flex min-w-0 items-center gap-2.5"><Icon className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 truncate">{children}</span></div>;
+function InfoRow({ icon: Icon, children }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Icon className="h-4 w-4" /></span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+    </div>
+  );
 }
 const Verified = ({ ok, fix }: { ok: boolean; fix: string }) =>
-  ok ? <CheckCircle2 aria-label="verified" className="ml-1.5 inline h-4 w-4 shrink-0 fill-success text-card" /> : <Link href={fix} className="ml-2 text-xs font-semibold text-primary hover:underline">Verify</Link>;
-const AddLink = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className="font-medium text-primary hover:underline">{children}</Link>;
+  ok ? <CheckCircle2 aria-label="verified" className="ml-1.5 inline h-4 w-4 shrink-0 fill-success text-card" /> : <Link href={fix} className="ml-2 text-xs font-semibold text-brand-teal hover:underline">Verify</Link>;
+const AddLink = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className="font-medium text-brand-teal hover:underline">{children}</Link>;
+
+function age(dob: Date) {
+  const now = new Date();
+  return now.getFullYear() - dob.getFullYear() - (now < new Date(now.getFullYear(), dob.getMonth(), dob.getDate()) ? 1 : 0);
+}
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const actor = (await getActor())!;
@@ -127,251 +143,286 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   // Client forms get plain JSON (dates as strings).
   const plain = JSON.parse(JSON.stringify({ ...p, name: actor.name }));
   const institution = p.college?.name ?? p.collegeName;
-  const place = [p.city, p.country].filter(Boolean).join(", ");
+  const place = [p.city, p.state, p.country].filter(Boolean).join(", ");
   const years = Number(p.totalExperienceYears ?? 0);
   const salary = p.expectedSalaryMin == null ? null
     : p.expectedSalaryMax != null && p.expectedSalaryMax !== p.expectedSalaryMin ? `₹${lakhs(p.expectedSalaryMin)} – ${lakhs(p.expectedSalaryMax)} LPA` : `₹${lakhs(p.expectedSalaryMin)} LPA`;
   const availability = p.availability === "FROM_DATE" ? (p.availableFrom ? `Available from ${formatDate(p.availableFrom)}` : "Available from a set date")
     : p.availability ? JOINING[p.availability] ?? humanize(p.availability) : null;
   const linkCount = [p.linkedinUrl, p.githubUrl, p.websiteUrl].filter(Boolean).length;
+  const who = [p.gender, p.dateOfBirth && `${age(p.dateOfBirth)} years`].filter(Boolean).join(", ");
 
-  const quickLinks: { id: string; label: string; done: boolean }[] = [
-    { id: "personal", label: "Personal details", done: !!(p.bio && p.city && p.dateOfBirth) },
-    { id: "academic", label: "Academic details", done: !!(institution && p.degree && p.graduationYear) },
-    { id: "skills", label: "Key skills", done: p.skillDetails.length > 0 },
-    { id: "experience", label: "Internships & employment", done: p.experiences.length > 0 },
+  const strength: { id: string; label: string; done: boolean }[] = [
+    { id: "personal", label: "Personal", done: !!(p.bio && p.city && p.dateOfBirth) },
+    { id: "academic", label: "Academic", done: !!(institution && p.degree && p.graduationYear) },
+    { id: "skills", label: "Skills", done: p.skillDetails.length > 0 },
+    { id: "experience", label: "Experience", done: p.experiences.length > 0 },
     { id: "projects", label: "Projects", done: p.projects.length > 0 },
-    { id: "coding", label: "Coding profiles", done: p.codingProfiles.length > 0 },
+    { id: "coding", label: "Coding", done: p.codingProfiles.length > 0 },
     { id: "resume", label: "Resume", done: resumes.length > 0 },
-    { id: "documents", label: "Certificates & transcripts", done: docs.length > 0 },
+    { id: "documents", label: "Documents", done: docs.length > 0 },
     { id: "links", label: "Links", done: linkCount > 0 },
   ];
+  const defaultResume = resumes.length ? { r: resumes[0]!, urls: resumeUrls[0]! } : null;
 
   return (
-    <div id="top" className="mx-auto max-w-6xl space-y-6">
+    <div id="top" className="grid scroll-mt-28 grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
       <h1 className="sr-only">My Profile</h1>
 
-      {/* ───── Header card ───── */}
-      <Card className="p-6 sm:p-8">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-center">
-          <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center lg:flex-1">
-            <div className="relative">
-              <CompletionRing percent={completion.percent} size={148} stroke={6} labelClassName="bg-card">
-                <Avatar name={actor.name} src={avatar} className="h-full w-full text-3xl" />
-              </CompletionRing>
+      {/* ───── Left: identity, basic information, profile strength ───── */}
+      <aside className="space-y-3 xl:sticky xl:top-24 xl:self-start">
+        <div className="panel p-2">
+          <div className="relative flex min-h-[13.5rem] overflow-hidden rounded-[1.4rem] bg-secondary/80">
+            <div className="relative z-10 flex min-w-0 flex-1 flex-col p-5">
+              <h2 className="break-words font-display text-[1.9rem] font-medium leading-[1.1] tracking-tight">{actor.name}</h2>
+              {who && <p className="mt-1 text-xs text-muted-foreground">{who}</p>}
+              {p.degree && <span className="mt-3 w-fit max-w-full truncate rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm">{p.degree}{p.branch ? ` · ${p.branch}` : ""}</span>}
+              {institution && <p className="mt-auto pt-3 text-xs text-muted-foreground">{institution}</p>}
+            </div>
+            <div className="relative mr-2 mt-6 h-[11rem] w-[8.5rem] shrink-0 self-end overflow-hidden rounded-t-[1.4rem] bg-primary/10">
+              {avatar
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={avatar} alt={actor.name} className="h-full w-full object-cover" />
+                : <span className="flex h-full w-full items-center justify-center font-display text-4xl font-semibold text-primary">{initials(actor.name)}</span>}
               <PhotoButton hasPhoto={!!avatar} />
             </div>
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <div className="flex items-center justify-center gap-1 sm:justify-start">
-                <h2 className="truncate text-2xl font-semibold">{actor.name}</h2>
-                <EditDialog title="Personal details" iconOnly wide><PersonalForm p={plain} /></EditDialog>
-              </div>
-              <p className="font-medium text-primary">{p.headline || <span className="text-muted-foreground">Add a headline so recruiters know what you do</span>}</p>
-              {(p.degree || institution) && <p className="text-sm text-muted-foreground">{[p.degree && `${p.degree}${p.branch ? `, ${p.branch}` : ""}`, institution].filter(Boolean).join(" · ")}</p>}
-              <p className="mt-1 text-xs text-muted-foreground">Profile last updated · <b className="font-medium text-foreground">{formatDate(p.updatedAt)}</b></p>
-              <div className="mt-4 grid gap-x-8 gap-y-2.5 border-t pt-4 text-left text-sm sm:grid-cols-2">
-                <div className="space-y-2.5">
-                  <HeaderFact icon={MapPin}>{place || <AddLink href="#personal">Add location</AddLink>}</HeaderFact>
-                  <HeaderFact icon={Briefcase}>{years > 0 ? `${years} year${years === 1 ? "" : "s"} experience` : "Fresher"}</HeaderFact>
-                  <HeaderFact icon={Wallet}>{salary ? `${salary} expected` : <AddLink href="/student/preferences">Add expected salary</AddLink>}</HeaderFact>
-                </div>
-                <div className="space-y-2.5 sm:border-l sm:pl-8">
-                  <HeaderFact icon={Phone}>{actor.phone ? <>{actor.phone}<Verified ok={actor.phoneVerified} fix="/student/settings#mobile" /></> : <AddLink href="/student/settings#mobile">Add mobile number</AddLink>}</HeaderFact>
-                  <HeaderFact icon={Mail}>{actor.email}<Verified ok={actor.emailVerified} fix="/student/settings" /></HeaderFact>
-                  <HeaderFact icon={CalendarClock}>{availability ?? <AddLink href="/student/preferences">Add when you can join</AddLink>}</HeaderFact>
-                </div>
-              </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-4">
+            <div className="min-w-0">
+              <div className="truncate font-medium">{p.headline || <span className="text-muted-foreground">Add a headline</span>}</div>
+              <div className="text-xs text-muted-foreground">{years > 0 ? `${years} year${years === 1 ? "" : "s"} of experience` : "Fresher"} · updated {formatDate(p.updatedAt)}</div>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <EditDialog title="Personal details" iconOnly wide><PersonalForm p={plain} /></EditDialog>
+              <Link href="/student/portfolio" aria-label="Public portfolio" title="Public portfolio" className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-teal text-white shadow-sm transition-transform hover:scale-105"><Globe className="h-4 w-4" /></Link>
             </div>
           </div>
-          {completion.missing.length > 0 && (
-            <div className="rounded-xl bg-warning/10 p-5 lg:w-72">
-              <p className="text-sm font-semibold">Complete your profile</p>
-              <p className="mb-3 text-xs text-muted-foreground">Complete profiles get noticed first by recruiters.</p>
-              <ul className="space-y-2 text-sm">
-                {completion.missing.slice(0, 4).map((m) => (
-                  <li key={m} className="flex items-center justify-between gap-2">
-                    <span className="truncate">{m}</span>
-                    <Link href={FIX[m] ?? "#top"} className="shrink-0 rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-primary shadow-sm hover:underline">Add</Link>
-                  </li>
-                ))}
-              </ul>
-              {completion.missing.length > 4 && <p className="mt-2 text-xs text-muted-foreground">and {completion.missing.length - 4} more</p>}
-            </div>
-          )}
         </div>
-      </Card>
 
-      <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        {/* ───── Quick links ───── */}
-        <aside className="hidden lg:block">
-          <Card className="sticky top-24 p-5">
-            <h2 className="mb-2 font-semibold">Quick links</h2>
-            <nav aria-label="Profile sections">
-              <ul className="text-sm">
-                {quickLinks.map((l) => (
-                  <li key={l.id}>
-                    <a href={`#${l.id}`} className="flex items-center justify-between gap-2 rounded-md px-2 py-2 text-muted-foreground hover:bg-muted hover:text-foreground">
-                      {l.label}
-                      {!l.done && <span className="text-xs font-semibold text-primary">Add</span>}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </Card>
-        </aside>
+        <details className="panel group" open>
+          <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">
+            Basic information
+            <span className="icon-btn h-9 w-9 transition-transform group-open:rotate-180"><ChevronDown /></span>
+          </summary>
+          <div className="space-y-3 px-5 pb-5 text-sm">
+            <InfoRow icon={MapPin}>{place || <AddLink href="#personal">Add location</AddLink>}</InfoRow>
+            <InfoRow icon={Phone}>{actor.phone ? <>{actor.phone}<Verified ok={actor.phoneVerified} fix="/student/settings#mobile" /></> : <AddLink href="/student/settings#mobile">Add mobile number</AddLink>}</InfoRow>
+            <InfoRow icon={Mail}>{actor.email}<Verified ok={actor.emailVerified} fix="/student/settings" /></InfoRow>
+            <InfoRow icon={CalendarClock}>{availability ?? <AddLink href="/student/preferences">Add when you can join</AddLink>}</InfoRow>
+            <InfoRow icon={Wallet}>{salary ? `${salary} expected` : <AddLink href="/student/preferences">Add expected salary</AddLink>}</InfoRow>
+            <InfoRow icon={Briefcase}>{years > 0 ? `${years} year${years === 1 ? "" : "s"} experience` : "Fresher"}</InfoRow>
+          </div>
+        </details>
 
-        <div className="space-y-6">
-          {/* ───── Personal ───── */}
-          <Section id="personal" title="Personal details" description="Your name, photo, location and contact details." action={<EditDialog title="Personal details" wide><PersonalForm p={plain} /></EditDialog>}>
-            <Facts items={[
-              ["Full name", actor.name],
-              ["Headline", p.headline],
-              ["Date of birth", p.dateOfBirth && formatDate(p.dateOfBirth)],
-              ["Gender", p.gender],
-              ["Mobile", actor.phone && <>{actor.phone}<Verified ok={actor.phoneVerified} fix="/student/settings#mobile" /></>],
-              ["Email", <>{actor.email}<Verified ok={actor.emailVerified} fix="/student/settings" /></>],
-              ["Address", [p.addressLine, p.city, p.state, p.pincode].filter(Boolean).join(", ")],
-              ["Country", p.country],
-            ]} />
-            <div>
-              <div className="text-xs text-muted-foreground">About me</div>
-              <p className="mt-0.5 whitespace-pre-line text-sm">{p.bio || <span className="text-muted-foreground">Tell recruiters about yourself: what you build, what you&apos;re learning and what you&apos;re looking for.</span>}</p>
-            </div>
-          </Section>
+        <div className="panel flex items-center justify-between px-5 py-4">
+          <div>
+            <div className="font-medium">Profile strength</div>
+            <div className="text-xs text-muted-foreground">{completion.missing.length ? `${completion.missing.length} thing${completion.missing.length === 1 ? "" : "s"} left to add` : "Everything is filled in"}</div>
+          </div>
+          <div className="text-right"><div className="font-display text-3xl font-medium tabular-nums leading-none">{completion.percent}%</div><div className="mt-1 text-[11px] text-muted-foreground">Complete</div></div>
+        </div>
 
-          {/* ───── Academic ───── */}
-          <Section id="academic" title="Academic details" description="Institution, degree, branch, CGPA, graduation year and backlogs." action={<EditDialog title="Academic details" wide><AcademicForm p={plain} colleges={colleges} degrees={settings.masterDegrees} branches={settings.masterBranches} /></EditDialog>}>
-            <Facts items={[
-              ["Institution", institution && <>{institution} {p.collegeLinkStatus !== "NONE" && <Badge className="ml-1" variant={p.collegeLinkStatus === "VERIFIED" ? "success" : p.collegeLinkStatus === "PENDING" ? "warning" : "secondary"}>{p.collegeLinkStatus === "VERIFIED" ? "verified" : p.collegeLinkStatus.toLowerCase()}</Badge>}</>],
-              ["Degree", p.degree],
-              ["Branch / specialization", p.branch],
-              ["Department / course", [p.department?.name, p.course?.name].filter(Boolean).join(" · ")],
-              ["CGPA", p.cgpa != null && <>{p.cgpa} / 10 {p.academicVerifiedAt && <span title={`Verified by your college on ${formatDate(p.academicVerifiedAt)}`}><BadgeCheck className="ml-1 inline h-4 w-4 text-success" /></span>}</>],
-              ["Graduation year", p.enrollmentYear && p.graduationYear ? `${p.enrollmentYear} – ${p.graduationYear}` : p.graduationYear],
-              ["Active backlogs", p.activeBacklogs],
-              ["Roll number", p.rollNumber],
-              ["10th", p.percentage10 != null && `${p.percentage10}%`],
-              ["12th / diploma", p.percentage12 != null && `${p.percentage12}%`],
-            ]} />
-            <Part title="Education history">
-              <EducationList items={plain.educations} />
-            </Part>
-          </Section>
+        <nav aria-label="Profile sections" className="panel space-y-1.5 p-2">
+          {strength.map((s) => (
+            <a key={s.id} href={`#${s.id}`} className="group flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-muted">
+              <span className="flex w-[7.5rem] shrink-0 items-center justify-between gap-1 rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm ring-1 ring-black/[0.05]">
+                {s.label}
+                <span className={cn("flex items-center gap-1 text-[11px]", s.done ? "text-brand-teal" : "text-destructive")}><span className="h-1.5 w-1.5 rounded-full bg-current" />{s.done ? "Done" : "Add"}</span>
+              </span>
+              <HatchBar value={s.done ? 100 : 22} tone={s.done ? "teal" : "rose"} className="h-8 flex-1 bg-transparent" label={`${s.label}: ${s.done ? "done" : "missing"}`} />
+            </a>
+          ))}
+        </nav>
+      </aside>
 
-          {/* ───── Skills ───── */}
-          <Section id="skills" title="Key skills" description="Technical skills and tools, with how good you are at each. Recruiters search and match on these."
-            action={<EditDialog title="Key skills" description="Rate your proficiency honestly." wide add={p.skillDetails.length === 0}><SkillsEditor skills={plain.skillDetails} legacy={plain.skills} /></EditDialog>}>
-            {p.skillDetails.length === 0 && p.skills.length === 0 ? <p className="text-sm text-muted-foreground">No skills added yet.</p> : (
-              (["TECHNICAL", "TOOL"] as const).map((cat) => {
-                const list = p.skillDetails.length ? p.skillDetails.filter((s) => s.category === cat) : cat === "TECHNICAL" ? p.skills.map((name) => ({ name, level: null })) : [];
-                if (!list.length) return null;
-                return (
-                  <div key={cat}>
-                    <div className="mb-2 text-xs text-muted-foreground">{cat === "TECHNICAL" ? "Technical skills" : "Tools"}</div>
-                    <ul className="flex flex-wrap gap-2">
-                      {list.map((s) => (
-                        <li key={s.name} className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm">
-                          {s.name}{s.level && <span className="text-xs text-muted-foreground">· {humanize(s.level).toLowerCase()}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })
+      {/* ───── Right: tabs ───── */}
+      <div className="min-w-0">
+        <ProfileTabs
+          sectionTab={SECTION_TAB}
+          tabs={[{ value: "overview", label: "Overview" }, { value: "academic", label: "Academic" }, { value: "skills", label: "Skills" }, { value: "experience", label: "Experience" }, { value: "documents", label: "Documents" }, { value: "links", label: "Links" }]}
+        >
+          <TabsContent value="overview" className="space-y-5">
+            {completion.missing.length > 0 && (
+              <div className="panel flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
+                <div className="sm:w-56">
+                  <div className="font-display text-lg font-semibold">Complete your profile</div>
+                  <p className="text-sm text-muted-foreground">Complete profiles get noticed first by recruiters.</p>
+                </div>
+                <ul className="flex flex-1 flex-wrap gap-2">
+                  {completion.missing.slice(0, 8).map((m) => (
+                    <li key={m}><Link href={FIX[m] ?? "#top"} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm transition-colors hover:bg-brand-teal hover:text-white"><span className="h-1.5 w-1.5 rounded-full bg-current" />{m}</Link></li>
+                  ))}
+                </ul>
+              </div>
             )}
-          </Section>
+            <Section id="personal" title="Personal details" description="Your name, photo, location and contact details." action={<EditDialog title="Personal details" wide><PersonalForm p={plain} /></EditDialog>}>
+              <div>
+                <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">About me</div>
+                <p className="whitespace-pre-line text-[15px] leading-relaxed">{p.bio || <span className="text-muted-foreground">Tell recruiters about yourself: what you build, what you&apos;re learning and what you&apos;re looking for.</span>}</p>
+              </div>
+              <Facts items={[
+                ["Full name", actor.name],
+                ["Headline", p.headline],
+                ["Date of birth", p.dateOfBirth && formatDate(p.dateOfBirth)],
+                ["Gender", p.gender],
+                ["Mobile", actor.phone && <>{actor.phone}<Verified ok={actor.phoneVerified} fix="/student/settings#mobile" /></>],
+                ["Email", <>{actor.email}<Verified ok={actor.emailVerified} fix="/student/settings" /></>],
+                ["Address", [p.addressLine, p.city, p.state, p.pincode].filter(Boolean).join(", ")],
+                ["Country", p.country],
+              ]} />
+            </Section>
+          </TabsContent>
 
-          {/* ───── Experience ───── */}
-          <Section id="experience" title="Experience" description="Internships, jobs, projects, coding profiles and achievements.">
-            <Part title="Internships & employment">
-              <ExperienceList items={plain.experiences} />
-            </Part>
-            <Part id="projects" title="Projects">
-              <ProjectList items={plain.projects} />
-            </Part>
-            <Part id="coding" title="Coding profiles" action={<EditDialog title="Coding profiles" description="LeetCode, Codeforces, CodeChef and more. Add a row for each." wide add={p.codingProfiles.length === 0}><CodingProfilesEditor profiles={plain.codingProfiles} /></EditDialog>}>
-              {p.codingProfiles.length === 0 ? <p className="text-sm text-muted-foreground">Show your problem-solving record from LeetCode, Codeforces and others.</p> : (
+          <TabsContent value="academic">
+            <Section id="academic" title="Academic details" description="Institution, university, degree, branch, CGPA, graduation year and backlogs." action={<EditDialog title="Academic details" wide><AcademicForm p={plain} colleges={colleges} degrees={settings.masterDegrees} branches={settings.masterBranches} /></EditDialog>}>
+              <Facts items={[
+                ["Institution", institution && <>{institution} {p.collegeLinkStatus !== "NONE" && <Badge className="ml-1" variant={p.collegeLinkStatus === "VERIFIED" ? "success" : p.collegeLinkStatus === "PENDING" ? "warning" : "secondary"}>{p.collegeLinkStatus === "VERIFIED" ? "verified" : p.collegeLinkStatus.toLowerCase()}</Badge>}</>],
+                ["University", p.university],
+                ["College location", p.collegeCity],
+                ["Degree", p.degree],
+                ["Branch / specialization", p.branch],
+                ["Department / course", [p.department?.name, p.course?.name].filter(Boolean).join(" · ")],
+                ["CGPA", p.cgpa != null && <>{p.cgpa} / 10 {p.academicVerifiedAt && <span title={`Verified by your college on ${formatDate(p.academicVerifiedAt)}`}><BadgeCheck className="ml-1 inline h-4 w-4 text-success" /></span>}</>],
+                ["Graduation year", p.enrollmentYear && p.graduationYear ? `${p.enrollmentYear} – ${p.graduationYear}` : p.graduationYear],
+                ["Active backlogs", p.activeBacklogs],
+                ["Roll number", p.rollNumber],
+                ["10th", p.percentage10 != null && `${p.percentage10}%`],
+                ["12th / diploma", p.percentage12 != null && `${p.percentage12}%`],
+              ]} />
+              <Part title="Education history">
+                <EducationList items={plain.educations} />
+              </Part>
+            </Section>
+          </TabsContent>
+
+          <TabsContent value="skills" className="space-y-5">
+            <Section id="skills" title="Key skills" description="Technical skills and tools, with how good you are at each. Recruiters search and match on these."
+              action={<EditDialog title="Key skills" description="Rate your proficiency honestly." wide add={p.skillDetails.length === 0}><SkillsEditor skills={plain.skillDetails} legacy={plain.skills} /></EditDialog>}>
+              {p.skillDetails.length === 0 && p.skills.length === 0 ? <p className="text-sm text-muted-foreground">No skills added yet.</p> : (
+                (["TECHNICAL", "TOOL"] as const).map((cat) => {
+                  const list = p.skillDetails.length ? p.skillDetails.filter((s) => s.category === cat) : cat === "TECHNICAL" ? p.skills.map((name) => ({ name, level: null })) : [];
+                  if (!list.length) return null;
+                  return (
+                    <div key={cat}>
+                      <div className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{cat === "TECHNICAL" ? "Technical skills" : "Tools"}</div>
+                      <ul className="flex flex-wrap gap-2">
+                        {list.map((s) => (
+                          <li key={s.name} className="inline-flex h-9 items-center gap-2 rounded-full bg-muted pl-4 pr-1.5 text-sm font-medium">
+                            {s.name}
+                            {s.level ? <span className="rounded-full bg-card px-2.5 py-1 text-[11px] font-medium text-brand-teal">{humanize(s.level)}</span> : <span className="w-1.5" />}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })
+              )}
+            </Section>
+            <Section id="coding" title="Coding profiles" description="Your problem-solving record from LeetCode, Codeforces and others."
+              action={<EditDialog title="Coding profiles" description="LeetCode, Codeforces, CodeChef and more. Add a row for each." wide add={p.codingProfiles.length === 0}><CodingProfilesEditor profiles={plain.codingProfiles} /></EditDialog>}>
+              {p.codingProfiles.length === 0 ? <p className="text-sm text-muted-foreground">No coding profiles yet.</p> : (
                 <ul className="grid gap-3 sm:grid-cols-2">
                   {p.codingProfiles.map((c) => {
                     const url = c.url ?? CODING_URL[c.platform]?.(c.handle);
                     return (
-                      <li key={`${c.platform}-${c.handle}`} className="flex items-center justify-between gap-3 rounded-lg border px-4 py-3">
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium">{c.platform}</div>
-                          {url ? <a href={url} target="_blank" rel="noreferrer" className="block truncate text-sm text-primary hover:underline">@{c.handle}</a> : <div className="truncate text-sm text-muted-foreground">@{c.handle}</div>}
+                      <li key={`${c.platform}-${c.handle}`} className="flex items-center justify-between gap-3 rounded-2xl bg-muted/70 px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-primary"><Code2 className="h-4 w-4" /></span>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold">{c.platform}</div>
+                            {url ? <a href={url} target="_blank" rel="noreferrer" className="block truncate text-sm text-brand-teal hover:underline">@{c.handle}</a> : <div className="truncate text-sm text-muted-foreground">@{c.handle}</div>}
+                          </div>
                         </div>
-                        {c.rating != null && <div className="text-right"><div className="text-lg font-semibold leading-none">{c.rating}</div><div className="text-xs text-muted-foreground">rating</div></div>}
+                        {c.rating != null && <div className="text-right"><div className="font-display text-xl font-semibold leading-none">{c.rating}</div><div className="text-[11px] text-muted-foreground">rating</div></div>}
                       </li>
                     );
                   })}
                 </ul>
               )}
-            </Part>
-            <Part title="Achievements">
-              <AchievementList items={plain.achievements} />
-            </Part>
-          </Section>
+            </Section>
+          </TabsContent>
 
-          {/* ───── Documents ───── */}
-          <Section id="documents" title="Documents" description="Your resume, certificates and transcripts. Employers see a document only when you attach it to an application.">
-            <Part id="resume" title="Resume" action={<Link href="/student/resumes" className="text-sm font-semibold text-primary hover:underline">Build from profile</Link>}>
-              {resumes.length > 0 && (
-                <ul className="mb-4 divide-y">
-                  {resumes.map((r, i) => (
-                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="rounded-lg bg-primary/10 p-2 text-primary"><FileText className="h-5 w-5" /></div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 text-sm font-medium"><span className="truncate">{r.name}</span>{r.isDefault && <Badge variant="success">Default</Badge>}</div>
-                          <div className="text-xs text-muted-foreground">{r.source === "BUILDER" ? "Generated" : "Uploaded"} on {formatDate(r.createdAt)} · {r.mimeType === "application/pdf" ? "PDF" : "DOCX"} · {(r.size / 1024).toFixed(0)} KB</div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        {!r.isDefault && <ActionButton size="sm" variant="ghost" className="text-primary" action={setDefaultResumeAction.bind(null, r.id)}><Star /> Make default</ActionButton>}
-                        <a href={resumeUrls[i]!.view} target="_blank" rel="noreferrer" aria-label={`View ${r.name}`} className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/5 text-primary hover:bg-primary/10"><Eye className="h-4 w-4" /></a>
-                        <a href={resumeUrls[i]!.download} aria-label={`Download ${r.name}`} className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/5 text-primary hover:bg-primary/10"><Download className="h-4 w-4" /></a>
-                        <ActionButton size="icon" variant="ghost" className="rounded-full bg-destructive/5" aria-label={`Delete ${r.name}`} confirm="Delete this resume?" action={deleteResumeAction.bind(null, r.id)}><Trash2 className="text-destructive" /></ActionButton>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <ResumeUpload first={resumes.length === 0} />
-            </Part>
-            <Part title="Certificates & transcripts">
-              <DocumentsPanel docs={JSON.parse(JSON.stringify(documents))} />
-            </Part>
-            <Part title="Certifications">
-              <CertificationList items={plain.certifications} />
-            </Part>
-          </Section>
+          <TabsContent value="experience">
+            <Section id="experience" title="Experience" description="Internships, jobs, projects and achievements.">
+              <Part title="Internships & employment">
+                <ExperienceList items={plain.experiences} />
+              </Part>
+              <Part id="projects" title="Projects">
+                <ProjectList items={plain.projects} />
+              </Part>
+              <Part title="Achievements">
+                <AchievementList items={plain.achievements} />
+              </Part>
+            </Section>
+          </TabsContent>
 
-          {/* ───── Links ───── */}
-          <Section id="links" title="Links" description="LinkedIn, GitHub and your portfolio." action={<EditDialog title="Links" add={linkCount === 0}><LinksForm p={plain} /></EditDialog>}>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {([["LinkedIn", p.linkedinUrl, Link2], ["GitHub", p.githubUrl, Code2], ["Website / portfolio", p.websiteUrl, Globe]] as const).map(([label, url, Icon]) => (
-                <li key={label} className="flex items-center gap-3 rounded-lg border px-4 py-3">
-                  <Icon className="h-5 w-5 shrink-0 text-muted-foreground" />
-                  <div className="min-w-0">
-                    <div className="text-xs text-muted-foreground">{label}</div>
-                    {url ? <a href={url} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-primary hover:underline">{url.replace(/^https?:\/\/(www\.)?/, "")}</a> : <div className="text-sm text-muted-foreground">Not added</div>}
-                  </div>
-                </li>
-              ))}
-              <li className="flex items-center gap-3 rounded-lg border px-4 py-3">
-                <Globe className="h-5 w-5 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs text-muted-foreground">Logixa portfolio</div>
-                  {p.portfolioPublished && p.portfolioSlug
-                    ? <a href={`/p/${p.portfolioSlug}`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-primary hover:underline">{`${env.appUrl.replace(/^https?:\/\//, "")}/p/${p.portfolioSlug}`}</a>
-                    : <div className="text-sm text-muted-foreground">Not published</div>}
+          <TabsContent value="documents">
+            <Section id="documents" title="Documents" description="Employers see a document only when you attach it to an application."
+              action={defaultResume && (
+                <div className="flex gap-2">
+                  <a href={defaultResume.urls.view} target="_blank" rel="noreferrer" aria-label="View default resume" title="View default resume" className="icon-btn"><Eye /></a>
+                  <a href={defaultResume.urls.download} aria-label="Download default resume" title="Download default resume" className="icon-btn"><Download /></a>
                 </div>
-                <Link href="/student/portfolio" className="shrink-0 text-xs font-semibold text-primary hover:underline">Manage</Link>
-              </li>
-            </ul>
-          </Section>
-        </div>
+              )}>
+              <Part id="resume" title="Resume" action={<Link href="/student/resumes" className="text-sm font-semibold text-brand-teal hover:underline">Build from profile</Link>}>
+                {resumes.length > 0 && (
+                  <ul className="mb-4 divide-y">
+                    {resumes.map((r, i) => (
+                      <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-card text-primary"><FileText className="h-[18px] w-[18px]" /></span>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold"><span className="truncate">{r.name}</span>{r.isDefault && <Badge variant="teal">Default</Badge>}</div>
+                            <div className="text-xs text-muted-foreground">{r.source === "BUILDER" ? "Generated" : "Uploaded"} on {formatDate(r.createdAt)} · {r.mimeType === "application/pdf" ? "PDF" : "DOCX"} · {(r.size / 1024).toFixed(0)} KB</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {!r.isDefault && <ActionButton size="sm" variant="outline" className="h-9" action={setDefaultResumeAction.bind(null, r.id)}><Star /> Make default</ActionButton>}
+                          <a href={resumeUrls[i]!.view} target="_blank" rel="noreferrer" aria-label={`View ${r.name}`} className="icon-btn h-9 w-9"><Eye /></a>
+                          <a href={resumeUrls[i]!.download} aria-label={`Download ${r.name}`} className="icon-btn h-9 w-9"><Download /></a>
+                          <ActionButton size="icon" variant="outline" className="h-9 w-9 hover:border-destructive/40 hover:bg-destructive/5" aria-label={`Delete ${r.name}`} confirm="Delete this resume?" action={deleteResumeAction.bind(null, r.id)}><Trash2 className="text-destructive" /></ActionButton>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <ResumeUpload first={resumes.length === 0} />
+              </Part>
+              <Part title="Certificates & transcripts">
+                <DocumentsPanel docs={JSON.parse(JSON.stringify(documents))} />
+              </Part>
+              <Part title="Certifications">
+                <CertificationList items={plain.certifications} />
+              </Part>
+            </Section>
+          </TabsContent>
+
+          <TabsContent value="links">
+            <Section id="links" title="Links" description="LinkedIn, GitHub and your portfolio." action={<EditDialog title="Links" add={linkCount === 0}><LinksForm p={plain} /></EditDialog>}>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {([["LinkedIn", p.linkedinUrl, Link2], ["GitHub", p.githubUrl, Code2], ["Website / portfolio", p.websiteUrl, Globe]] as const).map(([label, url, Icon]) => (
+                  <li key={label} className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-primary"><Icon className="h-4 w-4" /></span>
+                    <div className="min-w-0">
+                      <div className="text-xs text-muted-foreground">{label}</div>
+                      {url ? <a href={url} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-brand-teal hover:underline">{url.replace(/^https?:\/\/(www\.)?/, "")}</a> : <div className="text-sm text-muted-foreground">Not added</div>}
+                    </div>
+                  </li>
+                ))}
+                <li className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal text-white"><Globe className="h-4 w-4" /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs text-muted-foreground">Logixa portfolio</div>
+                    {p.portfolioPublished && p.portfolioSlug
+                      ? <a href={`/p/${p.portfolioSlug}`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-brand-teal hover:underline">{`${env.appUrl.replace(/^https?:\/\//, "")}/p/${p.portfolioSlug}`}</a>
+                      : <div className="text-sm text-muted-foreground">Not published</div>}
+                  </div>
+                  <Link href="/student/portfolio" className="shrink-0 text-xs font-semibold text-primary hover:underline">Manage</Link>
+                </li>
+              </ul>
+            </Section>
+          </TabsContent>
+        </ProfileTabs>
       </div>
     </div>
   );

@@ -22,7 +22,7 @@ export default async function Help() {
       <p className="mt-2 max-w-2xl text-muted-foreground">Step-by-step guides for every role. Signed-in users can raise a support ticket from <b>Help &amp; Support</b> in their portal.</p>
       <div className="mt-8 grid gap-4 md:grid-cols-2">
         {GUIDES.map((g) => (
-          <section key={g.t} className="rounded-xl border bg-card p-6">
+          <section key={g.t} className="rounded-3xl border border-black/[0.05] bg-card p-6">
             <h2 className="flex items-center gap-2 font-semibold"><g.icon className="h-5 w-5 text-primary" /> {g.t}</h2>
             <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">{g.items.map((i) => <li key={i}>{i}</li>)}</ol>
             <Link href={g.h} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Learn more →</Link>
@@ -31,7 +31,7 @@ export default async function Help() {
       </div>
       <section className="mt-12 max-w-3xl">
         <h2 className="text-xl font-semibold">Popular questions</h2>
-        <div className="mt-4 divide-y rounded-xl border bg-card">{faqs.slice(0, 8).map((f) => <details key={f.q} className="p-4"><summary className="cursor-pointer font-medium">{f.q}</summary><p className="mt-2 text-sm text-muted-foreground">{f.a}</p></details>)}</div>
+        <div className="mt-4 divide-y rounded-3xl border border-black/[0.05] bg-card">{faqs.slice(0, 8).map((f) => <details key={f.q} className="p-4"><summary className="cursor-pointer font-medium">{f.q}</summary><p className="mt-2 text-sm text-muted-foreground">{f.a}</p></details>)}</div>
         <p className="mt-4 flex items-center gap-2 text-sm"><LifeBuoy className="h-4 w-4 text-primary" /> Still stuck? <Link href="/contact?topic=SUPPORT" className="font-medium text-primary hover:underline">Contact support</Link></p>
       </section>
     </div>

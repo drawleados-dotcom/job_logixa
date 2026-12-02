@@ -1,7 +1,9 @@
 "use client";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Funnel, FunnelChart, LabelList, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const PALETTE = ["#0a47b9", "#029583", "#16a34a", "#ca8a04", "#9333ea", "#dc2626", "#64748b", "#0d9488", "#ea580c"];
+/** Logixa navy and teal first, then supporting colours. */
+const PALETTE = ["#0a2a7a", "#029583", "#4c7ce0", "#e0a10b", "#7c5cdb", "#e2464f", "#64748b", "#62c9bb", "#ea580c"];
+const tooltip = { contentStyle: { borderRadius: 16, border: "none", boxShadow: "0 12px 32px -12px rgba(15,23,42,0.25)", fontSize: 12, padding: "8px 12px" }, cursor: { fill: "hsl(220 24% 95%)" } };
 const axis = { fontSize: 11, fill: "hsl(220 9% 46%)" };
 
 function Empty() {
@@ -13,12 +15,12 @@ export function TrendChart({ data, xKey = "date", series, height = 260 }: { data
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={data} margin={{ left: -20, right: 8, top: 8 }}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(220 13% 91%)" />
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(220 20% 91%)" />
         <XAxis dataKey={xKey} tick={axis} tickLine={false} axisLine={false} />
         <YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} />
-        <Tooltip />
-        {series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
-        {series.map((s, i) => <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={PALETTE[i]} fill={PALETTE[i]} fillOpacity={0.12} strokeWidth={2} />)}
+        <Tooltip {...tooltip} />
+        {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />}
+        {series.map((s, i) => <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={PALETTE[i]} fill={PALETTE[i]} fillOpacity={0.1} strokeWidth={2.5} />)}
       </AreaChart>
     </ResponsiveContainer>
   );
@@ -29,7 +31,7 @@ export function BarsChart({ data, xKey = "name", series, height = 260, horizonta
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} layout={horizontal ? "vertical" : "horizontal"} margin={{ left: horizontal ? 10 : -20, right: 8, top: 8 }}>
-        <CartesianGrid strokeDasharray="3 3" vertical={!!horizontal} horizontal={!horizontal} stroke="hsl(220 13% 91%)" />
+        <CartesianGrid strokeDasharray="3 3" vertical={!!horizontal} horizontal={!horizontal} stroke="hsl(220 20% 91%)" />
         {horizontal ? (
           <>
             <XAxis type="number" allowDecimals={false} tick={axis} tickLine={false} axisLine={false} />
@@ -41,9 +43,9 @@ export function BarsChart({ data, xKey = "name", series, height = 260, horizonta
             <YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} />
           </>
         )}
-        <Tooltip />
-        {series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
-        {series.map((s, i) => <Bar key={s.key} dataKey={s.key} name={s.label} fill={PALETTE[i]} radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]} maxBarSize={40} />)}
+        <Tooltip {...tooltip} />
+        {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />}
+        {series.map((s, i) => <Bar key={s.key} dataKey={s.key} name={s.label} fill={PALETTE[i]} radius={horizontal ? [0, 10, 10, 0] : [10, 10, 10, 10]} maxBarSize={34} />)}
       </BarChart>
     </ResponsiveContainer>
   );
@@ -55,11 +57,11 @@ export function DonutChart({ data, height = 240 }: { data: { name: string; value
   return (
     <ResponsiveContainer width="100%" height={height}>
       <PieChart>
-        <Pie data={rows} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="80%" paddingAngle={2}>
+        <Pie data={rows} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="82%" paddingAngle={3} cornerRadius={6}>
           {rows.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
         </Pie>
-        <Tooltip />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
+        <Tooltip {...tooltip} />
+        <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
       </PieChart>
     </ResponsiveContainer>
   );
@@ -70,7 +72,7 @@ export function FunnelViz({ data, height = 280 }: { data: { name: string; value:
   return (
     <ResponsiveContainer width="100%" height={height}>
       <FunnelChart>
-        <Tooltip />
+        <Tooltip {...tooltip} />
         <Funnel dataKey="value" data={data.map((d, i) => ({ ...d, fill: PALETTE[i % PALETTE.length] }))} isAnimationActive>
           <LabelList position="right" fill="hsl(222 47% 20%)" stroke="none" dataKey="name" fontSize={11} />
           <LabelList position="center" fill="#fff" stroke="none" dataKey="value" fontSize={12} />

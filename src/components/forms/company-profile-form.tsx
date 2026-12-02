@@ -40,7 +40,7 @@ export function CompanyProfileForm({ org, onboarding }: { org: Organization; onb
       <FInput form={form} name="hrContactDesignation" label="Designation" placeholder="Talent Acquisition Lead" required />
       <FInput form={form} name="hrContactEmail" label="Email" type="email" required />
       <FInput form={form} name="hrContactPhone" label="Phone" type="tel" required />
-      <fieldset className="sm:col-span-2 space-y-3 rounded-lg border p-4">
+      <fieldset className="sm:col-span-2 space-y-3 rounded-2xl border p-4">
         <legend className="px-1 text-sm font-semibold">Authorized representative declaration</legend>
         <p className="text-sm text-muted-foreground">I confirm that I am authorized to represent this company, that the information provided is accurate, and that jobs posted will be genuine openings that comply with applicable law. Logixa may verify these details and suspend the account if they are false.</p>
         <FInput form={form} name="declarationName" label="Full name of authorized representative" required={!org.declarationAcceptedAt} />

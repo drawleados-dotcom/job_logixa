@@ -5,18 +5,28 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toggleSaveJobAction } from "@/server/actions/student";
+import { cn } from "@/lib/utils";
 
-export function SaveJobButton({ jobId, saved: initial }: { jobId: string; saved: boolean }) {
+/** Save / unsave a job. `iconOnly`: a round bookmark button (job cards). */
+export function SaveJobButton({ jobId, saved: initial, iconOnly, className }: { jobId: string; saved: boolean; iconOnly?: boolean; className?: string }) {
   const [saved, setSaved] = React.useState(initial);
   // Follow the server after a refresh, e.g. when the job is unsaved from the header's saved-jobs popup.
   React.useEffect(() => setSaved(initial), [initial]);
   const [pending, start] = React.useTransition();
   const router = useRouter();
+  const toggle = () => start(async () => {
+    const r = await toggleSaveJobAction(jobId);
+    if (r.ok) { setSaved(r.data.saved); toast.success(r.data.saved ? "Saved" : "Removed from saved"); router.refresh(); } else toast.error(r.error);
+  });
+  if (iconOnly)
+    return (
+      <Button variant="outline" size="icon" loading={pending} onClick={toggle} aria-pressed={saved} aria-label={saved ? "Remove from saved jobs" : "Save job"} title={saved ? "Saved" : "Save"}
+        className={cn(saved && "border-brand-teal/40 bg-brand-teal/10 text-brand-teal hover:bg-brand-teal/15", className)}>
+        {!pending && (saved ? <BookmarkCheck /> : <Bookmark />)}
+      </Button>
+    );
   return (
-    <Button variant={saved ? "secondary" : "outline"} size="sm" loading={pending} onClick={() => start(async () => {
-      const r = await toggleSaveJobAction(jobId);
-      if (r.ok) { setSaved(r.data.saved); toast.success(r.data.saved ? "Saved" : "Removed from saved"); router.refresh(); } else toast.error(r.error);
-    })}>
+    <Button variant={saved ? "secondary" : "outline"} loading={pending} onClick={toggle} className={className}>
       {saved ? <BookmarkCheck /> : <Bookmark />}{saved ? "Saved" : "Save"}
     </Button>
   );

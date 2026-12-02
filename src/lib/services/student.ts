@@ -102,7 +102,7 @@ export async function updateAcademic(actor: Actor | null, input: unknown) {
     const { collegeId, ...rest } = v;
     // Once verified, the college owns department, course, degree/branch, batch, CGPA and backlogs.
     const data = locked
-      ? { percentage10: rest.percentage10, percentage12: rest.percentage12, enrollmentYear: rest.enrollmentYear }
+      ? { percentage10: rest.percentage10, percentage12: rest.percentage12, enrollmentYear: rest.enrollmentYear, university: rest.university, collegeCity: rest.collegeCity }
       : { ...rest, departmentId: rest.departmentId ?? null, courseId: rest.courseId ?? null, collegeName: collegeId ? null : rest.collegeName ?? null, academicVerifiedAt: null, academicVerifiedById: null };
     await tx.studentProfile.update({ where: { id: studentId }, data });
     linked = await applyCollegeChange(tx, studentId, profile.collegeId, collegeId);

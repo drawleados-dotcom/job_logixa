@@ -37,7 +37,7 @@ export function ProviderButtons({ providers, href, verb = "Continue" }: { provid
           <a
             key={p}
             href={href(p)}
-            className="inline-flex h-10 items-center justify-center gap-2.5 rounded-md border border-input bg-background px-4 text-sm font-medium shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-10 items-center justify-center gap-2.5 rounded-xl border border-input bg-background px-4 text-sm font-medium shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ProviderIcon provider={p} />
             {verb} with {PROVIDER_NAME[p]}

@@ -12,7 +12,7 @@ export function AnnouncementForm({ departments }: { departments: { id: string; l
       <FTextarea form={form} name="body" label="Message" rows={5} required />
       {departments.length > 0 && (
         <Field label="Departments" hint="Leave all unticked to send to every department">
-          <div className="grid max-h-40 gap-1 overflow-y-auto rounded-md border p-2">{departments.map((d) => <label key={d.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={d.id} {...form.register("departmentIds")} />{d.label}</label>)}</div>
+          <div className="grid max-h-40 gap-1 overflow-y-auto rounded-xl border p-2">{departments.map((d) => <label key={d.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={d.id} {...form.register("departmentIds")} />{d.label}</label>)}</div>
         </Field>
       )}
       <FInput form={form} name="graduationYears" label="Batches (optional)" placeholder="2026, 2027" />

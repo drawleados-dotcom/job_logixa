@@ -3,7 +3,9 @@ import * as React from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useActionForm, FInput, FSelect, FTextarea } from "@/components/app/form";
+import { Controller } from "react-hook-form";
+import { useActionForm, Field, FInput, FSelect, FTextarea } from "@/components/app/form";
+import { PlaceInput } from "@/components/app/place-input";
 import { personalSchema, academicSchema } from "@/lib/validation/student";
 import { updatePersonalAction, updateAcademicAction } from "@/server/actions/student";
 import { formatDate } from "@/lib/utils";
@@ -38,7 +40,12 @@ export function PersonalForm({ p }: { p: any }) {
       <FInput form={form} name="dateOfBirth" label="Date of birth" type="date" />
       <FSelect form={form} name="gender" label="Gender" placeholder="Prefer not to say" options={["Female", "Male", "Non-binary", "Other"].map((v) => ({ value: v, label: v }))} />
       <FInput form={form} name="addressLine" label="Address" className="sm:col-span-2" autoComplete="street-address" />
-      <FInput form={form} name="city" label="City" autoComplete="address-level2" />
+      <Field label="City">
+        <Controller control={form.control} name={"city" as never} render={({ field }) => (
+          <PlaceInput kind="city" value={(field.value as string) ?? ""} onChange={field.onChange} autoComplete="address-level2" aria-label="City" placeholder="Start typing your city"
+            onPick={(c) => { field.onChange(c.name); if (c.state) form.setValue("state" as never, c.state as never); form.setValue("country" as never, c.country as never); }} />
+        )} />
+      </Field>
       <FInput form={form} name="state" label="State" autoComplete="address-level1" />
       <FInput form={form} name="pincode" label="PIN code" autoComplete="postal-code" inputMode="numeric" />
       <FInput form={form} name="country" label="Country" autoComplete="country-name" />
@@ -69,7 +76,7 @@ export function LinksForm({ p }: { p: any }) {
 export function AcademicForm({ p, colleges, degrees, branches }: { p: any; colleges: College[]; degrees: string[]; branches: string[] }) {
   const close = useCloseDialog();
   const { form, onSubmit, pending } = useActionForm(academicSchema, updateAcademicAction, {
-    defaultValues: { collegeId: s(p.collegeId), collegeName: s(p.collegeName), degree: s(p.degree), branch: s(p.branch), departmentId: s(p.departmentId), courseId: s(p.courseId), rollNumber: s(p.rollNumber), enrollmentYear: s(p.enrollmentYear), graduationYear: s(p.graduationYear), cgpa: s(p.cgpa), percentage10: s(p.percentage10), percentage12: s(p.percentage12), activeBacklogs: s(p.activeBacklogs) } as never,
+    defaultValues: { collegeId: s(p.collegeId), collegeName: s(p.collegeName), collegeCity: s(p.collegeCity), university: s(p.university), degree: s(p.degree), branch: s(p.branch), departmentId: s(p.departmentId), courseId: s(p.courseId), rollNumber: s(p.rollNumber), enrollmentYear: s(p.enrollmentYear), graduationYear: s(p.graduationYear), cgpa: s(p.cgpa), percentage10: s(p.percentage10), percentage12: s(p.percentage12), activeBacklogs: s(p.activeBacklogs) } as never,
     onSuccess: close,
   });
   const collegeId = form.watch("collegeId");
@@ -84,7 +91,24 @@ export function AcademicForm({ p, colleges, degrees, branches }: { p: any; colle
         {locked && <span className="text-muted-foreground">Department, roll number, CGPA and backlogs are managed by your college.</span>}
       </div>
       <FSelect form={form} name="collegeId" label="College / university" placeholder="Not on Logixa / none" options={colleges.map((c) => ({ value: c.id, label: c.name }))} />
-      {!collegeId && <FInput form={form} name="collegeName" label="College / university name" />}
+      {!collegeId && (
+        <Field label="College / institution name" hint="Search colleges worldwide, or type the full name">
+          <Controller control={form.control} name={"collegeName" as never} render={({ field }) => (
+            <PlaceInput kind="college" value={(field.value as string) ?? ""} onChange={field.onChange} aria-label="College or institution name" placeholder="e.g. PSG College of Technology"
+              onPick={(c) => { field.onChange(c.name); const place = [c.city, c.state, c.country].filter(Boolean).join(", "); if (place) form.setValue("collegeCity" as never, place as never); }} />
+          )} />
+        </Field>
+      )}
+      <Field label="University" hint="The university your college is affiliated to">
+        <Controller control={form.control} name={"university" as never} render={({ field }) => (
+          <PlaceInput kind="university" value={(field.value as string) ?? ""} onChange={field.onChange} aria-label="University" placeholder="e.g. Anna University" />
+        )} />
+      </Field>
+      <Field label="College location">
+        <Controller control={form.control} name={"collegeCity" as never} render={({ field }) => (
+          <PlaceInput kind="city" value={(field.value as string) ?? ""} onChange={field.onChange} onPick={(c) => field.onChange(c.label)} aria-label="College location" placeholder="e.g. Coimbatore" />
+        )} />
+      </Field>
       {p.academicVerifiedAt && <div className="text-sm text-success sm:col-span-2">Academic record verified by your college on {formatDate(p.academicVerifiedAt)}.</div>}
       <FSelect form={form} name="degree" label="Degree / course" placeholder="Select" disabled={locked} options={[...new Set([...degrees, ...(p.degree ? [p.degree] : [])])].map((d) => ({ value: d, label: d }))} />
       <FSelect form={form} name="branch" label="Branch / specialization" placeholder="Select" disabled={locked} options={[...new Set([...branches, ...(p.branch ? [p.branch] : [])])].map((b) => ({ value: b, label: b }))} />

@@ -549,6 +549,8 @@ model StudentProfile {
   departmentId         String?
   courseId             String?
   collegeName          String? // institution typed by the student when it is not on Logixa
+  collegeCity          String? // where that institution is (city, state, country)
+  university           String? // university the college is affiliated to
   degree               String? // master data: B.E., B.Tech, MCA, …
   branch               String? // master data: Computer Science, ECE, …
   rollNumber           String?

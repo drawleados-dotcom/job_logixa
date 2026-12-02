@@ -20,7 +20,7 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
   }
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30 p-6">
-      <div className="w-full max-w-md rounded-xl border bg-card p-6 shadow-sm">
+      <div className="w-full max-w-md rounded-3xl border border-black/[0.05] bg-card p-6 shadow-sm">
         {!email ? (
           <div className="space-y-2"><h1 className="text-xl font-semibold">Invitation not valid</h1><p className="text-sm text-muted-foreground">This invitation link is invalid, already used, or expired. Ask for a new invitation.</p></div>
         ) : (

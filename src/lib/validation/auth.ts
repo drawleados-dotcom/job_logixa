@@ -26,6 +26,10 @@ export const registerSchema = z
     phone: optStr(25),
     collegeId: optStr(40),
     collegeName: optStr(200),
+    collegeCity: optStr(200),
+    university: optStr(200),
+    dateOfBirth: optStr(10),
+    gender: optStr(30),
     degree: optStr(60),
     branch: optStr(120),
     graduationYear: optYear,
@@ -35,11 +39,19 @@ export const registerSchema = z
     state: optStr(100),
     pincode: optStr(12),
     country: optStr(100),
-    acceptTerms: z.literal(true, { errorMap: () => ({ message: "You must accept the terms" }) }),
+    // Checked in superRefine, not as z.literal(true): a failing literal stops the refinement, which
+    // would hide every other missing field until the box is ticked (the sign-up form checks one step
+    // at a time and the box is on the last step).
+    acceptTerms: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     const need = (path: string, message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+    if (v.acceptTerms !== true) need("acceptTerms", "You must accept the terms");
     if (!v.password && !v.withProvider) need("password", "Choose a password");
+    if (v.dateOfBirth) {
+      const dob = new Date(v.dateOfBirth);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.dateOfBirth) || Number.isNaN(dob.getTime()) || dob > new Date() || dob.getFullYear() < 1940) need("dateOfBirth", "Enter a valid date of birth");
+    }
     if (v.accountType !== "STUDENT") {
       if (!v.orgName || v.orgName.length < 2) need("orgName", "Organization name is required");
       return;

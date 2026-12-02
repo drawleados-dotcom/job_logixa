@@ -1,13 +1,13 @@
+import Link from "next/link";
+import { ArrowUpRight, Award, CalendarDays, Download, Layers, MessageSquare, Search, Star, UserRound } from "lucide-react";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
-import { PageHeader, StatusBadge, EmptyState, DL } from "@/components/app/page";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader, StatusBadge, EmptyState, KpiCard } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/misc";
-import { formatDate, timeAgo } from "@/lib/utils";
-import { Layers, Download } from "lucide-react";
-import Link from "next/link";
+import { HatchBar } from "@/components/ui/misc";
+import { cn, formatDate, humanize, initials, timeAgo } from "@/lib/utils";
+import { companyTile } from "@/components/site/job-card";
 import { ProgressUpdate } from "@/components/forms/internship-update";
 
 export default async function StudentInternships() {
@@ -18,24 +18,80 @@ export default async function StudentInternships() {
     orderBy: { createdAt: "desc" },
   });
   const certs = await Promise.all(items.map((i) => (i.certificateKey ? privateUrl(i.certificateKey, `internship-certificate-${i.id}.pdf`) : null)));
+  const ongoing = items.filter((i) => ["APPROVED", "ONGOING"].includes(i.status)).length;
+  const completed = items.filter((i) => i.status === "COMPLETED").length;
+  const browse = <Button asChild variant="accent"><Link href="/student/jobs?view=all&type=INTERNSHIP"><Search /> Find internships</Link></Button>;
+
   return (
     <>
-      <PageHeader title="Internships" description="Internships you've been hired for or that your college recorded." actions={<Button asChild variant="outline"><Link href="/student/jobs?type=INTERNSHIP">Browse internships</Link></Button>} />
-      {items.length === 0 ? <EmptyState icon={Layers} title="No internships yet" description="When you're hired for an internship, it'll be tracked here with progress and your certificate." /> : (
-        <div className="space-y-4">
-          {items.map((i, idx) => (
-            <Card key={i.id}>
-              <CardHeader className="flex-row items-start justify-between space-y-0"><div><CardTitle>{i.title}</CardTitle><p className="text-sm text-muted-foreground">{i.companyName}{i.college && ` · tracked by ${i.college.name}`}</p></div><StatusBadge status={i.status} /></CardHeader>
-              <CardContent className="space-y-4">
-                <DL items={[["Start", formatDate(i.startDate)], ["End", formatDate(i.endDate)], ["Mentor", i.mentorName], ["Completed", formatDate(i.completedAt)]]} />
-                <div className="flex items-center gap-3"><Progress value={i.progress} className="max-w-xs" /><span className="text-sm">{i.progress}%</span></div>
-                {certs[idx] && <Button asChild size="sm"><a href={certs[idx]!}><Download /> Completion certificate</a></Button>}
-                {["APPROVED", "ONGOING"].includes(i.status) && <ProgressUpdate id={i.id} kinds={["PROGRESS", "NOTE"]} />}
-                {i.updates.length > 0 && <ul className="space-y-2 border-t pt-3">{i.updates.map((u) => <li key={u.id} className="text-sm"><span className="font-medium">{u.author?.name ?? "System"}</span> <span className="text-xs text-muted-foreground">· {u.kind.replace("_", " ").toLowerCase()} · {timeAgo(u.createdAt)}</span><p>{u.body}{u.progress != null && ` (${u.progress}%)`}{u.rating && ` · ${"★".repeat(u.rating)}`}</p></li>)}</ul>}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      <PageHeader title="Internships" crumb="Progress" description="Internships you've been hired for or that your college recorded: progress, mentor feedback and your certificate." actions={browse} />
+      {items.length === 0 ? (
+        <EmptyState icon={Layers} title="No internships yet" description="When you're hired for an internship, it's tracked here with progress, mentor feedback and your certificate." action={browse} />
+      ) : (
+        <>
+          <div className="mb-6 grid gap-4 sm:grid-cols-3">
+            <KpiCard label="Internships" value={items.length} icon={Layers} />
+            <KpiCard label="In progress" value={ongoing} icon={CalendarDays} tone="warning" />
+            <KpiCard label="Completed" value={completed} icon={Award} tone="success" />
+          </div>
+          <div className="space-y-5">
+            {items.map((i, idx) => (
+              <article key={i.id} className="panel overflow-hidden">
+                <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                  <div className="min-w-0">
+                    <div className="flex items-start gap-4">
+                      <span className={cn("flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-base font-bold", companyTile(i.companyName))}>{initials(i.companyName)}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-display text-xl font-semibold tracking-tight">{i.title}</h2>
+                          <StatusBadge status={i.status} />
+                        </div>
+                        <p className="text-sm text-muted-foreground">{i.companyName}{i.college && ` · tracked by ${i.college.name}`}</p>
+                      </div>
+                    </div>
+                    <div className="mt-5 grid gap-3 sm:grid-cols-4">
+                      {([["Start", formatDate(i.startDate), CalendarDays], ["End", formatDate(i.endDate), CalendarDays], ["Mentor", i.mentorName ?? "—", UserRound], ["Completed", formatDate(i.completedAt), Award]] as const).map(([k, v, Icon]) => (
+                        <div key={k} className="rounded-2xl bg-muted px-4 py-3">
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5" />{k}</div>
+                          <div className="mt-1 truncate text-sm font-medium">{v}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-5 flex items-center gap-4">
+                      <HatchBar value={i.progress} tone={i.progress >= 100 ? "teal" : "navy"} className="flex-1" label={`${i.progress}% complete`} />
+                      <div className="w-24 text-right leading-tight"><div className="font-display text-2xl font-semibold tabular-nums">{i.progress}%</div><div className="text-[11px] text-muted-foreground">Complete</div></div>
+                    </div>
+                    {(certs[idx] || ["APPROVED", "ONGOING"].includes(i.status)) && (
+                      <div className="mt-5 space-y-4">
+                        {certs[idx] && <Button asChild variant="accent"><a href={certs[idx]!}><Download /> Completion certificate</a></Button>}
+                        {["APPROVED", "ONGOING"].includes(i.status) && <ProgressUpdate id={i.id} kinds={["PROGRESS", "NOTE"]} />}
+                      </div>
+                    )}
+                  </div>
+                  <aside className="rounded-3xl bg-muted/70 p-5">
+                    <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><MessageSquare className="h-4 w-4 text-brand-teal" /> Updates</h3>
+                    {i.updates.length === 0 ? <p className="text-sm text-muted-foreground">No updates yet. Progress notes and mentor feedback appear here.</p> : (
+                      <ol className="relative space-y-4 border-l border-border pl-5">
+                        {i.updates.map((u) => (
+                          <li key={u.id} className="relative">
+                            <span aria-hidden="true" className="absolute -left-[1.6rem] top-1 h-3 w-3 rounded-full border-2 border-card bg-brand-teal" />
+                            <div className="text-xs text-muted-foreground"><span className="font-medium text-foreground">{u.author?.name ?? "System"}</span> · {humanize(u.kind).toLowerCase()} · {timeAgo(u.createdAt)}</div>
+                            <p className="mt-0.5 text-sm">{u.body}{u.progress != null && <span className="text-muted-foreground"> ({u.progress}%)</span>}</p>
+                            {u.rating && <div className="mt-0.5 flex gap-0.5 text-warning">{Array.from({ length: u.rating }, (_, k) => <Star key={k} className="h-3.5 w-3.5 fill-current" />)}</div>}
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </aside>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="mt-6 flex items-center justify-between gap-4 rounded-3xl bg-primary px-6 py-5 text-primary-foreground">
+            <div><div className="font-display text-lg font-semibold">Looking for your next internship?</div><p className="text-sm text-primary-foreground/75">Internships matching your preferences are on Find Jobs.</p></div>
+            <Link href="/student/jobs?view=all&type=INTERNSHIP" aria-label="Find internships" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-teal text-white transition-transform hover:scale-105"><ArrowUpRight className="h-5 w-5" /></Link>
+          </div>
+        </>
       )}
     </>
   );

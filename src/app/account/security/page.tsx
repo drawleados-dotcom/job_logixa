@@ -21,7 +21,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
       <div className="mx-auto max-w-xl space-y-6">
         <Logo />
         {required && !actor.mfaEnabled && (
-          <div className="flex gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
+          <div className="flex gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm">
             <ShieldAlert className="h-5 w-5 shrink-0 text-warning" />
             <p>Two-factor authentication is required for administrator accounts. Set it up to continue to the admin portal.</p>
           </div>

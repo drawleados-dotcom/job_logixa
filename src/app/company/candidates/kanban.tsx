@@ -15,9 +15,9 @@ type Item = { id: string; stage: ApplicationStage; rating: number | null; tags: 
 
 function CardView({ item, dragging }: { item: Item; dragging?: boolean }) {
   return (
-    <div className={cn("rounded-lg border bg-card p-3 shadow-sm", dragging && "rotate-2 shadow-lg ring-2 ring-primary")}>
+    <div className={cn("rounded-2xl bg-card p-3.5 shadow-sm ring-1 ring-black/[0.05] transition-shadow hover:shadow-md", dragging && "rotate-2 shadow-xl ring-2 ring-brand-teal")}>
       <div className="flex items-center gap-2">
-        <Avatar name={item.student.user.name} className="h-7 w-7 text-[10px]" />
+        <Avatar name={item.student.user.name} className="h-9 w-9 text-[11px]" />
         <div className="min-w-0"><Link href={`/company/candidates/${item.id}`} onPointerDown={(e) => e.stopPropagation()} className="block truncate text-sm font-medium hover:text-primary">{item.student.user.name}</Link><div className="truncate text-xs text-muted-foreground">{item.job.title}</div></div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
@@ -47,8 +47,8 @@ function Column({ stage, items }: { stage: ApplicationStage; items: Item[] }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
   const disabled = stage === "OFFER_RELEASED" || stage === "WITHDRAWN";
   return (
-    <div ref={setNodeRef} className={cn("flex w-64 shrink-0 flex-col rounded-xl bg-muted/50 p-2", isOver && !disabled && "bg-accent ring-2 ring-primary/40", isOver && disabled && "ring-2 ring-destructive/40")}>
-      <div className="flex items-center justify-between px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><span>{STAGE_LABEL[stage]}</span><span className="rounded-full bg-background px-2">{items.length}</span></div>
+    <div ref={setNodeRef} className={cn("flex w-72 shrink-0 flex-col rounded-[1.6rem] bg-foreground/[0.04] p-2", isOver && !disabled && "bg-brand-teal/10 ring-2 ring-brand-teal/50", isOver && disabled && "ring-2 ring-destructive/40")}>
+      <div className="mb-1 flex items-center justify-between rounded-full bg-card px-4 py-2.5 text-sm font-medium shadow-sm ring-1 ring-black/[0.04]"><span className="truncate">{STAGE_LABEL[stage]}</span><span className="min-w-[1.5rem] rounded-full bg-primary px-2 py-0.5 text-center text-[11px] text-primary-foreground">{items.length}</span></div>
       <div className="flex min-h-[80px] flex-col gap-2">{items.map((i) => <Draggable key={i.id} item={i} />)}</div>
     </div>
   );

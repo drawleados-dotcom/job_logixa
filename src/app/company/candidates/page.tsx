@@ -27,7 +27,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Candidates" description="Your recruitment pipeline across all jobs."
         actions={<>
-          <div className="inline-flex rounded-lg border bg-card p-0.5 text-sm">{(["board", "table"] as const).map((v) => <Link key={v} href={`?${qs}&view=${v}`} className={cn("rounded-md px-3 py-1 capitalize", view === v && "bg-primary text-primary-foreground")}>{v}</Link>)}</div>
+          <div className="inline-flex h-11 items-center gap-1 rounded-full bg-primary p-1 text-sm">{(["board", "table"] as const).map((v) => <Link key={v} href={`?${qs}&view=${v}`} className={cn("flex h-9 items-center gap-1.5 rounded-full px-4 font-medium capitalize text-primary-foreground/75 hover:text-primary-foreground", view === v && "bg-card text-foreground hover:text-foreground")}>{view === v && <span className="h-1.5 w-1.5 rounded-full bg-current" />}{v}</Link>)}</div>
           <Button asChild variant="outline"><a href={`/api/export/applications${sp.jobId ? `?jobId=${sp.jobId}` : ""}`}><Download /> CSV</a></Button>
         </>} />
       <FilterBar action="/company/candidates">

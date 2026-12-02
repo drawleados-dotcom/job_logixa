@@ -45,7 +45,7 @@ describe("Job Preferences", () => {
     expect(res.view).toBe("recommended");
     // analyst: Chennai and below the salary; intern: an internship; senior: 5 years; sales: no role or skill
     expect(res.items.map((j) => j.id)).toEqual([ids.frontend]);
-    expect(res.items[0]!.match).toEqual({ percent: 100, matched: ["Frontend Engineer", "React", "TypeScript", "Bengaluru"] });
+    expect(res.items[0]!.match).toMatchObject({ percent: 100, matched: ["Frontend Engineer", "React", "TypeScript", "Bengaluru"] });
     expect((await getJobPreferences(student)).matching).toBe(1);
   });
 
@@ -80,7 +80,11 @@ describe("Job Preferences", () => {
     // The job lists no skills and no salary, so those preferences don't count either way.
     expect(preferenceMatch(job, { ...none, skills: ["SQL"], expectedSalaryMin: 500000 })).toEqual(preferenceMatch(job, none));
     // role 3 of 3, location 0 of 2, experience 1 of 1
-    expect(preferenceMatch(job, { ...none, preferredRoles: ["analyst"], preferredLocations: ["Pune"] })).toEqual({ percent: 67, matched: ["analyst"] });
+    expect(preferenceMatch(job, { ...none, preferredRoles: ["analyst"], preferredLocations: ["Pune"] })).toEqual({
+      percent: 67, matched: ["analyst"],
+      // One row per criterion on the job page's match breakdown
+      parts: [{ label: "Role", percent: 100 }, { label: "Location", percent: 0 }, { label: "Experience", percent: 100 }],
+    });
     expect(preferenceMatch(job, { ...none, totalExperienceYears: 3 }).percent).toBe(0);
   });
 });

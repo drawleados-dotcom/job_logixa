@@ -1,5 +1,13 @@
 import type { NextConfig } from "next";
 
+/**
+ * The previous version of Logixa stays available at /demo-old: it runs as its own container
+ * (`app-old` in docker-compose.yml, built from the `demo-old` branch with basePath "/demo-old")
+ * and this app proxies every /demo-old request to it. Evaluated at build time, so the default is
+ * the container's address on the compose network; set DEMO_OLD_ORIGIN when building elsewhere.
+ */
+const DEMO_OLD_ORIGIN = process.env.DEMO_OLD_ORIGIN ?? "http://app-old:3000";
+
 const nextConfig: NextConfig = {
   output: "standalone",
   experimental: {
@@ -10,7 +18,17 @@ const nextConfig: NextConfig = {
   // Node 22 resolves the "module-sync" export condition (require.mjs) of these transitive
   // dependencies, which Next's file tracer doesn't follow — without this, Excel export/import
   // fails in the standalone (Docker) build with "Cannot find module …/require.mjs".
-  outputFileTracingIncludes: { "/**": ["./node_modules/generator-function/**", "./node_modules/async-function/**"] },
+  // The place lists (cities, colleges) are read from data/places at run time.
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/generator-function/**", "./node_modules/async-function/**"],
+    "/api/places": ["./data/places/**"],
+  },
+  async rewrites() {
+    return [
+      { source: "/demo-old", destination: `${DEMO_OLD_ORIGIN}/demo-old` },
+      { source: "/demo-old/:path*", destination: `${DEMO_OLD_ORIGIN}/demo-old/:path*` },
+    ];
+  },
 };
 
 export default nextConfig;
