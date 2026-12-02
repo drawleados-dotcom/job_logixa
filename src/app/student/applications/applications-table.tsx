@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, CalendarClock, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { STUDENT_STAGES, STUDENT_STAGE_LABEL, type StudentStage } from "@/lib/constants";
-import { StatusBadge } from "@/components/app/page";
+import { FilterSelect, StatusBadge } from "@/components/app/page";
 import { Avatar } from "@/components/ui/misc";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 
@@ -42,7 +42,6 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
   const router = useRouter();
   const [tab, setTab] = React.useState<Tab>(STUDENT_STAGES.includes(initialStage as StudentStage) ? (initialStage as StudentStage) : "ALL");
   const [moved, setMoved] = React.useState<Set<string>>(new Set());
-  const tabsRef = React.useRef<HTMLDivElement>(null);
 
   // Stages change on the employer's side: refresh while the page is open and visible.
   React.useEffect(() => {
@@ -69,46 +68,23 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
     if (next === "ALL") url.searchParams.delete("stage"); else url.searchParams.set("stage", next);
     window.history.replaceState(null, "", url);
   }
-  React.useEffect(() => {
-    tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-  }, [tab]);
-
-  const count = (s: Tab) => (s === "ALL" ? rows.length : rows.filter((r) => r.stage === s).length);
   const visible = tab === "ALL" ? rows : rows.filter((r) => r.stage === tab);
-  const tabs: Tab[] = ["ALL", ...STUDENT_STAGES];
 
   return (
     <div className="panel overflow-hidden">
-      {/* Stage tabs: the table's header. */}
-      <div className="border-b p-3">
-        <div ref={tabsRef} role="tablist" aria-label="Application stage" className="flex w-full items-center justify-between gap-0.5 overflow-hidden rounded-full bg-primary p-1">
-          {tabs.map((s) => {
-            const n = count(s);
-            const on = tab === s;
-            const gained = s !== "ALL" && rows.some((r) => moved.has(r.key) && r.stage === s);
-            return (
-              <button
-                key={s}
-                role="tab"
-                aria-selected={on}
-                aria-controls="applications-panel"
-                onClick={() => select(s)}
-                className={cn(
-                  "flex h-10 min-w-0 shrink items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  on ? "bg-card text-foreground shadow-sm" : "text-primary-foreground/75 hover:text-primary-foreground",
-                  !on && n === 0 && "text-primary-foreground/40",
-                )}
-              >
-                {on && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />}
-                {s === "ALL" ? "All" : STUDENT_STAGE_LABEL[s]}
-                <span className={cn("min-w-[1.25rem] rounded-full px-1 py-0.5 text-center text-[10px] tabular-nums transition-colors", on ? "bg-primary/[0.08] text-primary" : "bg-white/10", gained && "animate-pulse bg-brand-teal text-white")}>{n}</span>
-              </button>
-            );
-          })}
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b p-4">
+        <p className="text-sm text-muted-foreground">Filter applications by status</p>
+        <FilterSelect
+          label="Status"
+          allLabel="All statuses"
+          options={STUDENT_STAGES.map((s) => ({ value: s, label: STUDENT_STAGE_LABEL[s] }))}
+          value={tab === "ALL" ? "" : tab}
+          onChange={(event) => select((event.target.value || "ALL") as Tab)}
+          className="w-full sm:w-56"
+        />
       </div>
 
-      <div id="applications-panel" role="tabpanel" className="relative overflow-x-auto scrollbar-thin">
+      <div id="applications-panel" className="relative overflow-x-auto scrollbar-thin">
         {visible.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <p className="font-medium">Nothing in {tab === "ALL" ? "your tracker" : STUDENT_STAGE_LABEL[tab]} yet</p>

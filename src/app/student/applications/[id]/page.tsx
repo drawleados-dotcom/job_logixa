@@ -1,19 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Check } from "lucide-react";
 import { getActor } from "@/lib/auth/current";
 import { getStudentApplication } from "@/lib/services/applications";
 import { NotFoundError } from "@/lib/errors";
 import { PageHeader, StatusBadge, DL } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ROUND_LABEL } from "@/lib/constants";
+import { ROUND_LABEL, STUDENT_STAGE_LABEL, STUDENT_STAGES, type StudentStage } from "@/lib/constants";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { WithdrawButton } from "./withdraw";
+
+const PROGRESS_STAGES = STUDENT_STAGES.filter((stage) => !["SAVED", "REJECTED", "WITHDRAWN"].includes(stage));
 
 export default async function ApplicationDetail({ params }: { params: Promise<{ id: string }> }) {
   let data;
   try { data = await getStudentApplication(await getActor(), (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { app, studentStage } = data;
+  const currentProgressIndex = PROGRESS_STAGES.indexOf(studentStage as StudentStage);
   const canWithdraw = !["HIRED", "WITHDRAWN", "REJECTED"].includes(app.stage);
   return (
     <>
@@ -24,14 +28,33 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
           <Card>
             <CardHeader><CardTitle>Progress</CardTitle></CardHeader>
             <CardContent>
-              <ol className="relative space-y-4 border-l pl-6">
-                {app.history.map((h, i) => (
-                  <li key={h.id}>
-                    <span className={`absolute -left-[7px] mt-1 h-3 w-3 rounded-full border-2 border-background ${i === app.history.length - 1 ? "bg-primary" : "bg-muted-foreground/40"}`} />
-                    <div className="text-sm font-medium">{h.label}</div>
-                    <div className="text-xs text-muted-foreground">{formatDateTime(h.createdAt)}</div>
+              <ol>
+                {PROGRESS_STAGES.map((stage, i) => {
+                  const terminal = studentStage === "REJECTED" || studentStage === "WITHDRAWN";
+                  const history = [...app.history].reverse().find((entry) => entry.label === STUDENT_STAGE_LABEL[stage]);
+                  const complete = studentStage === "HIRED" || i < currentProgressIndex || (terminal && Boolean(history));
+                  const current = stage === studentStage;
+                  return (
+                    <li key={stage} className="relative min-h-14 pb-4 pl-8 last:min-h-0 last:pb-0">
+                      {i < PROGRESS_STAGES.length - 1 && <span aria-hidden="true" className={`absolute bottom-0 left-[7px] top-3 w-px ${complete ? "bg-emerald-500/50" : "bg-border"}`} />}
+                      <span className={`absolute left-0 top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 ${complete ? "border-emerald-600 bg-emerald-600 text-white" : current ? "border-primary bg-primary text-white" : "border-muted-foreground/35 bg-background"}`}>
+                        {complete && <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />}
+                        {current && !complete && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white" />}
+                      </span>
+                      <div className={`text-sm font-medium ${!complete && !current ? "text-muted-foreground" : ""}`}>{STUDENT_STAGE_LABEL[stage]}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {history ? formatDateTime(history.createdAt) : complete ? "Completed" : current ? "In progress" : terminal ? "Not reached" : "Upcoming"}
+                      </div>
+                    </li>
+                  );
+                })}
+                {(studentStage === "REJECTED" || studentStage === "WITHDRAWN") && (
+                  <li className="relative min-h-14 pl-8">
+                    <span aria-hidden="true" className="absolute left-0 top-0.5 h-4 w-4 rounded-full border-2 border-destructive bg-destructive/10" />
+                    <div className="text-sm font-medium text-destructive">{STUDENT_STAGE_LABEL[studentStage]}</div>
+                    <div className="text-xs text-muted-foreground">{formatDateTime(app.history[app.history.length - 1]?.createdAt ?? app.appliedAt)}</div>
                   </li>
-                ))}
+                )}
               </ol>
             </CardContent>
           </Card>
