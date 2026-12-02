@@ -12,6 +12,7 @@ import {
 import { MFA_COOKIE, SIGNUP_COOKIE, isOAuthProvider, unlinkIdentity, unseal, type PendingSignup } from "@/lib/auth/oauth";
 import { cookies } from "next/headers";
 import { requestPhoneOtp, verifyPhoneOtp } from "@/lib/auth/phone";
+import { requestSignupEmailCode, verifySignupEmailCode } from "@/lib/auth/email-code";
 import { beginMfaEnrollment, confirmMfaEnrollment, disableMfa } from "@/lib/auth/mfa";
 import { sha256 } from "@/lib/crypto";
 import { acceptOrgInvite } from "@/lib/services/org";
@@ -41,23 +42,32 @@ export async function registerAction(values: RegisterInput) {
       await registerAccount(input, { externalAuthId: data.user.id, ip: meta.ip });
       return { email: input.email, devVerifyUrl: null as string | null, redirectTo: null as string | null };
     }
+    const store = await cookies();
+    let pending: PendingSignup | null = null;
     if (!input.password) {
       // Signing up with Google / Microsoft: the account the callback left in the signup cookie.
-      const store = await cookies();
-      const pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
+      pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
       if (!pending || !isOAuthProvider(pending.provider)) throw new AppError("Your Google / Microsoft sign-in has expired. Continue with it again, or choose a password.");
-      const { user, verification } = await registerAccount(input, { ip: meta.ip, identity: pending });
-      store.delete(SIGNUP_COOKIE);
-      if (user.emailVerifiedAt) {
-        await setSessionCookie(await startSession(user.id, meta, pending.provider));
-        return { email: input.email, devVerifyUrl: null, redirectTo: landingPath(user) as string | null };
-      }
-      return { email: input.email, devVerifyUrl: showUnsentVerification() ? verification?.url ?? null : null, redirectTo: null };
     }
-    const { verification } = await registerAccount(input, { ip: meta.ip });
-    // In development without SMTP we surface the link so the flow is testable end-to-end.
-    return { email: input.email, devVerifyUrl: showUnsentVerification() ? verification?.url ?? null : null, redirectTo: null as string | null };
+    // The email is confirmed before the account exists (the 6-digit code, or Google / Microsoft), so they're signed straight in.
+    const { user } = await registerAccount(input, { ip: meta.ip, identity: pending ?? undefined, requireConfirmedEmail: true });
+    if (pending) store.delete(SIGNUP_COOKIE);
+    await setSessionCookie(await startSession(user.id, meta, pending?.provider));
+    return { email: input.email, devVerifyUrl: null as string | null, redirectTo: landingPath(user) as string | null };
   });
+}
+
+/** Sign-up form: emails a 6-digit code to confirm the address. `devCode` only when email can't be delivered. */
+export async function sendSignupEmailCodeAction(email: string) {
+  return run(async () => {
+    const { email: to, code } = await requestSignupEmailCode(email, (await requestMeta()).ip);
+    return { email: to, devCode: showUnsentVerification() ? code : null };
+  });
+}
+
+/** Sign-up form: checks the code and returns the proof that goes back with the registration. */
+export async function verifySignupEmailCodeAction(email: string, code: string) {
+  return run(() => verifySignupEmailCode(email, code));
 }
 
 /** Drops the Google / Microsoft account waiting on the sign-up form ("use a different method"). */

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 import { getAllSettings, graduationYearOptions } from "@/lib/services/settings";
 import { SIGNUP_COOKIE, enabledProviders, unseal, type PendingSignup } from "@/lib/auth/oauth";
 import { listCountries } from "@/lib/places";
@@ -29,6 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       partnerOnly={settings.studentRegistrationMode === "PARTNER_COLLEGES"}
       providers={enabledProviders()}
       providerAccount={pending ? { provider: pending.provider, email: pending.email, emailVerified: pending.emailVerified, name: pending.name } : null}
+      emailCode={env.authProvider === "local"}
       error={providerErrorMessage(oauth_error, provider) ?? undefined}
     />
   );

@@ -416,6 +416,19 @@ model VerificationToken {
   @@index([userId, type])
 }
 
+/// A 6-digit code emailed from the sign-up form, before the account exists: it proves the address.
+model SignupEmailCode {
+  id        String    @id @default(cuid()) @map("_id")
+  email     String
+  codeHash  String // "<nonce>.<sha256(nonce:email:code)>"
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int       @default(0) // failed attempts
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+}
+
 model Organization {
   id                String    @id @default(cuid()) @map("_id")
   type              OrgType

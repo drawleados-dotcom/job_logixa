@@ -20,6 +20,8 @@ export const registerSchema = z
     /** Optional only when signing up with Google / Microsoft (withProvider; the server checks the provider account). */
     password: passwordSchema.optional(),
     withProvider: z.boolean().optional(),
+    /** Proof that the email was confirmed with the 6-digit code on the sign-up form (lib/auth/email-code). */
+    emailProof: optStr(1000),
     accountType: z.enum(["STUDENT", "COMPANY", "COLLEGE"]),
     orgName: z.string().trim().max(150).optional(),
     // Student registration (section 5.1)

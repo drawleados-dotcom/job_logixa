@@ -1,4 +1,5 @@
 import type { TokenType, UserRole } from "@prisma/client";
+import { ZodError } from "zod";
 import { db, type Tx } from "../db";
 import { env } from "../env";
 import { randomToken, sha256 } from "../crypto";
@@ -11,6 +12,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { registerSchema, type RegisterInput } from "../validation/auth";
 import { getSetting } from "../services/settings";
 import { normalizePhone } from "./phone";
+import { emailFromProof } from "./email-code";
 import { issueMfaChallenge, readMfaChallenge, verifyMfaCode } from "./mfa";
 import { notify, orgMemberIds } from "../notify";
 import { PLACEMENT_ROLES } from "../permissions";
@@ -73,6 +75,8 @@ export async function registerAccount(
     externalAuthId?: string; ip?: string; skipEmail?: boolean;
     /** Signing up with Google / Microsoft instead of a password. Their verified email counts as verified here. */
     identity?: { provider: string; subject: string; email: string | null; emailVerified: boolean };
+    /** Refuse an email that isn't confirmed yet (by the sign-up code in `emailProof`, or by Google / Microsoft). */
+    requireConfirmedEmail?: boolean;
   } = {},
 ) {
   const data = registerSchema.parse(input);
@@ -84,8 +88,11 @@ export async function registerAccount(
   }
 
   if (!data.password && !opts.externalAuthId && !opts.identity) throw new AppError("Choose a password");
+  const emailConfirmed = (!!opts.identity?.emailVerified && opts.identity.email === data.email) || emailFromProof(data.emailProof) === data.email;
+  // A field error, so the sign-up form shows it under the email and asks for a new code.
+  if (opts.requireConfirmedEmail && !emailConfirmed) throw new ZodError([{ code: "custom", path: ["emailProof"], message: "Confirm your email with the 6-digit code we send you" }]);
   const passwordHash = opts.externalAuthId || !data.password ? null : await hashPassword(data.password);
-  const emailVerifiedAt = opts.identity?.emailVerified && opts.identity.email === data.email ? new Date() : null;
+  const emailVerifiedAt = emailConfirmed ? new Date() : null;
   const role = data.accountType as UserRole;
 
   // Students: mobile, college (pending verification), course details and address

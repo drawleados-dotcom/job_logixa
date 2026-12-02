@@ -12,6 +12,7 @@ import { useActionForm, FInput, FCheckbox, FSelect, Field } from "@/components/a
 import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { EmailCodeInput, EmailCodePanel, useEmailCode } from "./email-code";
 
 const TYPES = [
   { value: "STUDENT", label: "Student", icon: GraduationCap, desc: "Find jobs & internships" },
@@ -21,7 +22,7 @@ const TYPES = [
 
 /** Students sign up in three steps; each step's fields are checked before moving on. */
 const STEPS = [
-  { label: "Personal", title: "Personal details", icon: UserRound, fields: ["name", "email", "phone", "password", "dateOfBirth", "gender"] },
+  { label: "Personal", title: "Personal details", icon: UserRound, fields: ["name", "email", "emailProof", "phone", "password", "dateOfBirth", "gender"] },
   { label: "Academic", title: "Academic details", icon: GraduationCap, fields: ["collegeId", "collegeName", "university", "collegeCity", "degree", "branch", "graduationYear", "rollNumber"] },
   { label: "Address", title: "Your address", icon: MapPin, fields: ["addressLine", "city", "state", "pincode", "country", "acceptTerms"] },
 ] as const;
@@ -33,9 +34,11 @@ type College = { id: string; name: string; city: string | null; state: string | 
 /** A Google / Microsoft account the student is signing up with (instead of a password). */
 type ProviderAccount = { provider: ProviderId; email: string | null; emailVerified: boolean; name: string | null };
 
-export function RegisterForm({ initialType, colleges, countries, degrees, branches, years, partnerOnly, providers, providerAccount: account, error }: {
+export function RegisterForm({ initialType, colleges, countries, degrees, branches, years, partnerOnly, providers, providerAccount: account, emailCode, error }: {
   initialType: "STUDENT" | "COMPANY" | "COLLEGE"; colleges: College[]; countries: string[]; degrees: string[]; branches: string[]; years: number[]; partnerOnly: boolean;
-  providers: ProviderId[]; providerAccount: ProviderAccount | null; error?: string;
+  providers: ProviderId[]; providerAccount: ProviderAccount | null;
+  /** Confirm the email with a 6-digit code on the form (local sign-in; Supabase sends its own link). */
+  emailCode: boolean; error?: string;
 }) {
   const router = useRouter();
   const [done, setDone] = React.useState<{ email: string; devVerifyUrl: string | null } | null>(null);
@@ -44,7 +47,7 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
     defaultValues: account
       ? { accountType: initialType, name: account.name ?? "", email: account.email ?? "", withProvider: true, orgName: "", country: "India" }
       : { accountType: initialType, name: "", email: "", password: "", orgName: "", country: "India" },
-    // Signed up with a verified Google / Microsoft email: straight in. Otherwise: check your inbox.
+    // The email was confirmed on the form (code, or Google / Microsoft): straight in. Otherwise (Supabase): check your inbox.
     onSuccess: (d) => (d.redirectTo ? router.push(d.redirectTo) : setDone(d)),
     refresh: false,
   });
@@ -57,6 +60,12 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
   const collegeId = form.watch("collegeId");
   const student = type === "STUDENT";
   const errors = form.formState.errors as Record<string, { message?: string } | undefined>;
+  // Email confirmation by code, unless Google / Microsoft already confirmed the address.
+  const ec = useEmailCode(form);
+  const needCode = emailCode && !account?.emailVerified;
+  const proofRefused = errors.emailProof?.message;
+  const resetEmailCode = ec.reset;
+  React.useEffect(() => { if (proofRefused) resetEmailCode(); }, [proofRefused, resetEmailCode]); // e.g. confirmed hours ago: confirm again
 
   // An error the server (or the final check) found on an earlier step: go back to it.
   const errorKeys = Object.keys(errors).join(",");
@@ -91,8 +100,9 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
 
   async function next() {
     const ok = await form.trigger(STEPS[step]!.fields as never);
-    if (ok) setStep((s) => Math.min(2, s + 1));
-    else {
+    const confirmed = step !== 0 || !needCode || ec.check({ focus: ok });
+    if (ok && confirmed) setStep((s) => Math.min(2, s + 1));
+    else if (!ok) {
       const first = STEPS[step]!.fields.find((f) => (form.formState.errors as Record<string, unknown>)[f]);
       if (first) form.setFocus(first as never);
     }
@@ -132,6 +142,11 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
       <form
         onSubmit={(e) => {
           if (student && step < 2) { e.preventDefault(); void next(); return; }
+          if (needCode && !ec.check()) {
+            e.preventDefault();
+            if (!student) void form.trigger().then(() => ec.check({ focus: false })); // show the other missing fields too
+            return;
+          }
           void onSubmit(e);
         }}
         className="space-y-5"
@@ -199,8 +214,12 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
             <FInput form={form} name="name" label="Full name" autoComplete="name" required />
             {!student && <FInput form={form} name="orgName" label={type === "COMPANY" ? "Registered company name" : "Institution name"} required />}
             <div className={cn("grid gap-4", student && "sm:grid-cols-2")}>
-              <FInput form={form} name="email" label={student ? "Email" : "Work email"} type="email" autoComplete="email" required
-                readOnly={!!account?.emailVerified} hint={account?.emailVerified ? `Confirmed by ${PROVIDER_NAME[account.provider]}` : account ? "We'll email you a link to confirm it" : undefined} />
+              {needCode
+                ? <EmailCodeInput form={form} ec={ec} label={student ? "Email" : "Work email"} />
+                : <FInput form={form} name="email" label={student ? "Email" : "Work email"} type="email" autoComplete="email" required
+                  readOnly={!!account?.emailVerified} hint={account?.emailVerified ? `Confirmed by ${PROVIDER_NAME[account.provider]}` : undefined} />}
+              {/* Under the email on phones; under the email + mobile row on wider screens */}
+              {needCode && <EmailCodePanel ec={ec} className={cn(student && "sm:order-last sm:col-span-2")} />}
               {student && <FInput form={form} name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="98765 43210" hint="Verified with a one-time code" required />}
             </div>
             {!account && <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" hint="8+ characters with a letter and a number" required />}
