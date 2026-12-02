@@ -13,9 +13,12 @@ export function middleware(req: NextRequest) {
   const hasSession =
     req.cookies.has(SESSION_COOKIE) || req.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
   if (!hasSession) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = `?next=${encodeURIComponent(pathname + req.nextUrl.search)}`;
+    // This app runs behind the main app's proxy, so the host it sees (app-old:3000) is not the one
+    // the browser uses: the proxy passes that one in X-Forwarded-Host (and nginx the scheme).
+    const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || req.nextUrl.host;
+    const proto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || req.nextUrl.protocol.replace(":", "");
+    const url = new URL(`${proto}://${host}${req.nextUrl.basePath}/login`);
+    url.searchParams.set("next", pathname + req.nextUrl.search);
     return NextResponse.redirect(url);
   }
   const res = NextResponse.next();
