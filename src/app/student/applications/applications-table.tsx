@@ -81,7 +81,7 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
     <div className="panel overflow-hidden">
       {/* Stage tabs: the table's header. */}
       <div className="border-b p-3">
-        <div ref={tabsRef} role="tablist" aria-label="Application stage" className="flex gap-1 overflow-x-auto rounded-full bg-primary p-1 scrollbar-none">
+        <div ref={tabsRef} role="tablist" aria-label="Application stage" className="flex w-full items-center justify-between gap-0.5 overflow-hidden rounded-full bg-primary p-1">
           {tabs.map((s) => {
             const n = count(s);
             const on = tab === s;
@@ -94,14 +94,14 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
                 aria-controls="applications-panel"
                 onClick={() => select(s)}
                 className={cn(
-                  "flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex h-10 min-w-0 shrink items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   on ? "bg-card text-foreground shadow-sm" : "text-primary-foreground/75 hover:text-primary-foreground",
                   !on && n === 0 && "text-primary-foreground/40",
                 )}
               >
                 {on && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />}
                 {s === "ALL" ? "All" : STUDENT_STAGE_LABEL[s]}
-                <span className={cn("min-w-[1.5rem] rounded-full px-1.5 py-0.5 text-center text-[11px] tabular-nums transition-colors", on ? "bg-primary/[0.08] text-primary" : "bg-white/10", gained && "animate-pulse bg-brand-teal text-white")}>{n}</span>
+                <span className={cn("min-w-[1.25rem] rounded-full px-1 py-0.5 text-center text-[10px] tabular-nums transition-colors", on ? "bg-primary/[0.08] text-primary" : "bg-white/10", gained && "animate-pulse bg-brand-teal text-white")}>{n}</span>
               </button>
             );
           })}
