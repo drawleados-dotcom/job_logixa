@@ -4,6 +4,7 @@ import { Wand2 } from "lucide-react";
 import { resumeBuilderSchema } from "@/lib/validation/student";
 import { buildResumeAction } from "@/server/actions/student";
 import { useActionForm, FInput, FTextarea, FCheckbox } from "@/components/app/form";
+import { FPlace } from "@/components/app/place-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
@@ -26,7 +27,7 @@ export function ResumeBuilder({ defaults }: { defaults: { fullName: string; emai
           <FInput form={form} name="fullName" label="Full name" required />
           <FInput form={form} name="email" label="Email" type="email" required />
           <FInput form={form} name="phone" label="Phone" />
-          <FInput form={form} name="location" label="Location" />
+          <FPlace form={form} name="location" label="Location" store="label" />
           <FInput form={form} name="links" label="Links" placeholder="github.com/you · linkedin.com/in/you" />
           <FTextarea form={form} name="summary" label="Professional summary" rows={3} className="sm:col-span-2" />
           <FInput form={form} name="skills" label="Skills override" hint="Leave empty to use your profile skills" className="sm:col-span-2" />

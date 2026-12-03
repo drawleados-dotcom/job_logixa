@@ -6,6 +6,7 @@ import { getAllSettings } from "@/lib/services/settings";
 import { JobCard } from "@/components/site/job-card";
 import { Eyebrow } from "@/components/site/marketing";
 import { Pagination, FilterInput, FilterSelect, EmptyState } from "@/components/app/page";
+import { LocationFilter } from "@/components/app/place-field";
 import { Button } from "@/components/ui/button";
 import { humanize } from "@/lib/utils";
 
@@ -37,7 +38,7 @@ export async function JobBoard({ sp, basePath, title, internshipsOnly }: { sp: R
           <div className="flex items-center gap-2 pb-1 font-semibold"><SlidersHorizontal className="h-4 w-4 text-brand-teal" /> Filters</div>
           <FilterInput label="Keyword" name="q" defaultValue={sp.q} placeholder="Title, skill, company" />
           <FilterInput label="Skills" name="skills" defaultValue={sp.skills} placeholder="React, SQL" />
-          <FilterInput label="Location" name="location" defaultValue={sp.location} placeholder="City or Remote" />
+          <LocationFilter defaultValue={sp.location} />
           <FilterInput label="Company" name="company" defaultValue={sp.company} />
           {!internshipsOnly && <FilterSelect label="Job type" name="type" defaultValue={sp.type} options={["FULL_TIME", "INTERNSHIP", "PART_TIME", "CONTRACT"].map((v) => ({ value: v, label: humanize(v) }))} className="w-full" />}
           <FilterSelect label="Work mode" name="mode" defaultValue={sp.mode} options={["REMOTE", "HYBRID", "ONSITE"].map((v) => ({ value: v, label: humanize(v) }))} className="w-full" />

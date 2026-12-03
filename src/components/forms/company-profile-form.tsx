@@ -4,6 +4,7 @@ import type { Organization } from "@prisma/client";
 import { companyProfileSchema } from "@/lib/validation/org";
 import { saveCompanyProfileAction } from "@/server/actions/org";
 import { useActionForm, FInput, FSelect, FTextarea, FCheckbox } from "@/components/app/form";
+import { FPlace } from "@/components/app/place-field";
 import { Button } from "@/components/ui/button";
 
 export const INDUSTRIES = ["Software", "IT Services", "Fintech", "E-commerce", "Healthcare", "Manufacturing", "Consulting", "Education", "Telecom", "Automotive", "Media", "Other"];
@@ -30,7 +31,7 @@ export function CompanyProfileForm({ org, onboarding }: { org: Organization; onb
       <FTextarea form={form} name="description" label="About the company" rows={4} className="sm:col-span-2" required />
       <FInput form={form} name="address" label="Office address" className="sm:col-span-2" />
       <FInput form={form} name="registrationId" label="Registration identifier" placeholder="CIN / GSTIN" hint="Where applicable. Speeds up verification." />
-      <FInput form={form} name="city" label="Headquarters city" required />
+      <FPlace form={form} name="city" label="Headquarters city" required fill={{ state: "state", country: "country" }} />
       <FInput form={form} name="state" label="State" />
       <FInput form={form} name="country" label="Country" required />
       <FInput form={form} name="phone" label="Phone" />

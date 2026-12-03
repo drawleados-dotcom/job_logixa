@@ -6,6 +6,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { jobSchema } from "@/lib/validation/job";
 import { createJobAction, updateJobAction } from "@/server/actions/company";
 import { useActionForm, FInput, FSelect, FTextarea, Field } from "@/components/app/form";
+import { FPlace } from "@/components/app/place-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,7 +50,7 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
         <FInput form={form} name="department" label="Department / function" placeholder="Engineering" />
         <FSelect form={form} name="employmentType" label="Employment type" options={[{ value: "FULL_TIME", label: "Full-time" }, { value: "INTERNSHIP", label: "Internship" }, { value: "PART_TIME", label: "Part-time" }, { value: "CONTRACT", label: "Contract" }]} />
         <FSelect form={form} name="workMode" label="Work mode" options={[{ value: "ONSITE", label: "On-site" }, { value: "HYBRID", label: "Hybrid" }, { value: "REMOTE", label: "Remote" }]} />
-        <FInput form={form} name="location" label="Location" required />
+        <FPlace form={form} name="location" label="Location" required remoteOption placeholder="City, or Remote" />
         <FInput form={form} name="vacancies" label="Vacancies" type="number" min={1} />
         <FTextarea form={form} name="description" label="Description" rows={6} className="sm:col-span-2" required />
         <FTextarea form={form} name="responsibilities" label="Responsibilities" rows={4} className="sm:col-span-2" />

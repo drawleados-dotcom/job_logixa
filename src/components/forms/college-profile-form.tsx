@@ -4,6 +4,7 @@ import type { Organization } from "@prisma/client";
 import { collegeProfileSchema } from "@/lib/validation/org";
 import { saveCollegeProfileAction } from "@/server/actions/org";
 import { useActionForm, FInput, FTextarea } from "@/components/app/form";
+import { FPlace } from "@/components/app/place-field";
 import { Button } from "@/components/ui/button";
 
 export function CollegeProfileForm({ org, onboarding }: { org: Organization; onboarding?: boolean }) {
@@ -23,7 +24,7 @@ export function CollegeProfileForm({ org, onboarding }: { org: Organization; onb
       <FInput form={form} name="website" label="Website" placeholder="https://" />
       <FTextarea form={form} name="description" label="About" rows={3} className="sm:col-span-2" />
       <FInput form={form} name="address" label="Address" className="sm:col-span-2" />
-      <FInput form={form} name="city" label="City" required />
+      <FPlace form={form} name="city" label="City" required fill={{ state: "state", country: "country" }} />
       <FInput form={form} name="state" label="State" />
       <FInput form={form} name="country" label="Country" required />
       <FInput form={form} name="phone" label="Phone" />

@@ -7,6 +7,7 @@ import { offerSchema } from "@/lib/validation/hiring";
 import { createOfferAction, sendOfferAction, withdrawOfferAction, hireAction, uploadOfferLetterAction, offerClarificationReplyAction } from "@/server/actions/company";
 import { useActionForm, FInput, FTextarea, FSelect } from "@/components/app/form";
 import { ActionButton, UploadForm } from "@/components/app/action-button";
+import { FPlace } from "@/components/app/place-field";
 import { StatusBadge, DL } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -28,7 +29,7 @@ function OfferForm({ appId, jobTitle, offer, isInternship, templates }: { appId:
       <FInput form={form} name="bonus" label="Joining bonus" type="number" />
       <FInput form={form} name="joiningDate" label="Joining date" type="date" required />
       <FInput form={form} name="expiresAt" label="Respond by" type="date" />
-      <FInput form={form} name="location" label="Location" className="sm:col-span-2" />
+      <FPlace form={form} name="location" label="Location" className="sm:col-span-2" remoteOption placeholder="City, or Remote" />
       <FTextarea form={form} name="notes" label="Notes for candidate" rows={3} className="sm:col-span-2" />
       <div className="sm:col-span-2"><Button type="submit" loading={pending}>{offer ? (offer.status === "DRAFT" ? "Update draft" : "Create new version") : "Create offer draft"}</Button></div>
     </form>
