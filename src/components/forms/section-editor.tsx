@@ -6,6 +6,7 @@ import { useActionForm, FInput, FTextarea, FCheckbox, FSelect } from "@/componen
 import { ActionButton } from "@/components/app/action-button";
 import { FPlace } from "@/components/app/place-field";
 import { FCompany } from "@/components/app/company-field";
+import { FDate } from "@/components/app/date-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { deleteSectionAction, upsertSectionAction } from "@/server/actions/student";
@@ -45,6 +46,7 @@ function ItemForm({ kind, schema, fields, item, onDone }: { kind: SectionKind; s
         : f.type === "checkbox" ? <FCheckbox key={f.name} form={form} name={f.name} label={f.label} className="sm:col-span-2" />
         : f.type === "city" ? <FPlace key={f.name} form={form} name={f.name as never} label={f.label} required={f.required} className={f.full ? "sm:col-span-2" : ""} placeholder={f.placeholder} hint={f.hint} />
         : f.type === "company" ? <FCompany key={f.name} form={form} name={f.name as never} label={f.label} required={f.required} className={f.full ? "sm:col-span-2" : ""} placeholder={f.placeholder} hint={f.hint} />
+        : f.type === "date" ? <FDate key={f.name} form={form} name={f.name as never} label={f.label} required={f.required} className={f.full ? "sm:col-span-2" : ""} hint={f.hint} />
         : f.type === "select" ? <FSelect key={f.name} form={form} name={f.name} label={f.label} required={f.required} options={f.options ?? []} className={f.full ? "sm:col-span-2" : ""} hint={f.hint} />
         : <FInput key={f.name} form={form} name={f.name} label={f.label} required={f.required} type={f.type === "url" ? "url" : f.type ?? "text"} className={f.full ? "sm:col-span-2" : ""} placeholder={f.placeholder} hint={f.hint} />,
       )}
