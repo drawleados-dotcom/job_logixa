@@ -29,6 +29,28 @@ const MAX_TEXT = 40_000;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const wordList = (s: string) => s.match(/[A-Za-z0-9][A-Za-z0-9+#.'’-]*/g) ?? [];
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const KEYBOARD_MASH = /qwerty|asdfgh|zxcvbn|qazwsx|poiuyt|lkjhgfd|mnbvcxz/gi;
+
+function repeatedLongPhraseCount(text: string) {
+  const words = wordList(text).map((word) => word.toLowerCase());
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (let i = 0; i <= words.length - 10; i++) {
+    const phraseWords = words.slice(i, i + 10);
+    if (new Set(phraseWords).size < 6) continue;
+    const phrase = phraseWords.join(" ");
+    if (seen.has(phrase)) repeated.add(phrase);
+    else seen.add(phrase);
+  }
+  return repeated.size;
+}
+
+function looksLikeNonsenseWord(word: string) {
+  const letters = word.toLowerCase().replace(/[^a-z]/g, "");
+  if (letters.length < 12) return false;
+  const vowels = (letters.match(/[aeiou]/g) ?? []).length;
+  return vowels / letters.length < 0.18;
+}
 const quote = (list: string[], max = 4) => list.slice(0, max).map((s) => `“${s}”`).join(", ") + (list.length > max ? ` and ${list.length - max} more` : "");
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const DATE_LIKE = /\b(19|20)\d{2}\b|\bpresent\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(19|20)?\d{2}\b/i;
@@ -451,6 +473,14 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
   const bullets = collectBullets(lines, offsets, ranges.length ? ranges : [[Math.min(3, lines.length), lines.length]]);
   const marked = bullets.filter((b) => b.marked).length;
   const summary = sectionText("summary");
+  const workText = [sectionText("experience"), sectionText("projects")].filter(Boolean).join("\n");
+  const workWords = wordList(workText);
+  const suspiciousWords = workWords.filter(looksLikeNonsenseWord);
+  const keyboardMatches = workText.match(KEYBOARD_MASH) ?? [];
+  const repeatedPhrases = repeatedLongPhraseCount(workText);
+  const severeContentProblem = keyboardMatches.length >= 2 ||
+    (suspiciousWords.length >= 4 && suspiciousWords.length / Math.max(1, workWords.length) >= 0.08) || repeatedPhrases >= 2;
+  const contentQualitySignal = keyboardMatches.length > 0 || suspiciousWords.length > 0 || repeatedPhrases > 0;
   const skillsFound = SKILLS.filter((s) => !s.soft && countAliases(masked, s.aliases) > 0).map((s) => s.name);
   const techy = skillsFound.filter((n) => !["Excel", "MS Office", "PowerPoint", "Sales", "Accounting", "Negotiation", "Customer Service", "Recruitment", "Canva", "Tally"].includes(n)).length >= 3;
 
@@ -529,6 +559,14 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
   check("content", "length", "Length", words < 200 ? "fail" : words < 350 ? "warn" : words > 1100 ? "warn" : "pass",
     `${plural(words, "word")}${input.pages ? ` on ${plural(input.pages, "page")}` : ""}.`,
     words < 350 ? "Add more detail: projects, internships, skills, achievements — aim for 400–800 words." : "Trim it: keep the most relevant, recent work. One page for freshers, two at most.", 3);
+  check("content", "description-quality", "Readable project and experience descriptions",
+    severeContentProblem ? "fail" : contentQualitySignal ? "warn" : "pass",
+    severeContentProblem
+      ? `Found ${keyboardMatches.length} keyboard-mash sequence(s), ${suspiciousWords.length} unusual long word(s), and ${repeatedPhrases} repeated phrase(s) in project or experience text. The text can be extracted, but it does not read like a clear description of work.`
+      : contentQualitySignal
+        ? "Some project or experience text may contain unusual or repeated wording. Review it for accidental filler or typing errors."
+        : "Project and experience text does not show obvious keyboard-mash or repeated passages.",
+    "Replace accidental filler with 2–4 concise bullets for each project: what you built, the tools you used, and a result you can support.", 10);
   if (input.pages && input.pages > 2) check("content", "pages", "Page count", "fail", `${input.pages} pages.`, "Keep it to one page as a fresher, two pages at most.", 2);
   check("content", "bullets", "Bullet points", marked >= 3 ? "pass" : "warn", marked >= 3 ? `${plural(marked, "bullet point")} under experience and projects.` : "Experience and projects are written as paragraphs, not bullet points.", "Describe each role and project in 2–5 bullet points, one achievement per bullet.", 2);
   const quantified = bullets.filter((b) => hasMetric(b.text)).length;
@@ -631,6 +669,8 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
     let s = Math.round(entries.reduce((n, [k, w]) => n + w * categoryScore(k), 0) / sum);
     // Nothing else matters if the ATS can't read the text.
     if (words < 30 || (input.kind === "pdf" && input.pages && input.layout.scannedPages >= input.pages)) s = Math.min(s, 20);
+    // A resume can be perfectly extractable while its main work descriptions are meaningless.
+    if (severeContentProblem) s = Math.min(s, 49);
     return s;
   };
   const weights = job ? JOB_WEIGHTS : BASE_WEIGHTS;
