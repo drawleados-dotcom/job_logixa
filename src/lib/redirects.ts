@@ -12,8 +12,12 @@ export function safeNext(next: unknown, role: UserRole): string | null {
   return next === home || next.startsWith(home + "/") || next.startsWith(home + "?") ? next : null;
 }
 
-/** Where a user goes after signing in: onboarding until it is done, then `next` or their portal. */
+/**
+ * Where a user goes after signing in: onboarding until it is done, then `next` or their portal.
+ * Students have no onboarding step: a new student opens on their profile page instead.
+ */
 export function landingPath(user: { role: UserRole; onboardedAt: Date | null }, next?: string | null) {
+  if (user.role === "STUDENT" && !user.onboardedAt) return "/student/profile";
   if (!isAdminRole(user.role) && !user.onboardedAt) return "/onboarding";
   return safeNext(next, user.role) ?? PORTAL_HOME[user.role];
 }
