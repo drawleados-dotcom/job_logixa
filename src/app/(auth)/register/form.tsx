@@ -304,9 +304,12 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
 
         <div className={cn("flex items-center gap-3 pt-1", gate && "hidden")}>
           {student && step > 0 && <Button type="button" variant="outline" size="lg" onClick={() => setStep((s) => s - 1)}><ArrowLeft /> Back</Button>}
+          {/* Separate keys: reusing one <button> would turn it into type="submit" while the Continue
+              click that reached step 3 is still being handled, so that click submitted the form and
+              flagged every empty address field at once. */}
           {student && step < 2
-            ? <Button type="button" size="lg" className="flex-1" onClick={() => void next()}>Continue <ArrowRight /></Button>
-            : <Button type="submit" size="lg" className="flex-1" loading={pending}>Create account</Button>}
+            ? <Button key="continue" type="button" size="lg" className="flex-1" onClick={() => void next()}>Continue <ArrowRight /></Button>
+            : <Button key="submit" type="submit" size="lg" className="flex-1" loading={pending}>Create account</Button>}
         </div>
       </form>
       <p className="text-center text-sm text-muted-foreground">Already have an account? <Link href="/login" className="font-semibold text-primary hover:underline">Sign in</Link></p>
