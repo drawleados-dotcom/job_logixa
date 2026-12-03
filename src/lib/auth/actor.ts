@@ -38,7 +38,7 @@ export async function loadActor(userId: string): Promise<Actor | null> {
     status: u.status,
     avatarKey: u.avatarKey,
     emailVerified: !!u.emailVerifiedAt,
-    onboarded: !!u.onboardedAt,
+    onboarded: !!u.onboardedAt || u.role === "STUDENT", // students skip /onboarding and fill their profile instead
     phone: u.phone,
     phoneVerified: !!u.phoneVerifiedAt,
     mfaEnabled: !!u.mfaEnabledAt,

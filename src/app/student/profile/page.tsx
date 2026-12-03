@@ -115,6 +115,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   if (tab === "preferences") redirect("/student/preferences");
   if (tab) redirect(`/student/profile#${TAB_SECTION[tab] ?? "top"}`);
   const studentId = actor.studentId!;
+  // A new student lands here straight after sign-up; once they have seen it, later sign-ins open Find Jobs.
+  await db.user.updateMany({ where: { id: actor.id, onboardedAt: null }, data: { onboardedAt: new Date() } });
 
   const [p, colleges, completion, settings, docs, resumes, avatar] = await Promise.all([
     db.studentProfile.findUniqueOrThrow({
