@@ -33,7 +33,7 @@ export function ExperienceList({ items }: { items: Items }) {
     <SectionEditor inline kind="experience" label="Experience" items={items} schema={experienceSchema} empty="Add internships and jobs, with what you worked on."
       fields={[
         { name: "kind", label: "Type", type: "select", options: [{ value: "INTERNSHIP", label: "Internship" }, { value: "EMPLOYMENT", label: "Employment (job)" }] },
-        { name: "title", label: "Role / designation", required: true }, { name: "company", label: "Company", required: true }, { name: "location", label: "Location", type: "city" },
+        { name: "title", label: "Role / designation", required: true }, { name: "company", label: "Company", type: "company", required: true }, { name: "location", label: "Location", type: "city" },
         { name: "startDate", label: "Start date", type: "date" }, { name: "endDate", label: "End date", type: "date" }, { name: "current", label: "I currently work here", type: "checkbox" },
         { name: "description", label: "What you did", type: "textarea", placeholder: "Responsibilities, technologies used, results" },
       ]}

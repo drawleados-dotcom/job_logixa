@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { useActionForm, FInput, FTextarea, FCheckbox, FSelect } from "@/components/app/form";
 import { ActionButton } from "@/components/app/action-button";
 import { FPlace } from "@/components/app/place-field";
+import { FCompany } from "@/components/app/company-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { deleteSectionAction, upsertSectionAction } from "@/server/actions/student";
@@ -16,8 +17,8 @@ const KIND_ICON: Record<SectionKind, React.ComponentType<{ className?: string }>
 };
 
 export type FieldDef = {
-  /** "city": a text field with city suggestions. */
-  name: string; label: string; type?: "text" | "number" | "date" | "url" | "textarea" | "checkbox" | "select" | "city"; required?: boolean; full?: boolean; placeholder?: string; hint?: string;
+  /** "city" and "company": text fields with suggestions. */
+  name: string; label: string; type?: "text" | "number" | "date" | "url" | "textarea" | "checkbox" | "select" | "city" | "company"; required?: boolean; full?: boolean; placeholder?: string; hint?: string;
   /** For type "select"; the first option is the default. */
   options?: { value: string; label: string }[];
 };
@@ -43,6 +44,7 @@ function ItemForm({ kind, schema, fields, item, onDone }: { kind: SectionKind; s
         f.type === "textarea" ? <FTextarea key={f.name} form={form} name={f.name} label={f.label} required={f.required} rows={4} className="sm:col-span-2" placeholder={f.placeholder} />
         : f.type === "checkbox" ? <FCheckbox key={f.name} form={form} name={f.name} label={f.label} className="sm:col-span-2" />
         : f.type === "city" ? <FPlace key={f.name} form={form} name={f.name as never} label={f.label} required={f.required} className={f.full ? "sm:col-span-2" : ""} placeholder={f.placeholder} hint={f.hint} />
+        : f.type === "company" ? <FCompany key={f.name} form={form} name={f.name as never} label={f.label} required={f.required} className={f.full ? "sm:col-span-2" : ""} placeholder={f.placeholder} hint={f.hint} />
         : f.type === "select" ? <FSelect key={f.name} form={form} name={f.name} label={f.label} required={f.required} options={f.options ?? []} className={f.full ? "sm:col-span-2" : ""} hint={f.hint} />
         : <FInput key={f.name} form={form} name={f.name} label={f.label} required={f.required} type={f.type === "url" ? "url" : f.type ?? "text"} className={f.full ? "sm:col-span-2" : ""} placeholder={f.placeholder} hint={f.hint} />,
       )}

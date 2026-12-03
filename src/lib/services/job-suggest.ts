@@ -38,7 +38,10 @@ function bump(map: Map<string, Suggestion>, label: string, kind: SuggestKind) {
 }
 
 async function buildIndex(): Promise<Index> {
-  const jobs = await db.job.findMany({ where: publicJobWhere(), select: { title: true, skills: true, location: true, workMode: true, org: { select: { name: true } } }, take: 5000 });
+  const [jobs, companies] = await Promise.all([
+    db.job.findMany({ where: publicJobWhere(), select: { title: true, skills: true, location: true, workMode: true, org: { select: { name: true } } }, take: 5000 }),
+    db.organization.findMany({ where: { type: "COMPANY", status: "VERIFIED" }, select: { name: true }, orderBy: { name: "asc" }, take: 5000 }),
+  ]);
   const index: Index = { roles: new Map(), companies: new Map(), skills: new Map(), locations: new Map() };
   for (const j of jobs) {
     bump(index.roles, j.title, "role");
@@ -46,6 +49,11 @@ async function buildIndex(): Promise<Index> {
     for (const s of new Set(j.skills.map((x) => x.trim()))) bump(index.skills, s, "skill");
     if (j.workMode === "REMOTE" || /^remote$/i.test(j.location.trim())) bump(index.locations, "Remote", "remote");
     else for (const part of j.location.split(/[,/|;]| or /i)) bump(index.locations, part, "city");
+  }
+  // Include verified employers even if they do not currently have a public job posting.
+  for (const c of companies) {
+    const key = c.name.trim().replace(/\s+/g, " ").toLowerCase();
+    if (key && !index.companies.has(key)) index.companies.set(key, { label: c.name.trim().replace(/\s+/g, " "), kind: "company", count: 0 });
   }
   for (const r of COMMON_ROLES) if (!index.roles.has(r.toLowerCase())) index.roles.set(r.toLowerCase(), { label: r, kind: "role", count: 0 });
   return index;
@@ -93,6 +101,13 @@ export async function suggestKeywords(raw: string, limit = 8): Promise<Suggestio
   // Keep room for a company or skill when they match, so a role list can't hide them.
   const roleRoom = Math.max(limit - c.length - s.length, Math.min(r.length, 4));
   return [...r.slice(0, roleRoom), ...c, ...s].slice(0, limit);
+}
+
+/** Verified company names for profile experience entries; free text remains valid in the form. */
+export async function suggestCompanies(raw: string, limit = 8): Promise<Suggestion[]> {
+  const q = raw.trim().toLowerCase().slice(0, 80);
+  if (q.length < 2) return [];
+  return match((await getIndex()).companies.values(), q, limit);
 }
 
 /** Location box: Remote and places with open jobs first, then world cities. Empty query: places with the most open jobs. */
