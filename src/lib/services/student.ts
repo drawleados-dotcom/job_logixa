@@ -100,10 +100,13 @@ export async function updateAcademic(actor: Actor | null, input: unknown) {
   await db.$transaction(async (tx) => {
     await validateAcademicRefs(tx, v.collegeId, v.departmentId, v.courseId);
     const { collegeId, ...rest } = v;
+    // A different institution: the old one's city, university and roll number no longer apply.
+    const moved = (collegeId ?? null) !== profile.collegeId || (!collegeId && (rest.collegeName ?? null) !== profile.collegeName);
+    const fromOldCollege = moved ? { collegeCity: rest.collegeCity ?? null, university: rest.university ?? null, rollNumber: rest.rollNumber ?? null } : {};
     // Once verified, the college owns department, course, degree/branch, batch, CGPA and backlogs.
     const data = locked
       ? { percentage10: rest.percentage10, percentage12: rest.percentage12, enrollmentYear: rest.enrollmentYear, university: rest.university, collegeCity: rest.collegeCity }
-      : { ...rest, departmentId: rest.departmentId ?? null, courseId: rest.courseId ?? null, collegeName: collegeId ? null : rest.collegeName ?? null, academicVerifiedAt: null, academicVerifiedById: null };
+      : { ...rest, ...fromOldCollege, departmentId: rest.departmentId ?? null, courseId: rest.courseId ?? null, collegeName: collegeId ? null : rest.collegeName ?? null, academicVerifiedAt: null, academicVerifiedById: null };
     await tx.studentProfile.update({ where: { id: studentId }, data });
     linked = await applyCollegeChange(tx, studentId, profile.collegeId, collegeId);
   });
@@ -211,8 +214,7 @@ export async function profileCompletion(studentId: string) {
     ["About / bio", !!p.bio],
     ["Phone", !!p.phone],
     ["Location", !!p.city],
-    ["College", !!p.collegeId],
-    ["Department", !!p.departmentId],
+    ["Institution", !!(p.collegeId || p.collegeName)],
     ["Graduation year", !!p.graduationYear],
     ["CGPA", p.cgpa != null],
     ["Skills (3+)", p.skills.length >= 3],

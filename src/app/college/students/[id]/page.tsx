@@ -11,7 +11,7 @@ import { removeCollegeStudentAction, verifyAcademicsAction } from "@/server/acti
 import { BadgeCheck } from "lucide-react";
 import { humanize } from "@/lib/utils";
 import { STAGE_LABEL } from "@/lib/constants";
-import { formatDate, formatMoney } from "@/lib/utils";
+import { formatDate, formatMoney, schoolScore } from "@/lib/utils";
 import { StudentRecordForm } from "./record-form";
 import { Lock } from "lucide-react";
 
@@ -53,7 +53,7 @@ export default async function CollegeStudent({ params }: { params: Promise<{ id:
         </div>
         <div className="space-y-6">
           <Card><CardHeader><CardTitle>Profile</CardTitle></CardHeader><CardContent className="space-y-3">
-            <DL className="sm:grid-cols-1" items={[["Headline", s.headline], ["Mobile", s.user.phone ? `${s.user.phone}${s.user.phoneVerifiedAt ? " (verified)" : " (unverified)"}` : s.phone], ["Address", [s.addressLine, s.city, s.state, s.pincode].filter(Boolean).join(", ") || "—"], ["Account", s.user.status.toLowerCase()], ["Joined", formatDate(s.user.createdAt)], ["10th / 12th", `${s.percentage10 ?? "—"}% / ${s.percentage12 ?? "—"}%`], ["Availability", s.availability ? humanize(s.availability) : "—"]]} />
+            <DL className="sm:grid-cols-1" items={[["Headline", s.headline], ["Mobile", s.user.phone ? `${s.user.phone}${s.user.phoneVerifiedAt ? " (verified)" : " (unverified)"}` : s.phone], ["Address", [s.addressLine, s.city, s.state, s.pincode].filter(Boolean).join(", ") || "—"], ["Account", s.user.status.toLowerCase()], ["Joined", formatDate(s.user.createdAt)], ["10th / 12th", `${schoolScore(s.percentage10) ?? "—"} / ${schoolScore(s.percentage12) ?? "—"}`], ["Availability", s.availability ? humanize(s.availability) : "—"]]} />
             <div className="flex flex-wrap gap-1">{s.skills.map((k) => <Badge key={k} variant="secondary">{k}</Badge>)}</div>
           </CardContent></Card>
           <Card><CardHeader><CardTitle>Resumes & portfolio</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">

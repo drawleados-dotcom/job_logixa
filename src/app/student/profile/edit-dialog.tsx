@@ -13,8 +13,10 @@ export const useCloseDialog = () => React.useContext(Close);
  * A profile section's "Edit" (pencil) or "Add" button and the dialog with its form.
  * The form mounts each time the dialog opens, so it starts from the saved values.
  */
-export function EditDialog({ title, description, add, label, iconOnly, wide, className, children }: {
+export function EditDialog({ title, description, add, label, iconOnly, wide, focusDialog, className, children }: {
   title: string; description?: string; add?: boolean; label?: string; iconOnly?: boolean; wide?: boolean; className?: string; children: React.ReactNode;
+  /** Focus the dialog itself on opening, not its first field (e.g. a search box that opens a list on focus). */
+  focusDialog?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
   const Icon = add ? Plus : Pencil;
@@ -28,7 +30,8 @@ export function EditDialog({ title, description, add, label, iconOnly, wide, cla
           <Button type="button" variant="outline" size="sm" className={cn("h-9 font-semibold", className)}><Icon /> {text}</Button>
         )}
       </DialogTrigger>
-      <DialogContent wide={wide} className="max-h-[90vh] overflow-y-auto">
+      <DialogContent wide={wide} className="max-h-[90vh] overflow-y-auto"
+        onOpenAutoFocus={focusDialog ? (e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); } : undefined}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

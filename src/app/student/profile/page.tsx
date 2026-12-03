@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { HatchBar } from "@/components/ui/misc";
 import { TabsContent } from "@/components/ui/tabs";
 import { ActionButton } from "@/components/app/action-button";
-import { cn, formatDate, humanize, initials } from "@/lib/utils";
+import { cn, formatDate, humanize, initials, schoolScore } from "@/lib/utils";
 import { EditDialog } from "./edit-dialog";
 import { AcademicForm, LinksForm, PersonalForm } from "./forms";
 import { CodingProfilesEditor, SkillsEditor } from "./skills";
@@ -35,7 +35,7 @@ const SECTION_TAB: Record<string, string> = {
 /** Where each "still missing" item of the completion score is fixed. */
 const FIX: Record<string, string> = {
   "Profile photo": "#top", Headline: "#personal", "About / bio": "#personal", Phone: "/student/settings#mobile", Location: "#personal", Address: "#personal",
-  College: "#academic", Department: "#academic", "Graduation year": "#academic", CGPA: "#academic", "Degree & branch": "#academic", Education: "#academic",
+  Institution: "#academic", "Graduation year": "#academic", CGPA: "#academic", "Degree & branch": "#academic", Education: "#academic",
   "Skills (3+)": "#skills", "Skill proficiency": "#skills", "Mobile verified": "/student/settings#mobile", "Preferred roles": "/student/preferences",
   "Salary expectations": "/student/preferences", Projects: "#projects", "Certifications or experience": "#experience", Resume: "#resume", "Documents (transcript / certificates)": "#documents",
 };
@@ -129,7 +129,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     }),
     db.organization.findMany({
       where: { type: "COLLEGE", status: "VERIFIED" },
-      select: { id: true, name: true, departments: { select: { id: true, name: true, code: true, courses: { select: { id: true, name: true } } }, orderBy: { name: "asc" } } },
+      select: { id: true, name: true, city: true, state: true, country: true, universityAffiliation: true },
       orderBy: { name: "asc" },
     }),
     profileCompletion(studentId),
@@ -277,20 +277,16 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </TabsContent>
 
           <TabsContent value="academic">
-            <Section id="academic" title="Academic details" description="Institution, university, degree, branch, CGPA, graduation year and backlogs." action={<EditDialog title="Academic details" wide><AcademicForm p={plain} colleges={colleges} degrees={settings.masterDegrees} branches={settings.masterBranches} /></EditDialog>}>
+            <Section id="academic" title="Academic details" description="Institution, degree, branch, CGPA, graduation year, backlogs and your 10th / 12th scores." action={<EditDialog title="Academic details" wide focusDialog><AcademicForm p={plain} colleges={colleges} degrees={settings.masterDegrees} branches={settings.masterBranches} /></EditDialog>}>
               <Facts items={[
                 ["Institution", institution && <>{institution} {p.collegeLinkStatus !== "NONE" && <Badge className="ml-1" variant={p.collegeLinkStatus === "VERIFIED" ? "success" : p.collegeLinkStatus === "PENDING" ? "warning" : "secondary"}>{p.collegeLinkStatus === "VERIFIED" ? "verified" : p.collegeLinkStatus.toLowerCase()}</Badge>}</>],
-                ["University", p.university],
-                ["College location", p.collegeCity],
                 ["Degree", p.degree],
                 ["Branch / specialization", p.branch],
-                ["Department / course", [p.department?.name, p.course?.name].filter(Boolean).join(" · ")],
                 ["CGPA", p.cgpa != null && <>{p.cgpa} / 10 {p.academicVerifiedAt && <span title={`Verified by your college on ${formatDate(p.academicVerifiedAt)}`}><BadgeCheck className="ml-1 inline h-4 w-4 text-success" /></span>}</>],
-                ["Graduation year", p.enrollmentYear && p.graduationYear ? `${p.enrollmentYear} – ${p.graduationYear}` : p.graduationYear],
+                ["Graduation year", p.graduationYear],
                 ["Active backlogs", p.activeBacklogs],
-                ["Roll number", p.rollNumber],
-                ["10th", p.percentage10 != null && `${p.percentage10}%`],
-                ["12th / diploma", p.percentage12 != null && `${p.percentage12}%`],
+                ["10th", schoolScore(p.percentage10)],
+                ["12th / diploma", schoolScore(p.percentage12)],
               ]} />
               <Part title="Education history">
                 <EducationList items={plain.educations} />

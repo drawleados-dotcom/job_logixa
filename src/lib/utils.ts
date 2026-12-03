@@ -33,6 +33,12 @@ export function pct(part: number, whole: number, digits = 1) {
   return Number(((part / whole) * 100).toFixed(digits));
 }
 
+/** A 10th / 12th score, entered as a percentage or a CGPA: 10 or less is a CGPA (no one passes with 10%). */
+export function schoolScore(v?: number | null) {
+  if (v == null) return null;
+  return v <= 10 ? `${v} CGPA` : `${v}%`;
+}
+
 export function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join("");
 }
