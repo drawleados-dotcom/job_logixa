@@ -88,13 +88,13 @@ function scan(index: Index, needle: string, accept: (row: number) => boolean, ma
 }
 
 /**
- * Up to `limit` places matching `query` (1+ characters). Several words narrow it down by city,
+ * Up to `limit` places matching `query` (2+ characters). Several words narrow it down by city,
  * state or country too ("psg coimbatore", "salem tamil nadu"). Colleges in `preferCountry` come
  * first; cities are ordered by population.
  */
 export function searchPlaces(kind: PlaceKind, query: string, { limit = 8, preferCountry }: { limit?: number; preferCountry?: string } = {}): Place[] {
   const q = normalizePlace(query);
-  if (q.length < 1) return [];
+  if (q.length < 2) return [];
   const names = loadCountries();
   const index = load(kind === "city" ? "city" : "college");
   const universityOnly = kind === "university";
