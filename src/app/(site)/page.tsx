@@ -1,13 +1,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ArrowUpRight, BadgeCheck, BarChart3, Briefcase, Building2, CalendarClock, Check, Code2, Database, GraduationCap, LineChart, MapPin, Megaphone,
+  ArrowUpRight, BadgeCheck, BarChart3, Briefcase, Building2, CalendarClock, Check, Code2, Database, GraduationCap, LineChart, Megaphone,
   Palette, Quote, School, Search, ShieldCheck, Sparkles, Users,
 } from "lucide-react";
 import { publicHomeStats } from "@/lib/services/public-jobs";
 import { publicContent } from "@/lib/services/platform";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { JobCard } from "@/components/site/job-card";
+import { HomeLocationInput } from "@/components/site/home-location-input";
 import { ArrowLink, CtaBand, Eyebrow } from "@/components/site/marketing";
 
 const ROLES = [
@@ -56,7 +57,7 @@ export default async function Home() {
             <form action="/jobs" role="search" className="mt-8 flex max-w-2xl animate-rise flex-col gap-1 rounded-[1.75rem] bg-card p-2 shadow-[0_16px_40px_-20px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.06] [animation-delay:240ms] sm:flex-row sm:items-center sm:rounded-full">
               <label className="flex flex-1 items-center gap-2.5 px-4"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="sr-only">Keyword</span><input name="q" placeholder="Job title, skill or company" className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" /></label>
               <span aria-hidden="true" className="hidden h-7 w-px bg-border sm:block" />
-              <label className="flex flex-1 items-center gap-2.5 px-4"><MapPin className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="sr-only">Location</span><input name="location" placeholder="City or Remote" className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" /></label>
+              <div className="flex flex-1 items-center px-4"><HomeLocationInput /></div>
               <button type="submit" className="flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"><Search className="h-4 w-4" /> Search jobs</button>
             </form>
 

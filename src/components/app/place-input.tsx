@@ -33,6 +33,8 @@ export const PlaceInput = React.forwardRef<HTMLInputElement, {
   extra?: PlaceOption[];
   /** false: only the `extra` options (e.g. partner colleges only). */
   remote?: boolean;
+  /** Minimum typed characters before requesting remote suggestions. */
+  minQueryLength?: number;
   placeholder?: string;
   id?: string;
   name?: string;
@@ -45,7 +47,7 @@ export const PlaceInput = React.forwardRef<HTMLInputElement, {
   disabled?: boolean;
   "aria-label"?: string;
   "aria-describedby"?: string;
-}>(function PlaceInput({ kind, value, onChange, onPick, extra = [], remote: useRemote = true, placeholder, id, name, invalid, className, autoComplete = "off", onKeyDown, onBlur, disabled, ...aria }, ref) {
+}>(function PlaceInput({ kind, value, onChange, onPick, extra = [], remote: useRemote = true, minQueryLength = 2, placeholder, id, name, invalid, className, autoComplete = "off", onKeyDown, onBlur, disabled, ...aria }, ref) {
   const listId = React.useId();
   const [open, setOpen] = React.useState(false);
   const [active, setActive] = React.useState(-1);
@@ -54,7 +56,7 @@ export const PlaceInput = React.forwardRef<HTMLInputElement, {
   const query = useDebounced(value.trim(), 160);
 
   React.useEffect(() => {
-    if (!open || !useRemote || query.length < 2) { setRemote([]); return; }
+    if (!open || !useRemote || query.length < minQueryLength) { setRemote([]); return; }
     const ctrl = new AbortController();
     setLoading(true);
     fetch(`/api/places?kind=${kind}&q=${encodeURIComponent(query)}&limit=8`, { signal: ctrl.signal })
@@ -63,13 +65,13 @@ export const PlaceInput = React.forwardRef<HTMLInputElement, {
       .catch(() => {})
       .finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
     return () => ctrl.abort();
-  }, [kind, query, open, useRemote]);
+  }, [kind, query, open, useRemote, minQueryLength]);
 
   const q = value.trim().toLowerCase();
   const local = q ? extra.filter((o) => `${o.name} ${o.city ?? ""} ${o.state ?? ""}`.toLowerCase().includes(q)).slice(0, 5) : extra.slice(0, 5);
   const seen = new Set(local.map((o) => `${o.name.toLowerCase()}|${(o.city ?? "").toLowerCase()}`));
   const options = [...local, ...remote.filter((o) => !seen.has(`${o.name.toLowerCase()}|${(o.city ?? "").toLowerCase()}`))];
-  const show = open && (options.length > 0 || (loading && q.length >= 2));
+  const show = open && (options.length > 0 || (loading && q.length >= minQueryLength));
   const Icon = ICON[kind];
 
   function pick(o: PlaceOption) {
