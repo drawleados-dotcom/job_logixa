@@ -106,7 +106,7 @@ export async function suggestKeywords(raw: string, limit = 8): Promise<Suggestio
 /** Verified company names for profile experience entries; free text remains valid in the form. */
 export async function suggestCompanies(raw: string, limit = 8): Promise<Suggestion[]> {
   const q = raw.trim().toLowerCase().slice(0, 80);
-  if (q.length < 2) return [];
+  if (q.length < 1) return [];
   return match((await getIndex()).companies.values(), q, limit);
 }
 

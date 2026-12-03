@@ -22,7 +22,7 @@ export function CompanyInput({ value, onChange, onBlur, invalid, placeholder = "
   }, [value]);
 
   React.useEffect(() => {
-    if (!open || query.length < 2) { setItems([]); return; }
+    if (!open || query.length < 1) { setItems([]); return; }
     const controller = new AbortController();
     setLoading(true);
     fetch(`/api/job-suggest?field=company&q=${encodeURIComponent(query)}&limit=8`, { signal: controller.signal })
@@ -34,7 +34,7 @@ export function CompanyInput({ value, onChange, onBlur, invalid, placeholder = "
   }, [open, query]);
 
   const options = items.filter((item) => item.label.toLowerCase() !== value.trim().toLowerCase());
-  const show = open && (options.length > 0 || (loading && query.length >= 2));
+  const show = open && (options.length > 0 || (loading && query.length >= 1));
   function pick(item: Suggestion) {
     onChange(item.label);
     setOpen(false);
