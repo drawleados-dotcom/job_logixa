@@ -18,9 +18,10 @@ const nextConfig: NextConfig = {
   // Node 22 resolves the "module-sync" export condition (require.mjs) of these transitive
   // dependencies, which Next's file tracer doesn't follow — without this, Excel export/import
   // fails in the standalone (Docker) build with "Cannot find module …/require.mjs".
-  // The place lists (cities, colleges) are read from data/places at run time.
+  // The place lists (cities, colleges) are read from data/places at run time, and the
+  // Resume Builder's font (Inter) from data/fonts.
   outputFileTracingIncludes: {
-    "/**": ["./node_modules/generator-function/**", "./node_modules/async-function/**"],
+    "/**": ["./node_modules/generator-function/**", "./node_modules/async-function/**", "./data/fonts/*.ttf"],
     "/api/places": ["./data/places/**"],
   },
   async rewrites() {

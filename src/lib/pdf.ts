@@ -41,59 +41,8 @@ class Writer {
   }
 }
 
-export type ResumeData = {
-  fullName: string; headline?: string | null; email: string; phone?: string | null; location?: string | null; links?: string | null; summary?: string | null;
-  skills: string[];
-  education: { degree: string; institution: string; fieldOfStudy?: string | null; startYear?: number | null; endYear?: number | null; grade?: string | null }[];
-  experience: { title: string; company: string; location?: string | null; period: string; description?: string | null }[];
-  projects: { title: string; description?: string | null; skills: string[]; links?: string }[];
-  certifications: { name: string; issuer?: string | null; year?: string }[];
-  achievements: { title: string; description?: string | null }[];
-};
-
-export async function generateResumePdf(d: ResumeData) {
-  const doc = await PDFDocument.create();
-  doc.setTitle(`${clean(d.fullName)} - Resume`);
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const w = new Writer(doc, font, bold);
-  w.text(d.fullName, { size: 22, bold: true, color: rgb(0.06, 0.09, 0.16), gap: 6 });
-  if (d.headline) w.text(d.headline, { size: 11, color: rgb(0.35, 0.38, 0.45) });
-  w.text([d.email, d.phone, d.location].filter(Boolean).join("  |  "), { size: 9.5, color: rgb(0.35, 0.38, 0.45) });
-  if (d.links) w.text(d.links, { size: 9.5, color: rgb(0.11, 0.3, 0.85) });
-  if (d.summary) { w.heading("Summary"); w.text(d.summary); }
-  if (d.skills.length) { w.heading("Skills"); w.text(d.skills.join(", ")); }
-  if (d.experience.length) {
-    w.heading("Experience");
-    for (const e of d.experience) {
-      w.text(`${e.title} - ${e.company}`, { bold: true, size: 10.5 });
-      w.text([e.period, e.location].filter(Boolean).join("  |  "), { size: 9, color: rgb(0.4, 0.43, 0.5) });
-      if (e.description) w.text(e.description);
-      w.y -= 4;
-    }
-  }
-  if (d.projects.length) {
-    w.heading("Projects");
-    for (const p of d.projects) {
-      w.text(p.title, { bold: true, size: 10.5 });
-      if (p.description) w.text(p.description);
-      if (p.skills.length) w.text(`Tech: ${p.skills.join(", ")}`, { size: 9, color: rgb(0.4, 0.43, 0.5) });
-      if (p.links) w.text(p.links, { size: 9, color: rgb(0.11, 0.3, 0.85) });
-      w.y -= 4;
-    }
-  }
-  if (d.education.length) {
-    w.heading("Education");
-    for (const e of d.education) {
-      w.text(`${e.degree}${e.fieldOfStudy ? `, ${e.fieldOfStudy}` : ""}`, { bold: true, size: 10.5 });
-      w.text([e.institution, [e.startYear, e.endYear].filter(Boolean).join(" - "), e.grade ? `Grade: ${e.grade}` : null].filter(Boolean).join("  |  "), { size: 9.5 });
-      w.y -= 2;
-    }
-  }
-  if (d.certifications.length) { w.heading("Certifications"); for (const c of d.certifications) w.text(`- ${c.name}${c.issuer ? ` (${c.issuer}${c.year ? `, ${c.year}` : ""})` : ""}`); }
-  if (d.achievements.length) { w.heading("Achievements"); for (const a of d.achievements) w.text(`- ${a.title}${a.description ? `: ${a.description}` : ""}`); }
-  return Buffer.from(await doc.save());
-}
+// The Resume Builder PDF has its own layout and font (Inter).
+export { generateResumePdf, type ResumeData } from "./resume-pdf";
 
 export async function generateCertificatePdf(opts: { title: string; recipient: string; body: string; issuer: string; date: string; certificateId: string }) {
   const doc = await PDFDocument.create();
