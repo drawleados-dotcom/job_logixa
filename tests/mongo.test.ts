@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { fillCreate } from "@/lib/db-normalize";
 import type { Actor } from "@/lib/auth/actor";
-import { createJob, setJobStatus } from "@/lib/services/jobs";
+import { createJob, duplicateJob, setJobStatus, updateJob } from "@/lib/services/jobs";
 import { applyToJob, moveStage, withdrawApplication } from "@/lib/services/applications";
 import { addUploadedResume } from "@/lib/services/student";
 import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
@@ -74,5 +74,12 @@ describe("MongoDB data layer", () => {
     const r = await db.resume.findFirstOrThrow({ where: { studentId: student.studentId!, isDefault: true } });
     await expect(db.resume.create({ data: { studentId: student.studentId!, name: "dup", fileKey: "k", mimeType: "application/pdf", size: 1, isDefault: true } })).rejects.toMatchObject({ code: "P2002" });
     expect(r.isDefault).toBe(true);
+  });
+  it("saves a duplicated job that has no screening questions (empty createMany is a no-op)", async () => {
+    const job = await createJob(company, jobInput({ requisitionId: "REQ-1", collegeRestriction: "NO_COLLEGE_APPLICANTS", questions: [] }));
+    const copy = await duplicateJob(company, job.id);
+    await updateJob(company, copy.id, jobInput({ requisitionId: "REQ-2", experienceMin: 2, collegeRestriction: "NO_COLLEGE_APPLICANTS", questions: [] }));
+    expect(await db.job.findUniqueOrThrow({ where: { id: copy.id } })).toMatchObject({ requisitionId: "REQ-2", experienceMin: 2 });
+    expect(await db.screeningQuestion.count({ where: { jobId: copy.id } })).toBe(0);
   });
 });

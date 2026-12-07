@@ -73,6 +73,8 @@ export const normalizeNulls = Prisma.defineExtension({
         return query({ ...args, data: fillCreate(model, args.data) } as typeof args);
       },
       createMany({ model, args, query }) {
+        // MongoDB rejects insert_many with no documents ("No documents provided to insert_many").
+        if (Array.isArray(args.data) && args.data.length === 0) return Promise.resolve({ count: 0 }) as ReturnType<typeof query>;
         return query({ ...args, data: each(args.data as Data | Data[], (d) => fillCreate(model, d) as Data) } as typeof args);
       },
       upsert({ model, args, query }) {
