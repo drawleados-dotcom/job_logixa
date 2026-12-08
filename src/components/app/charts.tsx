@@ -74,7 +74,7 @@ export function FunnelViz({ data, height = 280 }: { data: { name: string; value:
       {/* Side margins narrow the funnel so the stage names on its right fit inside the card. */}
       <FunnelChart margin={{ top: 5, right: 130, bottom: 5, left: 30 }}>
         <Tooltip {...tooltip} />
-        <Funnel dataKey="value" data={data.map((d, i) => ({ ...d, fill: PALETTE[i % PALETTE.length] }))} isAnimationActive>
+        <Funnel dataKey="value" nameKey="name" data={data.map((d, i) => ({ ...d, fill: PALETTE[i % PALETTE.length] }))} isAnimationActive>
           <LabelList position="right" fill="hsl(222 47% 20%)" stroke="none" dataKey="name" fontSize={11} />
           <LabelList position="center" fill="#fff" stroke="none" dataKey="value" fontSize={12} />
         </Funnel>
