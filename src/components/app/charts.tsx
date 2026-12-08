@@ -67,13 +67,28 @@ export function DonutChart({ data, height = 240 }: { data: { name: string; value
   );
 }
 
+/** Funnel tooltip: the stage name as the heading, then its candidate count, read straight from the hovered stage. */
+function FunnelTooltip({ active, payload }: { active?: boolean; payload?: { payload?: { name?: string; value?: number; fill?: string } }[] }) {
+  const stage = active ? payload?.[0]?.payload : undefined;
+  if (!stage) return null;
+  return (
+    <div style={tooltip.contentStyle} className="bg-white">
+      <div className="flex items-center gap-2 font-semibold text-slate-900">
+        <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: stage.fill }} />
+        {stage.name}
+      </div>
+      <div className="mt-0.5 text-slate-600">{(stage.value ?? 0).toLocaleString()} {stage.value === 1 ? "candidate" : "candidates"}</div>
+    </div>
+  );
+}
+
 export function FunnelViz({ data, height = 280 }: { data: { name: string; value: number }[]; height?: number }) {
   if (!data.length || !data[0]!.value) return <Empty />;
   return (
     <ResponsiveContainer width="100%" height={height}>
       {/* Side margins narrow the funnel so the stage names on its right fit inside the card. */}
       <FunnelChart margin={{ top: 5, right: 130, bottom: 5, left: 30 }}>
-        <Tooltip {...tooltip} />
+        <Tooltip content={<FunnelTooltip />} />
         <Funnel dataKey="value" nameKey="name" data={data.map((d, i) => ({ ...d, fill: PALETTE[i % PALETTE.length] }))} isAnimationActive>
           <LabelList position="right" fill="hsl(222 47% 20%)" stroke="none" dataKey="name" fontSize={11} />
           <LabelList position="center" fill="#fff" stroke="none" dataKey="value" fontSize={12} />
