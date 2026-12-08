@@ -13,7 +13,8 @@ import { firebaseWebConfig } from "@/lib/firebase/config";
 import { readSessionCookie } from "@/lib/auth/current";
 import { sha256 } from "@/lib/crypto";
 import { isAdminRole } from "@/lib/permissions";
-import { AccountForm, PasswordForm, PrivacyForm } from "./settings-forms";
+import { AccountForm, PasswordForm, PrivacyForm, RequisitionForm } from "./settings-forms";
+import { getRequisitionSettings, previewNextRequisitionId, requisitionYearOptions } from "@/lib/services/requisition";
 import { formatDateTime } from "@/lib/utils";
 import { enabledProviders, isOAuthProvider, type OAuthProvider } from "@/lib/auth/oauth";
 import { SignInMethods } from "./sign-in-methods";
@@ -27,12 +28,14 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
     actor.studentId ? db.studentProfile.findUnique({ where: { id: actor.studentId }, select: { shareWithCollege: true, openToRecruiters: true } }) : null,
     db.authIdentity.findMany({ where: { userId: actor.id }, select: { provider: true, email: true }, orderBy: { createdAt: "asc" } }),
   ]);
+  const companyId = actor.org?.type === "COMPANY" ? actor.org.id : null;
+  const [requisition, nextRequisitionId] = companyId ? await Promise.all([getRequisitionSettings(companyId), previewNextRequisitionId(companyId)]) : [null, null];
   const providers = enabledProviders();
   const connected = identities.filter((i): i is { provider: OAuthProvider; email: string | null } => isOAuthProvider(i.provider));
   return (
     <>
       <PageHeader title="Account settings" description={actor.email} />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 lg:grid-flow-dense">
         <Card><CardHeader><CardTitle>Profile</CardTitle></CardHeader><CardContent className="space-y-5">
           <div className="flex items-center gap-4">
             <Avatar name={actor.name} src={avatar} className="h-16 w-16 text-lg" />
@@ -41,6 +44,10 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
           <AccountForm name={actor.name} />
         </CardContent></Card>
         {env.authProvider === "local" && <Card><CardHeader><CardTitle>{actor.hasPassword ? "Change password" : "Set a password"}</CardTitle></CardHeader><CardContent><PasswordForm hasPassword={actor.hasPassword} /></CardContent></Card>}
+        {requisition && (
+          <Card id="requisition-id" className="lg:col-start-2"><CardHeader><CardTitle>Requisition ID</CardTitle><CardDescription>New jobs get an ID automatically, like {nextRequisitionId}.</CardDescription></CardHeader>
+            <CardContent><RequisitionForm prefix={requisition.prefix} year={requisition.year} years={[...new Set([requisition.year, ...requisitionYearOptions()])].sort()} nextId={nextRequisitionId!} canEdit={actor.memberRole === "OWNER" || actor.memberRole === "ADMIN"} /></CardContent></Card>
+        )}
         {env.authProvider === "local" && (providers.length > 0 || connected.length > 0) && (
           <Card id="sign-in-methods"><CardHeader><CardTitle>Sign-in methods</CardTitle><CardDescription>Sign in with Google or Microsoft instead of typing your password.</CardDescription></CardHeader>
             <CardContent><SignInMethods providers={providers} connected={connected} hasPassword={actor.hasPassword} /></CardContent></Card>

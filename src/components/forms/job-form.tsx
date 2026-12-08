@@ -18,16 +18,16 @@ const DOCS = [
   { value: "ID_PROOF", label: "ID proof" }, { value: "OTHER", label: "Other document" },
 ];
 
-export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId, degrees = [], approvalRequired }: { job?: any; colleges: Opt[]; drives: Opt[]; questionsLocked?: boolean; defaultDriveId?: string; degrees?: string[]; approvalRequired?: boolean }) {
+export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId, degrees = [], approvalRequired, requisitionPreview }: { requisitionPreview?: string; job?: any; colleges: Opt[]; drives: Opt[]; questionsLocked?: boolean; defaultDriveId?: string; degrees?: string[]; approvalRequired?: boolean }) {
   const router = useRouter();
   const [publish, setPublish] = React.useState(false);
   const d = (v: unknown) => (v == null ? "" : String(v));
-  const { form, onSubmit, pending } = useActionForm(jobSchema, (v) => (job ? updateJobAction(job.id, v) : createJobAction(v, publish)), {
+  const { form, onSubmit, pending } = useActionForm(jobSchema, (v) => (job ? updateJobAction(job.id, v) : createJobAction({ ...v, requisitionAuto: !!requisitionPreview && v.requisitionId === requisitionPreview }, publish)), {
     defaultValues: {
       title: d(job?.title), description: d(job?.description), responsibilities: d(job?.responsibilities), department: d(job?.department), location: d(job?.location),
       workMode: job?.workMode ?? "ONSITE", employmentType: job?.employmentType ?? "FULL_TIME", experienceMin: job?.experienceMin ?? 0, experienceMax: d(job?.experienceMax),
       salaryMin: d(job?.salaryMin), salaryMax: d(job?.salaryMax), stipend: d(job?.stipend), durationMonths: d(job?.durationMonths), currency: job?.currency ?? "INR",
-      requisitionId: d(job?.requisitionId), salaryPeriod: job?.salaryPeriod ?? "YEAR", preferredSkills: (job?.preferredSkills ?? []).join(", "),
+      requisitionId: job ? d(job.requisitionId) : d(requisitionPreview), salaryPeriod: job?.salaryPeriod ?? "YEAR", preferredSkills: (job?.preferredSkills ?? []).join(", "),
       expectedJoiningDate: job?.expectedJoiningDate ? String(job.expectedJoiningDate).slice(0, 10) : "", hiringStages: (job?.hiringStages ?? []).join(", "),
       requiredDocuments: job?.requiredDocuments ?? [], eligibleDegrees: job?.eligibleDegrees ?? [],
       skills: (job?.skills ?? []).join(", "), vacancies: job?.vacancies ?? 1, deadline: job?.deadline ? String(job.deadline).slice(0, 10) : "", eligibility: d(job?.eligibility),
@@ -46,7 +46,7 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
       <Card><CardHeader><CardTitle>Role</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
         <FInput form={form} name="title" label="Job title" required />
-        <FInput form={form} name="requisitionId" label="Requisition ID" placeholder="ENG-2026-014" />
+        <FInput form={form} name="requisitionId" label="Requisition ID" placeholder={job ? "ENG-2026-014" : "Auto-generated on save"} hint={!job && requisitionPreview ? "Auto-generated — the next free number is assigned when you save. Change the format in Settings." : undefined} />
         <FInput form={form} name="department" label="Department / function" placeholder="Engineering" />
         <FSelect form={form} name="employmentType" label="Employment type" options={[{ value: "FULL_TIME", label: "Full-time" }, { value: "INTERNSHIP", label: "Internship" }, { value: "PART_TIME", label: "Part-time" }, { value: "CONTRACT", label: "Contract" }]} />
         <FSelect form={form} name="workMode" label="Work mode" options={[{ value: "ONSITE", label: "On-site" }, { value: "HYBRID", label: "Hybrid" }, { value: "REMOTE", label: "Remote" }]} />

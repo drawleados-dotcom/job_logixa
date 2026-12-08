@@ -6,6 +6,8 @@ export const jobSchema = z
   .object({
     title: z.string().trim().min(3, "Title is required").max(150),
     requisitionId: optStr(60),
+    /** New jobs: true while the Requisition ID is the suggested one, so the server reserves the real next number on save. */
+    requisitionAuto: z.boolean().optional(),
     description: z.string().trim().min(30, "Description must be at least 30 characters").max(20000),
     responsibilities: optStr(10000),
     department: optStr(100),

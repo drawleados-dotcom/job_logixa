@@ -11,6 +11,8 @@ import { respondToDriveInvite } from "@/lib/services/drives";
 import { respondEventInvite } from "@/lib/services/events";
 import { addInternshipUpdate, completeInternship, setInternshipCertificate, setInternshipStatus } from "@/lib/services/internships";
 import type { JobInput } from "@/lib/validation/job";
+import { updateRequisitionSettings } from "@/lib/services/requisition";
+import type { RequisitionSettingsInput } from "@/lib/validation/requisition";
 import type { InterviewInput, OfferInput, OfferTemplateInput } from "@/lib/validation/hiring";
 
 const rp = (...p: string[]) => p.forEach((x) => revalidatePath(x));
@@ -39,6 +41,9 @@ export async function setJobStatusAction(id: string, status: "PUBLISHED" | "PAUS
 }
 export async function duplicateJobAction(id: string) {
   return run(async () => { const j = await jobs.duplicateJob(await getActor(), id); rp("/company/jobs"); return { id: j.id }; }, "Job duplicated as draft");
+}
+export async function updateRequisitionSettingsAction(values: RequisitionSettingsInput) {
+  return run(async () => { await updateRequisitionSettings(await getActor(), values); rp("/company/settings", "/company/jobs/new"); return true; }, "Requisition ID settings saved");
 }
 export async function deleteJobAction(id: string) {
   return run(async () => { await jobs.deleteDraftJob(await getActor(), id); rp("/company/jobs"); return true; }, "Draft deleted");

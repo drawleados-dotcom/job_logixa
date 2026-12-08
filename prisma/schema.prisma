@@ -452,6 +452,9 @@ model Organization {
   registrationId        String? // CIN / GSTIN / other registration identifier
   declarationName       String? // authorized representative who accepted the declaration
   declarationAcceptedAt DateTime?
+  // Company: auto-generated job Requisition IDs, e.g. DO-2026-001
+  reqPrefix             String?   // defaults to first + last letter of the company name
+  reqYear               Int?      // defaults to the current year
   // College specific
   universityAffiliation String?
   placementPhone        String?
@@ -1016,6 +1019,18 @@ model OfferEvent {
 
 /// Company offer-letter templates. Only approved templates can be used to create offers.
 /// Placeholders: {{candidateName}} {{jobTitle}} {{companyName}} {{salary}} {{joiningDate}} {{location}}
+/// Running number per company, prefix and year for job Requisition IDs (DO-2026-001, DO-2026-002, …).
+/// _id is "<orgId>:<prefix>:<year>" so the next number can be reserved with one atomic $inc.
+model RequisitionCounter {
+  id        String   @id @map("_id")
+  orgId     String
+  prefix    String
+  year      Int
+  seq       Int      @default(0)
+
+  @@index([orgId])
+}
+
 model OfferTemplate {
   id           String       @id @default(cuid()) @map("_id")
   orgId        String
