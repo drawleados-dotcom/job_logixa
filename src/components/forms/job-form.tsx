@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useFieldArray } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { jobSchema } from "@/lib/validation/job";
-import { createJobAction, updateJobAction } from "@/server/actions/company";
+import { checkRequisitionIdAction, createJobAction, updateJobAction } from "@/server/actions/company";
 import { useActionForm, FInput, FSelect, FTextarea, Field } from "@/components/app/form";
 import { FPlace } from "@/components/app/place-field";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,12 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
   const router = useRouter();
   const [publish, setPublish] = React.useState(false);
   const d = (v: unknown) => (v == null ? "" : String(v));
-  const { form, onSubmit, pending } = useActionForm(jobSchema, (v) => (job ? updateJobAction(job.id, v) : createJobAction({ ...v, requisitionAuto: !!requisitionPreview && v.requisitionId === requisitionPreview }, publish)), {
+  const [reqClash, setReqClash] = React.useState<string | null>(null);
+  const [reqChecking, setReqChecking] = React.useState(false);
+  const { form, onSubmit, pending } = useActionForm(jobSchema, (v) => {
+    if (reqClash) return Promise.resolve({ ok: false as const, error: reqClash, fieldErrors: { requisitionId: [reqClash] } });
+    return job ? updateJobAction(job.id, v) : createJobAction({ ...v, requisitionAuto: !!requisitionPreview && v.requisitionId === requisitionPreview }, publish);
+  }, {
     defaultValues: {
       title: d(job?.title), description: d(job?.description), responsibilities: d(job?.responsibilities), department: d(job?.department), location: d(job?.location),
       workMode: job?.workMode ?? "ONSITE", employmentType: job?.employmentType ?? "FULL_TIME", experienceMin: job?.experienceMin ?? 0, experienceMax: d(job?.experienceMax),
@@ -42,11 +47,34 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
   const restriction = form.watch("collegeRestriction");
   const driveId = form.watch("driveId");
 
+  // Live duplicate check: an edited Requisition ID must not belong to another job of this company
+  const reqId = String(form.watch("requisitionId") ?? "").trim();
+  const reqUnchanged = !reqId || (job ? reqId.toUpperCase() === d(job.requisitionId).trim().toUpperCase() : reqId === requisitionPreview);
+  React.useEffect(() => {
+    setReqClash(null);
+    if (reqUnchanged) { setReqChecking(false); return; }
+    setReqChecking(true);
+    let live = true;
+    const t = setTimeout(async () => {
+      const r = await checkRequisitionIdAction(reqId, job?.id);
+      if (!live) return;
+      setReqChecking(false);
+      if (r.ok && !r.data.available) setReqClash(r.data.message);
+    }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [reqId, reqUnchanged, job?.id]);
+  const reqError = (form.formState.errors as any).requisitionId?.message as string | undefined;
+  const reqHint = reqUnchanged
+    ? (!job && requisitionPreview ? "Auto-generated — the next free number is assigned when you save. Change the format in Settings." : undefined)
+    : reqChecking ? "Checking…" : "✓ Available";
+
   return (
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
       <Card><CardHeader><CardTitle>Role</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
         <FInput form={form} name="title" label="Job title" required />
-        <FInput form={form} name="requisitionId" label="Requisition ID" placeholder={job ? "ENG-2026-014" : "Auto-generated on save"} hint={!job && requisitionPreview ? "Auto-generated — the next free number is assigned when you save. Change the format in Settings." : undefined} />
+        <Field label="Requisition ID" error={reqClash ?? reqError} hint={reqHint}>
+          <Input {...form.register("requisitionId")} placeholder={job ? "ENG-2026-014" : "Auto-generated on save"} aria-invalid={!!(reqClash ?? reqError)} className={reqClash ? "border-destructive focus-visible:ring-destructive" : undefined} />
+        </Field>
         <FInput form={form} name="department" label="Department / function" placeholder="Engineering" />
         <FSelect form={form} name="employmentType" label="Employment type" options={[{ value: "FULL_TIME", label: "Full-time" }, { value: "INTERNSHIP", label: "Internship" }, { value: "PART_TIME", label: "Part-time" }, { value: "CONTRACT", label: "Contract" }]} />
         <FSelect form={form} name="workMode" label="Work mode" options={[{ value: "ONSITE", label: "On-site" }, { value: "HYBRID", label: "Hybrid" }, { value: "REMOTE", label: "Remote" }]} />
@@ -118,9 +146,10 @@ export function JobForm({ job, colleges, drives, questionsLocked, defaultDriveId
       </CardContent></Card>
 
       <div className="flex flex-wrap justify-end gap-2">
-        {job ? <Button type="submit" loading={pending}>Save changes</Button> : <>
-          <Button type="submit" variant="outline" loading={pending && !publish} onClick={() => setPublish(false)}>Save as draft</Button>
-          <Button type="submit" loading={pending && publish} onClick={() => setPublish(true)}>{approvalRequired ? "Submit for approval" : "Publish job"}</Button>
+        {reqClash && <p className="w-full text-right text-sm text-destructive">Change the Requisition ID to save — it is already used by another job.</p>}
+        {job ? <Button type="submit" loading={pending} disabled={!!reqClash || reqChecking}>Save changes</Button> : <>
+          <Button type="submit" variant="outline" loading={pending && !publish} disabled={!!reqClash || reqChecking} onClick={() => setPublish(false)}>Save as draft</Button>
+          <Button type="submit" loading={pending && publish} disabled={!!reqClash || reqChecking} onClick={() => setPublish(true)}>{approvalRequired ? "Submit for approval" : "Publish job"}</Button>
         </>}
       </div>
     </form>

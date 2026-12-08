@@ -1,6 +1,7 @@
+import { ZodError } from "zod";
 import { db } from "../db";
 import { NotFoundError } from "../errors";
-import { requireOrg, ORG_ADMIN_ROLES } from "../auth/guards";
+import { requireOrg, ORG_ADMIN_ROLES, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { activity } from "../audit";
 import { requisitionSettingsSchema, type RequisitionSettingsInput } from "../validation/requisition";
@@ -61,4 +62,28 @@ export async function reserveRequisitionId(orgId: string) {
     if (!(await db.job.count({ where: { orgId, requisitionId: id } }))) return id;
   }
   throw new Error("Could not allocate a Requisition ID");
+}
+
+/** Another job of this company already using this Requisition ID (case-insensitive), if any. */
+export async function findRequisitionConflict(orgId: string, requisitionId: string | null | undefined, excludeJobId?: string) {
+  const id = requisitionId?.trim();
+  if (!id) return null;
+  return db.job.findFirst({
+    where: { orgId, requisitionId: { equals: id, mode: "insensitive" }, ...(excludeJobId ? { id: { not: excludeJobId } } : {}) },
+    select: { id: true, title: true },
+  });
+}
+
+export const requisitionTakenMessage = (title: string) => `This Requisition ID is already used by "${title}"`;
+
+/** Throws a field error on requisitionId when the ID belongs to another job. */
+export async function assertRequisitionAvailable(orgId: string, requisitionId: string | null | undefined, excludeJobId?: string) {
+  const clash = await findRequisitionConflict(orgId, requisitionId, excludeJobId);
+  if (clash) throw new ZodError([{ code: "custom", path: ["requisitionId"], message: requisitionTakenMessage(clash.title) }]);
+}
+
+export async function checkRequisitionId(actor: Actor | null, requisitionId: string, excludeJobId?: string) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
+  const clash = await findRequisitionConflict(orgId, requisitionId, excludeJobId);
+  return clash ? { available: false as const, message: requisitionTakenMessage(clash.title) } : { available: true as const };
 }

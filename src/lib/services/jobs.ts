@@ -7,7 +7,7 @@ import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { jobSchema, jobSearchSchema, type JobInput, type JobSearch } from "../validation/job";
 import { getSetting } from "./settings";
-import { reserveRequisitionId } from "./requisition";
+import { assertRequisitionAvailable, reserveRequisitionId } from "./requisition";
 import { findJobPage } from "./job-sort";
 import { hasPreferences, preferenceMatch, preferencesWhere } from "./job-match";
 
@@ -34,6 +34,7 @@ export async function createJob(actor: Actor | null, input: JobInput, opts: { pu
   const drive = await assertDriveAccess(orgId, v.driveId);
   // Auto Requisition ID (e.g. DO-2026-001): reserved here so two recruiters never get the same number
   if (v.requisitionAuto || !v.requisitionId) v.requisitionId = await reserveRequisitionId(orgId);
+  else await assertRequisitionAvailable(orgId, v.requisitionId);
   const job = await db.$transaction(async (tx) => {
     const j = await tx.job.create({
       data: {
@@ -59,6 +60,8 @@ export async function updateJob(actor: Actor | null, jobId: string, input: JobIn
   if (!job) throw new NotFoundError("Job");
   if (job.status === "CLOSED" || job.status === "ARCHIVED") throw new AppError("Closed jobs cannot be edited. Duplicate it instead.");
   const v = jobSchema.parse(input);
+  // Only an ID that is being changed is checked, so older jobs that already share an ID can still be edited
+  if ((v.requisitionId ?? "").trim().toUpperCase() !== (job.requisitionId ?? "").trim().toUpperCase()) await assertRequisitionAvailable(orgId, v.requisitionId, jobId);
   const drive = await assertDriveAccess(orgId, v.driveId);
   const hasApplicants = await db.application.count({ where: { jobId } });
   await db.$transaction(async (tx) => {
