@@ -69,11 +69,15 @@ export function DonutChart({ data, height = 240 }: { data: { name: string; value
 
 export function FunnelViz({ data, height = 280 }: { data: { name: string; value: number }[]; height?: number }) {
   if (!data.length || !data[0]!.value) return <Empty />;
+  // Every stage is drawn at least a thin band wide, so stages with 0 still have a shape and their
+  // name sits beside it instead of collapsing into the middle. Labels and tooltip show the real count.
+  const max = Math.max(...data.map((d) => d.value));
+  const rows = data.map((d, i) => ({ ...d, size: Math.max(d.value, max * 0.12), fill: PALETTE[i % PALETTE.length] }));
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <FunnelChart>
-        <Tooltip {...tooltip} />
-        <Funnel dataKey="value" data={data.map((d, i) => ({ ...d, fill: PALETTE[i % PALETTE.length] }))} isAnimationActive>
+      <FunnelChart margin={{ top: 5, right: 100, bottom: 5, left: 10 }}>
+        <Tooltip {...tooltip} formatter={(_v: unknown, _n: unknown, item: any) => [item?.payload?.value ?? 0, item?.payload?.name ?? ""]} />
+        <Funnel dataKey="size" nameKey="name" data={rows} lastShapeType="rectangle" isAnimationActive>
           <LabelList position="right" fill="hsl(222 47% 20%)" stroke="none" dataKey="name" fontSize={11} />
           <LabelList position="center" fill="#fff" stroke="none" dataKey="value" fontSize={12} />
         </Funnel>
