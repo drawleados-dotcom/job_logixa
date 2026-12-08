@@ -7,6 +7,7 @@ import { PORTAL_HOME } from "@/lib/auth/actor";
 import { Logo } from "@/components/brand/logo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MfaSettings, PhoneVerification } from "@/components/app/security-forms";
+import { firebaseWebConfig } from "@/lib/firebase/config";
 
 export const metadata: Metadata = { title: "Account security" };
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
         </Card>
         <Card>
           <CardHeader><CardTitle>Mobile number</CardTitle></CardHeader>
-          <CardContent><PhoneVerification phone={actor.phone} verified={actor.phoneVerified} /></CardContent>
+          <CardContent><PhoneVerification phone={actor.phone} verified={actor.phoneVerified} firebase={firebaseWebConfig()} /></CardContent>
         </Card>
         <Link href={PORTAL_HOME[actor.role]} className="inline-block text-sm text-primary hover:underline">← Back to my dashboard</Link>
       </div>

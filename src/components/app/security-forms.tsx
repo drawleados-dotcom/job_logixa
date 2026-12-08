@@ -6,10 +6,43 @@ import { CheckCircle2, ShieldCheck, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { beginMfaAction, confirmMfaAction, disableMfaAction, requestPhoneOtpAction, verifyPhoneOtpAction } from "@/server/actions/auth";
+import { beginMfaAction, confirmMfaAction, disableMfaAction, requestPhoneOtpAction, verifyPhoneFirebaseAction, verifyPhoneOtpAction } from "@/server/actions/auth";
+import { useFirebasePhoneOtp, type FirebaseWebConfig } from "@/components/auth/firebase-phone";
 
-/** Mobile number + OTP verification. Used in onboarding and account settings. */
-export function PhoneVerification({ phone, verified, onVerified, compact }: { phone: string | null; verified: boolean; onVerified?: () => void; compact?: boolean }) {
+type PhoneProps = { phone: string | null; verified: boolean; onVerified?: () => void; compact?: boolean };
+type PhoneOtp = {
+  send: (number: string) => Promise<{ phone: string; devCode?: string | null }>;
+  verify: (code: string) => Promise<void>;
+  extra?: React.ReactNode;
+};
+
+/**
+ * Mobile number + OTP verification. Used in onboarding and account settings.
+ * With `firebase` (FIREBASE_* set on the server) Firebase sends and checks the SMS code; otherwise Logixa does (lib/sms.ts).
+ */
+export function PhoneVerification({ firebase, ...p }: PhoneProps & { firebase?: FirebaseWebConfig | null }) {
+  return firebase ? <FirebasePhoneVerification {...p} config={firebase} /> : <ServerPhoneVerification {...p} />;
+}
+
+function ServerPhoneVerification(p: PhoneProps) {
+  const otp: PhoneOtp = {
+    send: async (number) => { const r = await requestPhoneOtpAction(number); if (!r.ok) throw new Error(r.error); return r.data; },
+    verify: async (code) => { const r = await verifyPhoneOtpAction(code); if (!r.ok) throw new Error(r.error); },
+  };
+  return <PhoneVerificationForm {...p} otp={otp} />;
+}
+
+function FirebasePhoneVerification({ config, ...p }: PhoneProps & { config: FirebaseWebConfig }) {
+  const fb = useFirebasePhoneOtp(config);
+  const otp: PhoneOtp = {
+    send: async (number) => ({ phone: await fb.send(number) }),
+    verify: async (code) => { const r = await verifyPhoneFirebaseAction(await fb.confirm(code)); if (!r.ok) throw new Error(r.error); },
+    extra: fb.recaptcha,
+  };
+  return <PhoneVerificationForm {...p} otp={otp} />;
+}
+
+function PhoneVerificationForm({ phone, verified, onVerified, compact, otp }: PhoneProps & { otp: PhoneOtp }) {
   const router = useRouter();
   const [number, setNumber] = React.useState(phone ?? "");
   const [sentTo, setSentTo] = React.useState<string | null>(null);
@@ -18,15 +51,16 @@ export function PhoneVerification({ phone, verified, onVerified, compact }: { ph
   const [pending, start] = React.useTransition();
   const [done, setDone] = React.useState(verified);
 
+  const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
   const send = () => start(async () => {
-    const r = await requestPhoneOtpAction(number);
-    if (!r.ok) return void toast.error(r.error);
-    setSentTo(r.data.phone); setDevCode(r.data.devCode); setCode(""); setDone(false);
-    toast.success(`Code sent to ${r.data.phone}`);
+    try {
+      const r = await otp.send(number);
+      setSentTo(r.phone); setDevCode(r.devCode ?? null); setCode(""); setDone(false);
+      toast.success(`Code sent to ${r.phone}`);
+    } catch (e) { toast.error(message(e)); }
   });
   const verify = () => start(async () => {
-    const r = await verifyPhoneOtpAction(code);
-    if (!r.ok) return void toast.error(r.error);
+    try { await otp.verify(code); } catch (e) { return void toast.error(message(e)); }
     toast.success("Mobile number verified"); setDone(true); setSentTo(null); onVerified?.(); router.refresh();
   });
 
@@ -55,8 +89,10 @@ export function PhoneVerification({ phone, verified, onVerified, compact }: { ph
             <Button type="button" onClick={verify} loading={pending} disabled={code.length !== 6}>Verify</Button>
           </div>
           {devCode && <p className="rounded-xl border border-warning/40 bg-warning/10 p-2 text-xs"><b>SMS isn&apos;t set up on this server yet.</b> Your code: <b className="font-mono">{devCode}</b></p>}
-        </div>
+          {otp.extra}
+    </div>
       )}
+      {otp.extra}
     </div>
   );
 }

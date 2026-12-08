@@ -12,6 +12,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { registerSchema, type RegisterInput } from "../validation/auth";
 import { getSetting } from "../services/settings";
 import { normalizePhone } from "./phone";
+import { verifyFirebasePhoneToken } from "./firebase-token";
 import { emailFromProof } from "./email-code";
 import { issueMfaChallenge, readMfaChallenge, verifyMfaCode } from "./mfa";
 import { notify, orgMemberIds } from "../notify";
@@ -251,6 +252,51 @@ export async function resetPassword(rawToken: string, password: string) {
     await audit({ actorId: userId, action: "user.password_reset", entityType: "User", entityId: userId }, tx);
     return userId;
   });
+}
+
+// ───────── Forgot password by mobile number (Firebase SMS code) ─────────
+
+type FirebaseOpts = Parameters<typeof verifyFirebasePhoneToken>[1];
+
+/** "a•••@gmail.com": enough for the person to recognise their account, not enough to harvest addresses. */
+export const maskEmail = (email: string) => {
+  const [name = "", domain = ""] = email.split("@");
+  return `${name.slice(0, 1)}${"•".repeat(Math.max(3, Math.min(name.length - 1, 8)))}@${domain}`;
+};
+
+/**
+ * The one account whose VERIFIED mobile number is the number on the Firebase token. An unverified
+ * number could be a typo for someone else's, so it never unlocks an account.
+ */
+async function accountForPhoneToken(idToken: string, opts: FirebaseOpts) {
+  const { phone: raw } = await verifyFirebasePhoneToken(idToken, opts);
+  const phone = normalizePhone(raw);
+  rateLimit(`reset-phone:${phone}`, 10, 60 * 60_000);
+  const users = await db.user.findMany({ where: { phone, phoneVerifiedAt: { not: null }, status: { not: "SUSPENDED" } }, select: { id: true, email: true, externalAuthId: true, passwordHash: true }, take: 2 });
+  if (!users.length) throw new AppError("No account has this verified mobile number. Reset your password with your email instead.", 404, "NO_PHONE_ACCOUNT");
+  if (users.length > 1) throw new AppError("More than one account uses this mobile number. Reset your password with your email instead.", 409, "AMBIGUOUS_PHONE");
+  const user = users[0]!;
+  if (!user.passwordHash && user.externalAuthId) throw new AppError("This account's password is managed elsewhere");
+  return { user, phone };
+}
+
+/** After the SMS code: which account the password is about to be reset for. */
+export async function findAccountByPhone(idToken: string, opts: FirebaseOpts = {}) {
+  const { user } = await accountForPhoneToken(idToken, opts);
+  return { email: maskEmail(user.email) };
+}
+
+/** Sets a new password for the account with this verified number and signs it out everywhere. */
+export async function resetPasswordWithPhone(idToken: string, password: string, opts: FirebaseOpts = {}) {
+  const { user, phone } = await accountForPhoneToken(idToken, opts);
+  const hash = await hashPassword(password);
+  await db.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: user.id }, data: { passwordHash: hash } });
+    await tx.verificationToken.updateMany({ where: { userId: user.id, type: "PASSWORD_RESET", usedAt: null }, data: { usedAt: new Date() } });
+    await tx.session.deleteMany({ where: { userId: user.id } }); // log out everywhere
+    await audit({ actorId: user.id, action: "user.password_reset", entityType: "User", entityId: user.id, meta: { via: "phone", phone } }, tx);
+  });
+  return user.id;
 }
 
 /** Accounts that sign in only with Google / Microsoft have no password yet; they set one without `current`. */

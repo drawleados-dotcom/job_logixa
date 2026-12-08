@@ -9,6 +9,7 @@ import { ActionButton } from "./action-button";
 import { AvatarCropUpload } from "./avatar-crop-upload";
 import { signOutEverywhereAction, revokeSessionAction, signOutOtherSessionsAction } from "@/server/actions/auth";
 import { MfaSettings, PhoneVerification } from "./security-forms";
+import { firebaseWebConfig } from "@/lib/firebase/config";
 import { readSessionCookie } from "@/lib/auth/current";
 import { sha256 } from "@/lib/crypto";
 import { isAdminRole } from "@/lib/permissions";
@@ -45,7 +46,7 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
             <CardContent><SignInMethods providers={providers} connected={connected} hasPassword={actor.hasPassword} /></CardContent></Card>
         )}
         {student && <Card><CardHeader><CardTitle>Privacy & consent</CardTitle><CardDescription>Control who can see your profile data. Employers always see the profile and resume you submit with an application.</CardDescription></CardHeader><CardContent><PrivacyForm {...student} /></CardContent></Card>}
-        <Card id="mobile"><CardHeader><CardTitle>Mobile number</CardTitle><CardDescription>Used for verification codes and important alerts.</CardDescription></CardHeader><CardContent><PhoneVerification phone={actor.phone} verified={actor.phoneVerified} /></CardContent></Card>
+        <Card id="mobile"><CardHeader><CardTitle>Mobile number</CardTitle><CardDescription>Used for verification codes and important alerts.</CardDescription></CardHeader><CardContent><PhoneVerification phone={actor.phone} verified={actor.phoneVerified} firebase={firebaseWebConfig()} /></CardContent></Card>
         {env.authProvider === "local" && (
           <Card id="two-factor"><CardHeader><CardTitle>Two-factor authentication</CardTitle><CardDescription>{isAdminRole(actor.role) || actor.memberRole === "OWNER" ? "Strongly recommended for privileged accounts." : "Optional extra protection for your account."}</CardDescription></CardHeader><CardContent><MfaSettings enabled={actor.mfaEnabled} hasPassword={actor.hasPassword} /></CardContent></Card>
         )}

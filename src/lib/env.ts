@@ -32,4 +32,9 @@ export const env = {
   get microsoftClientSecret() { return process.env.MICROSOFT_CLIENT_SECRET ?? ""; },
   /** "common" = work, school and personal Microsoft accounts; or a tenant id to allow one organisation. */
   get microsoftTenant() { return process.env.MICROSOFT_TENANT ?? "common"; },
+  // Firebase Authentication for SMS codes (lib/firebase/config.ts). On when API key and project id are set.
+  get firebaseApiKey() { return process.env.FIREBASE_API_KEY ?? ""; },
+  get firebaseProjectId() { return process.env.FIREBASE_PROJECT_ID ?? ""; },
+  get firebaseAuthDomain() { return process.env.FIREBASE_AUTH_DOMAIN ?? ""; },
+  get firebaseAppId() { return process.env.FIREBASE_APP_ID ?? ""; },
 };

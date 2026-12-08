@@ -5,19 +5,13 @@ import { AppError } from "../errors";
 import { audit } from "../audit";
 import { rateLimit } from "../rate-limit";
 import { sendSms, smsIsSimulated } from "../sms";
+import { normalizePhone } from "../phone-format";
+import { verifyFirebasePhoneToken } from "./firebase-token";
 
 const OTP_TTL_MIN = 10;
 const MAX_ATTEMPTS = 5;
 
-/** Normalises an Indian or international mobile number to +<country><number>. */
-export function normalizePhone(raw: string) {
-  let p = raw.trim().replace(/[\s\-().]/g, "");
-  if (/^0\d{10}$/.test(p)) p = p.slice(1);
-  if (/^[6-9]\d{9}$/.test(p)) p = `+91${p}`; // 10-digit Indian mobile
-  if (/^91[6-9]\d{9}$/.test(p)) p = `+${p}`;
-  if (!/^\+[1-9]\d{7,14}$/.test(p)) throw new AppError("Enter a valid mobile number (e.g. 98765 43210 or +44 7700 900123)");
-  return p;
-}
+export { normalizePhone } from "../phone-format";
 
 const otpHash = (nonce: string, userId: string, phone: string, code: string) => sha256(`${nonce}:${userId}:${phone}:${code}`);
 
@@ -54,4 +48,20 @@ export async function verifyPhoneOtp(userId: string, codeRaw: string) {
     await audit({ actorId: userId, action: "user.phone_verified", entityType: "User", entityId: userId, meta: { phone: u.phone } }, tx);
   });
   return { phone: u.phone };
+}
+
+/**
+ * Firebase variant: the browser sent the SMS code through Firebase and signed in with it; the ID token
+ * proves this number belongs to the person. The number on the token becomes the account's verified number.
+ */
+export async function verifyPhoneWithFirebase(userId: string, idToken: string, opts: Parameters<typeof verifyFirebasePhoneToken>[1] = {}) {
+  rateLimit(`otp-firebase:${userId}`, 10, 10 * 60_000);
+  const { phone: raw, uid } = await verifyFirebasePhoneToken(idToken, opts);
+  const phone = normalizePhone(raw);
+  await db.$transaction(async (tx) => {
+    await tx.verificationToken.updateMany({ where: { userId, type: "PHONE_OTP", usedAt: null }, data: { usedAt: new Date() } });
+    await tx.user.update({ where: { id: userId }, data: { phone, phoneVerifiedAt: new Date() } });
+    await audit({ actorId: userId, action: "user.phone_verified", entityType: "User", entityId: userId, meta: { phone, via: "firebase", firebaseUid: uid } }, tx);
+  });
+  return { phone };
 }

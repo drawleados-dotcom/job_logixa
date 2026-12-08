@@ -7,11 +7,12 @@ import { getActor, requestMeta, setSessionCookie } from "@/lib/auth/current";
 import { requireActor } from "@/lib/auth/guards";
 import {
   acceptAccountInvite, changePassword, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount, showUnsentVerification,
-  requestPasswordReset, resendVerification, resetPassword, startSession,
+  requestPasswordReset, resendVerification, resetPassword, startSession, findAccountByPhone, resetPasswordWithPhone,
 } from "@/lib/auth/service";
 import { MFA_COOKIE, SIGNUP_COOKIE, enabledProviders, isOAuthProvider, unlinkIdentity, unseal, type PendingSignup } from "@/lib/auth/oauth";
 import { cookies } from "next/headers";
-import { requestPhoneOtp, verifyPhoneOtp } from "@/lib/auth/phone";
+import { requestPhoneOtp, verifyPhoneOtp, verifyPhoneWithFirebase } from "@/lib/auth/phone";
+import { firebasePasswordResetConfig } from "@/lib/firebase/config";
 import { requestSignupEmailCode, verifySignupEmailCode } from "@/lib/auth/email-code";
 import { beginMfaEnrollment, confirmMfaEnrollment, disableMfa } from "@/lib/auth/mfa";
 import { sha256 } from "@/lib/crypto";
@@ -132,6 +133,16 @@ export async function verifyPhoneOtpAction(code: string) {
   }, "Mobile number verified");
 }
 
+/** Firebase sent and checked the SMS code in the browser; `idToken` is the proof from that sign-in. */
+export async function verifyPhoneFirebaseAction(idToken: string) {
+  return run(async () => {
+    const actor = requireActor(await getActor());
+    const r = await verifyPhoneWithFirebase(actor.id, String(idToken));
+    revalidatePath("/", "layout");
+    return r;
+  }, "Mobile number verified");
+}
+
 // ───────── Two-factor authentication ─────────
 
 export async function beginMfaAction() {
@@ -204,6 +215,24 @@ export async function forgotPasswordAction(values: { email: string }) {
     const r = await requestPasswordReset(email);
     return { devResetUrl: emailIsSimulated() ? r?.url ?? null : null };
   }, "If an account exists for that email, a reset link has been sent.");
+}
+
+/** Forgot password by mobile number, step 1: after the Firebase SMS code, the account it unlocks (email masked). */
+export async function findAccountByPhoneAction(idToken: string) {
+  return run(async () => {
+    if (!firebasePasswordResetConfig()) throw new AppError("Resetting by mobile number isn't available. Use your email instead.");
+    return findAccountByPhone(String(idToken));
+  });
+}
+
+/** Forgot password by mobile number, step 2: the new password. */
+export async function resetPasswordByPhoneAction(idToken: string, values: { password: string; confirm: string }) {
+  return run(async () => {
+    if (!firebasePasswordResetConfig()) throw new AppError("Resetting by mobile number isn't available. Use your email instead.");
+    const v = setPasswordSchema.parse(values);
+    await resetPasswordWithPhone(String(idToken), v.password);
+    return true;
+  }, "Password updated. Please sign in.");
 }
 
 export async function resetPasswordAction(values: { token: string; password: string; confirm: string }) {
