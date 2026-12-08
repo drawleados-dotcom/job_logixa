@@ -1,5 +1,5 @@
 "use client";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Funnel, FunnelChart, LabelList, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 /** Logixa navy and teal first, then supporting colours. */
 const PALETTE = ["#0a2a7a", "#029583", "#4c7ce0", "#e0a10b", "#7c5cdb", "#e2464f", "#64748b", "#62c9bb", "#ea580c"];
@@ -67,33 +67,45 @@ export function DonutChart({ data, height = 240 }: { data: { name: string; value
   );
 }
 
-/** Funnel tooltip: the stage name as the heading, then its candidate count, read straight from the hovered stage. */
-function FunnelTooltip({ active, payload }: { active?: boolean; payload?: { payload?: { name?: string; value?: number; fill?: string } }[] }) {
-  const stage = active ? payload?.[0]?.payload : undefined;
-  if (!stage) return null;
-  return (
-    <div style={tooltip.contentStyle} className="bg-white">
-      <div className="flex items-center gap-2 font-semibold text-slate-900">
-        <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: stage.fill }} />
-        {stage.name}
-      </div>
-      <div className="mt-0.5 text-slate-600">{(stage.value ?? 0).toLocaleString()} {stage.value === 1 ? "candidate" : "candidates"}</div>
-    </div>
-  );
-}
-
-export function FunnelViz({ data, height = 280 }: { data: { name: string; value: number }[]; height?: number }) {
+/**
+ * Recruitment funnel drawn as a 3D-style funnel: every stage is a tapering band with a
+ * lighter elliptical rim on top and a solid body in the chart palette, the stage name inside. The shape is
+ * fixed (it does not shrink with the counts), so stages with zero candidates stay visible.
+ * Each band shows its stage name and count; hovering adds the share of the first stage.
+ */
+export function FunnelViz({ data, height = 320 }: { data: { name: string; value: number }[]; height?: number }) {
   if (!data.length || !data[0]!.value) return <Empty />;
+
+  const W = 420, cx = 210, topHalf = 200, bottomHalf = 80, band = 40, ry = 9, top = ry + 2;
+  const n = data.length;
+  const halfAt = (i: number) => topHalf - ((topHalf - bottomHalf) * i) / n;
+  const H = top + n * band + ry + 4;
+  const first = data[0]!.value;
+
   return (
-    <ResponsiveContainer width="100%" height={height}>
-      {/* Side margins narrow the funnel so the stage names on its right fit inside the card. */}
-      <FunnelChart margin={{ top: 5, right: 130, bottom: 5, left: 30 }}>
-        <Tooltip content={<FunnelTooltip />} />
-        <Funnel dataKey="value" nameKey="name" data={data.map((d, i) => ({ ...d, fill: PALETTE[i % PALETTE.length] }))} isAnimationActive>
-          <LabelList position="right" fill="hsl(222 47% 20%)" stroke="none" dataKey="name" fontSize={11} />
-          <LabelList position="center" fill="#fff" stroke="none" dataKey="value" fontSize={12} />
-        </Funnel>
-      </FunnelChart>
-    </ResponsiveContainer>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: height }} role="img" aria-label="Recruitment funnel">
+      {data.map((d, i) => {
+        const color = PALETTE[i % PALETTE.length];
+        const yt = top + i * band, yb = yt + band;
+        const wt = halfAt(i), wb = halfAt(i + 1);
+        // Body: front edge of the top rim, down the sides, round the front edge of the bottom.
+        const body = `M ${cx - wt} ${yt} L ${cx - wb} ${yb} A ${wb} ${ry} 0 0 0 ${cx + wb} ${yb} L ${cx + wt} ${yt} A ${wt} ${ry} 0 0 1 ${cx - wt} ${yt} Z`;
+        const pct = Math.round((d.value / first) * 100);
+        const ty = yt + band / 2 + ry / 2 + 1;
+        return (
+          <g key={d.name} className="transition-opacity hover:opacity-85">
+            <title>{`${d.name}: ${d.value.toLocaleString()} ${d.value === 1 ? "candidate" : "candidates"} (${pct}% of ${data[0]!.name.toLowerCase()})`}</title>
+            <path d={body} fill={color} />
+            {/* Rim: the same colour lightened, so each band reads as the open top of the funnel. */}
+            <ellipse cx={cx} cy={yt} rx={wt} ry={ry} fill={color} />
+            <ellipse cx={cx} cy={yt} rx={wt} ry={ry} fill="#fff" fillOpacity={0.3} />
+            <text x={cx} y={ty} textAnchor="middle" dominantBaseline="middle" fill="#fff">
+              <tspan fontSize={13} fontWeight={600}>{d.name}</tspan>
+              <tspan dx={8} fontSize={15} fontWeight={800}>{d.value.toLocaleString()}</tspan>
+            </text>
+          </g>
+        );
+      })}
+    </svg>
   );
 }
