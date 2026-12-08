@@ -68,37 +68,34 @@ export function DonutChart({ data, height = 240 }: { data: { name: string; value
 }
 
 /**
- * Recruitment funnel drawn as a 3D-style funnel: every stage is a tapering band with a
- * lighter elliptical rim on top and a solid body in the chart palette, the stage name inside. The shape is
- * fixed (it does not shrink with the counts), so stages with zero candidates stay visible.
+ * Recruitment funnel drawn as a flat funnel: every stage is a solid tapering band (a
+ * trapezoid) in the chart palette, separated by a thin gap. The shape is fixed (it does not
+ * shrink with the counts), so stages with zero candidates stay visible.
  * Each band shows its stage name and count; hovering adds the share of the first stage.
  */
 export function FunnelViz({ data, height = 320 }: { data: { name: string; value: number }[]; height?: number }) {
   if (!data.length || !data[0]!.value) return <Empty />;
 
-  const W = 420, cx = 210, topHalf = 200, bottomHalf = 80, band = 40, ry = 9, top = ry + 2;
+  const W = 420, cx = 210, topHalf = 200, bottomHalf = 80, band = 40, gap = 3;
   const n = data.length;
   const halfAt = (i: number) => topHalf - ((topHalf - bottomHalf) * i) / n;
-  const H = top + n * band + ry + 4;
+  const H = n * band;
   const first = data[0]!.value;
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: height }} role="img" aria-label="Recruitment funnel">
       {data.map((d, i) => {
         const color = PALETTE[i % PALETTE.length];
-        const yt = top + i * band, yb = yt + band;
-        const wt = halfAt(i), wb = halfAt(i + 1);
-        // Body: front edge of the top rim, down the sides, round the front edge of the bottom.
-        const body = `M ${cx - wt} ${yt} L ${cx - wb} ${yb} A ${wb} ${ry} 0 0 0 ${cx + wb} ${yb} L ${cx + wt} ${yt} A ${wt} ${ry} 0 0 1 ${cx - wt} ${yt} Z`;
+        const yt = i * band, yb = yt + band - (i < n - 1 ? gap : 0);
+        // Sides follow one straight line from top to bottom, so the gaps don't break the taper.
+        const wt = halfAt(i), wb = topHalf - ((topHalf - bottomHalf) * (yb / band)) / n;
+        const body = `M ${cx - wt} ${yt} L ${cx + wt} ${yt} L ${cx + wb} ${yb} L ${cx - wb} ${yb} Z`;
         const pct = Math.round((d.value / first) * 100);
-        const ty = yt + band / 2 + ry / 2 + 1;
+        const ty = (yt + yb) / 2 + 1;
         return (
           <g key={d.name} className="transition-opacity hover:opacity-85">
             <title>{`${d.name}: ${d.value.toLocaleString()} ${d.value === 1 ? "candidate" : "candidates"} (${pct}% of ${data[0]!.name.toLowerCase()})`}</title>
             <path d={body} fill={color} />
-            {/* Rim: the same colour lightened, so each band reads as the open top of the funnel. */}
-            <ellipse cx={cx} cy={yt} rx={wt} ry={ry} fill={color} />
-            <ellipse cx={cx} cy={yt} rx={wt} ry={ry} fill="#fff" fillOpacity={0.3} />
             <text x={cx} y={ty} textAnchor="middle" dominantBaseline="middle" fill="#fff">
               <tspan fontSize={13} fontWeight={600}>{d.name}</tspan>
               <tspan dx={8} fontSize={15} fontWeight={800}>{d.value.toLocaleString()}</tspan>
