@@ -445,10 +445,11 @@ function matchJob(job: JobInput, resumeMasked: string): JobMatch & { stuffed: st
 // ───────── report ─────────
 
 const CATEGORY_LABEL: Record<CategoryKey, string> = {
-  match: "Job match", parse: "ATS parseability", contact: "Contact details", sections: "Sections & structure", content: "Content & impact", grammar: "Grammar & spelling",
+  match: "Skills match", background: "Education & experience", parse: "ATS parseability", contact: "Contact details", sections: "Sections & structure", content: "Content & impact", grammar: "Grammar & spelling",
 };
 const BASE_WEIGHTS: Partial<Record<CategoryKey, number>> = { parse: 25, contact: 10, sections: 20, content: 25, grammar: 20 };
-const JOB_WEIGHTS: Partial<Record<CategoryKey, number>> = { match: 30, parse: 20, contact: 10, sections: 12, content: 15, grammar: 13 };
+/** With a job: 90% skills (required > preferred > other > soft), 10% education and experience. */
+const JOB_WEIGHTS: Partial<Record<CategoryKey, number>> = { match: 90, background: 10 };
 const CREDIT: Record<CheckStatus, number> = { pass: 1, warn: 0.5, fail: 0 };
 const grade = (n: number, warnFrom: number, failFrom: number): CheckStatus => (n >= failFrom ? "fail" : n >= warnFrom ? "warn" : "pass");
 
@@ -650,11 +651,22 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
     }
     check("match", "title", "Job title", match.title.status === "full" ? "pass" : match.title.status === "partial" ? "warn" : "fail",
       match.title.status === "full" ? `Your resume mentions “${job.title}”.` : match.title.status === "partial" ? `Your resume mentions part of the title (${match.title.matchedWords.join(", ")}).` : `“${job.title}” doesn't appear on your resume.`,
-      `Use the job title “${job.title}” in your headline or summary, if it honestly fits — recruiters search by title.`, 2);
-    if (match.education) check("match", "education", "Education requirement", match.education.found ? "pass" : "fail",
-      match.education.found ? `Matches a required degree (${match.education.required.join(", ")}).` : `The job asks for ${match.education.required.join(" / ")}, which isn't written on your resume.`,
-      "Write your degree exactly as the job lists it (e.g. “B.E.” or “B.Tech”), next to your branch and year.", 2);
+      `Use the job title “${job.title}” in your headline or summary, if it honestly fits — recruiters search by title.`, 0); // shown as advice; not scored
     if (match.stuffed.length) check("match", "stuffing", "Natural keyword use", "warn", `Repeated many times: ${quote(match.stuffed)}.`, "Mention each skill where you used it; repeating it over and over looks like keyword stuffing.", 1);
+
+    // ── Education & experience (10% of the job score)
+    if (match.education) check("background", "education", "Education requirement", match.education.found ? "pass" : "fail",
+      match.education.found ? `Matches a required degree (${match.education.required.join(", ")}).` : `The job asks for ${match.education.required.join(" / ")}, which isn't written on your resume.`,
+      "Write your degree exactly as the job lists it (e.g. “B.E.” or “B.Tech”), next to your branch and year.", 1);
+    else check("background", "education", "Education", has("education") ? "pass" : "fail", has("education") ? "Education section found." : "No Education section.",
+      "Add an “Education” section with degree, institution, year and CGPA.", 1);
+    const minYears = job.experienceMin ?? 0;
+    const expStatus: CheckStatus = has("experience") ? "pass" : has("projects") ? (minYears > 0 ? "warn" : "pass") : "fail";
+    check("background", "job-experience", "Experience for this job", expStatus,
+      minYears > 0
+        ? (has("experience") ? `Experience section found. The job asks for ${plural(minYears, "year")} or more.` : `The job asks for ${plural(minYears, "year")} of experience, and there's no Experience section.`)
+        : (has("experience") || has("projects") ? "Experience or projects found — enough for a fresher role." : "No Experience or Projects section."),
+      minYears > 0 ? "List internships and jobs under an “Experience” heading with start and end dates, so the years are clear." : "Add projects or internships that show you using the job's skills.", 1);
   }
 
   // ── Scores
@@ -676,13 +688,17 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
   const weights = job ? JOB_WEIGHTS : BASE_WEIGHTS;
   const score = overall(weights);
   const baseScore = overall(BASE_WEIGHTS);
-  const categories = (Object.entries(weights) as [CategoryKey, number][]).map(([key, weight]) => ({ key, label: CATEGORY_LABEL[key], score: categoryScore(key), weight }));
+  // With a job, the resume-quality categories are still listed (weight 0: not part of the job score).
+  const categories = (Object.entries(weights) as [CategoryKey, number][])
+    .concat(job ? (Object.keys(BASE_WEIGHTS) as CategoryKey[]).map((k) => [k, 0] as [CategoryKey, number]) : [])
+    .map(([key, weight]) => ({ key, label: CATEGORY_LABEL[key], score: categoryScore(key), weight }));
 
-  // ── Prioritised fixes: biggest score gain first
+  // ── Prioritised fixes: biggest score gain first (resume-quality fixes keep their usual weight)
+  const fixWeights = { ...BASE_WEIGHTS, ...weights };
   const catTotals = Object.fromEntries(categories.map((c) => [c.key, checks.filter((x) => x.category === c.key).reduce((n, x) => n + x.weight, 0)]));
   const suggestions = checks
     .filter((c) => c.status !== "pass" && c.fix)
-    .map((c) => ({ c, gain: ((weights[c.category] ?? 0) * c.weight * (1 - (c.credit ?? CREDIT[c.status]))) / (catTotals[c.category] || 1) }))
+    .map((c) => ({ c, gain: ((fixWeights[c.category] ?? 0) * c.weight * (1 - (c.credit ?? CREDIT[c.status]))) / (catTotals[c.category] || 1) }))
     .sort((a, b) => b.gain - a.gain)
     .slice(0, 12)
     .map(({ c, gain }) => ({ id: c.id, title: c.label, detail: `${c.detail} ${c.fix}`, category: c.category, priority: (gain >= 4 ? "high" : gain >= 1.5 ? "medium" : "low") as "high" | "medium" | "low" }));
@@ -706,7 +722,7 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
     unknownHeadings: unknown,
     contact,
     skillsFound,
-    match: match && { score: match.score, job: match.job, keywords: match.keywords, title: match.title, education: match.education, experienceMin: match.experienceMin },
+    match: match && { score, job: match.job, keywords: match.keywords, title: match.title, education: match.education, experienceMin: match.experienceMin },
     text,
   };
 }

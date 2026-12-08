@@ -22,7 +22,7 @@ export type ExtractedResume = {
   };
 };
 
-export type CategoryKey = "match" | "parse" | "contact" | "sections" | "content" | "grammar";
+export type CategoryKey = "match" | "background" | "parse" | "contact" | "sections" | "content" | "grammar";
 export type CheckStatus = "pass" | "warn" | "fail";
 export type IssueType = "spelling" | "grammar" | "capitalization" | "punctuation" | "style";
 
