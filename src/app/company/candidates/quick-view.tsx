@@ -1,16 +1,17 @@
 "use client";
+import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarClock, Mail, Phone, Star } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Check, Mail, Phone, Star } from "lucide-react";
 import type { ApplicationStage, InterviewRound, StageMessageKind } from "@prisma/client";
 import { ROUND_LABEL } from "@/lib/constants";
-import { stageName, type StageSettings } from "@/lib/pipeline";
+import { checkMove, orderedStages, positionOf, stageName, type StageColumn, type StageSettings } from "@/lib/pipeline";
 import type { StageTemplate } from "@/lib/stage-messages";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/misc";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/app/page";
-import { formatDate, formatDateTime } from "@/lib/utils";
-import { StageControl } from "./[id]/controls";
+import { cn, formatDate, formatDateTime } from "@/lib/utils";
+import { MoveStageDialog } from "./move-dialog";
 
 /** A row of the candidates list, as the page passes it to the browser (dates as strings). */
 export type PipelineItem = {
@@ -34,7 +35,11 @@ export type PipelineItem = {
 const SOURCE_LABEL: Record<string, string> = { DIRECT: "Direct", CAMPUS_DRIVE: "Campus drive", COLLEGE_SHARE: "College share" };
 const MAX_SKILLS = 10;
 
-/** A short summary of a candidate, opened from the candidates list, with Move to stage. The full profile opens from "View details". */
+/**
+ * A short summary of a candidate, opened from the candidates list. The stages are tabs at the bottom:
+ * the candidate's own is highlighted, and choosing another moves them (with the stage's message).
+ * The full profile opens from "View details".
+ */
 export function CandidateQuickView({ item, stages, templates, companyName, onClose }: {
   item: PipelineItem;
   stages: StageSettings;
@@ -47,6 +52,12 @@ export function CandidateQuickView({ item, stages, templates, companyName, onClo
   const degree = [s.degree, s.branch].filter(Boolean).join(" · ");
   const place = [s.city, s.state].filter(Boolean).join(", ");
   const next = item.interviews[0];
+  const [moveTo, setMoveTo] = React.useState<StageColumn | null>(null);
+  const here = positionOf(item);
+  // The stages the company uses, plus the candidate's own if it is turned off; Withdrawn only when they withdrew.
+  const tabs = orderedStages(stages)
+    .filter((c) => c.id === here || (c.enabled && c.stage !== "WITHDRAWN"))
+    .map((c) => ({ ...c, current: c.id === here, check: checkMove(stages, item, c.id) }));
   const facts: [string, React.ReactNode][] = [
     ["College", college ?? "—"],
     ["Degree", degree || "—"],
@@ -59,14 +70,15 @@ export function CandidateQuickView({ item, stages, templates, companyName, onClo
   ];
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] grid-cols-1 gap-0 overflow-y-auto p-0 sm:max-w-lg">
-        <DialogHeader className="flex-row items-start gap-3 space-y-0 border-b p-5 pr-12 text-left">
-          <Avatar name={s.user.name} className="h-12 w-12 shrink-0 rounded-2xl text-sm" />
+      <DialogContent className="max-h-[90dvh] grid-cols-1 gap-0 overflow-y-auto p-0 sm:p-0 sm:max-w-lg">
+        <DialogHeader className="flex-row items-start gap-3 space-y-0 border-b p-4 pr-16 text-left sm:p-5 sm:pr-16">
+          <Avatar name={s.user.name} className="h-10 w-10 shrink-0 rounded-2xl text-xs sm:h-12 sm:w-12 sm:text-sm" />
           <div className="min-w-0 flex-1 space-y-1">
             <DialogTitle className="truncate text-lg">{s.user.name}</DialogTitle>
-            <DialogDescription className="truncate">{item.job.title} · Applied {formatDate(item.appliedAt)}</DialogDescription>
+            <DialogDescription>{item.job.title} · Applied {formatDate(item.appliedAt)}</DialogDescription>
             <StatusBadge status={item.stage} label={stageName(stages, item)} />
           </div>
+          <Button asChild size="sm" className="shrink-0"><Link href={`/company/candidates/${item.id}`} aria-label="View details"><span className="sm:hidden">View</span><span className="hidden sm:inline">View details</span><ArrowUpRight /></Link></Button>
         </DialogHeader>
 
         <div className="space-y-4 p-5">
@@ -97,13 +109,27 @@ export function CandidateQuickView({ item, stages, templates, companyName, onClo
           )}
         </div>
 
-        <footer className="flex flex-col gap-2 border-t bg-muted/30 p-4 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            <StageControl app={item} candidate={{ id: item.id, name: s.user.name, jobTitle: item.job.title }} stages={stages} templates={templates} companyName={companyName} onMoved={onClose} className="w-full" />
+        <footer className="space-y-2 border-t bg-muted/30 p-4">
+          <p id="move-stages" className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Move to stage</p>
+          <div role="group" aria-labelledby="move-stages" className="flex flex-wrap gap-1.5">
+            {tabs.map((t) => (
+              <button key={t.id} type="button" disabled={!t.check.ok} aria-current={t.current ? "step" : undefined}
+                title={t.current ? "Current stage" : t.check.ok ? `Move to ${t.label}` : t.check.reason}
+                onClick={() => setMoveTo(t)}
+                className={cn("inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors",
+                  t.current ? "bg-primary text-primary-foreground disabled:opacity-100"
+                    : t.check.ok ? "bg-card ring-1 ring-border hover:bg-primary/[0.08] hover:text-primary hover:ring-primary/30"
+                      : "cursor-not-allowed bg-card text-muted-foreground/60 ring-1 ring-border/60")}>
+                {t.current && <Check aria-hidden="true" className="h-3.5 w-3.5" />}{t.label}
+              </button>
+            ))}
           </div>
-          <Button asChild className="shrink-0"><Link href={`/company/candidates/${item.id}`}>View details <ArrowUpRight /></Link></Button>
         </footer>
       </DialogContent>
+      {moveTo && (
+        <MoveStageDialog candidate={{ id: item.id, name: s.user.name, jobTitle: item.job.title }} target={moveTo} templates={templates} companyName={companyName}
+          onClose={(moved) => { setMoveTo(null); if (moved) onClose(); }} />
+      )}
     </Dialog>
   );
 }
