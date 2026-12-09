@@ -101,3 +101,6 @@ export const FILE_RULES = {
   },
 } as const;
 export type FileKind = keyof typeof FILE_RULES;
+
+/** Inbox messages: documents use FILE_RULES.document; the total stays under the server-action body limit (12 MB). */
+export const INBOX_LIMITS = { attachments: 5, totalBytes: 10 * 1024 * 1024, length: 5000 } as const;

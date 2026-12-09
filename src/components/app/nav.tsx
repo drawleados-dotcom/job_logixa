@@ -21,6 +21,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     ] },
     { section: "My activity", items: [
       { href: "/student/applications", label: "My Applications", icon: KanbanSquare },
+      { href: "/student/inbox", label: "Inbox", icon: Inbox },
       { href: "/student/interviews", label: "Interviews", icon: CalendarClock },
       { href: "/student/offers", label: "Offers", icon: BadgeCheck },
     ] },
@@ -37,6 +38,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     { section: "Recruitment", items: [
       { href: "/company/jobs", label: "Jobs", icon: Briefcase },
       { href: "/company/candidates", label: "Candidates (ATS)", icon: KanbanSquare },
+      { href: "/company/inbox", label: "Inbox", icon: Inbox },
       { href: "/company/interviews", label: "Interviews", icon: CalendarClock },
       { href: "/company/offers", label: "Offers", icon: BadgeCheck },
       { href: "/company/offers/templates", label: "Offer Templates", icon: FileTextIcon },

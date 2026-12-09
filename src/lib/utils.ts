@@ -57,6 +57,9 @@ export function splitList(v?: string | null) {
   return (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 }
 
+/** 240 KB, 1.4 MB */
+export const fileSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+
 export function humanize(v: string) {
   return v.toLowerCase().split("_").map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
 }

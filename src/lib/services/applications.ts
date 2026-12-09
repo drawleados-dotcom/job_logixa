@@ -125,11 +125,18 @@ export async function transition(tx: Tx, applicationId: string, from: Applicatio
     const a = await tx.application.findUniqueOrThrow({ where: { id: applicationId }, select: { jobId: true, studentId: true } });
     key = activeKey(a.jobId, a.studentId);
   }
+  // Inbox: the change shows as a status update. One the company makes is new to the student;
+  // the student's own (withdrawing, declining an offer) already notifies the recruiters.
+  const owner = await tx.application.findUnique({ where: { id: applicationId }, select: { student: { select: { userId: true } } } });
+  const byStudent = !!actorId && owner?.student.userId === actorId;
   let r;
   try {
     r = await tx.application.updateMany({
       where: { id: applicationId, stage: from },
-      data: { stage: to, stageChangedAt: new Date(), ...(to === "HIRED" ? { hiredAt: new Date() } : {}), ...(key ? { activeKey: key } : {}) },
+      data: {
+        stage: to, stageChangedAt: new Date(), lastMessageAt: new Date(), ...(byStudent ? {} : { studentUnread: true }),
+        ...(to === "HIRED" ? { hiredAt: new Date() } : {}), ...(key ? { activeKey: key } : {}),
+      },
     });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new ConflictError("The candidate already has another active application for this job");

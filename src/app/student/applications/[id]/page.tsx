@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, MessageSquare } from "lucide-react";
 import { getActor } from "@/lib/auth/current";
 import { getStudentApplication } from "@/lib/services/applications";
 import { NotFoundError } from "@/lib/errors";
@@ -22,7 +22,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
   return (
     <>
       <PageHeader title={app.job.title} description={app.job.org.name} back={{ href: "/student/applications", label: "My applications" }}
-        actions={<><StatusBadge status={studentStage} className="text-sm" />{canWithdraw && <WithdrawButton id={app.id} />}</>} />
+        actions={<><StatusBadge status={studentStage} className="text-sm" /><Button asChild variant="outline"><Link href={`/student/inbox/${app.id}`}><MessageSquare /> Message employer</Link></Button>{canWithdraw && <WithdrawButton id={app.id} />}</>} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>

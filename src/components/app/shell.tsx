@@ -43,7 +43,7 @@ function useActiveHref(portal: Portal) {
  * Sidebar navigation: groups of pill links; the current page is a navy pill with a chevron, and the
  * group it belongs to sits on a soft tile.
  */
-function NavList({ portal, collapsed, onNavigate, superAdmin }: { portal: Portal; collapsed?: boolean; onNavigate?: () => void; superAdmin?: boolean }) {
+function NavList({ portal, collapsed, onNavigate, superAdmin, badges }: { portal: Portal; collapsed?: boolean; onNavigate?: () => void; superAdmin?: boolean; badges?: Record<string, number> }) {
   const activeHref = useActiveHref(portal);
   return (
     <nav aria-label="Main" className="flex-1 space-y-2 overflow-y-auto px-1 py-2 scrollbar-none">
@@ -58,12 +58,14 @@ function NavList({ portal, collapsed, onNavigate, superAdmin }: { portal: Portal
               {items.map((item) => {
                 const active = item.href === activeHref;
                 const Icon = item.icon;
+                const count = badges?.[item.href] ?? 0;
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
                       onClick={onNavigate}
                       title={collapsed ? item.label : undefined}
+                      aria-label={count ? `${item.label}, ${count} unread` : undefined}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "group flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[13.5px] text-foreground/70 transition-colors hover:bg-foreground/[0.05] hover:text-foreground",
@@ -71,9 +73,15 @@ function NavList({ portal, collapsed, onNavigate, superAdmin }: { portal: Portal
                         collapsed && "justify-center px-0",
                       )}
                     >
-                      <Icon className="h-[18px] w-[18px] shrink-0" />
+                      <span className="relative shrink-0">
+                        <Icon className="h-[18px] w-[18px]" />
+                        {collapsed && count > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-brand-teal ring-2 ring-background" />}
+                      </span>
                       {!collapsed && <span className="truncate">{item.label}</span>}
-                      {!collapsed && active && <ChevronRight className="ml-auto h-4 w-4 shrink-0 opacity-80" />}
+                      {!collapsed && count > 0 && (
+                        <span aria-hidden="true" className={cn("ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold", active ? "bg-white text-primary" : "bg-brand-teal text-white")}>{count > 99 ? "99+" : count}</span>
+                      )}
+                      {!collapsed && active && <ChevronRight className={cn("h-4 w-4 shrink-0 opacity-80", !count && "ml-auto")} />}
                     </Link>
                   </li>
                 );
@@ -213,7 +221,7 @@ function AccountMenu({ portal, user }: { portal: Portal; user: ShellUser }) {
   );
 }
 
-export function AppShell({ portal, user, unread, banner, children }: { portal: Portal; user: ShellUser; unread: number; banner?: React.ReactNode; children: React.ReactNode }) {
+export function AppShell({ portal, user, unread, badges, banner, children }: { portal: Portal; user: ShellUser; unread: number; badges?: Record<string, number>; banner?: React.ReactNode; children: React.ReactNode }) {
   const { collapsed, toggle } = useUi();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
@@ -236,7 +244,7 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
     <div className="flex min-h-screen">
       <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col py-4 pl-4 pr-1 transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : "w-[17.5rem]")}>
         <Brand portal={portal} collapsed={isCollapsed} sub={sub} />
-        <NavList portal={portal} collapsed={isCollapsed} superAdmin={user.superAdmin} />
+        <NavList portal={portal} collapsed={isCollapsed} superAdmin={user.superAdmin} badges={badges} />
         <button onClick={toggle} className={cn("mx-1 mt-2 flex h-11 items-center gap-2 rounded-full px-4 text-xs font-medium text-sidebar-muted transition-colors hover:bg-foreground/[0.05] hover:text-foreground", isCollapsed && "justify-center px-0")}>
           {isCollapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse menu</>}
         </button>
@@ -249,7 +257,7 @@ export function AppShell({ portal, user, unread, banner, children }: { portal: P
             <D.Title className="sr-only">Navigation</D.Title>
             <Brand portal={portal} sub={sub} />
             <D.Close className="icon-btn absolute right-4 top-6 h-9 w-9"><X /><span className="sr-only">Close</span></D.Close>
-            <NavList portal={portal} onNavigate={() => setMobileOpen(false)} superAdmin={user.superAdmin} />
+            <NavList portal={portal} onNavigate={() => setMobileOpen(false)} superAdmin={user.superAdmin} badges={badges} />
           </D.Content>
         </D.Portal>
       </D.Root>

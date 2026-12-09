@@ -17,7 +17,7 @@ import { StageControl, AssignControl, RatingControl, TagsControl } from "./contr
 import { NotesPanel } from "./notes";
 import { ScheduleInterview, InterviewActions } from "./interviews";
 import { OfferPanel } from "./offer";
-import { Download, ExternalLink } from "lucide-react";
+import { Download, ExternalLink, MessageSquare } from "lucide-react";
 import { humanize } from "@/lib/utils";
 import { formatInTz } from "@/lib/services/hiring";
 
@@ -43,7 +43,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
     <>
       <PageHeader title={s.user.name} back={{ href: `/company/candidates?jobId=${app.jobId}`, label: "Candidates" }}
         description={<span className="flex flex-wrap items-center gap-2">Applied for <Link href={`/company/jobs/${app.jobId}`} className="text-primary hover:underline">{app.job.title}</Link> · {timeAgo(app.appliedAt)} <StatusBadge status={app.stage} />{app.drive && <Badge variant="secondary">{app.drive.title}</Badge>}</span>}
-        actions={canRecruit ? <StageControl id={app.id} stage={app.stage} /> : undefined} />
+        actions={canRecruit ? <><Button asChild variant="outline"><Link href={`/company/inbox/${app.id}`}><MessageSquare /> Message</Link></Button><StageControl id={app.id} stage={app.stage} /></> : undefined} />
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <Tabs defaultValue="profile">

@@ -311,6 +311,14 @@ type SkillItem {
   category String     @default("TECHNICAL") // TECHNICAL | TOOL
 }
 
+/// A document sent with an inbox message (private storage key).
+type MessageAttachment {
+  name     String
+  key      String
+  mimeType String
+  size     Int
+}
+
 type CodingProfile {
   platform String // LeetCode, Codeforces, CodeChef, HackerRank, …
   handle   String
@@ -370,6 +378,7 @@ model User {
   tickets              SupportTicket[]
   ticketMessages       TicketMessage[]
   internshipUpdates    InternshipUpdate[]
+  applicationMessages  ApplicationMessage[]
 
   @@index([role, status])
 }
@@ -853,6 +862,14 @@ model Application {
   interviews   Interview[]
   offer        Offer?
   internships  InternshipPlacement[]
+  messages     ApplicationMessage[]
+
+  // Inbox (all optional: applications from before the inbox have none of these).
+  lastMessageAt          DateTime? // latest message or status update; orders the inbox
+  lastMessage            String?   // preview of the latest message
+  lastMessageFromCompany Boolean?
+  studentUnread          Boolean?  // the company wrote or moved the stage since the student last opened the conversation
+  companyUnread          Boolean?  // the student wrote (or withdrew) since a recruiter last opened it
 
   // One *active* application per student per job, enforced by a unique index.
   // "<jobId>:<studentId>" while the application is active; "closed:<id>" once it is
@@ -862,6 +879,22 @@ model Application {
   @@index([jobId, stage])
   @@index([studentId, stage])
   @@index([driveId])
+}
+
+/// Inbox: a message between the student and the company about one application. Stage changes
+/// (ApplicationStageHistory) show in the same conversation as status updates.
+model ApplicationMessage {
+  id            String              @id @default(cuid()) @map("_id")
+  applicationId String
+  authorId      String?
+  fromCompany   Boolean
+  body          String
+  attachments   MessageAttachment[]
+  createdAt     DateTime            @default(now())
+  application   Application         @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  author        User?               @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, createdAt])
 }
 
 model ScreeningAnswer {
