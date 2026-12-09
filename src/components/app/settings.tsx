@@ -17,6 +17,7 @@ import { AccountForm, PasswordForm, PrivacyForm, RequisitionForm } from "./setti
 import { getRequisitionSettings, previewNextRequisitionId, requisitionYearOptions } from "@/lib/services/requisition";
 import { getStageSettings } from "@/lib/services/pipeline";
 import { PipelineStagesForm } from "./pipeline-stages-form";
+import { SettingsPanel, SettingsTabs } from "./settings-tabs";
 import { formatDateTime } from "@/lib/utils";
 import { enabledProviders, isOAuthProvider, type OAuthProvider } from "@/lib/auth/oauth";
 import { SignInMethods } from "./sign-in-methods";
@@ -36,50 +37,72 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
   const stages = companyId && actor.memberRole === "OWNER" ? await getStageSettings(companyId) : null;
   const providers = enabledProviders();
   const connected = identities.filter((i): i is { provider: OAuthProvider; email: string | null } => isOAuthProvider(i.provider));
+  const company = !!requisition;
+  const tabs = [{ value: "account", label: "Account" }, { value: "security", label: "Security" }, ...(company ? [{ value: "company", label: "Company" }] : [])];
+  const passwordCard = env.authProvider === "local" && <Card><CardHeader><CardTitle>{actor.hasPassword ? "Change password" : "Set a password"}</CardTitle></CardHeader><CardContent><PasswordForm hasPassword={actor.hasPassword} /></CardContent></Card>;
+  const signInCard = env.authProvider === "local" && (providers.length > 0 || connected.length > 0) && (
+    <Card id="sign-in-methods"><CardHeader><CardTitle>Sign-in methods</CardTitle><CardDescription>Sign in with Google or Microsoft instead of typing your password.</CardDescription></CardHeader>
+      <CardContent><SignInMethods providers={providers} connected={connected} hasPassword={actor.hasPassword} /></CardContent></Card>
+  );
+  const twoFactorCard = env.authProvider === "local" && (
+    <Card id="two-factor"><CardHeader><CardTitle>Two-factor authentication</CardTitle><CardDescription>{isAdminRole(actor.role) || actor.memberRole === "OWNER" ? "Strongly recommended for privileged accounts." : "Optional extra protection for your account."}</CardDescription></CardHeader><CardContent><MfaSettings enabled={actor.mfaEnabled} hasPassword={actor.hasPassword} /></CardContent></Card>
+  );
+  const sessionsCard = (
+    <Card id="sessions"><CardHeader><CardTitle>Active sessions</CardTitle><CardDescription>Devices signed in to your account.</CardDescription></CardHeader><CardContent className="space-y-3">
+      {sessions.length === 0 ? <p className="text-sm text-muted-foreground">Sessions are managed by Supabase Auth.</p> : (
+        <ul className="space-y-2 text-sm">{sessions.map((s) => (
+          <li key={s.id} className="flex items-start justify-between gap-2 rounded-xl border p-2">
+            <div className="min-w-0"><div className="truncate">{s.userAgent ?? "Unknown device"}</div><div className="text-xs text-muted-foreground">{s.ip ?? "—"} · signed in {formatDateTime(s.createdAt)}</div></div>
+            {s.tokenHash === currentHash ? <span className="shrink-0 rounded bg-success/15 px-2 py-0.5 text-xs font-medium text-success">This device</span> : <ActionButton size="sm" variant="ghost" action={revokeSessionAction.bind(null, s.id)}>Sign out</ActionButton>}
+          </li>
+        ))}</ul>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <ActionButton variant="outline" action={signOutOtherSessionsAction}>Sign out other devices</ActionButton>
+        <ActionButton variant="outline" confirm="Sign out of all devices (including this one)?" action={signOutEverywhereAction} redirectTo="/login">Sign out everywhere</ActionButton>
+      </div>
+    </CardContent></Card>
+  );
+
   return (
     <>
-      <PageHeader title="Account settings" description={actor.email} />
-      <div className="grid gap-6 lg:grid-cols-2 lg:grid-flow-dense">
-        <Card><CardHeader><CardTitle>Profile</CardTitle></CardHeader><CardContent className="space-y-5">
-          <div className="flex items-center gap-4">
-            <Avatar name={actor.name} src={avatar} className="h-16 w-16 text-lg" />
-            <AvatarCropUpload currentImageUrl={avatar} className="w-fit">Choose and position photo</AvatarCropUpload>
+      <PageHeader title="Settings" description={actor.email} />
+      <SettingsTabs tabs={tabs}>
+        {/* Account: who you are and how to reach you */}
+        <SettingsPanel value="account" className="grid items-start gap-6 lg:grid-cols-2">
+          <Card><CardHeader><CardTitle>Profile</CardTitle><CardDescription>Your photo and the name others see.</CardDescription></CardHeader><CardContent className="space-y-5">
+            <div className="flex items-center gap-4">
+              <Avatar name={actor.name} src={avatar} className="h-16 w-16 text-lg" />
+              <AvatarCropUpload currentImageUrl={avatar} className="w-fit">Choose and position photo</AvatarCropUpload>
+            </div>
+            <AccountForm name={actor.name} />
+          </CardContent></Card>
+          <div className="flex flex-col gap-6">
+            <Card id="mobile"><CardHeader><CardTitle>Mobile number</CardTitle><CardDescription>Used for verification codes and important alerts.</CardDescription></CardHeader><CardContent><PhoneVerification phone={actor.phone} verified={actor.phoneVerified} firebase={firebaseWebConfig()} /></CardContent></Card>
+            {student && <Card id="privacy"><CardHeader><CardTitle>Privacy & consent</CardTitle><CardDescription>Control who can see your profile data. Employers always see the profile and resume you submit with an application.</CardDescription></CardHeader><CardContent><PrivacyForm {...student} /></CardContent></Card>}
           </div>
-          <AccountForm name={actor.name} />
-        </CardContent></Card>
-        {env.authProvider === "local" && <Card><CardHeader><CardTitle>{actor.hasPassword ? "Change password" : "Set a password"}</CardTitle></CardHeader><CardContent><PasswordForm hasPassword={actor.hasPassword} /></CardContent></Card>}
-        {requisition && (
-          <Card id="requisition-id" className="lg:col-start-2"><CardHeader><CardTitle>Requisition ID</CardTitle><CardDescription>New jobs get an ID automatically, like {nextRequisitionId}.</CardDescription></CardHeader>
-            <CardContent><RequisitionForm prefix={requisition.prefix} year={requisition.year} years={[...new Set([requisition.year, ...requisitionYearOptions()])].sort()} nextId={nextRequisitionId!} canEdit={actor.memberRole === "OWNER" || actor.memberRole === "ADMIN"} /></CardContent></Card>
+        </SettingsPanel>
+
+        {/* Security: signing in and the devices that are signed in */}
+        <SettingsPanel value="security" className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="flex flex-col gap-6">{passwordCard}{signInCard}</div>
+          <div className="flex flex-col gap-6">{twoFactorCard}{sessionsCard}</div>
+        </SettingsPanel>
+
+        {/* Company: settings that apply to the whole company */}
+        {company && (
+          <SettingsPanel value="company" className="grid items-start gap-6 lg:grid-cols-5">
+            <Card id="requisition-id" className="lg:col-span-2"><CardHeader><CardTitle>Requisition ID</CardTitle><CardDescription>New jobs get an ID automatically, like {nextRequisitionId}.</CardDescription></CardHeader>
+              <CardContent><RequisitionForm prefix={requisition.prefix} year={requisition.year} years={[...new Set([requisition.year, ...requisitionYearOptions()])].sort()} nextId={nextRequisitionId!} canEdit={actor.memberRole === "OWNER" || actor.memberRole === "ADMIN"} /></CardContent></Card>
+            {stages ? (
+              <Card id="hiring-stages" className="lg:col-span-3"><CardHeader><CardTitle>Hiring stages</CardTitle><CardDescription>Choose the stages your team moves candidates through, and rename them. Only you, as the owner, can change this.</CardDescription></CardHeader>
+                <CardContent><PipelineStagesForm settings={stages} /></CardContent></Card>
+            ) : (
+              <Card className="lg:col-span-3"><CardHeader><CardTitle>Hiring stages</CardTitle><CardDescription>Your company owner chooses the stages your team moves candidates through and what they are called.</CardDescription></CardHeader></Card>
+            )}
+          </SettingsPanel>
         )}
-        {stages && (
-          <Card id="hiring-stages" className="lg:col-start-1"><CardHeader><CardTitle>Hiring stages</CardTitle><CardDescription>Choose the stages your team moves candidates through, and rename them. Only you, as the owner, can change this.</CardDescription></CardHeader>
-            <CardContent><PipelineStagesForm settings={stages} /></CardContent></Card>
-        )}
-        {env.authProvider === "local" && (providers.length > 0 || connected.length > 0) && (
-          <Card id="sign-in-methods"><CardHeader><CardTitle>Sign-in methods</CardTitle><CardDescription>Sign in with Google or Microsoft instead of typing your password.</CardDescription></CardHeader>
-            <CardContent><SignInMethods providers={providers} connected={connected} hasPassword={actor.hasPassword} /></CardContent></Card>
-        )}
-        {student && <Card><CardHeader><CardTitle>Privacy & consent</CardTitle><CardDescription>Control who can see your profile data. Employers always see the profile and resume you submit with an application.</CardDescription></CardHeader><CardContent><PrivacyForm {...student} /></CardContent></Card>}
-        <Card id="mobile"><CardHeader><CardTitle>Mobile number</CardTitle><CardDescription>Used for verification codes and important alerts.</CardDescription></CardHeader><CardContent><PhoneVerification phone={actor.phone} verified={actor.phoneVerified} firebase={firebaseWebConfig()} /></CardContent></Card>
-        {env.authProvider === "local" && (
-          <Card id="two-factor"><CardHeader><CardTitle>Two-factor authentication</CardTitle><CardDescription>{isAdminRole(actor.role) || actor.memberRole === "OWNER" ? "Strongly recommended for privileged accounts." : "Optional extra protection for your account."}</CardDescription></CardHeader><CardContent><MfaSettings enabled={actor.mfaEnabled} hasPassword={actor.hasPassword} /></CardContent></Card>
-        )}
-        <Card><CardHeader><CardTitle>Active sessions</CardTitle><CardDescription>Devices signed in to your account.</CardDescription></CardHeader><CardContent className="space-y-3">
-          {sessions.length === 0 ? <p className="text-sm text-muted-foreground">Sessions are managed by Supabase Auth.</p> : (
-            <ul className="space-y-2 text-sm">{sessions.map((s) => (
-              <li key={s.id} className="flex items-start justify-between gap-2 rounded-xl border p-2">
-                <div className="min-w-0"><div className="truncate">{s.userAgent ?? "Unknown device"}</div><div className="text-xs text-muted-foreground">{s.ip ?? "—"} · signed in {formatDateTime(s.createdAt)}</div></div>
-                {s.tokenHash === currentHash ? <span className="shrink-0 rounded bg-success/15 px-2 py-0.5 text-xs font-medium text-success">This device</span> : <ActionButton size="sm" variant="ghost" action={revokeSessionAction.bind(null, s.id)}>Sign out</ActionButton>}
-              </li>
-            ))}</ul>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <ActionButton variant="outline" action={signOutOtherSessionsAction}>Sign out other devices</ActionButton>
-            <ActionButton variant="outline" confirm="Sign out of all devices (including this one)?" action={signOutEverywhereAction} redirectTo="/login">Sign out everywhere</ActionButton>
-          </div>
-        </CardContent></Card>
-      </div>
+      </SettingsTabs>
     </>
   );
 }
