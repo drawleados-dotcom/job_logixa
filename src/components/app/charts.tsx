@@ -12,15 +12,29 @@ function Empty() {
 
 export function TrendChart({ data, xKey = "date", series, height = 260 }: { data: any[]; xKey?: string; series: { key: string; label: string }[]; height?: number }) {
   if (!data.length) return <Empty />;
+  // Days with nothing recorded carry no key at all; treat them as 0 so the line doesn't break.
+  const rows = data.map((d) => ({ ...d, ...Object.fromEntries(series.map((s) => [s.key, Number(d[s.key] ?? 0)])) }));
+  // About seven evenly spaced date labels, whatever the range.
+  const interval = Math.max(0, Math.ceil(rows.length / 7) - 1);
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data} margin={{ left: -20, right: 8, top: 8 }}>
+      <AreaChart data={rows} margin={{ left: -20, right: 12, top: 8 }}>
+        <defs>
+          {series.map((s, i) => (
+            <linearGradient key={s.key} id={`trend-${s.key}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={PALETTE[i]} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={PALETTE[i]} stopOpacity={0} />
+            </linearGradient>
+          ))}
+        </defs>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(220 20% 91%)" />
-        <XAxis dataKey={xKey} tick={axis} tickLine={false} axisLine={false} />
-        <YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} />
-        <Tooltip {...tooltip} />
-        {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />}
-        {series.map((s, i) => <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={PALETTE[i]} fill={PALETTE[i]} fillOpacity={0.1} strokeWidth={2.5} />)}
+        <XAxis dataKey={xKey} tick={axis} tickLine={false} axisLine={false} interval={interval} tickMargin={8} />
+        <YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} domain={[0, (max: number) => Math.max(4, max)]} />
+        <Tooltip {...tooltip} cursor={{ stroke: "hsl(220 20% 85%)", strokeDasharray: "4 4" }} />
+        {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />}
+        {series.map((s, i) => (
+          <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={PALETTE[i]} fill={`url(#trend-${s.key})`} strokeWidth={2.5} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "#fff" }} />
+        ))}
       </AreaChart>
     </ResponsiveContainer>
   );

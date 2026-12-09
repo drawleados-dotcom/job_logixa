@@ -98,11 +98,14 @@ export async function companyDashboard(actor: Actor | null) {
     conversion: pct(hires, total),
     shortlistRate: pct(shortlistedPlus, total),
     offerAcceptance: pct(offers("ACCEPTED"), offers("ACCEPTED") + offers("DECLINED")),
-    pipeline: byStage.map((b) => ({ name: labels[b.stage], value: b._count })),
+    // In pipeline order (New Application first), not whatever order the database returns.
+    pipeline: [...byStage].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage)).map((b) => ({ name: labels[b.stage], value: b._count })),
     trend: appTrend.map((d, i) => ({ ...d, hires: (hireTrend[i] as Record<string, unknown>)?.count ?? 0 })),
     recent,
   };
 }
+
+const STAGE_ORDER = Object.keys(STAGE_LABEL) as ApplicationStage[];
 
 const REACHED: Record<string, ApplicationStage[]> = {
   screening: ["SCREENING", "SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"],
