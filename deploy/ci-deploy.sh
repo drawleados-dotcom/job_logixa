@@ -204,6 +204,12 @@ deploy() {  # <commit> <app digest> <tools digest>
   pull_images "$token" "$tree" "$tag" "$app_digest" "$tools_digest" ||
     die "the tested images for $tag could not be pulled or verified; nothing was changed (still running ${current:0:12})"
   app_id=$(image_id "$REGISTRY/logixa-app@$app_digest")
+  # `migrate` and `app` have a `build:` section in docker-compose.yml, and compose builds an image
+  # that is missing. The release's names must be present and be the tested images, so nothing can
+  # be built here. Checked before anything changes.
+  [ -n "$app_id" ] && [ "$(image_id "logixa-app:$tag")" = "$app_id" ] &&
+    [ "$(image_id "logixa-tools:$tag")" = "$(image_id "$REGISTRY/logixa-tools@$tools_digest")" ] ||
+    die "the release's images are not the tested ones; nothing was changed (still running ${current:0:12})"
 
   if [ "$current" != "$sha" ]; then  # remember what is running, for rollbacks
     [ -z "$(image_id logixa-app:latest)" ] || docker tag logixa-app:latest logixa-app:previous

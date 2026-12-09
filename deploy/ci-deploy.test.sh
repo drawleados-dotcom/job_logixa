@@ -25,6 +25,7 @@ setup() {  # fresh fake world: previous release OLD running image id:old
   printf 'commit=%s\napp=sha256:old\ntools=sha256:oldtools\n' "$OLD" > "$F/state/current-images"
   echo '#new script' > "$F/app/deploy/ci-deploy.sh"
   export F FAKE_HEALTHY=1 FAKE_NO_SWAP=0 FAKE_REGISTRY_DOWN=0
+  unset FAKE_TOKEN
 }
 
 run_deploy() {  # <args…> — in a subshell, like one invocation of logixa-deploy
@@ -37,7 +38,10 @@ run_deploy() {  # <args…> — in a subshell, like one invocation of logixa-dep
         login) cat > /dev/null; return 0 ;;
         pull) local r; r=$(key "$3"); [ "$FAKE_REGISTRY_DOWN" = 0 ] && [ -f "$F/reg/$r" ] || return 1
               read -r id lab < "$F/reg/$r"; echo "$id" > "$F/img/$r"; echo "$lab" > "$F/lab/$id" ;;
-        tag) local s d; s=$(key "$2"); d=$(key "$3"); [ -f "$F/img/$s" ] || return 1; cp "$F/img/$s" "$F/img/$d" ;;
+        tag) local s d; s=$(key "$2"); d=$(key "$3"); [ -f "$F/img/$s" ] || return 1
+             # FAKE_STALE_TOOLS: the release's tools name keeps pointing at an old image
+             [ "${FAKE_STALE_TOOLS:-0}" = 1 ] && [[ $d == logixa-tools:1111* ]] && return 0
+             cp "$F/img/$s" "$F/img/$d" ;;
         image)
           case "$2" in
             inspect) local fmt=$4 r id; r=$(key "$5"); [ -f "$F/img/$r" ] || return 1; id=$(cat "$F/img/$r")
@@ -117,6 +121,12 @@ echo "8. images already on the server, no token: no pull needed"
 setup; run_deploy "$SHA" "$APPD" "$TOOLD"; FAKE_REGISTRY_DOWN=1; FAKE_TOKEN=; echo "$OLD" > "$F/state/current"; run_deploy "$SHA" "$APPD" "$TOOLD"; rc=$?
 check "exit 0" '[ $rc = 0 ]'
 check "used local images" 'grep -q "already on this server" $F/out'
+
+echo "9. a stale local image under the release's name: refused before anything changes"
+setup; echo id:stale > "$F/img/logixa-tools:111111111111"; FAKE_STALE_TOOLS=1; run_deploy "$SHA" "$APPD" "$TOOLD"; rc=$?; FAKE_STALE_TOOLS=0
+check "exit non-zero" '[ $rc != 0 ]'
+check "explains" 'grep -q "not the tested ones" $F/out'
+check "nothing changed" '[ "$(cat $F/container)" = id:old ] && [ "$(cat $F/img/logixa-tools:latest)" = id:oldtools ] && [ ! -f $F/state/previous ]'
 
 echo; echo "passed $pass, failed $fail"
 rm -rf "$T"
