@@ -13,6 +13,8 @@ import { addInternshipUpdate, completeInternship, setInternshipCertificate, setI
 import type { JobInput } from "@/lib/validation/job";
 import { checkRequisitionId, updateRequisitionSettings } from "@/lib/services/requisition";
 import type { RequisitionSettingsInput } from "@/lib/validation/requisition";
+import { updateStageSettings } from "@/lib/services/pipeline";
+import type { PipelineStagesInput } from "@/lib/pipeline";
 import type { InterviewInput, OfferInput, OfferTemplateInput } from "@/lib/validation/hiring";
 
 const rp = (...p: string[]) => p.forEach((x) => revalidatePath(x));
@@ -44,6 +46,9 @@ export async function duplicateJobAction(id: string) {
 }
 export async function updateRequisitionSettingsAction(values: RequisitionSettingsInput) {
   return run(async () => { await updateRequisitionSettings(await getActor(), values); rp("/company/settings", "/company/jobs/new"); return true; }, "Requisition ID settings saved");
+}
+export async function updatePipelineStagesAction(values: PipelineStagesInput) {
+  return run(async () => { await updateStageSettings(await getActor(), values); rp("/company/settings", "/company/candidates", "/company"); return true; }, "Hiring stages saved");
 }
 export async function checkRequisitionIdAction(requisitionId: string, excludeJobId?: string) {
   return run(async () => checkRequisitionId(await getActor(), requisitionId, excludeJobId));

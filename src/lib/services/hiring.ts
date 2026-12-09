@@ -6,6 +6,7 @@ import { notify, orgMemberIds } from "../notify";
 import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { PIPELINE, ROUND_LABEL, ROUND_TO_STAGE } from "../constants";
+import { getStageSettings } from "./pipeline";
 import { formatDateTime, formatMoney } from "../utils";
 import { feedbackSchema, interviewSchema, offerSchema, offerTemplateSchema, outcomeSchema, rescheduleSchema, type InterviewInput, type OfferInput, type OfferTemplateInput } from "../validation/hiring";
 import { ORG_ADMIN_ROLES } from "../permissions";
@@ -78,7 +79,8 @@ export async function scheduleInterview(actor: Actor | null, input: InterviewInp
   if (conflict) throw new AppError(`Scheduling conflict: ${conflict}. Pick another time.`);
 
   const target = ROUND_TO_STAGE[v.round];
-  const advance = app.stage === "ON_HOLD" || PIPELINE.indexOf(app.stage) < PIPELINE.indexOf(target);
+  // Moves the candidate to the round's stage, unless the company has turned that stage off.
+  const advance = (await getStageSettings(orgId)).enabled.includes(target) && (app.stage === "ON_HOLD" || PIPELINE.indexOf(app.stage) < PIPELINE.indexOf(target));
   const iv = await db.$transaction(async (tx) => {
     const created = await tx.interview.create({
       data: {

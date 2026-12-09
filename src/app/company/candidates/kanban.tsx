@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import type { ApplicationStage } from "@prisma/client";
-import { PIPELINE, SIDE_STAGES, STAGE_LABEL, canRecruiterMove } from "@/lib/constants";
+import { PIPELINE, SIDE_STAGES, canRecruiterMove } from "@/lib/constants";
+import type { StageSettings } from "@/lib/pipeline";
 import { moveStageAction } from "@/server/actions/company";
 import { Avatar } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
@@ -43,18 +44,18 @@ function Draggable({ item }: { item: Item }) {
   );
 }
 
-function Column({ stage, items }: { stage: ApplicationStage; items: Item[] }) {
+function Column({ stage, label, off, items }: { stage: ApplicationStage; label: string; off: boolean; items: Item[] }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
-  const disabled = stage === "OFFER_RELEASED" || stage === "WITHDRAWN";
+  const disabled = stage === "OFFER_RELEASED" || stage === "WITHDRAWN" || off;
   return (
     <div ref={setNodeRef} className={cn("flex w-72 shrink-0 flex-col rounded-[1.6rem] bg-foreground/[0.04] p-2", isOver && !disabled && "bg-brand-teal/10 ring-2 ring-brand-teal/50", isOver && disabled && "ring-2 ring-destructive/40")}>
-      <div className="mb-1 flex items-center justify-between rounded-full bg-card px-4 py-2.5 text-sm font-medium shadow-sm ring-1 ring-black/[0.04]"><span className="truncate">{STAGE_LABEL[stage]}</span><span className="min-w-[1.5rem] rounded-full bg-primary px-2 py-0.5 text-center text-[11px] text-primary-foreground">{items.length}</span></div>
+      <div className="mb-1 flex items-center justify-between rounded-full bg-card px-4 py-2.5 text-sm font-medium shadow-sm ring-1 ring-black/[0.04]"><span className="truncate" title={off ? "Turned off in Settings: candidates already here stay until moved" : undefined}>{label}{off && <span className="font-normal text-muted-foreground"> (off)</span>}</span><span className="min-w-[1.5rem] rounded-full bg-primary px-2 py-0.5 text-center text-[11px] text-primary-foreground">{items.length}</span></div>
       <div className="flex min-h-[80px] flex-col gap-2">{items.map((i) => <Draggable key={i.id} item={i} />)}</div>
     </div>
   );
 }
 
-export function KanbanBoard({ items: initial }: { items: Item[] }) {
+export function KanbanBoard({ items: initial, stages }: { items: Item[]; stages: StageSettings }) {
   const [items, setItems] = React.useState(initial);
   React.useEffect(() => setItems(initial), [initial]);
   const router = useRouter();
@@ -65,17 +66,21 @@ export function KanbanBoard({ items: initial }: { items: Item[] }) {
     if (!to || !item || item.stage === to) return;
     const check = canRecruiterMove(item.stage, to);
     if (!check.ok) { toast.error(check.reason); return; }
+    if (!stages.enabled.includes(to)) { toast.error(`${stages.labels[to]} is turned off in your company's hiring stages`); return; }
     const from = item.stage;
     setItems((xs) => xs.map((x) => (x.id === item.id ? { ...x, stage: to } : x))); // optimistic
     const r = await moveStageAction(item.id, to);
-    if (r.ok) { toast.success(`${item.student.user.name} → ${STAGE_LABEL[to]}`); router.refresh(); }
+    if (r.ok) { toast.success(`${item.student.user.name} → ${stages.labels[to]}`); router.refresh(); }
     else { setItems((xs) => xs.map((x) => (x.id === item.id ? { ...x, stage: from } : x))); toast.error(r.error); }
   };
   return (
     <DndContext sensors={sensors} onDragEnd={onDragEnd}>
       <div className="-mx-4 overflow-x-auto px-4 pb-4">
         <div className="flex gap-3">
-          {[...PIPELINE, ...SIDE_STAGES].map((s) => <Column key={s} stage={s} items={items.filter((i) => i.stage === s)} />)}
+          {/* A stage turned off in Settings keeps its column only while candidates are still in it. */}
+          {[...PIPELINE, ...SIDE_STAGES].filter((s) => stages.enabled.includes(s) || items.some((i) => i.stage === s)).map((s) => (
+            <Column key={s} stage={s} label={stages.labels[s]} off={!stages.enabled.includes(s)} items={items.filter((i) => i.stage === s)} />
+          ))}
         </div>
       </div>
     </DndContext>

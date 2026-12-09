@@ -5,7 +5,8 @@ import { activity } from "../audit";
 import { notify, orgMemberIds } from "../notify";
 import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
-import { ACTIVE_STAGES, canRecruiterMove, STAGE_LABEL, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
+import { ACTIVE_STAGES, canRecruiterMove, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
+import { getStageSettings } from "./pipeline";
 import { applySchema, type ApplyInput } from "../validation/student";
 import { checkEligibility, marketplaceWhere } from "./jobs";
 import { checkDriveEligibility } from "./drives";
@@ -172,13 +173,15 @@ export async function moveStage(actor: Actor | null, applicationId: string, to: 
   const app = await loadCompanyApplication(orgId, applicationId);
   const check = canRecruiterMove(app.stage, to);
   if (!check.ok) throw new AppError(check.reason!);
+  const { labels, enabled } = await getStageSettings(orgId);
+  if (!enabled.includes(to)) throw new AppError(`${labels[to]} is turned off in your company's hiring stages`);
   if (to === "HIRED" && app.offer?.status !== "ACCEPTED") throw new AppError("The candidate must accept the offer before being marked hired");
 
   await db.$transaction(async (tx) => {
     await transition(tx, app.id, app.stage, to, actor!.id, note?.slice(0, 1000));
     if (to === "REJECTED") await tx.interview.updateMany({ where: { applicationId: app.id, status: "SCHEDULED" }, data: { status: "CANCELLED" } });
     if (to === "HIRED") await onHired(tx, app, actor!.id);
-    await activity({ orgId, actorId: actor!.id, subjectUserId: app.student.userId, entityType: "Application", entityId: app.id, action: "application.stage_changed", summary: `Moved ${app.student.user.name} from ${STAGE_LABEL[app.stage]} to ${STAGE_LABEL[to]}`, meta: { from: app.stage, to } }, tx);
+    await activity({ orgId, actorId: actor!.id, subjectUserId: app.student.userId, entityType: "Application", entityId: app.id, action: "application.stage_changed", summary: `Moved ${app.student.user.name} from ${labels[app.stage]} to ${labels[to]}`, meta: { from: app.stage, to } }, tx);
   });
   await notifyStudentOfStage(app, to, actor!.org!.name);
 }

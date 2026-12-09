@@ -15,6 +15,8 @@ import { sha256 } from "@/lib/crypto";
 import { isAdminRole } from "@/lib/permissions";
 import { AccountForm, PasswordForm, PrivacyForm, RequisitionForm } from "./settings-forms";
 import { getRequisitionSettings, previewNextRequisitionId, requisitionYearOptions } from "@/lib/services/requisition";
+import { getStageSettings } from "@/lib/services/pipeline";
+import { PipelineStagesForm } from "./pipeline-stages-form";
 import { formatDateTime } from "@/lib/utils";
 import { enabledProviders, isOAuthProvider, type OAuthProvider } from "@/lib/auth/oauth";
 import { SignInMethods } from "./sign-in-methods";
@@ -30,6 +32,8 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
   ]);
   const companyId = actor.org?.type === "COMPANY" ? actor.org.id : null;
   const [requisition, nextRequisitionId] = companyId ? await Promise.all([getRequisitionSettings(companyId), previewNextRequisitionId(companyId)]) : [null, null];
+  // Only the company owner sees and edits the hiring stages.
+  const stages = companyId && actor.memberRole === "OWNER" ? await getStageSettings(companyId) : null;
   const providers = enabledProviders();
   const connected = identities.filter((i): i is { provider: OAuthProvider; email: string | null } => isOAuthProvider(i.provider));
   return (
@@ -47,6 +51,10 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
         {requisition && (
           <Card id="requisition-id" className="lg:col-start-2"><CardHeader><CardTitle>Requisition ID</CardTitle><CardDescription>New jobs get an ID automatically, like {nextRequisitionId}.</CardDescription></CardHeader>
             <CardContent><RequisitionForm prefix={requisition.prefix} year={requisition.year} years={[...new Set([requisition.year, ...requisitionYearOptions()])].sort()} nextId={nextRequisitionId!} canEdit={actor.memberRole === "OWNER" || actor.memberRole === "ADMIN"} /></CardContent></Card>
+        )}
+        {stages && (
+          <Card id="hiring-stages" className="lg:col-start-1"><CardHeader><CardTitle>Hiring stages</CardTitle><CardDescription>Choose the stages your team moves candidates through, and rename them. Only you, as the owner, can change this.</CardDescription></CardHeader>
+            <CardContent><PipelineStagesForm settings={stages} /></CardContent></Card>
         )}
         {env.authProvider === "local" && (providers.length > 0 || connected.length > 0) && (
           <Card id="sign-in-methods"><CardHeader><CardTitle>Sign-in methods</CardTitle><CardDescription>Sign in with Google or Microsoft instead of typing your password.</CardDescription></CardHeader>

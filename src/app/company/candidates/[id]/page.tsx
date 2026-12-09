@@ -11,7 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { ROUND_LABEL, STAGE_LABEL } from "@/lib/constants";
+import { ROUND_LABEL } from "@/lib/constants";
+import { getStageSettings } from "@/lib/services/pipeline";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { StageControl, AssignControl, RatingControl, TagsControl } from "./controls";
 import { NotesPanel } from "./notes";
@@ -27,13 +28,15 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   try { data = await getCandidate(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { app, timeline, communications, otherApps, documents, templates, eligibility } = data;
   const s = app.student;
-  const [members, resumeView, resumeDl, avatar, letterUrl] = await Promise.all([
+  const [members, resumeView, resumeDl, avatar, letterUrl, stages] = await Promise.all([
     db.orgMember.findMany({ where: { orgId: actor!.org!.id }, include: { user: { select: { id: true, name: true } } } }),
     app.resume ? privateUrl(app.resume.fileKey) : null,
     app.resume ? privateUrl(app.resume.fileKey, `${s.user.name.replace(/\W+/g, "_")}-resume${app.resume.mimeType === "application/pdf" ? ".pdf" : ".docx"}`) : null,
     assetUrl(s.user.avatarKey),
     app.offer?.letterKey ? privateUrl(app.offer.letterKey) : null,
+    getStageSettings(actor!.org!.id),
   ]);
+  const STAGE_LABEL = stages.labels;
   const docLinks = await Promise.all(documents.map(async (d) => ({ ...d, url: await privateUrl(d.fileKey, d.name) })));
   const team = members.map((m) => ({ id: m.userId, name: m.user.name, role: m.role }));
   const canRecruit = ["OWNER", "ADMIN", "RECRUITER"].includes(actor!.memberRole!);
@@ -42,8 +45,8 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   return (
     <>
       <PageHeader title={s.user.name} back={{ href: `/company/candidates?jobId=${app.jobId}`, label: "Candidates" }}
-        description={<span className="flex flex-wrap items-center gap-2">Applied for <Link href={`/company/jobs/${app.jobId}`} className="text-primary hover:underline">{app.job.title}</Link> · {timeAgo(app.appliedAt)} <StatusBadge status={app.stage} />{app.drive && <Badge variant="secondary">{app.drive.title}</Badge>}</span>}
-        actions={canRecruit ? <><Button asChild variant="outline"><Link href={`/company/inbox/${app.id}`}><MessageSquare /> Message</Link></Button><StageControl id={app.id} stage={app.stage} /></> : undefined} />
+        description={<span className="flex flex-wrap items-center gap-2">Applied for <Link href={`/company/jobs/${app.jobId}`} className="text-primary hover:underline">{app.job.title}</Link> · {timeAgo(app.appliedAt)} <StatusBadge status={app.stage} label={STAGE_LABEL[app.stage]} />{app.drive && <Badge variant="secondary">{app.drive.title}</Badge>}</span>}
+        actions={canRecruit ? <><Button asChild variant="outline"><Link href={`/company/inbox/${app.id}`}><MessageSquare /> Message</Link></Button><StageControl id={app.id} stage={app.stage} stages={stages} /></> : undefined} />
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <Tabs defaultValue="profile">

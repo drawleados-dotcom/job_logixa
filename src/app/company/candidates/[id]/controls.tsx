@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import type { ApplicationStage } from "@prisma/client";
 import { Star } from "lucide-react";
-import { STAGE_LABEL, RECRUITER_MOVABLE, canRecruiterMove } from "@/lib/constants";
+import { RECRUITER_MOVABLE, canRecruiterMove } from "@/lib/constants";
+import type { StageSettings } from "@/lib/pipeline";
 import { assignAction, moveStageAction, rateAction, tagsAction } from "@/server/actions/company";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
@@ -20,21 +21,22 @@ function useRun() {
   return { pending, exec };
 }
 
-export function StageControl({ id, stage }: { id: string; stage: ApplicationStage }) {
+/** "Move to stage": only the stages the company uses (Settings → Hiring stages), by the names it gave them. */
+export function StageControl({ id, stage, stages }: { id: string; stage: ApplicationStage; stages: StageSettings }) {
   const [to, setTo] = React.useState<ApplicationStage | "">("");
   const [note, setNote] = React.useState("");
   const { pending, exec } = useRun();
-  const options = RECRUITER_MOVABLE.filter((s) => canRecruiterMove(stage, s).ok);
+  const options = RECRUITER_MOVABLE.filter((s) => canRecruiterMove(stage, s).ok && stages.enabled.includes(s));
   if (!options.length) return null;
   return (
     <>
       <NativeSelect value="" onChange={(e) => setTo(e.target.value as ApplicationStage)} className="w-52" aria-label="Move to stage">
         <option value="">Move to stage…</option>
-        {options.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
+        {options.map((s) => <option key={s} value={s}>{stages.labels[s]}</option>)}
       </NativeSelect>
       <Dialog open={!!to} onOpenChange={(o) => !o && setTo("")}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Move to {to && STAGE_LABEL[to]}?</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Move to {to && stages.labels[to]}?</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">The candidate will be notified and the change is recorded in the timeline.</p>
           <Textarea placeholder="Internal note (optional, not shown to the candidate)" value={note} onChange={(e) => setNote(e.target.value)} />
           <DialogFooter>

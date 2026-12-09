@@ -3,6 +3,7 @@ import { db } from "../db";
 import { requireAdmin, requireOrg, requireStudent } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { ACTIVE_STAGES, STAGE_LABEL, toStudentStage } from "../constants";
+import { getStageSettings } from "./pipeline";
 import { NotFoundError } from "../errors";
 import { pct } from "../utils";
 import { format, subDays, startOfDay, eachDayOfInterval, differenceInCalendarDays } from "date-fns";
@@ -63,6 +64,7 @@ export async function studentDashboard(actor: Actor | null) {
 
 export async function companyDashboard(actor: Actor | null) {
   const { orgId } = requireOrg(actor, "COMPANY");
+  const { labels } = await getStageSettings(orgId);
   const where = { job: { orgId } };
   const now = new Date();
   const since = startOfDay(subDays(now, 29));
@@ -96,7 +98,7 @@ export async function companyDashboard(actor: Actor | null) {
     conversion: pct(hires, total),
     shortlistRate: pct(shortlistedPlus, total),
     offerAcceptance: pct(offers("ACCEPTED"), offers("ACCEPTED") + offers("DECLINED")),
-    pipeline: byStage.map((b) => ({ name: STAGE_LABEL[b.stage], value: b._count })),
+    pipeline: byStage.map((b) => ({ name: labels[b.stage], value: b._count })),
     trend: appTrend.map((d, i) => ({ ...d, hires: (hireTrend[i] as Record<string, unknown>)?.count ?? 0 })),
     recent,
   };
@@ -114,6 +116,7 @@ const REACHED: Record<string, ApplicationStage[]> = {
 /** Funnel/conversion analytics for one job or the whole company, over applications submitted in `range`. */
 export async function recruitmentAnalytics(actor: Actor | null, opts: { jobId?: string; range: Required<Range> }) {
   const { orgId } = requireOrg(actor, "COMPANY");
+  const { labels } = await getStageSettings(orgId);
   if (opts.jobId && !(await db.job.findFirst({ where: { id: opts.jobId, orgId } }))) throw new NotFoundError("Job");
   const where: Prisma.ApplicationWhereInput = { job: { orgId, ...(opts.jobId ? { id: opts.jobId } : {}) }, appliedAt: { gte: opts.range.from, lte: opts.range.to } };
   const apps = await db.application.findMany({
@@ -157,13 +160,14 @@ export async function recruitmentAnalytics(actor: Actor | null, opts: { jobId?: 
     avgTimeToHire,
     byDate: dailySeries(apps.map((a) => ({ date: a.appliedAt })), opts.range),
     sources: Object.entries(apps.reduce<Record<string, number>>((m, a) => ((m[a.source] = (m[a.source] ?? 0) + 1), m), {})).map(([name, value]) => ({ name: name.replace("_", " ").toLowerCase(), value })),
-    currentStages: Object.entries(apps.reduce<Record<string, number>>((m, a) => ((m[STAGE_LABEL[a.stage]] = (m[STAGE_LABEL[a.stage]] ?? 0) + 1), m), {})).map(([name, value]) => ({ name, value })),
+    currentStages: Object.entries(apps.reduce<Record<string, number>>((m, a) => ((m[labels[a.stage]] = (m[labels[a.stage]] ?? 0) + 1), m), {})).map(([name, value]) => ({ name, value })),
     recruiterPerformance,
   };
 }
 
 export async function applicationsCsvRows(actor: Actor | null, opts: { jobId?: string; range: Required<Range> }) {
   const { orgId } = requireOrg(actor, "COMPANY");
+  const { labels } = await getStageSettings(orgId);
   const apps = await db.application.findMany({
     where: { job: { orgId, ...(opts.jobId ? { id: opts.jobId } : {}) }, appliedAt: { gte: opts.range.from, lte: opts.range.to } },
     include: { job: { select: { title: true } }, student: { include: { user: { select: { name: true, email: true } }, college: { select: { name: true } } } }, assignedTo: { select: { name: true } }, offer: true },
@@ -171,7 +175,7 @@ export async function applicationsCsvRows(actor: Actor | null, opts: { jobId?: s
   });
   return apps.map((a) => ({
     applicationId: a.id, job: a.job.title, candidate: a.student.user.name, email: a.student.user.email, college: a.student.college?.name ?? "",
-    graduationYear: a.student.graduationYear ?? "", cgpa: a.student.cgpa?.toString() ?? "", stage: STAGE_LABEL[a.stage], source: a.source,
+    graduationYear: a.student.graduationYear ?? "", cgpa: a.student.cgpa?.toString() ?? "", stage: labels[a.stage], source: a.source,
     rating: a.rating ?? "", tags: a.tags.join("; "), assignedTo: a.assignedTo?.name ?? "", appliedAt: a.appliedAt, hiredAt: a.hiredAt ?? "",
     offerStatus: a.offer?.status ?? "", offerSalary: a.offer?.salary ?? "",
   }));

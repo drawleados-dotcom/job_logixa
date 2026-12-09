@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { ApplicationStage } from "@prisma/client";
-import { STAGE_LABEL, RECRUITER_MOVABLE } from "@/lib/constants";
+import { RECRUITER_MOVABLE } from "@/lib/constants";
+import type { StageSettings } from "@/lib/pipeline";
 import { bulkMoveAction } from "@/server/actions/company";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { Table, THead, TBody, TR, TH, TD, Avatar } from "@/components/ui/misc";
 import { StatusBadge } from "@/components/app/page";
 import { formatDate } from "@/lib/utils";
 
-export function CandidateTable({ items }: { items: any[]; total: number; page: number; pageSize: number; searchParams: Record<string, string | undefined> }) {
+export function CandidateTable({ items, stages }: { items: any[]; stages: StageSettings; total: number; page: number; pageSize: number; searchParams: Record<string, string | undefined> }) {
   const [sel, setSel] = React.useState<string[]>([]);
   const [stage, setStage] = React.useState<ApplicationStage | "">("");
   const [pending, start] = React.useTransition();
@@ -24,7 +25,7 @@ export function CandidateTable({ items }: { items: any[]; total: number; page: n
       {sel.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b bg-accent/40 p-3 text-sm">
           <span>{sel.length} selected</span>
-          <NativeSelect value={stage} onChange={(e) => setStage(e.target.value as ApplicationStage)} className="w-48"><option value="">Move to stage…</option>{RECRUITER_MOVABLE.filter((s) => s !== "HIRED").map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</NativeSelect>
+          <NativeSelect value={stage} onChange={(e) => setStage(e.target.value as ApplicationStage)} className="w-48"><option value="">Move to stage…</option>{RECRUITER_MOVABLE.filter((s) => s !== "HIRED" && stages.enabled.includes(s)).map((s) => <option key={s} value={s}>{stages.labels[s]}</option>)}</NativeSelect>
           <Button size="sm" disabled={!stage} loading={pending} onClick={() => start(async () => {
             const r = await bulkMoveAction(sel, stage as ApplicationStage);
             if (r.ok) { toast.success(`Moved ${r.data.moved} candidate(s)`); if (r.data.failed.length) toast.error(`${r.data.failed.length} could not be moved: ${r.data.failed[0]}`); setSel([]); router.refresh(); } else toast.error(r.error);
@@ -42,7 +43,7 @@ export function CandidateTable({ items }: { items: any[]; total: number; page: n
               <TD><input type="checkbox" checked={sel.includes(a.id)} onChange={() => setSel((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))} aria-label={`Select ${a.student.user.name}`} /></TD>
               <TD><Link href={`/company/candidates/${a.id}`} className="flex items-center gap-2 font-medium hover:text-primary"><Avatar name={a.student.user.name} className="h-7 w-7 text-[10px]" />{a.student.user.name}</Link></TD>
               <TD>{a.job.title}</TD>
-              <TD><StatusBadge status={a.stage} /></TD>
+              <TD><StatusBadge status={a.stage} label={stages.labels[a.stage as ApplicationStage]} /></TD>
               <TD className="max-w-[160px] truncate">{a.student.college?.name ?? "—"}</TD>
               <TD>{a.student.cgpa ? Number(a.student.cgpa).toFixed(2) : "—"}</TD>
               <TD>{a.rating ? "★".repeat(a.rating) : "—"}</TD>

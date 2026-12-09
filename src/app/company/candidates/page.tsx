@@ -4,7 +4,8 @@ import { getActor } from "@/lib/auth/current";
 import { listPipeline, ATS_PAGE_SIZE } from "@/lib/services/applications";
 import { PageHeader, FilterBar, FilterInput, FilterSelect, Pagination, pageParam, EmptyState } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
-import { STAGE_LABEL, PIPELINE, SIDE_STAGES } from "@/lib/constants";
+import { PIPELINE, SIDE_STAGES } from "@/lib/constants";
+import { getStageSettings } from "@/lib/services/pipeline";
 import { cn } from "@/lib/utils";
 import { KanbanBoard } from "./kanban";
 import { CandidateTable } from "./table";
@@ -15,11 +16,12 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
   const actor = await getActor();
   const view = sp.view === "table" ? "table" : "board";
   const f = { jobId: sp.jobId, q: sp.q, stage: sp.stage, assigned: sp.assigned, tag: sp.tag, driveId: sp.driveId, source: sp.source, minRating: sp.minRating, page: pageParam(sp.page) };
-  const [res, jobs, members, drives] = await Promise.all([
+  const [res, jobs, members, drives, stages] = await Promise.all([
     listPipeline(actor, f, { all: view === "board" }),
     db.job.findMany({ where: { orgId: actor!.org!.id }, select: { id: true, title: true, status: true }, orderBy: { createdAt: "desc" } }),
     db.orgMember.findMany({ where: { orgId: actor!.org!.id }, include: { user: { select: { id: true, name: true } } } }),
     db.driveCompany.findMany({ where: { companyId: actor!.org!.id, status: "ACCEPTED" }, include: { drive: { select: { id: true, title: true } } } }),
+    getStageSettings(actor!.org!.id),
   ]);
   const items = JSON.parse(JSON.stringify(res.items));
   const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "view" && k !== "page") as [string, string][]).toString();
@@ -34,7 +36,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         <input type="hidden" name="view" value={view} />
         <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Name, email, skill, job" className="min-w-[200px]" />
         <FilterSelect label="Job" name="jobId" defaultValue={sp.jobId} options={jobs.map((j) => ({ value: j.id, label: `${j.title}${j.status !== "PUBLISHED" ? ` (${j.status.toLowerCase()})` : ""}` }))} />
-        <FilterSelect label="Stage" name="stage" defaultValue={sp.stage} options={[...PIPELINE, ...SIDE_STAGES].map((s) => ({ value: s, label: STAGE_LABEL[s] }))} />
+        <FilterSelect label="Stage" name="stage" defaultValue={sp.stage} options={[...PIPELINE, ...SIDE_STAGES].filter((s) => stages.enabled.includes(s) || s === sp.stage).map((s) => ({ value: s, label: stages.labels[s] }))} />
         <FilterSelect label="Assigned to" name="assigned" defaultValue={sp.assigned} options={[{ value: "me", label: "Me" }, { value: "none", label: "Unassigned" }, ...members.map((m) => ({ value: m.userId, label: m.user.name }))]} />
         <FilterInput label="Tag" name="tag" defaultValue={sp.tag} className="max-w-[140px]" />
         <FilterSelect label="Source" name="source" defaultValue={sp.source} options={[{ value: "DIRECT", label: "Direct" }, { value: "CAMPUS_DRIVE", label: "Campus drive" }, { value: "COLLEGE_SHARE", label: "College share" }]} />
@@ -42,9 +44,9 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         <FilterSelect label="Min rating" name="minRating" defaultValue={sp.minRating} options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n}★+` }))} />
       </FilterBar>
       {res.total === 0 ? <EmptyState icon={Users} title="No candidates found" description="Publish a job or relax your filters." /> : view === "board" ? (
-        <>{res.total > 500 && <p className="mb-2 text-sm text-warning">Showing the 500 most recently updated of {res.total}. Filter by job to narrow down.</p>}<KanbanBoard items={items} /></>
+        <>{res.total > 500 && <p className="mb-2 text-sm text-warning">Showing the 500 most recently updated of {res.total}. Filter by job to narrow down.</p>}<KanbanBoard items={items} stages={stages} /></>
       ) : (
-        <CandidateTable items={items} total={res.total} page={res.page} pageSize={ATS_PAGE_SIZE} searchParams={sp} />
+        <CandidateTable items={items} stages={stages} total={res.total} page={res.page} pageSize={ATS_PAGE_SIZE} searchParams={sp} />
       )}
       {view === "table" && res.total > 0 && <Pagination page={res.page} pageSize={ATS_PAGE_SIZE} total={res.total} searchParams={sp} basePath="/company/candidates" />}
     </>

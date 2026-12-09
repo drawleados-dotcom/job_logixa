@@ -327,6 +327,13 @@ type CodingProfile {
 }
 
 /// Placement rules a college sets for its own students (within platform governance).
+/// A company's choice for one hiring stage: shown or not, and the name its team sees. Order is fixed.
+type PipelineStageSetting {
+  stage   ApplicationStage
+  label   String?
+  enabled Boolean          @default(true)
+}
+
 type PlacementPolicy {
   maxOffersPerStudent   Int? // multiple-offer policy: accepted offers allowed per student
   blockAfterPlacement   Boolean @default(false) // placed students can not apply to further jobs …
@@ -464,6 +471,8 @@ model Organization {
   // Company: auto-generated job Requisition IDs, e.g. DO-2026-001
   reqPrefix             String?   // defaults to first + last letter of the company name
   reqYear               Int?      // defaults to the current year
+  // Company: hiring stages its team uses, and what they are called (empty = all stages, default names)
+  pipelineStages        PipelineStageSetting[]
   // College specific
   universityAffiliation String?
   placementPhone        String?

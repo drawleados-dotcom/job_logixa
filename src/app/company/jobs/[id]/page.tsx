@@ -11,7 +11,7 @@ import { ActionButton } from "@/components/app/action-button";
 import { deleteJobAction, setJobStatusAction } from "@/server/actions/company";
 import { pay } from "@/components/site/job-card";
 import { DuplicateJobButton } from "./duplicate";
-import { STAGE_LABEL } from "@/lib/constants";
+import { getStageSettings } from "@/lib/services/pipeline";
 import { formatDate, humanize } from "@/lib/utils";
 import { Archive, BarChart3, Eye, Pencil, Send, Users } from "lucide-react";
 
@@ -19,7 +19,7 @@ export default async function CompanyJob({ params }: { params: Promise<{ id: str
   const actor = await getActor();
   const job = await db.job.findFirst({ where: { id: (await params).id, orgId: actor!.org!.id }, include: { questions: { orderBy: { sortOrder: "asc" } }, allowedColleges: { include: { college: { select: { name: true } } } }, drive: { select: { title: true } }, createdBy: { select: { name: true } } } });
   if (!job) notFound();
-  const [stages, approvalRequired] = await Promise.all([db.application.groupBy({ by: ["stage"], where: { jobId: job.id }, _count: true }), getSetting("requireJobApproval")]);
+  const [stages, approvalRequired, stageSettings] = await Promise.all([db.application.groupBy({ by: ["stage"], where: { jobId: job.id }, _count: true }), getSetting("requireJobApproval"), getStageSettings(job.orgId)]);
   const total = stages.reduce((s, x) => s + x._count, 0);
   const editable = !["CLOSED", "ARCHIVED"].includes(job.status);
   return (
@@ -43,7 +43,7 @@ export default async function CompanyJob({ params }: { params: Promise<{ id: str
       {job.status === "DRAFT" && job.approvalNote && <div className="mb-4 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-sm"><b>Changes requested by Logixa:</b> {job.approvalNote}</div>}
       {job.moderationNote && <div className="mb-4 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-sm"><b>Moderation note:</b> {job.moderationNote}</div>}
       <div className="mb-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {(["NEW", "SCREENING", "SHORTLISTED", "INTERVIEW_1", "SELECTED", "HIRED"] as const).map((s) => <KpiCard key={s} label={STAGE_LABEL[s]} value={stages.find((x) => x.stage === s)?._count ?? 0} href={`/company/candidates?jobId=${job.id}&stage=${s}&view=table`} />)}
+        {(["NEW", "SCREENING", "SHORTLISTED", "INTERVIEW_1", "SELECTED", "HIRED"] as const).filter((s) => stageSettings.enabled.includes(s)).map((s) => <KpiCard key={s} label={stageSettings.labels[s]} value={stages.find((x) => x.stage === s)?._count ?? 0} href={`/company/candidates?jobId=${job.id}&stage=${s}&view=table`} />)}
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
