@@ -5,9 +5,9 @@ import { activity } from "../audit";
 import { notify, orgMemberIds } from "../notify";
 import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
-import { PIPELINE, ROUND_LABEL, ROUND_TO_STAGE } from "../constants";
+import { PIPELINE, RESCHEDULE_REQUEST_CUTOFF_HOURS, ROUND_LABEL, ROUND_TO_STAGE } from "../constants";
 import { getStageSettings } from "./pipeline";
-import { formatDateTime, formatMoney } from "../utils";
+import { formatDateTime, formatInTz, formatMoney } from "../utils";
 import { feedbackSchema, interviewSchema, offerSchema, offerTemplateSchema, outcomeSchema, rescheduleRequestSchema, rescheduleSchema, type InterviewInput, type OfferInput, type OfferTemplateInput } from "../validation/hiring";
 import { ORG_ADMIN_ROLES } from "../permissions";
 import { assertPolicyAllowsOfferAcceptance } from "./placement-policy";
@@ -30,10 +30,7 @@ async function loadCompanyInterview(orgId: string, interviewId: string) {
   return iv;
 }
 
-/** Formats a time in the interview's own time zone, e.g. "12 Dec 2026, 3:00 pm IST". */
-export function formatInTz(d: Date, timeZone = "Asia/Kolkata") {
-  return new Intl.DateTimeFormat("en-IN", { timeZone, day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(d);
-}
+export { formatInTz };
 
 function describe(iv: { round: keyof typeof ROUND_LABEL; scheduledAt: Date; mode: string; meetingLink?: string | null; venue?: string | null; durationMinutes: number; timezone?: string | null }) {
   return `${ROUND_LABEL[iv.round]} on ${formatInTz(iv.scheduledAt, iv.timezone ?? undefined)} (${iv.durationMinutes} min, ${iv.mode.toLowerCase()})${iv.meetingLink ? ` – ${iv.meetingLink}` : ""}${iv.venue ? ` – ${iv.venue}` : ""}`;
@@ -91,6 +88,7 @@ export async function scheduleInterview(actor: Actor | null, input: InterviewInp
       },
     });
     await interviewEvent(tx, { interviewId: created.id, action: "SCHEDULED", actorId: actor!.id, toTime: v.scheduledAt });
+    await noteInInbox(tx, app.id, `${ROUND_LABEL[v.round]} scheduled for ${formatInTz(v.scheduledAt, v.timezone)}`, true);
     if (advance) await transition(tx, app.id, app.stage, target, actor!.id, `${ROUND_LABEL[v.round]} scheduled`);
     await activity({ orgId, actorId: actor!.id, subjectUserId: app.student.userId, entityType: "Application", entityId: app.id, action: "interview.scheduled", summary: `Scheduled ${ROUND_LABEL[v.round]} with ${app.student.user.name} for ${formatDateTime(v.scheduledAt)}` }, tx);
     return created;
@@ -115,6 +113,7 @@ export async function rescheduleInterview(actor: Actor | null, interviewId: stri
       data: { scheduledAt: v.scheduledAt, durationMinutes: minutes, meetingLink: v.meetingLink ?? iv.meetingLink, venue: v.venue ?? iv.venue, rescheduleCount: { increment: 1 }, candidateConfirmed: false, reminderSentAt: null, ...CLEAR_REQUEST },
     });
     await interviewEvent(tx, { interviewId: iv.id, action: "RESCHEDULED", actorId: actor!.id, fromTime: iv.scheduledAt, toTime: v.scheduledAt, reason: v.reason });
+    await noteInInbox(tx, iv.applicationId, `${ROUND_LABEL[iv.round]} moved to ${formatInTz(v.scheduledAt, iv.timezone)}`, true);
     return u;
   });
   await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: iv.applicationId, action: "interview.rescheduled", summary: `Rescheduled ${ROUND_LABEL[iv.round]} to ${formatDateTime(v.scheduledAt)}` });
@@ -130,6 +129,7 @@ export async function setInterviewStatus(actor: Actor | null, interviewId: strin
   await db.$transaction(async (tx) => {
     await tx.interview.update({ where: { id: iv.id }, data: { status, ...CLEAR_REQUEST } });
     await interviewEvent(tx, { interviewId: iv.id, action: status, actorId: actor!.id, fromTime: iv.scheduledAt, reason });
+    if (status === "CANCELLED") await noteInInbox(tx, iv.applicationId, `${ROUND_LABEL[iv.round]} cancelled`, true);
   });
   await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: iv.applicationId, action: `interview.${status.toLowerCase()}`, summary: `${ROUND_LABEL[iv.round]} marked ${status.toLowerCase().replace("_", " ")}` });
   if (status === "CANCELLED") await notify({ userIds: [iv.application.student.userId], type: "interview.cancelled", title: `Interview cancelled: ${iv.application.job.title}`, body: `Your ${ROUND_LABEL[iv.round]} on ${formatDateTime(iv.scheduledAt)} was cancelled.${reason ? ` ${reason}` : ""}`, link: `/student/interviews` });
@@ -170,8 +170,7 @@ export async function setInterviewOutcome(actor: Actor | null, interviewId: stri
 
 const CLEAR_REQUEST = { rescheduleRequestedAt: null, rescheduleRequestTimes: [], rescheduleRequestReason: null } satisfies Prisma.InterviewUpdateInput;
 
-/** How long before an interview a candidate can still ask to move it. */
-export const RESCHEDULE_REQUEST_CUTOFF_HOURS = 2;
+export { RESCHEDULE_REQUEST_CUTOFF_HOURS };
 
 /**
  * A candidate asks to move an upcoming interview. The time doesn't change until HR accepts one of
@@ -188,6 +187,7 @@ export async function requestInterviewReschedule(actor: Actor | null, interviewI
   await db.$transaction(async (tx) => {
     await tx.interview.update({ where: { id: iv.id }, data: { rescheduleRequestedAt: new Date(), rescheduleRequestTimes: times, rescheduleRequestReason: v.reason } });
     await interviewEvent(tx, { interviewId: iv.id, action: "RESCHEDULE_REQUESTED", actorId: a.id, fromTime: iv.scheduledAt, toTime: times[0], reason: v.reason });
+    await noteInInbox(tx, iv.applicationId, `Asked to reschedule ${ROUND_LABEL[iv.round]}: ${v.reason}`, false);
     await activity({ orgId: iv.application.job.orgId, actorId: a.id, entityType: "Application", entityId: iv.applicationId, action: "interview.reschedule_requested", summary: `${a.name} asked to reschedule ${ROUND_LABEL[iv.round]}` }, tx);
   });
   const when = times.map((t) => formatInTz(t, iv.timezone)).join(" or ");
@@ -203,6 +203,7 @@ export async function declineRescheduleRequest(actor: Actor | null, interviewId:
   await db.$transaction(async (tx) => {
     await tx.interview.update({ where: { id: iv.id }, data: CLEAR_REQUEST });
     await interviewEvent(tx, { interviewId: iv.id, action: "RESCHEDULE_DECLINED", actorId: actor!.id, fromTime: iv.scheduledAt, reason: note });
+    await noteInInbox(tx, iv.applicationId, `Reschedule request declined · ${ROUND_LABEL[iv.round]} stays on ${formatInTz(iv.scheduledAt, iv.timezone)}`, true);
   });
   await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: iv.applicationId, action: "interview.reschedule_declined", summary: `Declined the request to reschedule ${ROUND_LABEL[iv.round]}` });
   await notify({ userIds: [iv.application.student.userId], type: "interview.reschedule_declined", title: `Reschedule request declined: ${iv.application.job.title}`, body: `Your ${ROUND_LABEL[iv.round]} stays on ${formatInTz(iv.scheduledAt, iv.timezone)}.${note ? ` ${note}` : ""}`, link: `/student/interviews` });

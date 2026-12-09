@@ -104,3 +104,6 @@ export type FileKind = keyof typeof FILE_RULES;
 
 /** Inbox messages: documents use FILE_RULES.document; the total stays under the server-action body limit (12 MB). */
 export const INBOX_LIMITS = { attachments: 5, totalBytes: 10 * 1024 * 1024, length: 5000 } as const;
+
+/** How long before an interview a candidate can still ask to move it. */
+export const RESCHEDULE_REQUEST_CUTOFF_HOURS = 2;

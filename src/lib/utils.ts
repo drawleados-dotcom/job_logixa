@@ -69,3 +69,8 @@ export function num(v: unknown) {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
+
+/** Formats a time in the interview's own time zone, e.g. "12 Dec 2026, 3:00 pm IST". */
+export function formatInTz(d: Date, timeZone = "Asia/Kolkata") {
+  return new Intl.DateTimeFormat("en-IN", { timeZone, day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(d);
+}

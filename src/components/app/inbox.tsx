@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Download, ExternalLink, FileText, MessagesSquare, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarClock, Download, ExternalLink, FileText, MapPin, MessagesSquare, Trophy, Video } from "lucide-react";
 import { assetUrl, privateUrl } from "@/lib/storage";
 import type { InboxThread, ThreadItem, getThread } from "@/lib/services/inbox";
 import { PageHeader, StatusBadge } from "@/components/app/page";
@@ -7,6 +7,10 @@ import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { cn, fileSize, formatDate, formatDateTime, formatMoney, timeAgo } from "@/lib/utils";
 import { OfferResponse } from "@/app/student/offers/respond";
+import { RequestReschedule } from "@/app/student/interviews/request-reschedule";
+import { confirmInterviewAction } from "@/server/actions/student";
+import { ActionButton } from "@/components/app/action-button";
+import { Badge } from "@/components/ui/badge";
 import { AutoRefresh, InboxComposer, ThreadScroll } from "./inbox-client";
 
 type Portal = "student" | "company";
@@ -126,6 +130,8 @@ async function Conversation({ portal, data }: { portal: Portal; data: Thread }) 
       <ThreadScroll count={items.length} className="flex-1 space-y-4 bg-muted/30 px-4 py-5 sm:px-6">
         {items.map((item) => item.kind === "offer" ? (
           <OfferCard key={item.id} portal={portal} item={item} applicationId={t.id} />
+        ) : item.kind === "interview" ? (
+          <InterviewCard key={item.id} portal={portal} item={item} applicationId={t.id} />
         ) : item.kind === "status" ? (
           <div key={item.id} className="flex flex-col items-center gap-1 text-center">
             <span className={cn("rounded-full px-3 py-1 text-xs shadow-sm ring-1", item.event ? "bg-brand-teal/10 ring-brand-teal/20" : "bg-card ring-black/[0.04]")}>
@@ -201,6 +207,53 @@ function OfferCard({ portal, item, applicationId }: { portal: Portal; item: Extr
             {portal === "student" && item.respond && <OfferResponse id={item.offerId} />}
             {portal === "company" && <Button asChild size="sm" variant="ghost"><Link href={`/company/candidates/${applicationId}`}>Manage offer <ArrowUpRight /></Link></Button>}
             {item.expired && <span className="text-xs text-destructive">This offer has expired.</span>}
+          </div>
+        )}
+      </article>
+    </div>
+  );
+}
+
+const MODE_LABEL: Record<string, string> = { ONLINE: "Online", PHONE: "Phone call", ONSITE: "In person", CAMPUS: "On campus" };
+
+/** A scheduled interview: when, how to join, and (for the student, while it is upcoming) Confirm / Request reschedule. */
+function InterviewCard({ portal, item, applicationId }: { portal: Portal; item: Extract<ThreadItem, { kind: "interview" }>; applicationId: string }) {
+  const active = item.status === "SCHEDULED";
+  return (
+    <div className={cn("flex flex-col", item.mine ? "items-end" : "items-start")}>
+      <span className="mb-1 px-1 text-[11px] text-muted-foreground">{item.author} · {formatDateTime(item.at)}</span>
+      <article aria-label={`Interview: ${item.round}`} className={cn("w-full max-w-md overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-primary/20", item.mine ? "rounded-br-lg" : "rounded-bl-lg")}>
+        <header className="flex items-center gap-3 bg-primary/[0.07] px-4 py-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card text-primary"><CalendarClock aria-hidden="true" className="h-4 w-4" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{portal === "student" ? "You're invited to an interview" : "Interview scheduled"}</p>
+            <h3 className="truncate font-display text-sm font-semibold">{item.round}</h3>
+          </div>
+          {!active ? <StatusBadge status={item.status} /> : item.rescheduled && <Badge variant="warning">Rescheduled</Badge>}
+        </header>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 px-4 py-3 text-sm">
+          <div className="col-span-2 min-w-0"><dt className="text-[11px] text-muted-foreground">When</dt><dd className={cn("font-medium", !active && "text-muted-foreground line-through")}>{item.when}</dd></div>
+          <div className="min-w-0"><dt className="text-[11px] text-muted-foreground">Duration</dt><dd className="font-medium">{item.durationMinutes} min</dd></div>
+          <div className="min-w-0"><dt className="text-[11px] text-muted-foreground">Mode</dt><dd className="font-medium">{MODE_LABEL[item.mode] ?? item.mode}</dd></div>
+          {item.venue && <div className="col-span-2 min-w-0"><dt className="text-[11px] text-muted-foreground">Venue</dt><dd className="flex items-start gap-1 font-medium"><MapPin aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />{item.venue}</dd></div>}
+        </dl>
+        {item.instructions && <p className="mx-4 mb-3 whitespace-pre-line rounded-2xl bg-muted/60 px-3 py-2 text-xs"><b>Instructions:</b> {item.instructions}</p>}
+        {item.requestedTimes.length > 0 && (
+          <p className="mx-4 mb-3 rounded-2xl bg-warning/[0.08] px-3 py-2 text-xs ring-1 ring-warning/20">
+            <b>Reschedule requested</b> — {portal === "student" ? "you" : "the candidate"} suggested {item.requestedTimes.join(", ")}. The interview stays at its current time until {portal === "student" ? "the employer accepts" : "you accept one"}.
+          </p>
+        )}
+        {active && (item.meetingLink || item.confirmed || item.canConfirm || item.canRequestReschedule || portal === "company") && (
+          <div className="flex flex-wrap items-center gap-2 border-t px-4 py-3">
+            {item.meetingLink && (
+              <a href={item.meetingLink} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 rounded-full bg-brand-teal px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-teal/90">
+                <Video aria-hidden="true" className="h-4 w-4" />Join meeting<ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+              </a>
+            )}
+            {item.confirmed ? <Badge variant="success">{portal === "student" ? "Attendance confirmed" : "Candidate confirmed"}</Badge>
+              : item.canConfirm && <ActionButton size="sm" action={confirmInterviewAction.bind(null, item.interviewId)}>Confirm attendance</ActionButton>}
+            {item.canRequestReschedule && <RequestReschedule interviewId={item.interviewId} current={item.when} pending={item.requestedTimes.length > 0} />}
+            {portal === "company" && <Button asChild size="sm" variant="ghost"><Link href={`/company/candidates/${applicationId}`}>Manage interview <ArrowUpRight /></Link></Button>}
           </div>
         )}
       </article>

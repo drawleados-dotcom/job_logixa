@@ -6,7 +6,8 @@ import { notify, orgMemberIds } from "../notify";
 import { requireActor, requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { saveUpload, storage } from "../storage";
-import { INBOX_LIMITS, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
+import { INBOX_LIMITS, RESCHEDULE_REQUEST_CUTOFF_HOURS, ROUND_LABEL, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
+import { formatInTz } from "../utils";
 import { stageName } from "../pipeline";
 import { getStageSettings } from "./pipeline";
 
@@ -14,7 +15,9 @@ import { getStageSettings } from "./pipeline";
  * Inbox: one conversation per application, between the student and the company's recruiters.
  * The conversation shows the application's stage changes as status updates (from
  * ApplicationStageHistory), the offer once it is sent (from OfferEvent: the terms and letter, questions
- * and answers, the candidate's decision) and the messages both sides send, with documents attached.
+ * and answers, the candidate's decision), each interview the company schedules (from Interview and
+ * InterviewEvent: the time, how to join, later moves and cancellations) and the messages both sides
+ * send, with documents attached.
  */
 
 const MAX_ATTACHMENTS = INBOX_LIMITS.attachments;
@@ -88,7 +91,14 @@ export type ThreadItem =
   | { kind: "status"; id: string; at: Date; label: string; note: string | null; event?: boolean }
   | { kind: "message"; id: string; at: Date; mine: boolean; author: string; body: string; tag?: string; attachments: { name: string; key: string; mimeType: string; size: number }[]; link?: { url: string; label: string } | null }
   // A sent offer. Only the latest one carries the letter and, while it awaits an answer, respond = true.
-  | { kind: "offer"; id: string; at: Date; mine: boolean; author: string; offerId: string; version: number; terms: OfferTerms; perMonth: boolean; letterKey: string | null; respond: boolean; expired: boolean };
+  | { kind: "offer"; id: string; at: Date; mine: boolean; author: string; offerId: string; version: number; terms: OfferTerms; perMonth: boolean; letterKey: string | null; respond: boolean; expired: boolean }
+  // A scheduled interview as it stands now (its latest time, link and status). The student can
+  // confirm it or ask to move it while it is upcoming.
+  | {
+    kind: "interview"; id: string; at: Date; mine: boolean; author: string; interviewId: string; round: string; when: string; durationMinutes: number;
+    mode: string; meetingLink: string | null; venue: string | null; instructions: string | null; status: string; rescheduled: boolean;
+    confirmed: boolean; requestedTimes: string[]; canConfirm: boolean; canRequestReschedule: boolean;
+  };
 
 /**
  * Records something said in the conversation outside a message (an offer sent, accepted or asked
@@ -116,6 +126,7 @@ export async function getThread(actor: Actor | null, applicationId: string) {
     },
   });
   if (!app) throw new NotFoundError("Conversation");
+  const interviews = await db.interview.findMany({ where: { applicationId: app.id }, include: { events: { orderBy: { createdAt: "asc" } } }, orderBy: { createdAt: "asc" } });
   const unreadField = s.side === "student" ? "studentUnread" : "companyUnread";
   const wasUnread = Boolean(app[unreadField]);
   if (wasUnread) await db.application.update({ where: { id: app.id }, data: { [unreadField]: false } });
@@ -132,7 +143,7 @@ export async function getThread(actor: Actor | null, applicationId: string) {
   }
   const orgName = app.job.org.name;
   const offerEvents = app.offer?.events ?? [];
-  const offerActorIds = [...new Set(offerEvents.map((e) => e.actorId).filter((id): id is string => !!id))];
+  const offerActorIds = [...new Set([...offerEvents.map((e) => e.actorId), ...interviews.map((iv) => iv.createdById)].filter((id): id is string => !!id))];
   const offerActors = new Map((offerActorIds.length ? await db.user.findMany({ where: { id: { in: offerActorIds } }, select: { id: true, name: true } }) : []).map((u) => [u.id, u.name]));
   /** Who wrote something, as the reader sees it. */
   const authorOf = (fromCompany: boolean, authorId: string | null, name: string | null | undefined) => fromCompany
@@ -189,7 +200,39 @@ export async function getThread(actor: Actor | null, applicationId: string) {
       }
     }
   }
-  const items = [...statuses, ...messages, ...offerItems].sort((a, b) => a.at.getTime() - b.at.getTime());
+  // Interviews: one card each, then a note in the conversation when it is moved, cancelled or the
+  // candidate asks for another time. Attendance, feedback and decisions stay with the recruiters.
+  const interviewItems: ThreadItem[] = [];
+  const now = Date.now();
+  for (const iv of interviews) {
+    const round = ROUND_LABEL[iv.round];
+    const tz = (d: Date) => formatInTz(d, iv.timezone);
+    const upcoming = iv.status === "SCHEDULED" && iv.scheduledAt.getTime() >= now;
+    const scheduled = iv.events.find((e) => e.action === "SCHEDULED");
+    const author = iv.createdById ? offerActors.get(iv.createdById) : null;
+    interviewItems.push({
+      kind: "interview", id: iv.id, at: scheduled?.createdAt ?? iv.createdAt, mine: mine(true), author: authorOf(true, iv.createdById, author), interviewId: iv.id, round,
+      when: tz(iv.scheduledAt), durationMinutes: iv.durationMinutes, mode: iv.mode, meetingLink: iv.meetingLink, venue: iv.venue, instructions: iv.instructions,
+      status: iv.status, rescheduled: iv.rescheduleCount > 0, confirmed: iv.candidateConfirmed,
+      requestedTimes: iv.status === "SCHEDULED" && iv.rescheduleRequestedAt ? (iv.rescheduleRequestTimes ?? []).map(tz) : [],
+      canConfirm: s.side === "student" && upcoming && !iv.candidateConfirmed && !iv.rescheduleRequestedAt,
+      canRequestReschedule: s.side === "student" && upcoming && iv.scheduledAt.getTime() - now >= RESCHEDULE_REQUEST_CUTOFF_HOURS * 3600_000,
+    });
+    for (const e of iv.events) {
+      const pill = (label: string, note: string | null = null) => interviewItems.push({ kind: "status", id: e.id, at: e.createdAt, label, note, event: true });
+      switch (e.action) {
+        case "RESCHEDULED": pill(`${round} moved to ${e.toTime ? tz(e.toTime) : "a new time"}`, e.reason); break;
+        case "RESCHEDULE_REQUESTED": {
+          const asked = s.side === "student" ? `You asked to reschedule ${round}` : `${app.student.user.name} asked to reschedule ${round}`;
+          pill(asked, e.reason); break;
+        }
+        case "RESCHEDULE_DECLINED": pill(`Reschedule request declined · ${round} stays on ${e.fromTime ? tz(e.fromTime) : "its current time"}`, e.reason); break;
+        case "CANCELLED": pill(`${round} cancelled`, e.reason); break;
+        case "NO_SHOW": if (s.side === "company") pill(`${round} marked no-show`, e.reason); break;
+      }
+    }
+  }
+  const items = [...statuses, ...messages, ...offerItems, ...interviewItems].sort((a, b) => a.at.getTime() - b.at.getTime());
 
   return {
     side: s.side,
