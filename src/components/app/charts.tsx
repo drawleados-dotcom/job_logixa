@@ -10,12 +10,12 @@ function Empty() {
   return <div className="flex h-full min-h-[200px] items-center justify-center text-sm text-muted-foreground">No data for this period</div>;
 }
 
-export function TrendChart({ data, xKey = "date", series, height = 260 }: { data: any[]; xKey?: string; series: { key: string; label: string }[]; height?: number }) {
+export function TrendChart({ data, xKey = "date", series, height = 260, maxTicks = 7 }: { data: any[]; xKey?: string; series: { key: string; label: string }[]; height?: number; maxTicks?: number }) {
   if (!data.length) return <Empty />;
   // Days with nothing recorded carry no key at all; treat them as 0 so the line doesn't break.
   const rows = data.map((d) => ({ ...d, ...Object.fromEntries(series.map((s) => [s.key, Number(d[s.key] ?? 0)])) }));
-  // About seven evenly spaced date labels, whatever the range.
-  const interval = Math.max(0, Math.ceil(rows.length / 7) - 1);
+  // About maxTicks evenly spaced date labels (seven by default), whatever the range.
+  const interval = Math.max(0, Math.ceil(rows.length / maxTicks) - 1);
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={rows} margin={{ left: -20, right: 12, top: 8 }}>
