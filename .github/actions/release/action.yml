@@ -1,14 +1,21 @@
 name: Release on the server
 description: >
-  Runs `logixa-deploy deploy <commit>` on the VPS with the pipeline's SSH key (which can run nothing
-  else; see deploy/ci-deploy.sh), then checks the live site. Expects DEPLOY_HOST and DEPLOY_HOST_KEY
-  in the environment.
+  Runs `logixa-deploy deploy <commit> <app digest> <tools digest>` on the VPS with the pipeline's SSH
+  key (which can run nothing else; see deploy/ci-deploy.sh): the server pulls exactly the images CI
+  tested, by digest. Then checks the live site. Expects DEPLOY_HOST and DEPLOY_HOST_KEY in the
+  environment.
 inputs:
   ssh-key:
     description: The pipeline's private SSH key (repository secret DEPLOY_SSH_KEY)
     required: true
   token:
     description: Short-lived GitHub token the server uses to fetch the commit and pull its images (contents + packages read)
+    required: true
+  app:
+    description: Digest (sha256:…) of the tested logixa-app image
+    required: true
+  tools:
+    description: Digest (sha256:…) of the tested logixa-tools image
     required: true
 runs:
   using: composite
@@ -18,7 +25,12 @@ runs:
       env:
         SSH_KEY: ${{ inputs.ssh-key }}
         FETCH_TOKEN: ${{ inputs.token }}
+        APP: ${{ inputs.app }}
+        TOOLS: ${{ inputs.tools }}
       run: |
+        for d in "$APP" "$TOOLS"; do
+          [[ $d =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Not an image digest: '$d'"; exit 1; }
+        done
         if [ -z "$SSH_KEY" ]; then
           echo "::error::The DEPLOY_SSH_KEY repository secret is not set (see deploy/README.md)."
           exit 1
@@ -29,7 +41,7 @@ runs:
         echo "$DEPLOY_HOST $DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
         # This key can only run /usr/local/sbin/logixa-deploy (deploy/ci-deploy.sh) on the server.
         printf '%s\n' "$FETCH_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-          -o ServerAliveInterval=30 "root@$DEPLOY_HOST" deploy "$GITHUB_SHA"
+          -o ServerAliveInterval=30 "root@$DEPLOY_HOST" deploy "$GITHUB_SHA" "$APP" "$TOOLS"
 
     - name: Check the live site
       shell: bash

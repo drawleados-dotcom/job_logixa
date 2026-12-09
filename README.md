@@ -159,11 +159,11 @@ On a review/staging server without SMTP or an SMS gateway, `SHOW_UNSENT_MESSAGES
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | Pull requests and pushes to any branch except `main` | Lint, type-check, the 52 tests (MongoDB replica set in Docker), production build, then `scripts/ci-smoke.sh`: the standalone server with demo data, every page smoke-tested |
-| `deploy.yml` | Every push to `main` (or *Run workflow*) | The same CI, then releases that commit on logixa.drawlead.com. The server builds the images, syncs the database and swaps the app, and puts the previous version back automatically if the new one doesn't report healthy |
+| `ci.yml` | Pull requests and pushes to any branch except `main` (never deploys) | In parallel: lint + type-check, every test (MongoDB replica set in Docker), and the release images built once; then those exact images are smoke-tested (`scripts/ci-smoke-image.sh`: every page with demo data). Only then are the digests tagged `sha-<commit>` and `<tree id>` |
+| `deploy.yml` | Every push to `main` (or *Run workflow*) | Finds the images CI tested for that commit, pins their digests and releases exactly those on logixa.drawlead.com (runs the full CI first if nothing tested it). The server never builds; it checks the running image and puts the previous version back automatically if the new one doesn't report healthy |
 | `rollback.yml` | *Run workflow* | Puts the previous release back |
 
-So the normal flow is: work on a branch → open a pull request (CI runs) → merge to `main` → it goes live. Server-side details and the one-time setup are in `deploy/README.md`.
+So the normal flow is: work on a feature branch (CI runs on every push) → when `CI result` is green, move `main` to that commit (fast-forward or pull request) → it goes live in about a minute. Server-side details and the one-time setup are in `deploy/README.md`.
 
 ---
 
