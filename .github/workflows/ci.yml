@@ -70,6 +70,9 @@ jobs:
       - name: Test the server's deploy script (fake Docker and registry)
         run: bash deploy/ci-deploy.test.sh
 
+      - name: Test the image lookup Deploy uses (fake registry)
+        run: bash .github/scripts/find-images.test.sh
+
   tests:
     name: Tests
     runs-on: ubuntu-latest
@@ -130,7 +133,7 @@ jobs:
           case $status in
             0) echo "$out" >> "$GITHUB_OUTPUT" ;;
             1) echo "Nothing published for this source yet: building." ;;
-            *) exit "$status" ;;
+            *) echo "::warning::The published images for this source tree are not usable (see above): building them again." ;;
           esac
 
       - name: Set up the image builder
@@ -265,7 +268,7 @@ jobs:
           # doesn't change an image: the tags point at the very digests that were smoke-tested.
           for name in logixa-tools logixa-app; do
             if [ "$name" = logixa-app ]; then digest=$APP; else digest=$TOOLS; fi
-            docker buildx imagetools create -t "$REGISTRY/$name:sha-$GITHUB_SHA" -t "$REGISTRY/$name:$TREE" "$REGISTRY/$name@$digest"
+            docker buildx imagetools create --prefer-index=false -t "$REGISTRY/$name:sha-$GITHUB_SHA" -t "$REGISTRY/$name:$TREE" "$REGISTRY/$name@$digest"
           done
 
       # The same lookup Deploy uses, so it is exercised on every branch, not first on main.

@@ -24,8 +24,8 @@ runs:
           [[ $d =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Not an image digest: '$d'"; exit 1; }
         done
         # Tools first: the app tag is the signal that both are there.
-        docker buildx imagetools create -t "$REGISTRY/logixa-tools:sha-$GITHUB_SHA" "$REGISTRY/logixa-tools@$TOOLS"
-        docker buildx imagetools create -t "$REGISTRY/logixa-app:sha-$GITHUB_SHA" "$REGISTRY/logixa-app@$APP"
+        docker buildx imagetools create --prefer-index=false -t "$REGISTRY/logixa-tools:sha-$GITHUB_SHA" "$REGISTRY/logixa-tools@$TOOLS"
+        docker buildx imagetools create --prefer-index=false -t "$REGISTRY/logixa-app:sha-$GITHUB_SHA" "$REGISTRY/logixa-app@$APP"
         out=$(bash "$GITHUB_ACTION_PATH/../../scripts/find-images.sh" "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')")
         if ! grep -qx "found=sha" <<< "$out" || ! grep -qx "app=$APP" <<< "$out" || ! grep -qx "tools=$TOOLS" <<< "$out"; then
           echo "::error::sha-$GITHUB_SHA does not point at the tested digests after promotion"
