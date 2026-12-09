@@ -1,27 +1,43 @@
 name: Deploy
 
-# Every push to main releases that commit on the VPS (logixa.drawlead.com).
+# Every push to main releases that commit on the VPS (logixa.drawlead.com), using only images that
+# passed every CI check (ci.yml), pinned by digest:
 #
-# Fast path (well under a minute): CI already built and tested this exact source on the branch or
-# pull request before it was merged, and published its images tagged with the commit's tree id
-# (ci.yml). The server pulls them, syncs the database only if the schema changed, swaps the app, and
-# rolls back on its own if the new version doesn't report healthy (deploy/ci-deploy.sh, installed
-# there as logixa-deploy).
+# 1. Find the tested images: logixa-app / logixa-tools tagged sha-<commit> (CI ran on this very
+#    commit on its feature branch, and main was fast-forwarded to it), or else tagged <tree id> (a
+#    merge commit with the same files). Both must carry CI's label for this source tree
+#    (.github/scripts/find-images.sh). The tags are resolved to digests once, here.
+# 2. Promote: if they were found by tree, tag the same digests sha-<this commit> too, so the
+#    registry says which commit is live. Nothing is rebuilt; the digests can't change.
+# 3. Release: the server pulls exactly those digests, checks their label again, syncs the database
+#    only if the schema changed, swaps the app, and checks that the running container is that image.
+#    If the new version doesn't report healthy, the previous one is put back automatically
+#    (deploy/ci-deploy.sh, installed there as logixa-deploy). If the images can't be pulled, the
+#    deploy fails and the running version is left alone: the server never builds images itself.
 #
-# If those images don't exist yet, the deploy waits while CI runs are still in progress (e.g. the
-# branch was merged before its CI finished), and if none of them publishes the images, it runs CI
-# itself first and then releases (several minutes). "Run workflow" redeploys main by hand.
+# Fast path (about a minute): the branch's CI passed before main moved to it. If CI for this source
+# is still running, the deploy waits for it. If nothing has tested this source (a commit made
+# directly on main, or main moved before the merge), CI runs here first in full (slow path).
+#
+# "Run workflow" redeploys main by hand. With "dry run" it only finds and checks the images for the
+# chosen branch and releases nothing; it works on any branch, so the lookup can be tried before a
+# change reaches main.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only find and check the tested images; release nothing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 # One release at a time. A push that arrives during a deploy waits for it instead of cancelling it.
 concurrency:
-  group: deploy-production
+  group: ${{ inputs.dry-run && format('deploy-dry-run-{0}', github.ref) || 'deploy-production' }}
   cancel-in-progress: false
 
 env:
@@ -31,23 +47,54 @@ env:
   DEPLOY_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDwA3/ZETl7kSgaMu5w3xM+NjrBCoP7FtJG00uvE32lT
 
 jobs:
-  release:
-    name: Deploy to logixa.drawlead.com
+  dry-run:
+    name: Find and check the tested images (dry run)
+    if: inputs.dry-run
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     permissions:
       contents: read
-      packages: read   # the server pulls the images with this job's token
-      actions: read    # to see whether CI runs are still in progress
-    environment:
-      name: production
-      url: https://logixa.drawlead.com
-    outputs:
-      ready: ${{ steps.images.outputs.ready }}
+      packages: read
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github/actions
+          sparse-checkout: .github
+
+      - name: Find the images CI built and tested from this source
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin > /dev/null
+          tree=$(git rev-parse 'HEAD^{tree}')
+          status=0
+          out=$(bash .github/scripts/find-images.sh "$GITHUB_SHA" "$tree") || status=$?
+          echo "$out"
+          case $status in
+            0) echo "A deploy of ${GITHUB_SHA:0:12} would release these digests (nothing was released: dry run)." ;;
+            1) echo "::warning::No tested images for ${GITHUB_SHA:0:12}: a deploy would run CI first (slow path)." ;;
+            *) exit "$status" ;;
+          esac
+
+  # Finds and promotes the images. Its token can tag images (packages: write), so it is kept away
+  # from the server, which gets the read-only token of the `release` job.
+  find:
+    name: Find the tested images
+    # Only main is ever released (the server refuses any other commit as well).
+    if: ${{ !inputs.dry-run && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write  # to tag the promoted digests sha-<commit>
+      actions: read    # to see whether CI runs are still in progress
+    outputs:
+      ready: ${{ steps.images.outputs.ready }}
+      app: ${{ steps.images.outputs.app }}
+      tools: ${{ steps.images.outputs.tools }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
 
       - name: Find the images CI built and tested from this source
         id: images
@@ -56,9 +103,14 @@ jobs:
         run: |
           tree=$(git rev-parse 'HEAD^{tree}')
           printf '%s\n' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin > /dev/null
-          published() {
-            docker buildx imagetools inspect "$REGISTRY/logixa-app:$tree" > /dev/null 2>&1 &&
-              docker buildx imagetools inspect "$REGISTRY/logixa-tools:$tree" > /dev/null 2>&1
+          find_images() {  # writes the outputs and succeeds when found; exits the step on a bad tag
+            local out status=0
+            out=$(bash .github/scripts/find-images.sh "$GITHUB_SHA" "$tree") || status=$?
+            case $status in
+              0) echo "$out" >> "$GITHUB_OUTPUT"; return 0 ;;
+              1) return 1 ;;
+              *) exit "$status" ;;
+            esac
           }
           ci_running() {  # an API error counts as "no", so the deploy falls back to running CI itself
             local status count
@@ -71,9 +123,9 @@ jobs:
           ready=false
           deadline=$((SECONDS + 1800))
           while :; do
-            if published; then ready=true; break; fi
+            if find_images; then ready=true; break; fi
             if ! ci_running; then
-              if published; then ready=true; fi   # it may have been published just now
+              if find_images; then ready=true; fi   # it may have been published just now
               break
             fi
             [ "$SECONDS" -lt "$deadline" ] || break
@@ -81,34 +133,87 @@ jobs:
             sleep 10
           done
           echo "ready=$ready" >> "$GITHUB_OUTPUT"
-          if [ "$ready" = true ]; then
-            echo "Tested images found for source tree $tree."
-          else
-            echo "::notice::No tested images for source tree $tree, so CI runs here first (slow path). Merge after the branch's CI is green for a fast deploy."
+          if [ "$ready" != true ]; then
+            echo "::notice::No tested images for source tree $tree, so CI runs here first (slow path). Let the branch's CI pass before moving main for a fast deploy."
           fi
 
-      - name: Release
+      - name: Promote the tested images to this commit
         if: steps.images.outputs.ready == 'true'
+        uses: ./.github/actions/promote
+        with:
+          app: ${{ steps.images.outputs.app }}
+          tools: ${{ steps.images.outputs.tools }}
+
+  release:
+    name: Deploy to logixa.drawlead.com
+    needs: find
+    if: needs.find.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read   # the server fetches the commit and pulls the images with this job's token
+    environment:
+      name: production
+      url: https://logixa.drawlead.com
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+
+      - name: Release
         uses: ./.github/actions/release
         with:
           ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
           token: ${{ github.token }}
+          app: ${{ needs.find.outputs.app }}
+          tools: ${{ needs.find.outputs.tools }}
 
-  # Slow path: nothing has tested this source yet.
+  # Slow path: nothing has tested this source yet. The full CI, then the same promotion and release.
   ci:
     name: CI
-    needs: release
-    if: needs.release.outputs.ready == 'false'
+    needs: find
+    if: needs.find.outputs.ready == 'false'
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
       packages: write
 
-  release-after-ci:
-    name: Deploy to logixa.drawlead.com (after CI)
+  find-after-ci:
+    name: Find the images CI just tested
     needs: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      app: ${{ steps.images.outputs.app }}
+      tools: ${{ steps.images.outputs.tools }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+
+      - name: Find the images CI just tested
+        id: images
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin > /dev/null
+          bash .github/scripts/find-images.sh "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - name: Promote the tested images to this commit
+        uses: ./.github/actions/promote
+        with:
+          app: ${{ steps.images.outputs.app }}
+          tools: ${{ steps.images.outputs.tools }}
+
+  release-after-ci:
+    name: Deploy to logixa.drawlead.com (after CI)
+    needs: find-after-ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: read
@@ -118,10 +223,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github/actions
+          sparse-checkout: .github
 
       - name: Release
         uses: ./.github/actions/release
         with:
           ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
           token: ${{ github.token }}
+          app: ${{ needs.find-after-ci.outputs.app }}
+          tools: ${{ needs.find-after-ci.outputs.tools }}

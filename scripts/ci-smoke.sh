@@ -2,7 +2,8 @@
 # Smoke-tests the production build the way the Docker image runs it: the standalone server is copied
 # out of the project folder (so nothing missing from Next's file trace is quietly picked up from
 # ./node_modules), the demo data is loaded into a new, empty database, and every page of every
-# portal is requested by scripts/smoke-pages.ts. Used by CI after `npm run build`.
+# portal is requested by scripts/smoke-pages.ts. For a local `npm run build`; CI smoke-tests the
+# release image itself instead (scripts/ci-smoke-image.sh).
 #
 #   DATABASE_URL='mongodb://127.0.0.1:27017/logixa_smoke?replicaSet=rs0' APP_SECRET=<32+ chars> scripts/ci-smoke.sh
 #

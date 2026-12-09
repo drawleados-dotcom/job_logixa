@@ -1,14 +1,24 @@
 name: CI
 
-# Lint, type-check, test, build and smoke-test every page, and build the release images.
-# Runs on pull requests and on pushes to any branch except main. Pushes to main use it from the
-# Deploy workflow (deploy.yml) only when it hasn't already run on that exact source.
+# Checks every change and builds the release images, once. Runs on pull requests and on pushes to any
+# branch except main. Pushes to main use it from the Deploy workflow (deploy.yml) only when nothing
+# has tested that source yet.
 #
-# Release images: `image` builds logixa-app and logixa-tools next to the checks and pushes them
-# untagged; once the checks pass too, `publish` tags them in ghcr.io with the commit's *tree* id (a
-# hash of the source files). A merge commit has the same tree as the branch it merges (when main
-# hasn't moved meanwhile), so after merging, the Deploy workflow finds tested images waiting and
-# releases in well under a minute. A tag therefore always means "this source passed CI".
+#   checks ─────────────────────┐
+#   tests ──────────────────────┼─► publish ─► CI result
+#   image ─► smoke ─────────────┘
+#
+# - checks / tests: lint, type-check, pipeline scripts, and every test against MongoDB.
+# - image: builds logixa-app and logixa-tools ONCE and pushes them untagged, by digest. Next.js's
+#   build cache is carried between runs (registry image logixa-next-cache), so unchanged code isn't
+#   compiled again.
+# - smoke: runs THAT app image (by digest) with demo data and requests every page of every portal.
+# - publish: only when all of the above passed, tags those same digests in ghcr.io with
+#     sha-<commit>  which code this is (traceability)
+#     <tree id>     the hash of the source files, so a merge or fast-forward to main with identical
+#                   files deploys these tested images without building anything again
+#   A tag therefore always means "this exact image passed every check". Deploy pins the digest.
+# - CI result: one check that is green only if every job above succeeded (branch protection).
 on:
   pull_request:
   push:
@@ -24,15 +34,13 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io/${{ github.repository_owner }}
+  NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  verify:
-    name: Lint, test, build, smoke test
+  checks:
+    name: Lint and type-check
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
-      TEST_DATABASE_URL: mongodb://127.0.0.1:27017/logixa_test?replicaSet=rs0
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -40,18 +48,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-
-      - name: Start MongoDB (single-node replica set, like production)
-        run: |
-          docker run -d --name mongo -p 127.0.0.1:27017:27017 mongo:8 --replSet rs0 --bind_ip_all
-          for _ in $(seq 1 60); do
-            if docker exec mongo mongosh --quiet --eval "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }) }; quit(db.hello().isWritablePrimary ? 0 : 1)" > /dev/null 2>&1; then
-              exit 0
-            fi
-            sleep 2
-          done
-          docker logs mongo
-          exit 1
 
       - name: Install dependencies
         run: npm ci
@@ -65,17 +61,42 @@ jobs:
       - name: Type-check
         run: npm run typecheck
 
+      - name: Check the workflows
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color -shellcheck=
+
+      - name: Check the pipeline scripts
+        run: shellcheck -S warning deploy/ci-deploy.sh scripts/ci-smoke-image.sh .github/scripts/find-images.sh
+
+      - name: Test the server's deploy script (fake Docker and registry)
+        run: bash deploy/ci-deploy.test.sh
+
+      - name: Test the image lookup Deploy uses (fake registry)
+        run: bash .github/scripts/find-images.test.sh
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TEST_DATABASE_URL: mongodb://127.0.0.1:27017/logixa_test?replicaSet=rs0
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/mongo
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate the Prisma client
+        run: npx prisma generate
+
       - name: Tests
         run: npm test
-
-      - name: Production build
-        run: npm run build
-
-      - name: Smoke-test every page on the production build
-        env:
-          DATABASE_URL: mongodb://127.0.0.1:27017/logixa_smoke?replicaSet=rs0
-          APP_SECRET: ci-smoke-only-secret-0123456789abcdef
-        run: bash scripts/ci-smoke.sh
 
   image:
     name: Build the release images
@@ -86,8 +107,8 @@ jobs:
       packages: write
     outputs:
       tree: ${{ steps.tree.outputs.tree }}
-      app: ${{ steps.build.outputs.app }}
-      tools: ${{ steps.build.outputs.tools }}
+      app: ${{ steps.found.outputs.app || steps.build.outputs.app }}
+      tools: ${{ steps.found.outputs.tools || steps.build.outputs.tools }}
     steps:
       - uses: actions/checkout@v5
 
@@ -96,24 +117,52 @@ jobs:
           TOKEN: ${{ github.token }}
         run: printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-      - name: Check whether this source is already published
+      - name: Source tree id
         id: tree
-        run: |
-          tree=$(git rev-parse 'HEAD^{tree}')
-          echo "tree=$tree" >> "$GITHUB_OUTPUT"
-          if docker buildx imagetools inspect "$REGISTRY/logixa-app:$tree" > /dev/null 2>&1 &&
-            docker buildx imagetools inspect "$REGISTRY/logixa-tools:$tree" > /dev/null 2>&1; then
-            echo "Images for source tree $tree are already built and tested; nothing to do."
-            echo "published=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
-      - name: Build and push (untagged until the checks pass)
-        id: build
-        if: steps.tree.outputs.published != 'true'
+      # The same files were built and passed every check before (e.g. a rebase that changed nothing):
+      # reuse those images. They are smoke-tested again below all the same.
+      - name: Look for tested images of this source
+        id: found
         env:
           TREE: ${{ steps.tree.outputs.tree }}
         run: |
-          docker buildx create --use --driver docker-container > /dev/null
+          status=0
+          out=$(bash .github/scripts/find-images.sh "$GITHUB_SHA" "$TREE") || status=$?
+          case $status in
+            0) echo "$out" >> "$GITHUB_OUTPUT" ;;
+            1) echo "Nothing published for this source yet: building." ;;
+            *) echo "::warning::The published images for this source tree are not usable (see above): building them again." ;;
+          esac
+
+      - name: Set up the image builder
+        if: steps.found.outputs.app == ''
+        run: docker buildx create --use --driver docker-container > /dev/null
+
+      # Next.js's build cache lives in a BuildKit cache mount (Dockerfile, stage `build`). A fresh
+      # runner starts with it empty, so it is loaded from the last run's copy. Best effort: without
+      # it the build is only slower.
+      - name: Restore the Next.js build cache
+        if: steps.found.outputs.app == ''
+        continue-on-error: true
+        run: |
+          ctx=$(mktemp -d)
+          cat > "$ctx/Dockerfile" <<EOF
+          FROM $REGISTRY/logixa-next-cache:latest AS saved
+          FROM busybox:1.37
+          RUN --mount=type=cache,id=logixa-next-cache,target=/cache \
+              --mount=type=bind,from=saved,target=/saved \
+              cp -a /saved/. /cache/ && du -sh /cache
+          EOF
+          docker buildx build --progress=plain --no-cache "$ctx"
+
+      - name: Build and push (untagged until every check passes)
+        id: build
+        if: steps.found.outputs.app == ''
+        env:
+          TREE: ${{ steps.tree.outputs.tree }}
+        run: |
           # Layer cache in the registry, so unchanged layers (dependencies above all) keep the same
           # digest from one release to the next and the server doesn't download them again.
           cache=type=registry,ref=$REGISTRY/logixa-app:buildcache
@@ -134,24 +183,130 @@ jobs:
           tools=$(build logixa-tools "$RUNNER_TEMP/tools.json" --target tools)
           echo "app=$app" >> "$GITHUB_OUTPUT"
           echo "tools=$tools" >> "$GITHUB_OUTPUT"
+          echo "Built logixa-app@$app and logixa-tools@$tools"
+
+      - name: Save the Next.js build cache
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          ctx=$(mktemp -d)
+          # Past 1.5 GB the cache starts over, so it can't grow without bound.
+          cat > "$ctx/Dockerfile" <<'EOF'
+          FROM busybox:1.37 AS copy
+          RUN --mount=type=cache,id=logixa-next-cache,target=/cache \
+              mkdir /out && if [ "$(du -sm /cache | cut -f1)" -lt 1536 ]; then cp -a /cache/. /out/; fi && du -sh /out
+          FROM scratch
+          COPY --from=copy /out /
+          EOF
+          docker buildx build --progress=plain --no-cache --provenance=false \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --output "type=image,name=$REGISTRY/logixa-next-cache:latest,push=true,oci-mediatypes=true,compression=zstd,compression-level=3,force-compression=true" \
+            "$ctx"
+
+  smoke:
+    name: Smoke-test the release image
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            .github
+            scripts
+
+      - uses: ./.github/actions/mongo
+
+      - name: Log in to the GitHub container registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Pull the images, by digest
+        env:
+          APP: ${{ env.REGISTRY }}/logixa-app@${{ needs.image.outputs.app }}
+          TOOLS: ${{ env.REGISTRY }}/logixa-tools@${{ needs.image.outputs.tools }}
+        run: |
+          docker pull -q "$TOOLS" &
+          docker pull -q "$APP"
+          wait $!
+
+      - name: Smoke-test every page on the release image
+        run: >-
+          bash scripts/ci-smoke-image.sh
+          "$REGISTRY/logixa-app@${{ needs.image.outputs.app }}"
+          "$REGISTRY/logixa-tools@${{ needs.image.outputs.tools }}"
 
   publish:
     name: Publish the tested images
-    needs: [verify, image]
-    if: needs.image.outputs.app != ''
+    needs: [checks, tests, image, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read
       packages: write
     steps:
-      - name: Tag them with the source tree id
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+
+      - name: Log in to the GitHub container registry
         env:
           TOKEN: ${{ github.token }}
+        run: printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Tag the tested digests with the commit and the source tree
+        env:
           TREE: ${{ needs.image.outputs.tree }}
           APP: ${{ needs.image.outputs.app }}
           TOOLS: ${{ needs.image.outputs.tools }}
         run: |
-          printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          # Tools first: the Deploy workflow treats the app tag as the signal that both are there.
-          docker buildx imagetools create -t "$REGISTRY/logixa-tools:$TREE" "$REGISTRY/logixa-tools@$TOOLS"
-          docker buildx imagetools create -t "$REGISTRY/logixa-app:$TREE" "$REGISTRY/logixa-app@$APP"
+          # Tools first: Deploy treats the app tag as the signal that both are there. Retagging
+          # doesn't change an image: the tags point at the very digests that were smoke-tested.
+          for name in logixa-tools logixa-app; do
+            if [ "$name" = logixa-app ]; then digest=$APP; else digest=$TOOLS; fi
+            docker buildx imagetools create --prefer-index=false -t "$REGISTRY/$name:sha-$GITHUB_SHA" -t "$REGISTRY/$name:$TREE" "$REGISTRY/$name@$digest"
+          done
+
+      # The same lookup Deploy uses, so it is exercised on every branch, not first on main.
+      - name: Check that Deploy would pick exactly these images
+        env:
+          TREE: ${{ needs.image.outputs.tree }}
+          APP: ${{ needs.image.outputs.app }}
+          TOOLS: ${{ needs.image.outputs.tools }}
+        run: |
+          status=0
+          out=$(bash .github/scripts/find-images.sh "$GITHUB_SHA" "$TREE") || status=$?
+          echo "$out"
+          [ "$status" = 0 ] || { echo "::error::The lookup Deploy uses did not find the images just tagged (exit $status)"; exit 1; }
+          grep -qx "found=sha" <<< "$out" || { echo "::error::Found by tree id, not by sha-$GITHUB_SHA"; exit 1; }
+          grep -qx "app=$APP" <<< "$out" || { echo "::error::sha-$GITHUB_SHA does not point at the tested app image $APP"; exit 1; }
+          grep -qx "tools=$TOOLS" <<< "$out" || { echo "::error::sha-$GITHUB_SHA does not point at the tested tools image $TOOLS"; exit 1; }
+          {
+            echo "### Tested release images"
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| Source tree | \`$TREE\` |"
+            echo "| logixa-app | \`$APP\` |"
+            echo "| logixa-tools | \`$TOOLS\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The check to require on main (branch protection): green only if every job above succeeded. A
+  # job skipped because one it needs failed would otherwise count as passing.
+  result:
+    name: CI result
+    if: always()
+    needs: [checks, tests, image, smoke, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null

@@ -5,17 +5,22 @@
 # installs the new version there; rollbacks leave it alone, so going back to an older commit can't
 # take the pipeline's entry point away.
 #
-#   deploy <commit>  Release that commit: pull the images CI built and tested from its source tree
-#                    (ghcr.io, tagged with the tree id; built here instead if there are none), sync
-#                    the database if the schema changed, swap the app; if the new version doesn't
-#                    report healthy, the previous one is put back automatically. A GitHub token is
-#                    read from stdin to fetch the code and pull the images, and only commits already
-#                    on the deploy branch are accepted, whatever the caller asks for.
+#   deploy <commit> <app digest> <tools digest>
+#                    Release that commit with exactly the images CI tested (ghcr.io, pulled by their
+#                    sha256 digests, which the pipeline resolved from CI's tags; each must carry CI's
+#                    label for this commit's source tree). If they can't be pulled or don't match,
+#                    the deploy stops before anything changes: images are never built here. Then
+#                    sync the database if the schema changed, swap the app, and check that the
+#                    running container is that image; if the new version doesn't report healthy,
+#                    the previous one is put back automatically. A GitHub token is read from stdin
+#                    to fetch the code and pull the images, and only commits already on the deploy
+#                    branch are accepted, whatever the caller asks for.
 #   rollback         Put the previous release back.
-#   status           Show the running release.
+#   status           Show the running release and its image digests.
 #
 # Admins can run it on the server as well, e.g.  logixa-deploy status
-# (`deploy` without a token uses the commits fetched by the last pipeline run.)
+# (`deploy` without a token uses the commits fetched by the last pipeline run, and images already on
+# this server with those digests. To redeploy by hand, use Actions → Deploy → Run workflow.)
 set -euo pipefail
 
 ENTRY=/usr/local/sbin/logixa-deploy
@@ -24,8 +29,8 @@ STATE=/var/lib/logixa
 REPO=drawleados-dotcom/job_logixa
 BRANCH=main
 LOG=/var/log/logixa-deploy.log
-REGISTRY=ghcr.io/drawleados-dotcom   # CI pushes logixa-app / logixa-tools here, tagged <tree id>
-LABEL=com.drawlead.logixa   # set on every Logixa image (built here or by CI); clean-up only ever touches these
+REGISTRY=ghcr.io/drawleados-dotcom   # CI pushes logixa-app / logixa-tools here (tags sha-<commit>, <tree id>)
+LABEL=com.drawlead.logixa   # CI sets it to the source tree id on every Logixa image; clean-up only ever touches these
 KEEP=3                      # releases whose images are kept for manual rollback
 
 log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
@@ -59,30 +64,37 @@ fetch() {  # [token] — update the local copy of the deploy branch from GitHub
     git -C "$repo" fetch -q "https://github.com/$REPO.git" "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
 }
 
-pull_images() {  # <token> <tree> <tag> — the images CI built and tested from this source tree
+pull_images() {  # <token> <tree> <tag> <app digest> <tools digest> — exactly the images CI tested
   # Called as a condition, where `set -e` doesn't apply: every step checks its own result.
-  local token=$1 tree=$2 tag=$3 cfg out pid ok=0
-  local app="$REGISTRY/logixa-app:$tree" tools="$REGISTRY/logixa-tools:$tree"
-  [ -n "$token" ] || return 1
-  log "Pulling the images CI built and tested from this source (tree ${tree:0:12})"
-  cfg=$(mktemp -d) || return 1   # throwaway registry login: no credentials are left on the server
-  if out=$(printf '%s\n' "$token" | DOCKER_CONFIG=$cfg docker login ghcr.io -u logixa-deploy --password-stdin 2>&1); then
-    DOCKER_CONFIG=$cfg docker pull -q "$tools" > /dev/null &
-    pid=$!
-    DOCKER_CONFIG=$cfg docker pull -q "$app" > /dev/null && ok=1
-    wait "$pid" || ok=0
+  local token=$1 tree=$2 tag=$3 cfg out pid ok=0 ref label
+  local app="$REGISTRY/logixa-app@$4" tools="$REGISTRY/logixa-tools@$5"
+  if [ -n "$(image_id "$app")" ] && [ -n "$(image_id "$tools")" ]; then
+    log "The tested images are already on this server"
   else
-    log "Registry login failed: $out"
+    [ -n "$token" ] || { log "No GitHub token to pull the tested images"; return 1; }
+    log "Pulling the images CI tested: logixa-app@${4:7:12}…, logixa-tools@${5:7:12}…"
+    cfg=$(mktemp -d) || return 1   # throwaway registry login: no credentials are left on the server
+    if out=$(printf '%s\n' "$token" | DOCKER_CONFIG=$cfg docker login ghcr.io -u logixa-deploy --password-stdin 2>&1); then
+      DOCKER_CONFIG=$cfg docker pull -q "$tools" > /dev/null &
+      pid=$!
+      DOCKER_CONFIG=$cfg docker pull -q "$app" > /dev/null && ok=1
+      wait "$pid" || ok=0
+    else
+      log "Registry login failed: $out"
+    fi
+    rm -rf "$cfg"
+    [ "$ok" = 1 ] || { log "Pulling the tested images failed"; return 1; }
   fi
-  rm -rf "$cfg"
-  [ "$ok" = 1 ] || return 1
-  docker tag "$app" "logixa-app:$tag" && docker tag "$tools" "logixa-tools:$tag" || return 1
-  docker rmi "$app" "$tools" > /dev/null || true   # drops the registry names; the images stay as logixa-*:<tag>
-}
-
-build_images() {  # <source dir> <commit> <tag> — fallback when CI has no images for this source
-  docker build --progress=plain --target tools --label "$LABEL=$2" -t "logixa-tools:$3" "$1"
-  docker build --progress=plain --label "$LABEL=$2" -t "logixa-app:$3" "$1"
+  # A digest names the content exactly; the label says CI built it from this commit's source tree.
+  for ref in "$app" "$tools"; do
+    label=$(docker image inspect -f "{{index .Config.Labels \"$LABEL\"}}" "$ref" 2>/dev/null) || return 1
+    if [ "$label" != "$tree" ]; then
+      log "$ref was not built from this commit's source (tree ${tree:0:12}; the image says '${label:-nothing}')"
+      return 1
+    fi
+  done
+  # Local names for this release (the registry digests stay on the images, for `status`).
+  docker tag "$app" "logixa-app:$tag" && docker tag "$tools" "logixa-tools:$tag"
 }
 
 schema_id() {  # <commit> — everything the database sync depends on; the sync is skipped while it's unchanged
@@ -102,6 +114,10 @@ sync_files() {  # <source dir> — compose file, deploy scripts and the code use
   fi
 }
 
+running_app_image() {  # the image id of the running app container
+  docker inspect -f '{{.Image}}' "$(compose ps -q app)" 2>/dev/null || true
+}
+
 swap_app() {  # <image tag> — point logixa-app:latest at it and recreate the app container
   docker tag "logixa-app:$1" logixa-app:latest
   compose up -d --no-deps --no-build --force-recreate app
@@ -115,7 +131,7 @@ restore_previous() {
     sync_files "$STATE/src-previous"
   fi
   [ -z "$(image_id logixa-tools:previous)" ] || docker tag logixa-tools:previous logixa-tools:latest
-  running=$(docker inspect -f '{{.Image}}' "$(compose ps -q app)" 2>/dev/null || true)
+  running=$(running_app_image)
   if [ "$running" = "$(image_id logixa-app:previous)" ]; then
     docker tag logixa-app:previous logixa-app:latest   # the app was never swapped
   else
@@ -124,10 +140,11 @@ restore_previous() {
     healthy || die "the previous release is not healthy either; check: cd $APP_DIR && docker compose logs app"
   fi
   if [ -n "$prev" ]; then echo "$prev" > "$STATE/current"; fi
+  if [ -f "$STATE/previous-images" ]; then cp "$STATE/previous-images" "$STATE/current-images"; else rm -f "$STATE/current-images"; fi
   log "Back on the previous release ${prev:0:12}"
 }
 
-cleanup() {  # keep the newest $KEEP releases; never touches images that weren't built here
+cleanup() {  # keep the newest $KEEP releases; only ever touches Logixa images
   local repo tag
   for repo in logixa-app logixa-tools; do
     { docker image ls "$repo" --format '{{.Tag}}' | grep -E '^[0-9a-f]{12}$' || true; } | tail -n +$((KEEP + 1)) |
@@ -165,9 +182,12 @@ demo_old() {  # <token> — the previous version at /demo-old (`app-old` in dock
   log "/demo-old is running ${tree:0:12}"
 }
 
-deploy() {  # <commit>
-  local sha=${1:-} token="" tag tree current schema
-  [[ $sha =~ ^[0-9a-f]{40}$ ]] || die "usage: deploy <full 40-character commit id>"
+deploy() {  # <commit> <app digest> <tools digest>
+  local sha=${1:-} app_digest=${2:-} tools_digest=${3:-} token="" tag tree current schema app_id
+  [[ $sha =~ ^[0-9a-f]{40}$ ]] || die "usage: deploy <full 40-character commit id> <app digest> <tools digest>"
+  if ! [[ $app_digest =~ ^sha256:[0-9a-f]{64}$ && $tools_digest =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    die "deploy needs the sha256 digests of the images CI tested (the pipeline passes them); images are never built here"
+  fi
   [ -t 0 ] || IFS= read -r -t 10 token || true
 
   fetch "$token"
@@ -180,20 +200,22 @@ deploy() {  # <commit>
   log "Deploying $tag (running now: ${current:0:12})"
 
   export_source "$sha" "$STATE/src"
-  # The running app is not touched until both images are here.
-  if [ -n "$(image_id "logixa-app:$tag")" ] && [ -n "$(image_id "logixa-tools:$tag")" ]; then
-    log "Using the images already on this server for $tag"
-  elif pull_images "$token" "$tree" "$tag"; then
-    log "Pulled"
-  else
-    log "No tested images in $REGISTRY for this source: building them here instead (takes minutes)"
-    build_images "$STATE/src" "$sha" "$tag"
-  fi
+  # The running app is not touched until both tested images are here and verified.
+  pull_images "$token" "$tree" "$tag" "$app_digest" "$tools_digest" ||
+    die "the tested images for $tag could not be pulled or verified; nothing was changed (still running ${current:0:12})"
+  app_id=$(image_id "$REGISTRY/logixa-app@$app_digest")
+  # `migrate` and `app` have a `build:` section in docker-compose.yml, and compose builds an image
+  # that is missing. The release's names must be present and be the tested images, so nothing can
+  # be built here. Checked before anything changes.
+  [ -n "$app_id" ] && [ "$(image_id "logixa-app:$tag")" = "$app_id" ] &&
+    [ "$(image_id "logixa-tools:$tag")" = "$(image_id "$REGISTRY/logixa-tools@$tools_digest")" ] ||
+    die "the release's images are not the tested ones; nothing was changed (still running ${current:0:12})"
 
   if [ "$current" != "$sha" ]; then  # remember what is running, for rollbacks
     [ -z "$(image_id logixa-app:latest)" ] || docker tag logixa-app:latest logixa-app:previous
     [ -z "$(image_id logixa-tools:latest)" ] || docker tag logixa-tools:latest logixa-tools:previous
     if [ -n "$current" ]; then echo "$current" > "$STATE/previous"; else rm -f "$STATE/previous"; fi
+    if [ -f "$STATE/current-images" ]; then cp "$STATE/current-images" "$STATE/previous-images"; else rm -f "$STATE/previous-images"; fi
   fi
 
   sync_files "$STATE/src"
@@ -212,6 +234,10 @@ deploy() {  # <commit>
 
   log "Starting the new app container"
   swap_app "$tag"
+  if [ "$(running_app_image)" != "$app_id" ]; then
+    [ "$current" = "$sha" ] || restore_previous
+    die "the app container is not running the tested image logixa-app@$app_digest"
+  fi
   if ! healthy; then
     log "The new version did not report healthy. Its last log lines:"
     compose logs --no-color --tail 60 app || true
@@ -220,9 +246,10 @@ deploy() {  # <commit>
   fi
 
   echo "$sha" > "$STATE/current"
+  printf 'commit=%s\napp=%s\ntools=%s\n' "$sha" "$app_digest" "$tools_digest" > "$STATE/current-images"
   # Atomic replace (install writes a new file), so a deploy still reading the old one is unaffected.
   install -m 755 "$APP_DIR/deploy/ci-deploy.sh" "$ENTRY"
-  log "Deployed $tag in ${SECONDS}s"
+  log "Deployed $tag in ${SECONDS}s: logixa-app@$app_digest, logixa-tools@$tools_digest"
   demo_old "$token" || log "WARNING: /demo-old was not updated (the release itself is fine)"
   # Old images are removed after the pipeline has its answer, since deleting gigabytes of layers can
   # take a while. The job keeps the deploy lock (fd 9), so the next deploy waits for it, and writes
@@ -233,6 +260,8 @@ deploy() {  # <commit>
 status() {
   echo "running:  $(cat "$STATE/current" 2>/dev/null || echo unknown)"
   echo "previous: $(cat "$STATE/previous" 2>/dev/null || echo none)"
+  echo "images:"
+  sed 's/^/  /' "$STATE/current-images" 2>/dev/null || echo "  unknown (deployed before digests were recorded)"
   compose --profile demo-old ps
   docker image ls --filter 'reference=logixa-*'
 }
@@ -254,10 +283,10 @@ main() {
       flock -w 1800 9 || die "another deploy is still running"
       exec > >(tee -a "$LOG") 2>&1
       echo "===== $(date -Is) $1 ${2:-}"
-      if [ "$1" = deploy ]; then deploy "${2:-}"; else restore_previous; fi
+      if [ "$1" = deploy ]; then deploy "${2:-}" "${3:-}" "${4:-}"; else restore_previous; fi
       ;;
     *)
-      echo "usage: logixa-deploy deploy <commit> | rollback | status" >&2
+      echo "usage: logixa-deploy deploy <commit> <app digest> <tools digest> | rollback | status" >&2
       exit 2
       ;;
   esac

@@ -27,10 +27,12 @@ COPY . .
 
 # ---------- build ----------
 FROM tools AS build
-# .next/cache only speeds up rebuilds in the same folder, so it's dropped. The traced node_modules
-# are moved out of the standalone output so the runtime image can keep them in a layer of their own,
-# which stays the same from one release to the next.
-RUN npm run build && rm -rf .next/cache && mv .next/standalone/node_modules .next/standalone-node_modules
+# Next's build cache (.next/cache) lives in a BuildKit cache mount: it speeds up the next build of
+# this builder (CI carries it from run to run, see ci.yml) and never ends up in an image. The traced
+# node_modules are moved out of the standalone output so the runtime image can keep them in a layer
+# of their own, which stays the same from one release to the next.
+RUN --mount=type=cache,id=logixa-next-cache,target=/app/.next/cache \
+  npm run build && mv .next/standalone/node_modules .next/standalone-node_modules
 
 # ---------- runtime ----------
 FROM base AS runner
