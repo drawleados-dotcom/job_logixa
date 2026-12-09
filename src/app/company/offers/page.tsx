@@ -23,12 +23,12 @@ export default async function CompanyOffers({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Offers" description="Track every offer from draft to acceptance and joining." actions={<Button asChild variant="outline"><Link href="/company/templates?tab=offers">Offer templates</Link></Button>} />
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">{(["DRAFT", "SENT", "ACCEPTED", "DECLINED", "WITHDRAWN"] as const).map((s) => <KpiCard key={s} label={humanize(s)} value={c(s)} href={`/company/offers?status=${s}`} tone={s === "ACCEPTED" ? "success" : s === "DECLINED" ? "destructive" : "default"} />)}</div>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{(["DRAFT", "SENT", "ACCEPTED", "DECLINED", "WITHDRAWN"] as const).map((s) => <KpiCard key={s} label={humanize(s)} value={c(s)} href={`/company/offers?status=${s}`} tone={s === "ACCEPTED" ? "success" : s === "DECLINED" ? "destructive" : "default"} />)}</div>
       <FilterBar action="/company/offers"><FilterSelect label="Status" name="status" defaultValue={sp.status} options={["DRAFT", "SENT", "ACCEPTED", "DECLINED", "WITHDRAWN"].map((v) => ({ value: v, label: humanize(v) }))} /></FilterBar>
       {offers.length === 0 ? <EmptyState icon={Trophy} title="No offers" /> : (
         <Card>
-        {/* Phones: one row per offer instead of a seven-column table. */}
-        <ul className="divide-y divide-border/70 md:hidden">
+        {/* Phones and tablets: one row per offer instead of a seven-column table. */}
+        <ul className="divide-y divide-border/70 lg:hidden">
           {offers.map((o) => (
             <li key={o.id} className="p-4">
               <div className="flex items-start justify-between gap-3">
@@ -48,7 +48,7 @@ export default async function CompanyOffers({ searchParams }: { searchParams: Pr
             </li>
           ))}
         </ul>
-        <Table className="max-md:hidden">
+        <Table className="max-lg:hidden">
           <THead><TR><TH>Candidate</TH><TH>Role</TH><TH>Compensation</TH><TH>Joining</TH><TH>Status</TH><TH>Sent</TH><TH></TH></TR></THead>
           <TBody>{offers.map((o) => (
             <TR key={o.id}>

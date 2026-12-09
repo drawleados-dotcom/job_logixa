@@ -32,8 +32,8 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
       </FilterBar>
       {interviews.length === 0 ? <EmptyState icon={CalendarClock} title="No interviews" description="Schedule interviews from a candidate's page." /> : (
         <>
-        {/* Phones: one card per interview, since eight table columns can't fit. */}
-        <ul className="space-y-3 md:hidden">
+        {/* Phones and tablets: one card per interview (two per row on tablets), since eight table columns can't fit. */}
+        <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">
           {interviews.map((i) => (
             <li key={i.id}>
               <Card className="p-4">
@@ -58,7 +58,7 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
             </li>
           ))}
         </ul>
-        <Card className="hidden md:block"><Table>
+        <Card className="hidden lg:block"><Table>
           <THead><TR><TH>When</TH><TH>Candidate</TH><TH>Job</TH><TH>Round</TH><TH>Mode</TH><TH>Panel</TH><TH>Status</TH><TH>Feedback</TH></TR></THead>
           <TBody>{interviews.map((i) => (
             <TR key={i.id}>

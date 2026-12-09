@@ -21,12 +21,12 @@ const REFRESH_MS = 30_000;
 
 type Tab = "ALL" | StudentStage;
 
-function StageTrack({ stage }: { stage: StudentStage }) {
+function StageTrack({ stage, className = "w-44" }: { stage: StudentStage; className?: string }) {
   const closed = CLOSED.includes(stage);
   const i = PATH.indexOf(stage);
   const pct = closed ? 100 : Math.round(((i + 1) / PATH.length) * 100);
   return (
-    <div className="w-44">
+    <div className={className}>
       <div className="h-6 rounded-full bg-foreground/[0.04] p-0.5" role="progressbar" aria-valuenow={closed ? undefined : i + 1} aria-valuemin={1} aria-valuemax={PATH.length} aria-label={closed ? STUDENT_STAGE_LABEL[stage] : `Step ${i + 1} of ${PATH.length}`}>
         <div
           className={cn("hatch h-full rounded-full border transition-[width] duration-1000 ease-out", closed ? "border-destructive/30 bg-destructive/[0.05] text-destructive/30" : stage === "HIRED" || stage === "OFFER_RECEIVED" ? "border-brand-teal/60 bg-brand-teal/15 text-brand-teal/50" : "border-primary/30 bg-primary/[0.05] text-primary/30")}
@@ -91,7 +91,29 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
             <p className="mt-1 text-sm text-muted-foreground">Applications appear here as soon as they reach this stage.</p>
           </div>
         ) : (
-          <table className="w-full min-w-[960px] text-sm">
+          <>
+          {/* Phones and tablets: one card per application (two per row on tablets) instead of a 960px table. */}
+          <ul className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:hidden">
+            {visible.map((r) => (
+              <li key={r.key} className={cn("relative rounded-2xl border border-border/70 p-4 transition-colors hover:bg-muted/60", moved.has(r.key) && "bg-brand-teal/[0.07]")}>
+                <Link href={r.href} className="flex items-start gap-3 after:absolute after:inset-0 after:content-['']">
+                  <Avatar name={r.company} src={r.logo} className="h-10 w-10 shrink-0 rounded-xl" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{r.title}</span>
+                    <span className="block truncate text-sm text-foreground/80">{r.company}</span>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{r.location}</span></span>
+                  </span>
+                </Link>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <StatusBadge status={r.stage} />
+                  {r.note && <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarClock className="h-3 w-3" />{r.note}</span>}
+                </div>
+                <StageTrack stage={r.stage} className="mt-3 w-full" />
+                <p className="mt-2 text-xs text-muted-foreground">{r.appliedAt ? `Applied ${formatDate(r.appliedAt)}` : "Not applied yet"} · updated {timeAgo(r.updatedAt)}</p>
+              </li>
+            ))}
+          </ul>
+          <table className="w-full min-w-[960px] text-sm max-lg:hidden">
             <thead>
               <tr className="border-b text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <th className="h-12 pl-6 pr-4">Job</th>
@@ -134,6 +156,7 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
               ))}
             </tbody>
           </table>
+          </>
         )}
       </div>
     </div>

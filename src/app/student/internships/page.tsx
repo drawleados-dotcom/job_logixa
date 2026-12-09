@@ -37,7 +37,7 @@ export default async function StudentInternships() {
           <div className="space-y-5">
             {items.map((i, idx) => (
               <article key={i.id} className="panel overflow-hidden">
-                <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                   <div className="min-w-0">
                     <div className="flex items-start gap-4">
                       <span className={cn("flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-base font-bold", companyTile(i.companyName))}>{initials(i.companyName)}</span>
@@ -49,7 +49,7 @@ export default async function StudentInternships() {
                         <p className="text-sm text-muted-foreground">{i.companyName}{i.college && ` · tracked by ${i.college.name}`}</p>
                       </div>
                     </div>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-4">
+                    <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
                       {([["Start", formatDate(i.startDate), CalendarDays], ["End", formatDate(i.endDate), CalendarDays], ["Mentor", i.mentorName ?? "—", UserRound], ["Completed", formatDate(i.completedAt), Award]] as const).map(([k, v, Icon]) => (
                         <div key={k} className="rounded-2xl bg-muted px-4 py-3">
                           <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5" />{k}</div>
@@ -87,7 +87,7 @@ export default async function StudentInternships() {
               </article>
             ))}
           </div>
-          <div className="mt-6 flex items-center justify-between gap-4 rounded-3xl bg-primary px-6 py-5 text-primary-foreground">
+          <div className="mt-6 flex items-center justify-between gap-4 rounded-3xl bg-primary px-5 py-5 sm:px-6 text-primary-foreground">
             <div><div className="font-display text-lg font-semibold">Looking for your next internship?</div><p className="text-sm text-primary-foreground/75">Internships matching your preferences are on Find Jobs.</p></div>
             <Link href="/student/jobs?view=all&type=INTERNSHIP" aria-label="Find internships" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-teal text-white transition-transform hover:scale-105"><ArrowUpRight className="h-5 w-5" /></Link>
           </div>

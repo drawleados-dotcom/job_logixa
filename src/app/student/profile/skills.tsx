@@ -20,10 +20,10 @@ export function SkillsEditor({ skills, legacy }: { skills: Skill[]; legacy: stri
   const rows = useFieldArray({ control: form.control, name: "skills" as never });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
-      <div className="hidden grid-cols-[1fr_150px_130px_40px] gap-2 text-xs font-medium text-muted-foreground sm:grid"><span>Skill / tool</span><span>Proficiency</span><span>Type</span><span /></div>
+      <div className="hidden grid-cols-[1fr_150px_130px_40px] gap-2 text-xs font-medium text-muted-foreground md:grid"><span>Skill / tool</span><span>Proficiency</span><span>Type</span><span /></div>
       {rows.fields.map((f, i) => (
-        <div key={f.id} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_150px_130px_40px]">
-          <Input placeholder="e.g. React" aria-label="Skill name" className="col-span-2 sm:col-span-1" {...form.register(`skills.${i}.name` as never)} />
+        <div key={f.id} className="grid grid-cols-2 gap-2 md:grid-cols-[1fr_150px_130px_40px]">
+          <Input placeholder="e.g. React" aria-label="Skill name" className="col-span-2 md:col-span-1" {...form.register(`skills.${i}.name` as never)} />
           <NativeSelect aria-label="Proficiency" {...form.register(`skills.${i}.level` as never)}>{SKILL_LEVELS.map((l) => <option key={l} value={l}>{l.charAt(0) + l.slice(1).toLowerCase()}</option>)}</NativeSelect>
           <NativeSelect aria-label="Type" {...form.register(`skills.${i}.category` as never)}><option value="TECHNICAL">Technical skill</option><option value="TOOL">Tool</option></NativeSelect>
           <Button type="button" size="icon" variant="ghost" aria-label="Remove skill" onClick={() => rows.remove(i)}><Trash2 /></Button>
@@ -50,10 +50,10 @@ export function CodingProfilesEditor({ profiles }: { profiles: Coding[] }) {
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       {rows.fields.length === 0 && <p className="text-sm text-muted-foreground">Add your LeetCode, Codeforces or other coding profiles so recruiters can see your problem-solving record.</p>}
       {rows.fields.map((f, i) => (
-        <div key={f.id} className="grid grid-cols-2 gap-2 sm:grid-cols-[150px_1fr_1.4fr_100px_40px]">
+        <div key={f.id} className="grid grid-cols-2 gap-2 md:grid-cols-[150px_1fr_1.4fr_100px_40px]">
           <NativeSelect aria-label="Platform" {...form.register(`profiles.${i}.platform` as never)}>{CODING_PLATFORMS.map((p) => <option key={p} value={p}>{p}</option>)}</NativeSelect>
           <Input placeholder="Username" aria-label="Username" {...form.register(`profiles.${i}.handle` as never)} />
-          <Input placeholder="Profile URL (optional)" aria-label="Profile URL" className="col-span-2 sm:col-span-1" {...form.register(`profiles.${i}.url` as never)} />
+          <Input placeholder="Profile URL (optional)" aria-label="Profile URL" className="col-span-2 md:col-span-1" {...form.register(`profiles.${i}.url` as never)} />
           <Input placeholder="Rating" aria-label="Rating" type="number" {...form.register(`profiles.${i}.rating` as never)} />
           <Button type="button" size="icon" variant="ghost" aria-label="Remove profile" onClick={() => rows.remove(i)}><Trash2 /></Button>
         </div>

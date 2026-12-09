@@ -50,11 +50,11 @@ export function CandidateTable({ items, stages, templates, companyName }: { item
           })}>Apply</Button>
         </div>
       )}
-      {/* Phones: one row per candidate instead of a nine-column table. */}
-      <div className="flex items-center gap-3 border-b px-4 py-3 text-xs text-muted-foreground md:hidden">
+      {/* Phones and tablets: one row per candidate instead of a nine-column table. */}
+      <div className="flex items-center gap-3 border-b px-4 py-3 text-xs text-muted-foreground lg:hidden">
         <input type="checkbox" checked={all} onChange={() => setSel(all ? [] : items.map((i) => i.id))} aria-label="Select all" />Select all
       </div>
-      <ul className="divide-y divide-border/70 md:hidden">
+      <ul className="divide-y divide-border/70 lg:hidden">
         {items.map((a) => (
           <li key={a.id} className="flex gap-3 p-4">
             <input type="checkbox" className="mt-2 shrink-0" checked={sel.includes(a.id)} onChange={() => setSel((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))} aria-label={`Select ${a.student.user.name}`} />
@@ -70,7 +70,7 @@ export function CandidateTable({ items, stages, templates, companyName }: { item
           </li>
         ))}
       </ul>
-      <Table className="max-md:hidden">
+      <Table className="max-lg:hidden">
         <THead><TR>
           <TH className="w-8"><input type="checkbox" checked={all} onChange={() => setSel(all ? [] : items.map((i) => i.id))} aria-label="Select all" /></TH>
           <TH>Candidate</TH><TH>Job</TH><TH>Stage</TH><TH>College</TH><TH>CGPA</TH><TH>Rating</TH><TH>Assigned</TH><TH>Updated</TH>

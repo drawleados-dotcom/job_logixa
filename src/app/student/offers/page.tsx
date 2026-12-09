@@ -25,8 +25,8 @@ export default async function StudentOffers() {
             const expired = o.status === "SENT" && o.expiresAt && o.expiresAt < new Date();
             return (
               <Card key={o.id}>
-                <CardHeader className="flex-row items-start justify-between space-y-0">
-                  <div><CardTitle>{o.title}</CardTitle><p className="text-sm text-muted-foreground">{o.application.job.org.name}</p></div>
+                <CardHeader className="flex-row items-start justify-between gap-2 space-y-0">
+                  <div className="min-w-0"><CardTitle>{o.title}</CardTitle><p className="text-sm text-muted-foreground">{o.application.job.org.name}</p></div>
                   <StatusBadge status={o.joinedAt || o.application.stage === "HIRED" ? "HIRED" : o.status} label={o.joinedAt ? "Joined" : undefined} />
                 </CardHeader>
                 <CardContent className="space-y-4">

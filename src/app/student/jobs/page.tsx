@@ -108,7 +108,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         )
       ) : (
         <>
-          <ul className="grid gap-4 xl:grid-cols-2">
+          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             {res.items.map((j, i) => {
               const stage = j.application ? toStudentStage(j.application.stage, false) : null;
               return (

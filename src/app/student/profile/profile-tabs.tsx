@@ -22,7 +22,7 @@ export function ProfileTabs({ tabs, sectionTab, children }: { tabs: { value: str
   }, [sectionTab]);
   return (
     <Tabs value={tab} onValueChange={setTab}>
-      <TabsList aria-label="Profile sections" className="w-full justify-start sm:w-auto">
+      <TabsList variant="boxes" aria-label="Profile sections">
         {tabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
       </TabsList>
       {children}

@@ -17,7 +17,7 @@ const KINDS = [
 export function DocumentsPanel({ docs }: { docs: Doc[] }) {
   return (
     <div className="space-y-5">
-      <UploadForm action={uploadDocumentAction} success="Document uploaded" className="grid gap-3 rounded-2xl border p-4 sm:grid-cols-[160px_1fr_1fr_auto] sm:items-end">
+      <UploadForm action={uploadDocumentAction} success="Document uploaded" className="grid gap-3 rounded-2xl border p-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[160px_1fr_1fr_auto]">
         <div className="space-y-1"><Label htmlFor="doc-kind">Type</Label><NativeSelect id="doc-kind" name="kind" required>{KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}</NativeSelect></div>
         <div className="space-y-1"><Label htmlFor="doc-name">Name (optional)</Label><Input id="doc-name" name="name" placeholder="Semester 6 transcript" /></div>
         <div className="space-y-1"><Label htmlFor="doc-file">File (PDF, DOCX or image, max 10 MB)</Label><Input id="doc-file" type="file" name="file" accept=".pdf,.docx,.png,.jpg,.jpeg" required /></div>

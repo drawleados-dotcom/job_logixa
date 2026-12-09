@@ -31,7 +31,7 @@ export default async function StudentEvents() {
             const full = e.capacity != null && e._count.registrations >= e.capacity;
             return (
               <Card key={e.id} className="space-y-3 p-4">
-                <div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{e.title}</h3><p className="text-sm text-muted-foreground">{formatDateTime(e.startsAt)}{e.venue && ` · ${e.venue}`}</p></div><Badge variant="secondary">{humanize(e.type)}</Badge></div>
+                <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-semibold">{e.title}</h3><p className="text-sm text-muted-foreground">{formatDateTime(e.startsAt)}{e.venue && ` · ${e.venue}`}</p></div><Badge variant="secondary">{humanize(e.type)}</Badge></div>
                 {e.description && <p className="text-sm">{e.description}</p>}
                 {e.speakers.length > 0 && <p className="text-xs text-muted-foreground">Speakers: {e.speakers.map((sp) => `${sp.name}${sp.company ? ` (${sp.company})` : ""}`).join(", ")}</p>}
                 <div className="flex flex-wrap items-center gap-2">
