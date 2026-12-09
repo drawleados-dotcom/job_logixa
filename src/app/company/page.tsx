@@ -44,7 +44,7 @@ export default async function CompanyDashboard({ searchParams }: { searchParams:
             <nav aria-label="Chart period" className="flex flex-wrap gap-1 rounded-full bg-muted p-1">
               {TREND_RANGES.map((r) => (
                 <Link key={r.key} href={r.key === "1m" ? "/company" : `/company?range=${r.key}`} scroll={false} aria-current={r.key === range ? "page" : undefined}
-                  className={cn("rounded-full px-3 py-1 text-xs font-medium transition-colors", r.key === range ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                  className={cn("rounded-full px-3 py-1 text-xs font-medium transition-colors", r.key === range ? "bg-brand-navy text-white shadow-sm" : "text-muted-foreground hover:text-foreground")}>
                   {r.label}
                 </Link>
               ))}
