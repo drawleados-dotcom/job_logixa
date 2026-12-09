@@ -100,20 +100,12 @@ export async function studentDashboard(actor: Actor | null) {
 
 // ───────── Company ─────────
 
-export async function companyDashboard(actor: Actor | null, range: TrendRangeKey = "1m") {
+export async function companyDashboard(actor: Actor | null) {
   const { orgId } = requireOrg(actor, "COMPANY");
   const { labels } = await getStageSettings(orgId);
   const where = { job: { orgId } };
   const now = new Date();
-  const days = TREND_RANGES.find((r) => r.key === range)!.days;
-  let since: Date;
-  if (days) since = startOfDay(subDays(now, days - 1));
-  else {
-    // "All" starts at the company's first application (or a month back when there is none).
-    const first = await db.application.findFirst({ where, orderBy: { appliedAt: "asc" }, select: { appliedAt: true } });
-    since = startOfDay(first && first.appliedAt < subDays(now, 29) ? first.appliedAt : subDays(now, 29));
-  }
-  const [jobsByStatus, expiredJobs, total, byStage, interviewsUpcoming, interviewsCompleted, offersByStatus, offersIssued, recent, last30, hires30] = await Promise.all([
+  const [jobsByStatus, expiredJobs, total, byStage, interviewsUpcoming, interviewsCompleted, offersByStatus, offersIssued, recent, appDates] = await Promise.all([
     db.job.groupBy({ by: ["status"], where: { orgId }, _count: true }),
     // MongoDB/Prisma: lt also matches null, so jobs without a deadline must be excluded explicitly
     db.job.count({ where: { orgId, status: "PUBLISHED", deadline: { lt: now, not: null } } }),
@@ -124,15 +116,23 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
     db.offer.groupBy({ by: ["status"], where: { application: where }, _count: true }),
     db.offer.count({ where: { application: where, sentAt: { not: null } } }),
     db.activity.findMany({ where: { orgId }, orderBy: { createdAt: "desc" }, take: 10, include: { actor: { select: { name: true } } } }),
-    db.application.findMany({ where: { ...where, appliedAt: { gte: since } }, select: { appliedAt: true } }),
-    db.application.findMany({ where: { ...where, hiredAt: { gte: since } }, select: { hiredAt: true } }),
+    db.application.findMany({ where, select: { appliedAt: true, hiredAt: true } }),
   ]);
   const count = (s: ApplicationStage) => byStage.find((b) => b.stage === s)?._count ?? 0;
   const jobs = (s: string) => jobsByStatus.find((b) => b.status === s)?._count ?? 0;
   const offers = (s: string) => offersByStatus.find((b) => b.status === s)?._count ?? 0;
   const hires = count("HIRED");
   const shortlistedPlus = ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"].reduce((n, s) => n + count(s as ApplicationStage), 0);
-  const trend = bucketSeries({ count: last30.map((a) => a.appliedAt), hires: hires30.map((a) => a.hiredAt!) }, since, now);
+  // Every period is worked out here, so the chart can switch period in the browser without a reload.
+  const applied = appDates.map((a) => a.appliedAt);
+  const hired = appDates.flatMap((a) => (a.hiredAt ? [a.hiredAt] : []));
+  const monthBack = subDays(now, 29);
+  const first = applied.reduce<Date | null>((m, d) => (!m || d < m ? d : m), null);
+  const trends = Object.fromEntries(TREND_RANGES.map((r) => {
+    // "All" starts at the company's first application (or a month back when there is none).
+    const since = startOfDay(r.days ? subDays(now, r.days - 1) : first && first < monthBack ? first : monthBack);
+    return [r.key, bucketSeries({ count: applied.filter((d) => d >= since), hires: hired.filter((d) => d >= since) }, since, now)];
+  })) as Record<TrendRangeKey, ReturnType<typeof bucketSeries>>;
   return {
     activeJobs: jobs("PUBLISHED") - expiredJobs, draftJobs: jobs("DRAFT"), pendingJobs: jobs("PENDING_APPROVAL"), expiredJobs, pausedJobs: jobs("PAUSED"),
     total, newApps: count("NEW"), underReview: count("SCREENING") + count("ON_HOLD"), shortlisted: count("SHORTLISTED"),
@@ -144,7 +144,7 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
     offerAcceptance: pct(offers("ACCEPTED"), offers("ACCEPTED") + offers("DECLINED")),
     // In pipeline order (New Application first), not whatever order the database returns.
     pipeline: [...byStage].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage)).map((b) => ({ name: labels[b.stage], value: b._count })),
-    trend,
+    trends,
     recent,
   };
 }
