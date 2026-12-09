@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { ProviderId } from "@/components/auth/provider-buttons";
 import { ProviderButtons } from "@/components/auth/provider-popup";
 
-const TITLE = { student: "Student sign in", company: "Company sign in", college: "College sign in" } as const;
+const TITLE = { student: "Student sign in", company: "Employer sign in", college: "College sign in" } as const;
 const REG = { student: "STUDENT", company: "COMPANY", college: "COLLEGE" } as const;
 
 export function LoginForm({ notice, error, as, next, providers, initialChallenge }: {

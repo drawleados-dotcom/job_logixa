@@ -65,7 +65,6 @@ export function DemoQuickLogin({ accounts, focus, next }: { accounts: DemoAccoun
   const { pending, login } = useDemoLogin(next);
   const picks = (["Student", "Company", "College", "Admin"] as const).map((g) => accounts.find((a) => a.group === g)!).filter(Boolean);
   const primary = focus ? picks.find((a) => a.group === focus) : undefined;
-  const others = picks.filter((a) => a !== primary);
   return (
     <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
       {primary ? (
@@ -76,11 +75,11 @@ export function DemoQuickLogin({ accounts, focus, next }: { accounts: DemoAccoun
             Continue as demo {primary.group.toLowerCase()} ({primary.name})
           </button>
           <p className="mt-2 text-center text-[11px] text-muted-foreground">{primary.email} · password Password123</p>
-          <div className="mt-3 text-xs text-muted-foreground">Other demo portals:</div>
         </>
       ) : <div className="mb-3 text-sm font-semibold">Try the demo — one click, no password</div>}
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        {(primary ? others : picks).map((a) => {
+      {/* A portal's sign-in (e.g. Student) offers only its own demo account. */}
+      {!primary && <div className="mt-2 grid grid-cols-2 gap-2">
+        {picks.map((a) => {
           const Icon = ICON[a.group];
           return (
             <button key={a.email} onClick={() => login(a.email)} disabled={!!pending}
@@ -90,8 +89,8 @@ export function DemoQuickLogin({ accounts, focus, next }: { accounts: DemoAccoun
             </button>
           );
         })}
-      </div>
-      <a href="/demo" className="mt-3 block text-center text-xs text-primary hover:underline">See all {accounts.length} demo accounts →</a>
+      </div>}
+      {!primary && <a href="/demo" className="mt-3 block text-center text-xs text-primary hover:underline">See all {accounts.length} demo accounts →</a>}
     </div>
   );
 }

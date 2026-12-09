@@ -21,6 +21,8 @@ const TYPES = [
   { value: "COMPANY", label: "Employer", icon: Building2, desc: "Hire talent" },
   { value: "COLLEGE", label: "College", icon: School, desc: "Manage placements" },
 ] as const;
+const TITLE = { STUDENT: "student", COMPANY: "employer", COLLEGE: "college" } as const;
+const LOGIN_AS = { STUDENT: "student", COMPANY: "company", COLLEGE: "college" } as const;
 
 /** Students sign up in three steps; each step's fields are checked before moving on. */
 const STEPS = [
@@ -36,8 +38,11 @@ type College = { id: string; name: string; city: string | null; state: string | 
 /** A Google / Microsoft account the student is signing up with (instead of a password). */
 type ProviderAccount = { provider: ProviderId; email: string | null; emailVerified: boolean; name: string | null };
 
-export function RegisterForm({ initialType, colleges, countries, degrees, branches, years, partnerOnly, providers, providerAccount: account, emailCode, error }: {
-  initialType: "STUDENT" | "COMPANY" | "COLLEGE"; colleges: College[]; countries: string[]; degrees: string[]; branches: string[]; years: number[]; partnerOnly: boolean;
+export function RegisterForm({ initialType, locked, colleges, countries, degrees, branches, years, partnerOnly, providers, providerAccount: account, emailCode, error }: {
+  initialType: "STUDENT" | "COMPANY" | "COLLEGE";
+  /** The visitor came for one kind of account (e.g. from the student sign-in): no choice of account type. */
+  locked?: boolean;
+  colleges: College[]; countries: string[]; degrees: string[]; branches: string[]; years: number[]; partnerOnly: boolean;
   providers: ProviderId[]; providerAccount: ProviderAccount | null;
   /** Confirm the email with a 6-digit code on the form (local sign-in; Supabase sends its own link). */
   emailCode: boolean; error?: string;
@@ -154,8 +159,11 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
   return (
     <div className="space-y-7">
       <div>
-        <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">Create your account</h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">{gate ? "Choose how you'll use Logixa, then connect your Google account" : student ? `Step ${step + 1} of 3 · ${STEPS[step]!.title}` : "Choose how you'll use Logixa"}</p>
+        <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{locked ? `Create your ${TITLE[type]} account` : "Create your account"}</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          {gate ? (locked ? "Connect your Google account to get started" : "Choose how you'll use Logixa, then connect your Google account")
+            : student ? `Step ${step + 1} of 3 · ${STEPS[step]!.title}` : locked ? TYPES.find((t) => t.value === type)!.desc : "Choose how you'll use Logixa"}
+        </p>
       </div>
       {error && <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/[0.06] p-3.5 text-sm text-destructive">{error}</div>}
 
@@ -173,7 +181,7 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
         className="space-y-5"
         noValidate
       >
-        {(!student || step === 0) && (
+        {!locked && (!student || step === 0) && (
           <div className="grid grid-cols-3 gap-2 rounded-[1.4rem] bg-muted p-1.5" role="radiogroup" aria-label="Account type">
             {TYPES.map((t) => (
               <button
@@ -312,7 +320,7 @@ export function RegisterForm({ initialType, colleges, countries, degrees, branch
             : <Button key="submit" type="submit" size="lg" className="flex-1" loading={pending}>Create account</Button>}
         </div>
       </form>
-      <p className="text-center text-sm text-muted-foreground">Already have an account? <Link href="/login" className="font-semibold text-primary hover:underline">Sign in</Link></p>
+      <p className="text-center text-sm text-muted-foreground">Already have an account? <Link href={locked ? `/login?as=${LOGIN_AS[type]}` : "/login"} className="font-semibold text-primary hover:underline">Sign in</Link></p>
     </div>
   );
 }
