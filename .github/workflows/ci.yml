@@ -275,8 +275,11 @@ jobs:
           APP: ${{ needs.image.outputs.app }}
           TOOLS: ${{ needs.image.outputs.tools }}
         run: |
-          out=$(bash .github/scripts/find-images.sh "$GITHUB_SHA" "$TREE")
-          grep -qx "found=sha" <<< "$out"
+          status=0
+          out=$(bash .github/scripts/find-images.sh "$GITHUB_SHA" "$TREE") || status=$?
+          echo "$out"
+          [ "$status" = 0 ] || { echo "::error::The lookup Deploy uses did not find the images just tagged (exit $status)"; exit 1; }
+          grep -qx "found=sha" <<< "$out" || { echo "::error::Found by tree id, not by sha-$GITHUB_SHA"; exit 1; }
           grep -qx "app=$APP" <<< "$out" || { echo "::error::sha-$GITHUB_SHA does not point at the tested app image $APP"; exit 1; }
           grep -qx "tools=$TOOLS" <<< "$out" || { echo "::error::sha-$GITHUB_SHA does not point at the tested tools image $TOOLS"; exit 1; }
           {

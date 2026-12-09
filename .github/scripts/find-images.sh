@@ -24,8 +24,23 @@ if ! [[ $sha =~ ^[0-9a-f]{40}$ && $tree =~ ^[0-9a-f]{40}$ ]]; then
 fi
 command -v skopeo > /dev/null || { echo "skopeo is required" >&2; exit 2; }
 
+# skopeo reads the registry login from Docker's config (`docker login ghcr.io`).
+export REGISTRY_AUTH_FILE=${REGISTRY_AUTH_FILE:-$HOME/.docker/config.json}
+
 inspect() {  # <image reference> — manifest digest and labels, read from the registry
-  skopeo inspect --no-tags "docker://$1" 2> /dev/null
+  local out err
+  err=$(mktemp)
+  if out=$(skopeo inspect --no-tags "docker://$1" 2> "$err"); then
+    rm -f "$err"
+    printf '%s\n' "$out"
+    return 0
+  fi
+  # A missing tag is expected (nothing published yet); anything else is shown, not hidden.
+  if ! grep -qiE 'manifest unknown|not found|name unknown' "$err"; then
+    echo "::warning::Could not read $1 from the registry: $(tr '\n' ' ' < "$err")" >&2
+  fi
+  rm -f "$err"
+  return 1
 }
 
 for kind in sha tree; do
