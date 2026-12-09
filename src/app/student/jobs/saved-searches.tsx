@@ -16,7 +16,7 @@ export function SavedSearches({ saved, current }: { saved: Saved[]; current: Rec
   // Switching between Recommended and All jobs is not a search to save.
   const hasFilters = Object.entries(current).some(([k, v]) => !["page", "view"].includes(k) && v);
   const save = () => {
-    const name = window.prompt("Name this search", current.q || current.skills || "My search");
+    const name = window.prompt("Name this search", current.q || current.skills || current.location || "My search");
     if (!name) return;
     start(async () => { const r = await saveSearchAction(name, current); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); });
   };

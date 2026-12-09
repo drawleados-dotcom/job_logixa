@@ -9,7 +9,8 @@ import { jobSchema, jobSearchSchema, type JobInput, type JobSearch } from "../va
 import { getSetting } from "./settings";
 import { assertRequisitionAvailable, reserveRequisitionId } from "./requisition";
 import { findJobPage } from "./job-sort";
-import { hasPreferences, preferenceMatch, preferencesWhere } from "./job-match";
+import { hasPreferences, isRemote, preferenceMatch, preferencesWhere } from "./job-match";
+import { PERIOD_FACTOR } from "./placement-policy";
 
 export const JOB_PAGE_SIZE = 12;
 /** "Best match" ranks this many of the newest matching jobs (scores are computed here, not in the database). */
@@ -223,7 +224,6 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   if (view === "recommended") and.push(...preferencesWhere(student));
   if (f.q) and.push({ OR: [{ title: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { org: { name: { contains: f.q, mode: "insensitive" } } }, { skills: { has: f.q } }] });
   if (f.company) and.push({ org: { name: { contains: f.company, mode: "insensitive" } } });
-  if (f.location) and.push({ location: { contains: f.location, mode: "insensitive" } });
   if (f.department) and.push({ department: { contains: f.department, mode: "insensitive" } });
   if (f.skills) {
     const skills = f.skills.split(",").map((s) => s.trim()).filter(Boolean);
@@ -354,14 +354,34 @@ export async function recommendedJobs(studentId: string, take = 5) {
 /** Filters shared by the student marketplace and the public job board. */
 export function commonJobFilters(f: JobSearch): Prisma.JobWhereInput[] {
   const and: Prisma.JobWhereInput[] = [];
+  if (f.location?.trim()) and.push(locationWhere(f.location));
   if (f.experience != null) and.push({ experienceMin: { lte: f.experience } });
-  if (f.salaryMin != null) and.push({ OR: [{ salaryMax: { gte: f.salaryMin } }, { salaryMin: { gte: f.salaryMin } }] });
+  if (f.salaryMin != null) and.push(payAtLeastWhere(f.salaryMin));
   if (f.stipendMin != null) and.push({ stipend: { gte: f.stipendMin } });
   if (f.type) and.push({ employmentType: f.type });
   if (f.mode) and.push({ workMode: f.mode });
   if (f.closingWithin) and.push({ deadline: { gte: new Date(), lte: new Date(Date.now() + f.closingWithin * 86400_000) } });
   if (f.degree) and.push({ OR: [{ eligibleDegrees: { isEmpty: true } }, { eligibleDegrees: { has: f.degree } }] });
   return and;
+}
+
+/** "Remote" means remote jobs; any other place matches the job's location text. */
+function locationWhere(location: string): Prisma.JobWhereInput {
+  const place = location.trim();
+  if (isRemote(place)) return { OR: [{ workMode: "REMOTE" }, { location: { contains: "remote", mode: "insensitive" } }] };
+  return { location: { contains: place, mode: "insensitive" } };
+}
+
+/**
+ * Jobs that pay at least `perYear` a year: a salary counts for its period (a ₹30,000 / month job pays
+ * ₹3,60,000 a year), an internship by its monthly stipend. Jobs that don't state pay are left out.
+ */
+function payAtLeastWhere(perYear: number): Prisma.JobWhereInput {
+  const salaries = (Object.keys(PERIOD_FACTOR) as (keyof typeof PERIOD_FACTOR)[]).map((period): Prisma.JobWhereInput => {
+    const min = Math.ceil(perYear / PERIOD_FACTOR[period]);
+    return { employmentType: { not: "INTERNSHIP" }, salaryPeriod: period, OR: [{ salaryMax: { gte: min } }, { salaryMin: { gte: min } }] };
+  });
+  return { OR: [...salaries, { employmentType: "INTERNSHIP", stipend: { gte: Math.ceil(perYear / 12) } }] };
 }
 
 /** Database-side version of checkEligibility (department matching is still checked per job). */

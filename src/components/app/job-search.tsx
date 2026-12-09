@@ -183,9 +183,11 @@ function Highlight({ text, query }: { text: string; query: string }) {
 /**
  * A search box with a type-ahead list (ARIA combobox) from /api/job-suggest: roles, companies and
  * skills for the keyword, Remote and places for the location. Free text is always allowed.
+ * `onPick` runs when a suggestion is picked (the Find Jobs location filter applies it at once).
  */
-function Suggest({ field, name, defaultValue, placeholder, inputClassName, className, ...aria }: {
-  field: "keyword" | "location"; name: string; defaultValue: string; placeholder: string; inputClassName: string; className?: string; "aria-label": string;
+export function Suggest({ field, name, defaultValue, placeholder, inputClassName, className, listClassName, onPick, ...aria }: {
+  field: "keyword" | "location"; name: string; defaultValue: string; placeholder: string; inputClassName: string; className?: string; listClassName?: string;
+  onPick?: (value: string) => void; "aria-label": string;
 }) {
   const listId = React.useId();
   const [value, setValue] = React.useState(defaultValue);
@@ -221,6 +223,7 @@ function Suggest({ field, name, defaultValue, placeholder, inputClassName, class
     setValue(o.label);
     setOpen(false);
     setActive(-1);
+    onPick?.(o.label);
   }
 
   return (
@@ -250,7 +253,7 @@ function Suggest({ field, name, defaultValue, placeholder, inputClassName, class
       />
       {loading && open && <Loader2 aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
       {show && (
-        <div className="absolute left-0 top-[calc(100%+0.85rem)] z-50 w-full min-w-[17rem] overflow-hidden rounded-2xl border border-black/5 bg-popover shadow-2xl duration-150 animate-in fade-in-0 slide-in-from-top-1 lg:w-[22rem]">
+        <div className={cn("absolute left-0 top-[calc(100%+0.85rem)] z-50 w-full min-w-[17rem] overflow-hidden rounded-2xl border border-black/5 bg-popover shadow-2xl duration-150 animate-in fade-in-0 slide-in-from-top-1 lg:w-[22rem]", listClassName)}>
           <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
           <ul id={listId} role="listbox" aria-label={title} className="max-h-80 overflow-y-auto p-1.5 pt-0">
             {options.map((o, i) => {

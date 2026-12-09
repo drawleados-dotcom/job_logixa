@@ -1,0 +1,61 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Actor } from "@/lib/auth/actor";
+import { createJob, searchJobs } from "@/lib/services/jobs";
+import { searchPublicJobs } from "@/lib/services/public-jobs";
+import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
+
+let student: Actor;
+const ids: Record<string, string> = {};
+
+beforeAll(async () => {
+  await resetDb();
+  const admin = await makeAdmin();
+  const company = await makeCompany(admin, "Nimbus Labs", "hr@nimbus.test");
+  student = await makeStudent("Priya Sharma", "priya@student.test");
+  const jobs = {
+    yearly: jobInput({ title: "Frontend Engineer", location: "Bengaluru, Karnataka", salaryMin: 600000, salaryMax: 1200000 }),
+    // ₹40,000–50,000 a month = ₹4.8–6 lakh a year
+    monthly: jobInput({ title: "Support Engineer", location: "Chennai", workMode: "ONSITE", salaryMin: 40000, salaryMax: 50000, salaryPeriod: "MONTH" }),
+    low: jobInput({ title: "Data Entry Operator", location: "Chennai", workMode: "ONSITE", salaryMin: 250000, salaryMax: 300000 }),
+    // ₹30,000 a month = ₹3.6 lakh a year
+    intern: jobInput({ title: "Frontend Intern", location: "Pune", workMode: "REMOTE", employmentType: "INTERNSHIP", salaryMin: undefined, salaryMax: undefined, stipend: 30000, durationMonths: 6 }),
+    undisclosed: jobInput({ title: "Sales Executive", location: "Bengaluru", salaryMin: undefined, salaryMax: undefined }),
+    remoteText: jobInput({ title: "Content Writer", location: "Remote", workMode: "REMOTE", salaryMin: undefined, salaryMax: undefined }),
+  };
+  for (const [k, v] of Object.entries(jobs)) ids[k] = (await createJob(company, { ...v, questions: [] }, { publish: true })).id;
+});
+
+const listed = async (params: Record<string, unknown>) => (await searchJobs(student, { view: "all", ...params })).items.map((j) => j.id).sort();
+const only = (...keys: string[]) => keys.map((k) => ids[k]!).sort();
+
+describe("Find Jobs filters", () => {
+  it("filters on yearly pay, counting monthly salaries and internship stipends a year's worth", async () => {
+    expect(await listed({ salaryMin: "500000" })).toEqual(only("yearly", "monthly"));
+    expect(await listed({ salaryMin: "300000" })).toEqual(only("yearly", "monthly", "low", "intern"));
+    expect(await listed({ salaryMin: "1300000" })).toEqual([]);
+  });
+
+  it("filters internships on their monthly stipend", async () => {
+    expect(await listed({ type: "INTERNSHIP", stipendMin: "25000" })).toEqual(only("intern"));
+    expect(await listed({ type: "INTERNSHIP", stipendMin: "35000" })).toEqual([]);
+  });
+
+  it("filters on location, with Remote meaning remote jobs", async () => {
+    expect(await listed({ location: "chennai" })).toEqual(only("monthly", "low"));
+    expect(await listed({ location: "Bengaluru" })).toEqual(only("yearly", "undisclosed"));
+    expect(await listed({ location: "Remote" })).toEqual(only("intern", "remoteText"));
+  });
+
+  it("combines location and salary, also on the recommended list", async () => {
+    expect(await listed({ location: "Chennai", salaryMin: "500000" })).toEqual(only("monthly"));
+    // Onboarding skills (React, TypeScript, SQL) recommend the React jobs; the filters narrow those.
+    const recommended = await searchJobs(student, { view: "recommended", location: "Bengaluru", salaryMin: "500000" });
+    expect(recommended.view).toBe("recommended");
+    expect(recommended.items.map((j) => j.id)).toEqual([ids.yearly]);
+  });
+
+  it("uses the same location and salary rules on the public job board", async () => {
+    expect((await searchPublicJobs({ location: "remote" })).items.map((j) => j.id).sort()).toEqual(only("intern", "remoteText"));
+    expect((await searchPublicJobs({ salaryMin: "500000" })).items.map((j) => j.id).sort()).toEqual(only("yearly", "monthly"));
+  });
+});

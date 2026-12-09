@@ -14,7 +14,8 @@ import { formatMoney } from "../utils";
  * Platform-level rules (e.g. max active applications in System settings) still apply on top.
  */
 
-const PERIOD_FACTOR = { YEAR: 1, MONTH: 12, HOUR: 2080 } as const;
+/** Pay periods in a year (40-hour weeks for hourly pay). */
+export const PERIOD_FACTOR = { YEAR: 1, MONTH: 12, HOUR: 2080 } as const;
 
 /** Annualised pay of a job (full-time roles), used for the dream-offer threshold. */
 export function annualPay(job: Pick<Job, "salaryMin" | "salaryMax" | "salaryPeriod">) {

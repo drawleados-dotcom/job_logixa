@@ -11,7 +11,7 @@ type MatchJob = Pick<Job, "title" | "skills" | "location" | "workMode" | "employ
 /** One criterion of the match and how far the job meets it (job detail page). */
 export type MatchPart = { label: string; percent: number };
 
-const isRemote = (location: string) => /^remote$/i.test(location.trim());
+export const isRemote = (location: string) => /^remote$/i.test(location.trim());
 
 /** True when the student has set anything to recommend on (experience alone is not enough). */
 export function hasPreferences(p: JobPreferences) {

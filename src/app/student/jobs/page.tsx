@@ -9,6 +9,7 @@ import { Avatar, HatchBar } from "@/components/ui/misc";
 import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
 import { SaveJobButton } from "./save-button";
 import { SavedSearches } from "./saved-searches";
+import { JobFilters } from "./job-filters";
 import { listSavedSearches } from "@/lib/services/saved-searches";
 import { companyTile, pay } from "@/components/site/job-card";
 
@@ -23,6 +24,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? (searching ? "all" : "recommended") }), listSavedSearches(actor)]);
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
   const recommended = res.view === "recommended";
+  const filtered = !!(current.location || current.salaryMin || current.stipendMin);
   const roles = `${res.total} open role${res.total === 1 ? "" : "s"}`;
   const logos = await Promise.all(res.items.map((j) => assetUrl(j.org.logoKey)));
   const href = (params: Record<string, string | undefined>) => {
@@ -36,7 +38,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       <PageHeader
         title="Find Jobs"
         crumb={recommended ? "For you" : "All"}
-        description={recommended ? `${roles} matching your job preferences` : searching ? `${roles} matching your search` : roles}
+        description={recommended ? `${roles} matching your job preferences${filtered ? " and filters" : ""}` : searching ? `${roles} matching your search` : roles}
         actions={<Button asChild variant="outline"><Link href="/student/preferences"><SlidersHorizontal /> Job preferences</Link></Button>}
       />
       {/* Find Jobs is where the student portal opens, so the reminder lives here. */}
@@ -72,7 +74,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           {TYPES.map(([type, label]) => {
             const on = (sp.type ?? "") === type;
             return (
-              <Link key={label} href={href({ type: type || undefined, view: res.view, page: undefined })} aria-current={on ? "true" : undefined}
+              // Internships are filtered on a monthly stipend, other jobs on a yearly salary.
+              <Link key={label} href={href({ type: type || undefined, view: res.view, page: undefined, [type === "INTERNSHIP" ? "salaryMin" : "stipendMin"]: undefined })} aria-current={on ? "true" : undefined}
                 className={cn("flex h-10 items-center gap-1.5 rounded-full px-4 text-sm transition-colors", on ? "bg-brand-teal font-medium text-white" : "bg-card text-foreground/75 shadow-sm ring-1 ring-black/[0.04] hover:text-foreground")}>
                 {on && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />}{label}
               </Link>
@@ -81,11 +84,15 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         </nav>
       </div>
 
-      {/* No filter panel: students search from the header and narrow down with Job Preferences. */}
+      {/* Keyword and experience come from the header search; location and salary are filtered here. */}
+      <JobFilters current={current} view={res.view} />
       <SavedSearches saved={saved.map((s) => ({ id: s.id, name: s.name, query: s.query as Record<string, string> }))} current={current} />
 
       {res.items.length === 0 ? (
-        recommended ? (
+        filtered ? (
+          <EmptyState icon={MapPin} title="No jobs match these filters" description="Try another location or a lower salary."
+            action={<Button asChild variant="outline"><Link href={href({ location: undefined, salaryMin: undefined, stipendMin: undefined, view: res.view, page: undefined })}>Clear filters</Link></Button>} />
+        ) : recommended ? (
           <EmptyState icon={Sparkles} title="No open jobs match your preferences yet" description="Add more roles, locations or skills, or look through all jobs."
             action={<div className="flex gap-2"><Button asChild variant="outline"><Link href="/student/preferences">Edit job preferences</Link></Button><Button asChild><Link href="/student/jobs?view=all">See all jobs</Link></Button></div>} />
         ) : (
