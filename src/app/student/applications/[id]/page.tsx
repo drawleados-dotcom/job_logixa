@@ -43,7 +43,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
                       </span>
                       <div className={`text-sm font-medium ${!complete && !current ? "text-muted-foreground" : ""}`}>{STUDENT_STAGE_LABEL[stage]}</div>
                       <div className="text-xs text-muted-foreground">
-                        {history ? formatDateTime(history.createdAt) : complete ? "Completed" : current ? "In progress" : terminal ? "Not reached" : "Upcoming"}
+                        {history ? formatDate(history.createdAt) : complete ? "Completed" : current ? "In progress" : terminal ? "Not reached" : "Upcoming"}
                       </div>
                     </li>
                   );
@@ -52,7 +52,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
                   <li className="relative min-h-14 pl-8">
                     <span aria-hidden="true" className="absolute left-0 top-0.5 h-4 w-4 rounded-full border-2 border-destructive bg-destructive/10" />
                     <div className="text-sm font-medium text-destructive">{STUDENT_STAGE_LABEL[studentStage]}</div>
-                    <div className="text-xs text-muted-foreground">{formatDateTime(app.history[app.history.length - 1]?.createdAt ?? app.appliedAt)}</div>
+                    <div className="text-xs text-muted-foreground">{formatDate(app.history[app.history.length - 1]?.createdAt ?? app.appliedAt)}</div>
                   </li>
                 )}
               </ol>
@@ -87,7 +87,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
         </div>
         <div className="space-y-6">
           <Card><CardHeader><CardTitle>Your submission</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
-            <DL className="sm:grid-cols-1" items={[["Applied", formatDateTime(app.appliedAt)], ["Resume", app.resume?.name ?? "—"], ["Source", app.source.replace("_", " ").toLowerCase()]]} />
+            <DL className="sm:grid-cols-1" items={[["Applied", formatDate(app.appliedAt)], ["Resume", app.resume?.name ?? "—"], ["Source", app.source.replace("_", " ").toLowerCase()]]} />
             {app.coverLetter && <div><div className="text-xs text-muted-foreground">Cover letter</div><p className="whitespace-pre-line">{app.coverLetter}</p></div>}
             {app.answers.map((a) => <div key={a.id}><div className="text-xs text-muted-foreground">{a.question.question}</div><p>{a.answer}</p></div>)}
           </CardContent></Card>
