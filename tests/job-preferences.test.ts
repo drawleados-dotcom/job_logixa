@@ -54,8 +54,13 @@ describe("Job Preferences", () => {
     expect(res.view).toBe("all");
     expect(res.items.map((j) => j.id)).toEqual(expect.arrayContaining(Object.values(ids)));
     expect(res.items.find((j) => j.id === ids.unrelated)!.match!.percent).toBeLessThan(50);
-    // "Best match" on all jobs: the senior role fits on everything but experience
-    expect((await listed({ sort: "match" })).slice(0, 2)).toEqual([ids.frontend, ids.senior]);
+    // "Best match" on all jobs: the senior role fits on everything but experience, so the student
+    // is not eligible for it and it drops below every job they are eligible for.
+    const byMatch = await listed({ sort: "match" });
+    expect(byMatch[0]).toBe(ids.frontend);
+    expect(byMatch.at(-1)).toBe(ids.senior);
+    // Newest first, but still eligible jobs before the not-eligible one
+    expect((await listed({})).at(-1)).toBe(ids.senior);
   });
 
   it("widens the recommendations when preferences are cleared", async () => {
