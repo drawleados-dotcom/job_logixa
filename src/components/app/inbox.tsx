@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Download, FileText, MessagesSquare } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Download, FileText, MessagesSquare, Trophy } from "lucide-react";
 import { assetUrl, privateUrl } from "@/lib/storage";
-import type { InboxThread, getThread } from "@/lib/services/inbox";
+import type { InboxThread, ThreadItem, getThread } from "@/lib/services/inbox";
 import { PageHeader, StatusBadge } from "@/components/app/page";
 import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { cn, fileSize, formatDate, formatDateTime, timeAgo } from "@/lib/utils";
+import { cn, fileSize, formatDate, formatDateTime, formatMoney, timeAgo } from "@/lib/utils";
+import { OfferResponse } from "@/app/student/offers/respond";
 import { AutoRefresh, InboxComposer, ThreadScroll } from "./inbox-client";
 
 type Portal = "student" | "company";
@@ -104,7 +105,9 @@ async function Conversation({ portal, data }: { portal: Portal; data: Thread }) 
     // Documents open through short-lived signed links, made only for someone allowed to see the conversation.
     Promise.all(t.items.map(async (item) => item.kind === "message"
       ? { ...item, files: await Promise.all(item.attachments.map(async (a) => ({ ...a, url: await privateUrl(a.key, a.name) }))) }
-      : item)),
+      : item.kind === "offer"
+        ? { ...item, letterUrl: item.letterKey ? await privateUrl(item.letterKey, `offer-letter-${item.offerId}.pdf`) : null }
+        : item)),
   ]);
   return (
     <>
@@ -121,10 +124,12 @@ async function Conversation({ portal, data }: { portal: Portal; data: Thread }) 
       </header>
 
       <ThreadScroll count={items.length} className="flex-1 space-y-4 bg-muted/30 px-4 py-5 sm:px-6">
-        {items.map((item) => item.kind === "status" ? (
+        {items.map((item) => item.kind === "offer" ? (
+          <OfferCard key={item.id} portal={portal} item={item} applicationId={t.id} />
+        ) : item.kind === "status" ? (
           <div key={item.id} className="flex flex-col items-center gap-1 text-center">
-            <span className="rounded-full bg-card px-3 py-1 text-xs shadow-sm ring-1 ring-black/[0.04]">
-              <span className="text-muted-foreground">Status: </span><span className="font-medium">{item.label}</span>
+            <span className={cn("rounded-full px-3 py-1 text-xs shadow-sm ring-1", item.event ? "bg-brand-teal/10 ring-brand-teal/20" : "bg-card ring-black/[0.04]")}>
+              {!item.event && <span className="text-muted-foreground">Status: </span>}<span className="font-medium">{item.label}</span>
               <span className="text-muted-foreground"> · {formatDate(item.at)}</span>
             </span>
             {item.note && <span className="max-w-md text-[11px] text-muted-foreground">{item.note}</span>}
@@ -133,6 +138,7 @@ async function Conversation({ portal, data }: { portal: Portal; data: Thread }) 
           <div key={item.id} className={cn("flex flex-col", item.mine ? "items-end" : "items-start")}>
             <span className="mb-1 px-1 text-[11px] text-muted-foreground">{item.author} · {formatDateTime(item.at)}</span>
             <div className={cn("max-w-[min(36rem,85%)] space-y-2 rounded-3xl px-4 py-2.5 text-sm shadow-sm", item.mine ? "rounded-br-lg bg-primary text-primary-foreground" : "rounded-bl-lg bg-card ring-1 ring-black/[0.04]")}>
+              {item.tag && <p className={cn("text-[11px] font-medium uppercase tracking-wide", item.mine ? "text-primary-foreground/70" : "text-muted-foreground")}>{item.tag}</p>}
               {item.body && <p className="whitespace-pre-line break-words">{item.body}</p>}
               {item.files.length > 0 && (
                 <ul className="space-y-1.5">
@@ -155,5 +161,43 @@ async function Conversation({ portal, data }: { portal: Portal; data: Thread }) 
 
       <InboxComposer applicationId={t.id} placeholder={copy.placeholder} />
     </>
+  );
+}
+
+/** A sent offer: its terms, the letter, and (for the student, while it is open) Accept / Decline. */
+function OfferCard({ portal, item, applicationId }: { portal: Portal; item: Extract<ThreadItem, { kind: "offer" }> & { letterUrl: string | null }; applicationId: string }) {
+  const o = item.terms;
+  const terms: [string, string][] = [
+    ["Compensation", `${formatMoney(o.salary, o.currency)}${item.perMonth ? " /month" : " /year"}`],
+    ["Joining", formatDate(o.joiningDate)],
+    ...(o.bonus ? [["Bonus", formatMoney(o.bonus, o.currency)] as [string, string]] : []),
+    ...(o.expiresAt ? [["Respond by", formatDate(o.expiresAt)] as [string, string]] : []),
+    ...(o.location ? [["Location", o.location] as [string, string]] : []),
+  ];
+  return (
+    <div className={cn("flex flex-col", item.mine ? "items-end" : "items-start")}>
+      <span className="mb-1 px-1 text-[11px] text-muted-foreground">{item.author} · {formatDateTime(item.at)}</span>
+      <article aria-label={`Offer: ${o.title}`} className={cn("w-full max-w-md overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-brand-teal/25", item.mine ? "rounded-br-lg" : "rounded-bl-lg")}>
+        <header className="flex items-center gap-3 bg-brand-teal/10 px-4 py-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card text-brand-teal"><Trophy aria-hidden="true" className="h-4 w-4" /></span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{portal === "student" ? "You have an offer" : "Offer sent"}{item.version > 1 ? ` · v${item.version}` : ""}</p>
+            <h3 className="truncate font-display text-sm font-semibold">{o.title}</h3>
+          </div>
+        </header>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 px-4 py-3 text-sm">
+          {terms.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[11px] text-muted-foreground">{k}</dt><dd className="truncate font-medium">{v}</dd></div>)}
+        </dl>
+        {o.notes && <p className="mx-4 mb-3 whitespace-pre-line rounded-2xl bg-muted/60 px-3 py-2 text-xs">{o.notes}</p>}
+        {(item.letterUrl || item.respond || item.expired || portal === "company") && (
+          <div className="flex flex-wrap items-center gap-2 border-t px-4 py-3">
+            {item.letterUrl && <Button asChild size="sm" variant="outline"><a href={item.letterUrl} target="_blank" rel="noopener noreferrer"><Download /> Offer letter</a></Button>}
+            {portal === "student" && item.respond && <OfferResponse id={item.offerId} />}
+            {portal === "company" && <Button asChild size="sm" variant="ghost"><Link href={`/company/candidates/${applicationId}`}>Manage offer <ArrowUpRight /></Link></Button>}
+            {item.expired && <span className="text-xs text-destructive">This offer has expired.</span>}
+          </div>
+        )}
+      </article>
+    </div>
   );
 }

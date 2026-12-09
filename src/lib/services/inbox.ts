@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { db } from "../db";
+import { db, type Tx } from "../db";
 import { AppError, ForbiddenError, NotFoundError } from "../errors";
 import { activity } from "../audit";
 import { notify, orgMemberIds } from "../notify";
@@ -11,7 +11,8 @@ import { INBOX_LIMITS, STAGE_LABEL, STUDENT_STAGE_LABEL, toStudentStage } from "
 /**
  * Inbox: one conversation per application, between the student and the company's recruiters.
  * The conversation shows the application's stage changes as status updates (from
- * ApplicationStageHistory) and the messages both sides send, with documents attached.
+ * ApplicationStageHistory), the offer once it is sent (from OfferEvent: the terms and letter, questions
+ * and answers, the candidate's decision) and the messages both sides send, with documents attached.
  */
 
 const MAX_ATTACHMENTS = INBOX_LIMITS.attachments;
@@ -76,9 +77,26 @@ export async function listInbox(actor: Actor | null) {
   });
 }
 
+/** Offer terms as OfferEvent.snapshot stores them (dates as ISO strings). */
+export type OfferTerms = { title: string; salary: number; currency: string; bonus: number | null; joiningDate: string; location: string | null; notes: string | null; expiresAt: string | null };
+
 export type ThreadItem =
-  | { kind: "status"; id: string; at: Date; label: string; note: string | null }
-  | { kind: "message"; id: string; at: Date; mine: boolean; author: string; body: string; attachments: { name: string; key: string; mimeType: string; size: number }[] };
+  // A stage change ("Status: …"), or an offer update such as "Offer accepted" (event: true).
+  | { kind: "status"; id: string; at: Date; label: string; note: string | null; event?: boolean }
+  | { kind: "message"; id: string; at: Date; mine: boolean; author: string; body: string; tag?: string; attachments: { name: string; key: string; mimeType: string; size: number }[] }
+  // A sent offer. Only the latest one carries the letter and, while it awaits an answer, respond = true.
+  | { kind: "offer"; id: string; at: Date; mine: boolean; author: string; offerId: string; version: number; terms: OfferTerms; perMonth: boolean; letterKey: string | null; respond: boolean; expired: boolean };
+
+/**
+ * Records something said in the conversation outside a message (an offer sent, accepted or asked
+ * about): it moves the conversation to the top of both inboxes and is unread for the other side.
+ */
+export async function noteInInbox(tx: Tx, applicationId: string, preview: string, fromCompany: boolean) {
+  await tx.application.update({
+    where: { id: applicationId },
+    data: { lastMessageAt: new Date(), lastMessage: preview.replace(/\s+/g, " ").trim().slice(0, 140), lastMessageFromCompany: fromCompany, ...(fromCompany ? { studentUnread: true } : { companyUnread: true }) },
+  });
+}
 
 /** One conversation, oldest first. Opening it marks it read for the reader's side. */
 export async function getThread(actor: Actor | null, applicationId: string) {
@@ -86,10 +104,11 @@ export async function getThread(actor: Actor | null, applicationId: string) {
   const app = await db.application.findFirst({
     where: { AND: [{ id: applicationId }, s.where] },
     include: {
-      job: { select: { id: true, title: true, org: { select: { name: true, logoKey: true } } } },
+      job: { select: { id: true, title: true, employmentType: true, org: { select: { name: true, logoKey: true } } } },
       student: { select: { userId: true, user: { select: { name: true, avatarKey: true } } } },
       history: { orderBy: { createdAt: "asc" } },
       messages: { orderBy: { createdAt: "asc" }, include: { author: { select: { name: true } } } },
+      offer: { include: { events: { orderBy: { createdAt: "asc" } } } },
       interviews: upcomingInterviews(),
     },
   });
@@ -107,13 +126,64 @@ export async function getThread(actor: Actor | null, applicationId: string) {
     statuses.push({ kind: "status", id: h.id, at: h.createdAt, label, note: s.side === "company" ? h.note : null });
   }
   const orgName = app.job.org.name;
+  const offerEvents = app.offer?.events ?? [];
+  const offerActorIds = [...new Set(offerEvents.map((e) => e.actorId).filter((id): id is string => !!id))];
+  const offerActors = new Map((offerActorIds.length ? await db.user.findMany({ where: { id: { in: offerActorIds } }, select: { id: true, name: true } }) : []).map((u) => [u.id, u.name]));
+  /** Who wrote something, as the reader sees it. */
+  const authorOf = (fromCompany: boolean, authorId: string | null, name: string | null | undefined) => fromCompany
+    ? (s.side === "student" ? `${name ?? "Recruiter"} · ${orgName}` : authorId === s.actor.id ? "You" : name ?? "Recruiter")
+    : (s.side === "student" ? "You" : app.student.user.name);
+  const mine = (fromCompany: boolean) => fromCompany === (s.side === "company");
+
   const messages: ThreadItem[] = app.messages.map((m) => ({
-    kind: "message", id: m.id, at: m.createdAt, mine: m.fromCompany === (s.side === "company"), body: m.body, attachments: m.attachments,
-    author: m.fromCompany
-      ? (s.side === "student" ? `${m.author?.name ?? "Recruiter"} · ${orgName}` : m.authorId === s.actor.id ? "You" : m.author?.name ?? "Recruiter")
-      : (s.side === "student" ? "You" : app.student.user.name),
+    kind: "message", id: m.id, at: m.createdAt, mine: mine(m.fromCompany), body: m.body, attachments: m.attachments, author: authorOf(m.fromCompany, m.authorId, m.author?.name),
   }));
-  const items = [...statuses, ...messages].sort((a, b) => a.at.getTime() - b.at.getTime());
+
+  // The offer, from the moment it is sent; drafts and revisions stay with the recruiters.
+  const offerItems: ThreadItem[] = [];
+  const offer = app.offer;
+  if (offer) {
+    const sent = new Set<number>();
+    const latestSent = offerEvents.findLast((e) => e.type === "SENT");
+    const expired = !!offer.expiresAt && offer.expiresAt < new Date();
+    for (const e of offerEvents) {
+      const by = e.actorId ? offerActors.get(e.actorId) : null;
+      const pill = (label: string, note: string | null = null) => offerItems.push({ kind: "status", id: e.id, at: e.createdAt, label, note, event: true });
+      switch (e.type) {
+        case "SENT": {
+          sent.add(e.version);
+          const snap = (e.snapshot ?? {}) as Partial<OfferTerms>;
+          const latest = e.id === latestSent?.id && e.version === offer.version;
+          offerItems.push({
+            kind: "offer", id: e.id, at: e.createdAt, mine: mine(true), author: authorOf(true, e.actorId, by), offerId: offer.id, version: e.version,
+            terms: {
+              title: snap.title ?? offer.title, salary: snap.salary ?? offer.salary, currency: snap.currency ?? offer.currency, bonus: snap.bonus ?? null,
+              joiningDate: snap.joiningDate ?? offer.joiningDate.toISOString(), location: snap.location ?? null, notes: snap.notes ?? null, expiresAt: snap.expiresAt ?? null,
+            },
+            perMonth: app.job.employmentType === "INTERNSHIP",
+            letterKey: latest ? offer.letterKey : null,
+            respond: latest && offer.status === "SENT" && !expired,
+            expired: latest && offer.status === "SENT" && expired,
+          });
+          break;
+        }
+        case "CLARIFICATION_REQUESTED":
+        case "CLARIFICATION_RESPONDED": {
+          const fromCompany = e.type === "CLARIFICATION_RESPONDED";
+          offerItems.push({
+            kind: "message", id: e.id, at: e.createdAt, mine: mine(fromCompany), author: authorOf(fromCompany, e.actorId, by), body: e.message ?? "", attachments: [],
+            tag: fromCompany ? "Answer about the offer" : "Question about the offer",
+          });
+          break;
+        }
+        case "ACCEPTED": pill(s.side === "student" ? "You accepted the offer" : "Offer accepted"); break;
+        case "DECLINED": pill(s.side === "student" ? "You declined the offer" : "Offer declined", e.message); break;
+        // A withdrawn draft was never shown to the student.
+        case "WITHDRAWN": if (sent.has(e.version)) pill(s.side === "student" ? `${orgName} withdrew the offer` : "Offer withdrawn"); break;
+      }
+    }
+  }
+  const items = [...statuses, ...messages, ...offerItems].sort((a, b) => a.at.getTime() - b.at.getTime());
 
   return {
     side: s.side,

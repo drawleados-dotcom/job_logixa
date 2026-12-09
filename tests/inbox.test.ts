@@ -5,12 +5,14 @@ import { createJob } from "@/lib/services/jobs";
 import { addUploadedResume } from "@/lib/services/student";
 import { applyToJob, moveStage, withdrawApplication } from "@/lib/services/applications";
 import { getThread, inboxUnreadCount, listInbox, sendMessage } from "@/lib/services/inbox";
+import { createOffer, requestOfferClarification, respondOfferClarification, respondToOffer, sendOffer, setOfferLetter, withdrawOffer } from "@/lib/services/hiring";
 import { storage } from "@/lib/storage";
 import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
 
 let company: Actor, otherCompany: Actor, student: Actor, otherStudent: Actor;
 let appId: string;
 
+const future = (days: number) => new Date(Date.now() + days * 86400_000);
 const pdf = (name: string, extra = "") => new File([Buffer.from(`%PDF-1.4\n${extra}`)], name, { type: "application/pdf" });
 const items = async (a: Actor) => (await getThread(a, appId)).thread.items;
 
@@ -95,5 +97,45 @@ describe("Inbox", () => {
     await withdrawApplication(student, appId, "Accepted another offer");
     expect(await inboxUnreadCount(student)).toBe(0);
     expect((await items(student)).at(-1)).toMatchObject({ kind: "status", label: "Withdrawn" });
+  });
+
+  it("shows a sent offer with its terms and letter, questions about it, and the student's decision", async () => {
+    const job = await db.job.findFirstOrThrow({ where: { org: { name: "Nimbus Labs" } } });
+    const resume = await addUploadedResume(otherStudent, { key: "resumes/r.pdf", contentType: "application/pdf", size: 1, name: "r.pdf" });
+    const id = (await applyToJob(otherStudent, { jobId: job.id, resumeId: resume.id, answers: {} })).id;
+    const thread = async (a: Actor) => (await getThread(a, id)).thread.items;
+    await moveStage(company, id, "SELECTED");
+
+    // A draft, and a withdrawn draft, stay with the recruiters.
+    const draft = await createOffer(company, { applicationId: id, title: "Frontend Engineer", salary: 1000000, currency: "INR", joiningDate: future(30) });
+    await withdrawOffer(company, draft.id);
+    const offer = await createOffer(company, { applicationId: id, title: "Frontend Engineer", salary: 1200000, currency: "INR", bonus: 50000, joiningDate: future(30), expiresAt: future(7) });
+    await setOfferLetter(company, offer.id, "offers/letter.pdf");
+    await getThread(otherStudent, id);
+    expect((await thread(otherStudent)).filter((i) => i.kind === "offer" || (i.kind === "status" && i.event))).toEqual([]);
+
+    await sendOffer(company, offer.id);
+    expect(await inboxUnreadCount(otherStudent)).toBe(1);
+    expect((await listInbox(otherStudent))[0]).toMatchObject({ id, unread: true });
+    expect((await listInbox(otherStudent))[0]!.preview).toMatch(/^Offer sent: Frontend Engineer · /);
+    const card = (await thread(otherStudent)).find((i) => i.kind === "offer");
+    expect(card).toMatchObject({ mine: false, author: expect.stringContaining("· Nimbus Labs"), version: 2, letterKey: "offers/letter.pdf", respond: true, expired: false, perMonth: false, terms: { title: "Frontend Engineer", salary: 1200000, bonus: 50000 } });
+    // The recruiter's inbox now lists the conversation too.
+    expect((await listInbox(company)).find((t) => t.id === id)).toMatchObject({ preview: expect.stringMatching(/^You: Offer sent/) });
+
+    await requestOfferClarification(otherStudent, offer.id, "Is relocation support included?");
+    expect((await listInbox(company)).find((t) => t.id === id)).toMatchObject({ unread: true, preview: "Question about the offer: Is relocation support included?" });
+    await respondOfferClarification(company, offer.id, "Yes, up to one month's salary.");
+    await respondToOffer(otherStudent, offer.id, true);
+
+    const seen = await thread(otherStudent);
+    expect(seen.filter((i) => i.kind === "message")).toMatchObject([
+      { mine: true, author: "You", tag: "Question about the offer", body: "Is relocation support included?" },
+      { mine: false, tag: "Answer about the offer", body: "Yes, up to one month's salary." },
+    ]);
+    expect(seen.find((i) => i.kind === "offer")).toMatchObject({ respond: false, letterKey: "offers/letter.pdf" });
+    expect(seen.at(-1)).toMatchObject({ kind: "status", event: true, label: "You accepted the offer" });
+    expect((await listInbox(company)).find((t) => t.id === id)).toMatchObject({ unread: true, preview: "Offer accepted" });
+    expect((await thread(company)).filter((i) => i.kind === "status" && i.event).map((i) => (i as { label: string }).label)).toEqual(["Offer accepted"]);
   });
 });

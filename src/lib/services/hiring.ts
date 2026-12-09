@@ -15,6 +15,7 @@ import { generateOfferLetterPdf } from "../pdf";
 import { randomToken } from "../crypto";
 import { loadCompanyApplication, transition } from "./applications";
 import { storage } from "../storage";
+import { noteInInbox } from "./inbox";
 
 const CLOSED = ["HIRED", "WITHDRAWN", "REJECTED"];
 
@@ -263,6 +264,7 @@ export async function sendOffer(actor: Actor | null, offerId: string) {
     await tx.offer.update({ where: { id: offer.id }, data: { status: "SENT", sentAt: new Date(), letterKey } });
     await offerEvent(tx, offer.id, "SENT", offer.version, actor!.id, { snapshot: offerSnapshot(offer) });
     await transition(tx, offer.applicationId, "SELECTED", "OFFER_RELEASED", actor!.id, "Offer sent");
+    await noteInInbox(tx, offer.applicationId, `Offer sent: ${offer.title} · ${formatMoney(offer.salary, offer.currency)}`, true);
     await activity({ orgId, actorId: actor!.id, subjectUserId: offer.application.student.userId, entityType: "Application", entityId: offer.applicationId, action: "offer.sent", summary: `Sent offer to ${offer.application.student.user.name}` }, tx);
   });
   await notify({ userIds: [offer.application.student.userId], type: "offer.received", title: `🎉 Offer from ${actor!.org!.name}`, body: `You received an offer for ${offer.title}: ${formatMoney(offer.salary, offer.currency)}. Joining ${formatDateTime(offer.joiningDate)}.`, link: `/student/offers` });
@@ -276,6 +278,7 @@ export async function withdrawOffer(actor: Actor | null, offerId: string) {
     await tx.offer.update({ where: { id: offer.id }, data: { status: "WITHDRAWN" } });
     await offerEvent(tx, offer.id, "WITHDRAWN", offer.version, actor!.id);
     if (offer.status === "SENT" && offer.application.stage === "OFFER_RELEASED") await transition(tx, offer.applicationId, "OFFER_RELEASED", "SELECTED", actor!.id, "Offer withdrawn by company");
+    if (offer.status === "SENT") await noteInInbox(tx, offer.applicationId, "Offer withdrawn", true);
     await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: offer.applicationId, action: "offer.withdrawn", summary: `Withdrew offer for ${offer.application.student.user.name}` }, tx);
   });
   if (offer.status === "SENT") await notify({ userIds: [offer.application.student.userId], type: "offer.withdrawn", title: `Offer withdrawn: ${offer.title}`, body: `${actor!.org!.name} has withdrawn their offer.`, link: "/student/offers" });
@@ -295,6 +298,7 @@ export async function respondToOffer(actor: Actor | null, offerId: string, accep
       await transition(tx, offer.applicationId, offer.application.stage, "WITHDRAWN", a.id, "Offer declined by candidate");
       await tx.application.update({ where: { id: offer.applicationId }, data: { withdrawnAt: new Date() } });
     }
+    await noteInInbox(tx, offer.applicationId, accept ? "Offer accepted" : `Offer declined${reason?.trim() ? `: ${reason.trim()}` : ""}`, false);
     await activity({ orgId: offer.application.job.orgId, actorId: a.id, subjectUserId: a.id, entityType: "Application", entityId: offer.applicationId, action: accept ? "offer.accepted" : "offer.declined", summary: `${a.name} ${accept ? "accepted" : "declined"} the offer for ${offer.title}` }, tx);
   });
   await notify({
@@ -333,6 +337,7 @@ export async function requestOfferClarification(actor: Actor | null, offerId: st
   if (offer.status !== "SENT") throw new AppError("You can ask questions while the offer is awaiting your response");
   await db.$transaction(async (tx) => {
     await offerEvent(tx, offer.id, "CLARIFICATION_REQUESTED", offer.version, a.id, { message: text });
+    await noteInInbox(tx, offer.applicationId, `Question about the offer: ${text}`, false);
     await activity({ orgId: offer.application.job.orgId, actorId: a.id, entityType: "Application", entityId: offer.applicationId, action: "offer.clarification_requested", summary: `${a.name} asked about the offer` }, tx);
   });
   await notify({ userIds: await orgMemberIds(offer.application.job.orgId, RECRUITER_ROLES), type: "offer.clarification", title: `Question about offer: ${offer.title}`, body: `${a.name}: "${text.slice(0, 200)}"`, link: `/company/candidates/${offer.applicationId}` });
@@ -346,6 +351,7 @@ export async function respondOfferClarification(actor: Actor | null, offerId: st
   const offer = await loadCompanyOffer(orgId, offerId);
   await db.$transaction(async (tx) => {
     await offerEvent(tx, offer.id, "CLARIFICATION_RESPONDED", offer.version, actor!.id, { message: text });
+    await noteInInbox(tx, offer.applicationId, text, true);
     await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: offer.applicationId, action: "offer.clarification_responded", summary: `${actor!.name} answered the candidate's offer question` }, tx);
   });
   await notify({ userIds: [offer.application.student.userId], type: "offer.clarification_reply", title: `${actor!.org!.name} replied about your offer`, body: text.slice(0, 300), link: "/student/offers" });
