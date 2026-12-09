@@ -58,6 +58,32 @@ The app is unavailable for a few seconds while its container restarts. Deploys r
 
 **Rollback:** GitHub → Actions → *Rollback* → *Run workflow*, or on the server `logixa-deploy rollback`. It goes back one release; the database is not rolled back (syncs only add collections and indexes). To go back further, revert the commit on `main`.
 
+### Release process
+
+Every release goes **feature branch → CI (`CI result` green) → review → approved merge → deployment**. Moving `main` by a fast-forward to the commit CI tested reuses its images (`sha-<commit>`), so Deploy releases in about a minute. A commit pushed straight to `main`, or a merge whose files differ from what the branch tested, still deploys only tested images, but Deploy has to run the whole CI first (about 6 minutes) and the change skipped review.
+
+### Release log
+
+**CI runs while the digest-pinned pipeline was built** (branch `feature/ci-image-promotion`, GitHub-hosted runners):
+
+| Commit | What changed | Lint + type-check | Tests | Build images | Smoke test (real image) | Publish | Whole run |
+|---|---|---|---|---|---|---|---|
+| `c940f24` | first run, no Next.js cache | 1m 42s | 2m 43s | 3m 53s | 1m 17s | failed: the tag's digest wasn't the tested one (`imagetools create` wrapped the image in an index); fixed with `--prefer-index=false` | — |
+| `993d5d1` | rebased onto `main` (app code changed) | 2m 0s | 2m 1s | 3m 33s | 1m 35s | 25s | 5m 48s |
+| `c35eef5` | server script only (not in the image) | 1m 49s | 2m 52s | 34s (all layers cached) | 1m 39s | 22s | 6m 36s (about 3m 15s of jobs; the rest waiting for runners while the previous run finished) |
+| `a8cdd55` | rebased onto `main` `385be78` | ✓ | ✓ | ✓ | ✓ | 24s | ✓ |
+
+**Switch-over, 2026-12-09.** The new `logixa-deploy` was installed by hand before its first release, so digest pinning applied from the first deploy: at 11:42:11 UTC, under the deploy lock, SHA256 `e90c9f72c178987cff3fb1b72606514c9751a66b7b3d1fbcd8d9c8799e7bb2a9` (the file in `a8cdd55` and `92a0794`), checked before and after. The previous script (`790262031e30…`) is kept as `/var/lib/logixa/logixa-deploy.bak-20261209T114211Z`. No container was restarted for it.
+
+**First releases on the new pipeline** (times UTC; "on the server" is from `/var/log/logixa-deploy.log`):
+
+| Commit | Reached `main` | Path | `main` → live | On the server | Released images (pinned, label-checked) | Server builds | DB sync |
+|---|---|---|---|---|---|---|---|
+| `92a0794` | merge of PR #10 with three other commits, 11:39:56 | slow (merge files not tested on a branch: CI ran in Deploy) | live 11:46:13, about 6m 17s | 12s (7s pull) | app `sha256:a042a37d6df2da13041d4ee3989fd730ab2d187b1d3769ca2fe7c0678907737a`<br>tools `sha256:548a7bb4fd1d732661f99a6e35f9328d743d84850e722ecdd09b2b92c04fc6ea` | 0 | skipped (schema unchanged) |
+| `0841109` | pushed straight to `main` (committed 11:42:07) | slow (CI ran in Deploy) | live 11:48:39 | 12s (8s pull) | app `sha256:54ff7f065e6c43031050c28848e6549ec93e70e8f7228096701eb8c0155393d7`<br>tools `sha256:754d2e07fd4151eeec7d6331ff8863ff786bee857fc6eb1dbafce7da86e9f556` | 0 | skipped (schema unchanged) |
+
+After both: the running container's image was the pinned app digest, `logixa-app-1` reported healthy within seconds, `/api/health` answered `{"status":"ok","db":"up"}`, and `logixa-app:previous` / `logixa-tools:previous` held the release before (rollback ready). The fast path (fast-forward to a commit whose branch CI passed) hasn't been measured in production yet.
+
 ### Access model
 
 The pipeline's SSH key (repository secret `DEPLOY_SSH_KEY`) is installed in `/root/.ssh/authorized_keys` as
