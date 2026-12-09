@@ -8,7 +8,7 @@ import type { Actor } from "../auth/actor";
 import { PIPELINE, ROUND_LABEL, ROUND_TO_STAGE } from "../constants";
 import { getStageSettings } from "./pipeline";
 import { formatDateTime, formatMoney } from "../utils";
-import { feedbackSchema, interviewSchema, offerSchema, offerTemplateSchema, outcomeSchema, rescheduleSchema, type InterviewInput, type OfferInput, type OfferTemplateInput } from "../validation/hiring";
+import { feedbackSchema, interviewSchema, offerSchema, offerTemplateSchema, outcomeSchema, rescheduleRequestSchema, rescheduleSchema, type InterviewInput, type OfferInput, type OfferTemplateInput } from "../validation/hiring";
 import { ORG_ADMIN_ROLES } from "../permissions";
 import { assertPolicyAllowsOfferAcceptance } from "./placement-policy";
 import { generateOfferLetterPdf } from "../pdf";
@@ -112,7 +112,7 @@ export async function rescheduleInterview(actor: Actor | null, interviewId: stri
   const updated = await db.$transaction(async (tx) => {
     const u = await tx.interview.update({
       where: { id: iv.id },
-      data: { scheduledAt: v.scheduledAt, durationMinutes: minutes, meetingLink: v.meetingLink ?? iv.meetingLink, venue: v.venue ?? iv.venue, rescheduleCount: { increment: 1 }, candidateConfirmed: false, reminderSentAt: null },
+      data: { scheduledAt: v.scheduledAt, durationMinutes: minutes, meetingLink: v.meetingLink ?? iv.meetingLink, venue: v.venue ?? iv.venue, rescheduleCount: { increment: 1 }, candidateConfirmed: false, reminderSentAt: null, ...CLEAR_REQUEST },
     });
     await interviewEvent(tx, { interviewId: iv.id, action: "RESCHEDULED", actorId: actor!.id, fromTime: iv.scheduledAt, toTime: v.scheduledAt, reason: v.reason });
     return u;
@@ -128,7 +128,7 @@ export async function setInterviewStatus(actor: Actor | null, interviewId: strin
   if (iv.status !== "SCHEDULED") throw new AppError(`Interview is already ${iv.status.toLowerCase()}`);
   if (status !== "CANCELLED" && iv.scheduledAt > new Date()) throw new AppError("This interview hasn't happened yet");
   await db.$transaction(async (tx) => {
-    await tx.interview.update({ where: { id: iv.id }, data: { status } });
+    await tx.interview.update({ where: { id: iv.id }, data: { status, ...CLEAR_REQUEST } });
     await interviewEvent(tx, { interviewId: iv.id, action: status, actorId: actor!.id, fromTime: iv.scheduledAt, reason });
   });
   await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: iv.applicationId, action: `interview.${status.toLowerCase()}`, summary: `${ROUND_LABEL[iv.round]} marked ${status.toLowerCase().replace("_", " ")}` });
@@ -166,6 +166,46 @@ export async function setInterviewOutcome(actor: Actor | null, interviewId: stri
     await interviewEvent(tx, { interviewId: iv.id, action: "OUTCOME", actorId: actor!.id, reason: `${v.outcome}${v.note ? `: ${v.note}` : ""}` });
     await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: iv.applicationId, action: "interview.outcome", summary: `${ROUND_LABEL[iv.round]} decision: ${v.outcome.toLowerCase()}` }, tx);
   });
+}
+
+const CLEAR_REQUEST = { rescheduleRequestedAt: null, rescheduleRequestTimes: [], rescheduleRequestReason: null } satisfies Prisma.InterviewUpdateInput;
+
+/** How long before an interview a candidate can still ask to move it. */
+export const RESCHEDULE_REQUEST_CUTOFF_HOURS = 2;
+
+/**
+ * A candidate asks to move an upcoming interview. The time doesn't change until HR accepts one of
+ * the suggested times (or picks another) with rescheduleInterview, or declines the request.
+ */
+export async function requestInterviewReschedule(actor: Actor | null, interviewId: string, input: unknown) {
+  const { actor: a, studentId } = requireStudent(actor);
+  const v = rescheduleRequestSchema.parse(input);
+  const iv = await db.interview.findFirst({ where: { id: interviewId, application: { studentId } }, include: { application: { include: { job: true } } } });
+  if (!iv) throw new NotFoundError("Interview");
+  if (iv.status !== "SCHEDULED" || iv.scheduledAt < new Date()) throw new AppError("This interview can no longer be rescheduled");
+  if (iv.scheduledAt.getTime() - Date.now() < RESCHEDULE_REQUEST_CUTOFF_HOURS * 3600_000) throw new AppError(`It's less than ${RESCHEDULE_REQUEST_CUTOFF_HOURS} hours to the interview. Contact the employer directly to change it.`);
+  const times = [...new Map(v.times.map((t) => [t.getTime(), t])).values()].sort((x, y) => x.getTime() - y.getTime());
+  await db.$transaction(async (tx) => {
+    await tx.interview.update({ where: { id: iv.id }, data: { rescheduleRequestedAt: new Date(), rescheduleRequestTimes: times, rescheduleRequestReason: v.reason } });
+    await interviewEvent(tx, { interviewId: iv.id, action: "RESCHEDULE_REQUESTED", actorId: a.id, fromTime: iv.scheduledAt, toTime: times[0], reason: v.reason });
+    await activity({ orgId: iv.application.job.orgId, actorId: a.id, entityType: "Application", entityId: iv.applicationId, action: "interview.reschedule_requested", summary: `${a.name} asked to reschedule ${ROUND_LABEL[iv.round]}` }, tx);
+  });
+  const when = times.map((t) => formatInTz(t, iv.timezone)).join(" or ");
+  await notify({ userIds: iv.createdById ? [iv.createdById] : await orgMemberIds(iv.application.job.orgId, RECRUITER_ROLES), type: "interview.reschedule_requested", title: `Reschedule requested: ${iv.application.job.title}`, body: `${a.name} can't make ${ROUND_LABEL[iv.round]} on ${formatInTz(iv.scheduledAt, iv.timezone)} and suggested ${when}. Reason: ${v.reason}`, link: `/company/candidates/${iv.applicationId}` });
+}
+
+/** HR turns down a candidate's reschedule request; the interview stays at its current time. */
+export async function declineRescheduleRequest(actor: Actor | null, interviewId: string, reason?: string) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
+  const iv = await loadCompanyInterview(orgId, interviewId);
+  if (!iv.rescheduleRequestedAt) throw new AppError("There's no reschedule request to decline");
+  const note = reason?.trim().slice(0, 500) || undefined;
+  await db.$transaction(async (tx) => {
+    await tx.interview.update({ where: { id: iv.id }, data: CLEAR_REQUEST });
+    await interviewEvent(tx, { interviewId: iv.id, action: "RESCHEDULE_DECLINED", actorId: actor!.id, fromTime: iv.scheduledAt, reason: note });
+  });
+  await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: iv.applicationId, action: "interview.reschedule_declined", summary: `Declined the request to reschedule ${ROUND_LABEL[iv.round]}` });
+  await notify({ userIds: [iv.application.student.userId], type: "interview.reschedule_declined", title: `Reschedule request declined: ${iv.application.job.title}`, body: `Your ${ROUND_LABEL[iv.round]} stays on ${formatInTz(iv.scheduledAt, iv.timezone)}.${note ? ` ${note}` : ""}`, link: `/student/interviews` });
 }
 
 export async function confirmInterview(actor: Actor | null, interviewId: string) {

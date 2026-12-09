@@ -41,7 +41,7 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
               <TD>{ROUND_LABEL[i.round]}</TD>
               <TD>{i.mode.toLowerCase()}{i.meetingLink && <> · <a href={i.meetingLink} target="_blank" rel="noreferrer" className="text-primary">join</a></>}</TD>
               <TD className="max-w-[180px] truncate">{i.panel.map((p) => p.user.name).join(", ") || "—"}</TD>
-              <TD><div className="flex gap-1"><StatusBadge status={i.status} />{i.candidateConfirmed && <Badge variant="success">confirmed</Badge>}</div></TD>
+              <TD><div className="flex gap-1"><StatusBadge status={i.status} />{i.candidateConfirmed && <Badge variant="success">confirmed</Badge>}{i.status === "SCHEDULED" && i.rescheduleRequestedAt && <Badge variant="warning">reschedule requested</Badge>}</div></TD>
               <TD>{i._count.feedback}</TD>
             </TR>
           ))}</TBody>

@@ -12,7 +12,7 @@ import { beginMfaEnrollment, confirmMfaEnrollment, totp } from "@/lib/auth/mfa";
 import { createJob, searchJobs, setJobStatus } from "@/lib/services/jobs";
 import { searchPublicJobs } from "@/lib/services/public-jobs";
 import { applyToJob, moveStage } from "@/lib/services/applications";
-import { createOffer, hireCandidate, requestOfferClarification, respondOfferClarification, respondToOffer, rescheduleInterview, scheduleInterview, sendOffer, setInterviewOutcome, setInterviewStatus, upsertOfferTemplate, approveOfferTemplate } from "@/lib/services/hiring";
+import { createOffer, declineRescheduleRequest, hireCandidate, requestInterviewReschedule, requestOfferClarification, respondOfferClarification, respondToOffer, rescheduleInterview, scheduleInterview, sendOffer, setInterviewOutcome, setInterviewStatus, upsertOfferTemplate, approveOfferTemplate } from "@/lib/services/hiring";
 import { reviewJob, setOrgStatus, updateSetting, updateSubscription } from "@/lib/services/admin";
 import { addStudentDocument, addUploadedResume, completeStudentOnboarding } from "@/lib/services/student";
 import { reviewCollegeLink } from "@/lib/services/college";
@@ -202,6 +202,40 @@ describe("WF-07 Interview scheduling", () => {
     await backdateInterview(iv.id);
     await setInterviewOutcome(company, iv.id, { outcome: "PASS", note: "Strong" });
     expect((await db.interview.findUniqueOrThrow({ where: { id: iv.id } })).outcome).toBe("PASS");
+  });
+});
+
+describe("Interview rescheduling by the candidate", () => {
+  it("lets the candidate ask for a new time, and HR accept one of the times or decline", async () => {
+    const { s, resumeId } = await collegeStudent("Resched Student", "resched@student.test");
+    const job = await createJob(company, jobInput({ title: "Resched Role", questions: [] }), { publish: true });
+    const app = await applyToJob(s, { jobId: job.id, resumeId, answers: {} });
+    const iv = await scheduleInterview(company, { applicationId: app.id, round: "ROUND_1", scheduledAt: future(5), mode: "ONLINE", meetingLink: "https://meet.example.com/r", panelistIds: [] });
+
+    await expect(requestInterviewReschedule(s, iv.id, { times: [], reason: "Exam that day" })).rejects.toThrow();
+    await expect(requestInterviewReschedule(company, iv.id, { times: [future(6)], reason: "Exam that day" })).rejects.toThrow();
+    const asked = [future(7), future(6)];
+    await requestInterviewReschedule(s, iv.id, { times: asked, reason: "University exam that day" });
+    let row = await db.interview.findUniqueOrThrow({ where: { id: iv.id } });
+    // The time only changes once HR accepts; the suggested times are kept in order.
+    expect(row.scheduledAt.getTime()).toBe(iv.scheduledAt.getTime());
+    expect(row.rescheduleRequestTimes.map((t) => t.getTime())).toEqual([asked[1]!.getTime(), asked[0]!.getTime()]);
+
+    // Declined: the time stays and the request is cleared
+    await declineRescheduleRequest(company, iv.id, "Panel only free that day");
+    row = await db.interview.findUniqueOrThrow({ where: { id: iv.id } });
+    expect(row.rescheduleRequestedAt).toBeNull();
+    expect(row.scheduledAt.getTime()).toBe(iv.scheduledAt.getTime());
+    await expect(declineRescheduleRequest(company, iv.id)).rejects.toThrow(/no reschedule request/i);
+
+    // Asked again and accepted: HR moves it to the candidate's time
+    await requestInterviewReschedule(s, iv.id, { times: [asked[0]!], reason: "Still have the exam" });
+    await rescheduleInterview(company, iv.id, { scheduledAt: asked[0]!, reason: "Moved to the time you asked for" });
+    row = await db.interview.findUniqueOrThrow({ where: { id: iv.id } });
+    expect(row.scheduledAt.getTime()).toBe(asked[0]!.getTime());
+    expect(row).toMatchObject({ rescheduleRequestedAt: null, rescheduleRequestTimes: [], rescheduleCount: 1, candidateConfirmed: false });
+    const events = await db.interviewEvent.findMany({ where: { interviewId: iv.id }, orderBy: { createdAt: "asc" } });
+    expect(events.map((e) => e.action)).toEqual(["SCHEDULED", "RESCHEDULE_REQUESTED", "RESCHEDULE_DECLINED", "RESCHEDULE_REQUESTED", "RESCHEDULED"]);
   });
 });
 

@@ -2,7 +2,7 @@
 import * as React from "react";
 import { CalendarPlus } from "lucide-react";
 import { interviewSchema, rescheduleSchema, feedbackSchema } from "@/lib/validation/hiring";
-import { scheduleInterviewAction, rescheduleInterviewAction, interviewStatusAction, feedbackAction, interviewOutcomeAction } from "@/server/actions/company";
+import { scheduleInterviewAction, rescheduleInterviewAction, interviewStatusAction, feedbackAction, interviewOutcomeAction, declineRescheduleAction } from "@/server/actions/company";
 import { toast } from "sonner";
 import { NativeSelect } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
@@ -51,12 +51,12 @@ export function ScheduleInterview({ applicationId, team }: { applicationId: stri
 function Reschedule({ interview, appId }: { interview: any; appId: string }) {
   const [open, setOpen] = React.useState(false);
   const { form, onSubmit, pending } = useActionForm(rescheduleSchema, (v) => rescheduleInterviewAction(interview.id, v, appId), {
-    defaultValues: { scheduledAt: local(new Date(interview.scheduledAt)), durationMinutes: interview.durationMinutes, meetingLink: interview.meetingLink ?? "", venue: interview.venue ?? "" } as never,
+    defaultValues: { scheduledAt: local(new Date(interview.rescheduleRequestTimes?.[0] ?? interview.scheduledAt)), durationMinutes: interview.durationMinutes, meetingLink: interview.meetingLink ?? "", venue: interview.venue ?? "" } as never,
     onSuccess: () => setOpen(false),
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm" variant="outline">Reschedule</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm" variant="outline">{interview.rescheduleRequestedAt ? "Pick another time" : "Reschedule"}</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Reschedule interview</DialogTitle></DialogHeader>
         <form onSubmit={onSubmit} className="space-y-3" noValidate>
@@ -121,6 +121,38 @@ export function InterviewActions({ interview, appId, canRecruit, isPanelist }: {
       {interview.status === "SCHEDULED" && canRecruit && <ActionButton size="sm" variant="outline" confirm="Cancel this interview? The candidate will be notified." action={() => interviewStatusAction(interview.id, "CANCELLED", appId, window.prompt("Reason (shared with the candidate, optional)") ?? undefined)}>Cancel</ActionButton>}
       {interview.status === "SCHEDULED" && canRecruit && started && <ActionButton size="sm" variant="outline" action={() => interviewStatusAction(interview.id, "NO_SHOW", appId)}>No-show</ActionButton>}
       {interview.status !== "CANCELLED" && started && (canRecruit || isPanelist) && <Feedback interview={interview} appId={appId} />}
+    </div>
+  );
+}
+
+/** A candidate's open request to move the interview: accept one of their times, or decline. */
+export function RescheduleRequest({ interview, appId, canRecruit, format }: { interview: any; appId: string; canRecruit: boolean; format: string[] }) {
+  if (!interview.rescheduleRequestedAt || interview.status !== "SCHEDULED") return null;
+  const times: string[] = interview.rescheduleRequestTimes ?? [];
+  return (
+    <div className="mt-3 rounded-xl bg-warning/[0.08] p-3 text-sm ring-1 ring-warning/20">
+      <div className="font-medium">The candidate asked to reschedule</div>
+      {interview.rescheduleRequestReason && <p className="mt-0.5 text-muted-foreground">“{interview.rescheduleRequestReason}”</p>}
+      <ul className="mt-2 space-y-1.5">
+        {times.map((t, i) => {
+          const past = new Date(t) <= new Date();
+          return (
+            <li key={t} className="flex flex-wrap items-center justify-between gap-2">
+              <span className={past ? "text-muted-foreground line-through" : undefined}>{format[i]}</span>
+              {canRecruit && !past && (
+                <ActionButton size="sm" confirm={`Move the interview to ${format[i]}? The candidate and interviewers will be notified.`}
+                  action={() => rescheduleInterviewAction(interview.id, { scheduledAt: t, reason: "Moved to the time you asked for" }, appId)}>Accept this time</ActionButton>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {canRecruit && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          <ActionButton size="sm" variant="outline" confirm="Decline the request? The interview stays at its current time."
+            action={() => declineRescheduleAction(interview.id, appId, window.prompt("Message for the candidate (optional)") ?? undefined)}>Decline request</ActionButton>
+        </div>
+      )}
     </div>
   );
 }

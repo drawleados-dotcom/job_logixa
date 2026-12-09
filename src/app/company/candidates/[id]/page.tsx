@@ -18,7 +18,7 @@ import { stageName } from "@/lib/pipeline";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { StageControl, AssignControl, RatingControl, TagsControl } from "./controls";
 import { NotesPanel } from "./notes";
-import { ScheduleInterview, InterviewActions } from "./interviews";
+import { ScheduleInterview, InterviewActions, RescheduleRequest } from "./interviews";
 import { OfferPanel } from "./offer";
 import { Download, ExternalLink, MessageSquare } from "lucide-react";
 import { humanize } from "@/lib/utils";
@@ -98,11 +98,12 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
               {iv.length === 0 ? <p className="text-sm text-muted-foreground">No interviews yet.</p> : iv.map((i: any) => (
                 <div key={i.id} className="rounded-2xl border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2"><span className="font-medium">{ROUND_LABEL[i.round as keyof typeof ROUND_LABEL]}</span><StatusBadge status={i.status} />{i.candidateConfirmed && <Badge variant="success">Confirmed</Badge>}</div>
+                    <div className="flex items-center gap-2"><span className="font-medium">{ROUND_LABEL[i.round as keyof typeof ROUND_LABEL]}</span><StatusBadge status={i.status} />{i.candidateConfirmed && <Badge variant="success">Confirmed</Badge>}{i.status === "SCHEDULED" && i.rescheduleRequestedAt && <Badge variant="warning">Reschedule requested</Badge>}</div>
                     <InterviewActions interview={i} appId={app.id} canRecruit={canRecruit} isPanelist={i.panel.some((p: any) => p.userId === actor!.id)} />
                   </div>
                   <div className="mt-1 text-sm text-muted-foreground">{formatInTz(new Date(i.scheduledAt), i.timezone)} · {i.durationMinutes} min · {humanize(i.mode).toLowerCase()} {i.meetingLink && <a href={i.meetingLink} className="text-primary" target="_blank" rel="noreferrer">· link</a>}{i.venue && ` · ${i.venue}`}</div>
                   <div className="text-xs text-muted-foreground">{i.panel.length > 1 ? "Panel" : "Interviewer"}: {i.panel.map((p: any) => p.user.name).join(", ") || "—"}{i.outcome && <> · Decision: <b>{i.outcome.toLowerCase()}</b></>}{i.rescheduleCount > 0 && ` · rescheduled ${i.rescheduleCount}×`}</div>
+                  <RescheduleRequest interview={i} appId={app.id} canRecruit={canRecruit} format={(i.rescheduleRequestTimes ?? []).map((t: string) => formatInTz(new Date(t), i.timezone))} />
                   {i.events.length > 1 && <details className="mt-1 text-xs"><summary className="cursor-pointer text-muted-foreground">History ({i.events.length})</summary><ul className="mt-1 space-y-0.5">{i.events.map((e: any) => <li key={e.id}>{formatDateTime(e.createdAt)} — {humanize(e.action).toLowerCase()}{e.fromTime && e.toTime && `: ${formatDateTime(e.fromTime)} → ${formatDateTime(e.toTime)}`}{e.reason && ` (${e.reason})`}</li>)}</ul></details>}
                   {i.feedback.map((f: any) => <div key={f.id} className="mt-2 rounded-md bg-muted/50 p-2 text-sm"><div className="font-medium">{f.author.name}: {f.score}/10 · {f.recommendation.replace("_", " ").toLowerCase()} {f.sharedWithCandidate && <Badge variant="outline">shared</Badge>}</div>{f.strengths && <div><b>Strengths:</b> {f.strengths}</div>}{f.weaknesses && <div><b>Concerns:</b> {f.weaknesses}</div>}{f.comments && <div>{f.comments}</div>}</div>)}
                 </div>

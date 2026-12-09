@@ -31,6 +31,16 @@ export const rescheduleSchema = z
   })
   .refine((v) => v.scheduledAt > new Date(), { path: ["scheduledAt"], message: "New time must be in the future" });
 
+/** A candidate asking to move an interview: one to three times that suit them, and why. */
+export const rescheduleRequestSchema = z.object({
+  times: z.preprocess(
+    (v) => (Array.isArray(v) ? v.filter(Boolean).map((t) => new Date(t as string)) : v),
+    z.array(z.date().refine((d) => !Number.isNaN(d.getTime()) && d > new Date(), "Pick a time in the future")).min(1, "Suggest at least one time").max(3),
+  ),
+  reason: z.string().trim().min(5, "Tell the employer why you need a new time").max(500),
+});
+export type RescheduleRequestInput = z.input<typeof rescheduleRequestSchema>;
+
 export const feedbackSchema = z.object({
   score: z.preprocess((v) => Number(v), z.number().int().min(1).max(10)),
   recommendation: z.enum(["STRONG_HIRE", "HIRE", "HOLD", "NO_HIRE"]),

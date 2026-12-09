@@ -115,6 +115,9 @@ export async function scheduleInterviewAction(values: InterviewInput) {
 export async function rescheduleInterviewAction(id: string, values: unknown, appId: string) {
   return run(async () => { await hiring.rescheduleInterview(await getActor(), id, values); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Interview rescheduled");
 }
+export async function declineRescheduleAction(id: string, appId: string, reason?: string) {
+  return run(async () => { await hiring.declineRescheduleRequest(await getActor(), id, reason); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Request declined & candidate notified");
+}
 export async function interviewStatusAction(id: string, status: Extract<InterviewStatus, "CANCELLED" | "COMPLETED" | "NO_SHOW">, appId: string, reason?: string) {
   return run(async () => { await hiring.setInterviewStatus(await getActor(), id, status, reason?.slice(0, 500)); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Interview updated");
 }

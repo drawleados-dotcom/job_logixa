@@ -10,7 +10,7 @@ import { getJobForStudent, toggleSaveJob } from "@/lib/services/jobs";
 import { atsJobInput, scoreResume } from "@/lib/services/resume-ats";
 import { listSavedJobs } from "@/lib/services/saved-jobs";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
-import { confirmInterview, respondToOffer } from "@/lib/services/hiring";
+import { confirmInterview, requestInterviewReschedule, respondToOffer } from "@/lib/services/hiring";
 import { registerForDrive, unregisterFromDrive } from "@/lib/services/drives";
 import { registerForEvent, unregisterFromEvent } from "@/lib/services/events";
 import { addInternshipUpdate } from "@/lib/services/internships";
@@ -122,6 +122,9 @@ export async function withdrawAction(id: string, reason?: string) {
 }
 export async function confirmInterviewAction(id: string) {
   return run(async () => { await confirmInterview(await getActor(), id); rp("/student/interviews"); return true; }, "Attendance confirmed");
+}
+export async function requestRescheduleAction(id: string, values: unknown) {
+  return run(async () => { await requestInterviewReschedule(await getActor(), id, values); rp("/student/interviews"); return true; }, "Reschedule request sent to the employer");
 }
 export async function saveSearchAction(name: string, query: Record<string, string>) {
   return run(async () => { const { saveSearch } = await import("@/lib/services/saved-searches"); await saveSearch(await getActor(), name, query); rp("/student/jobs"); return true; }, "Search saved");

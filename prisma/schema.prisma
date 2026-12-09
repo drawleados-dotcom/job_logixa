@@ -1000,6 +1000,10 @@ model Interview {
   outcome            InterviewOutcome? // final decision for this round
   candidateConfirmed Boolean         @default(false)
   rescheduleCount    Int             @default(0)
+  /// A candidate's open request to move the interview: the times they can do and why. Cleared when HR acts on it.
+  rescheduleRequestedAt   DateTime?
+  rescheduleRequestTimes  DateTime[]
+  rescheduleRequestReason String?
   reminderSentAt     DateTime?
   createdById        String?
   createdAt          DateTime        @default(now())
@@ -1019,7 +1023,7 @@ model Interview {
 model InterviewEvent {
   id          String    @id @default(cuid()) @map("_id")
   interviewId String
-  action      String // SCHEDULED | RESCHEDULED | CANCELLED | COMPLETED | NO_SHOW | OUTCOME
+  action      String // SCHEDULED | RESCHEDULED | RESCHEDULE_REQUESTED | RESCHEDULE_DECLINED | CANCELLED | COMPLETED | NO_SHOW | OUTCOME
   fromTime    DateTime?
   toTime      DateTime?
   reason      String?
