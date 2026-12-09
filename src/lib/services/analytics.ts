@@ -6,7 +6,7 @@ import { ACTIVE_STAGES, STAGE_LABEL, toStudentStage } from "../constants";
 import { getStageSettings } from "./pipeline";
 import { NotFoundError } from "../errors";
 import { pct } from "../utils";
-import { format, subDays, startOfDay, eachDayOfInterval, differenceInCalendarDays } from "date-fns";
+import { format, subDays, startOfDay, startOfWeek, startOfMonth, eachDayOfInterval, eachWeekOfInterval, eachMonthOfInterval, differenceInCalendarDays } from "date-fns";
 import { profileCompletion } from "./student";
 import { recommendedJobs } from "./jobs";
 
@@ -26,6 +26,44 @@ function dailySeries<T extends { date: Date }>(rows: T[], range: Required<Range>
     if (bucket) bucket[keyFn(r)] = (bucket[keyFn(r)] ?? 0) + 1;
   }
   return [...map.entries()].map(([d, v]) => ({ date: format(new Date(d), "dd MMM"), ...v }));
+}
+
+/** Periods offered by the dashboard trend filter. */
+export const TREND_RANGES = [
+  { key: "7d", label: "7 days", days: 7 },
+  { key: "1m", label: "1 month", days: 30 },
+  { key: "3m", label: "3 months", days: 90 },
+  { key: "6m", label: "6 months", days: 182 },
+  { key: "12m", label: "12 months", days: 365 },
+  { key: "all", label: "All", days: null },
+] as const;
+export type TrendRangeKey = (typeof TREND_RANGES)[number]["key"];
+export function toTrendRange(v?: string): TrendRangeKey {
+  return (TREND_RANGES.find((r) => r.key === v)?.key ?? "1m") as TrendRangeKey;
+}
+
+/**
+ * Counts dates per bucket between from and to. Short spans are drawn per day, up to about four
+ * months per week, and anything longer per month, so the chart never has hundreds of points.
+ */
+function bucketSeries(seriesRows: Record<string, Date[]>, from: Date, to: Date) {
+  const span = differenceInCalendarDays(to, from);
+  const unit = span <= 31 ? "day" : span <= 120 ? "week" : "month";
+  const startOf = (d: Date) => (unit === "day" ? startOfDay(d) : unit === "week" ? startOfWeek(d, { weekStartsOn: 1 }) : startOfMonth(d));
+  const starts =
+    unit === "day" ? eachDayOfInterval({ start: from, end: to })
+    : unit === "week" ? eachWeekOfInterval({ start: from, end: to }, { weekStartsOn: 1 })
+    : eachMonthOfInterval({ start: from, end: to });
+  const key = (d: Date) => format(startOf(d), "yyyy-MM-dd");
+  const map = new Map(starts.map((d) => [key(d), Object.fromEntries(Object.keys(seriesRows).map((s) => [s, 0])) as Record<string, number>]));
+  for (const [s, dates] of Object.entries(seriesRows)) {
+    for (const d of dates) {
+      const bucket = map.get(key(d));
+      if (bucket) bucket[s]! += 1;
+    }
+  }
+  const label = unit === "month" ? "MMM yy" : "dd MMM";
+  return [...map.entries()].map(([d, v]) => ({ date: format(new Date(d + "T00:00:00"), label), ...v }));
 }
 
 // ───────── Student ─────────
@@ -62,12 +100,19 @@ export async function studentDashboard(actor: Actor | null) {
 
 // ───────── Company ─────────
 
-export async function companyDashboard(actor: Actor | null) {
+export async function companyDashboard(actor: Actor | null, range: TrendRangeKey = "1m") {
   const { orgId } = requireOrg(actor, "COMPANY");
   const { labels } = await getStageSettings(orgId);
   const where = { job: { orgId } };
   const now = new Date();
-  const since = startOfDay(subDays(now, 29));
+  const days = TREND_RANGES.find((r) => r.key === range)!.days;
+  let since: Date;
+  if (days) since = startOfDay(subDays(now, days - 1));
+  else {
+    // "All" starts at the company's first application (or a month back when there is none).
+    const first = await db.application.findFirst({ where, orderBy: { appliedAt: "asc" }, select: { appliedAt: true } });
+    since = startOfDay(first && first.appliedAt < subDays(now, 29) ? first.appliedAt : subDays(now, 29));
+  }
   const [jobsByStatus, expiredJobs, total, byStage, interviewsUpcoming, interviewsCompleted, offersByStatus, offersIssued, recent, last30, hires30] = await Promise.all([
     db.job.groupBy({ by: ["status"], where: { orgId }, _count: true }),
     // MongoDB/Prisma: lt also matches null, so jobs without a deadline must be excluded explicitly
@@ -87,8 +132,7 @@ export async function companyDashboard(actor: Actor | null) {
   const offers = (s: string) => offersByStatus.find((b) => b.status === s)?._count ?? 0;
   const hires = count("HIRED");
   const shortlistedPlus = ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"].reduce((n, s) => n + count(s as ApplicationStage), 0);
-  const appTrend = dailySeries(last30.map((a) => ({ date: a.appliedAt })), { from: since, to: now });
-  const hireTrend = dailySeries(hires30.map((a) => ({ date: a.hiredAt! })), { from: since, to: now });
+  const trend = bucketSeries({ count: last30.map((a) => a.appliedAt), hires: hires30.map((a) => a.hiredAt!) }, since, now);
   return {
     activeJobs: jobs("PUBLISHED") - expiredJobs, draftJobs: jobs("DRAFT"), pendingJobs: jobs("PENDING_APPROVAL"), expiredJobs, pausedJobs: jobs("PAUSED"),
     total, newApps: count("NEW"), underReview: count("SCREENING") + count("ON_HOLD"), shortlisted: count("SHORTLISTED"),
@@ -100,7 +144,7 @@ export async function companyDashboard(actor: Actor | null) {
     offerAcceptance: pct(offers("ACCEPTED"), offers("ACCEPTED") + offers("DECLINED")),
     // In pipeline order (New Application first), not whatever order the database returns.
     pipeline: [...byStage].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage)).map((b) => ({ name: labels[b.stage], value: b._count })),
-    trend: appTrend.map((d, i) => ({ ...d, hires: (hireTrend[i] as Record<string, unknown>)?.count ?? 0 })),
+    trend,
     recent,
   };
 }
