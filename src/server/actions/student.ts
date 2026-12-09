@@ -3,11 +3,11 @@ import { revalidatePath } from "next/cache";
 import { run } from "@/lib/action";
 import { getActor } from "@/lib/auth/current";
 import { saveUpload } from "@/lib/storage";
-import { storage } from "@/lib/storage";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import * as student from "@/lib/services/student";
-import { toggleSaveJob } from "@/lib/services/jobs";
+import { getJobForStudent, toggleSaveJob } from "@/lib/services/jobs";
+import { atsJobInput, scoreResume } from "@/lib/services/resume-ats";
 import { listSavedJobs } from "@/lib/services/saved-jobs";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
 import { confirmInterview, respondToOffer } from "@/lib/services/hiring";
@@ -50,14 +50,19 @@ export async function uploadProjectImageAction(projectId: string, fd: FormData) 
 }
 
 export async function uploadResumeAction(fd: FormData) {
-  return run(async () => {
+  const res = await run(async () => {
     const actor = await getActor();
     if (!actor?.studentId) throw new AppError("Student account required", 403);
     const f = await saveUpload(fd.get("file") as File, "resume", `resumes/${actor.studentId}`);
-    await student.addUploadedResume(actor, f, String(fd.get("name") ?? ""));
+    const resume = await student.addUploadedResume(actor, f, String(fd.get("name") ?? ""));
+    // Score the resume straight away so the Resumes page shows its ATS score. A file that can't be read
+    // is still saved; the student sees why on the ATS page.
+    let score: number | null = null;
+    try { score = (await scoreResume(resume)).baseScore; } catch { /* checked again on the ATS page */ }
     rp("/student/resumes");
-    return true;
-  }, "Resume uploaded");
+    return score;
+  });
+  return res.ok ? { ...res, message: res.data === null ? "Resume uploaded" : `Resume uploaded · ATS score ${res.data}/100` } : res;
 }
 export async function setDefaultResumeAction(id: string) {
   return run(async () => { await student.setDefaultResume(await getActor(), id); rp("/student/resumes"); return true; }, "Default resume updated");
@@ -68,34 +73,30 @@ export async function deleteResumeAction(id: string) {
 export async function buildResumeAction(values: ResumeBuilderInput) {
   return run(async () => { const r = await student.buildResume(await getActor(), values); rp("/student/resumes"); return r.id; }, "Resume PDF generated");
 }
-export async function checkResumeAtsAction(resumeId: string, jobText = "") {
+/** The resume and, if given, the job (a posted job by id, or pasted text) for an ATS check. */
+async function atsTarget(resumeId: string, jobText: string, jobId?: string) {
+  const actor = await getActor();
+  if (!actor?.studentId) throw new AppError("Student account required", 403);
+  const resume = await db.resume.findFirst({ where: { id: resumeId, studentId: actor.studentId } });
+  if (!resume) throw new AppError("Resume not found", 404);
+  const text = jobText.slice(0, 12000);
+  // A posted job keeps its required skills, degrees and experience; the student may still edit its text.
+  const job = jobId ? atsJobInput((await getJobForStudent(actor, jobId)).job, text) : text.trim() ? { title: "Target role", text } : undefined;
+  return { resume, job };
+}
+export async function checkResumeAtsAction(resumeId: string, jobText = "", jobId?: string) {
   return run(async () => {
-    const actor = await getActor();
-    if (!actor?.studentId) throw new AppError("Student account required", 403);
-    const resume = await db.resume.findFirst({ where: { id: resumeId, studentId: actor.studentId } });
-    if (!resume) throw new AppError("Resume not found", 404);
-    const { extractResume } = await import("@/lib/ats/extract");
-    const { analyzeResume } = await import("@/lib/ats/analyze");
-    const extracted = await extractResume(await storage().get(resume.fileKey), resume.mimeType);
-    const job = jobText.trim() ? { title: "Target role", text: jobText.slice(0, 12000) } : undefined;
-    const report = analyzeResume(extracted, { id: resume.id, name: resume.name }, job);
-    await db.resume.update({ where: { id: resume.id }, data: { atsScore: report.baseScore, atsCheckedAt: new Date(report.checkedAt) } });
+    const { resume, job } = await atsTarget(resumeId, jobText, jobId);
+    const report = await scoreResume(resume, job);
     revalidatePath("/student/resumes");
     return report;
   }, "ATS check complete");
 }
-export async function reviewResumeAiAction(resumeId: string, jobText = "") {
+export async function reviewResumeAiAction(resumeId: string, jobText = "", jobId?: string) {
   return run(async () => {
-    const actor = await getActor();
-    if (!actor?.studentId) throw new AppError("Student account required", 403);
-    const resume = await db.resume.findFirst({ where: { id: resumeId, studentId: actor.studentId } });
-    if (!resume) throw new AppError("Resume not found", 404);
-    const { extractResume } = await import("@/lib/ats/extract");
-    const { analyzeResume } = await import("@/lib/ats/analyze");
+    const { resume, job } = await atsTarget(resumeId, jobText, jobId);
     const { reviewResumeWithAi } = await import("@/lib/ats/ai-review");
-    const extracted = await extractResume(await storage().get(resume.fileKey), resume.mimeType);
-    const job = jobText.trim() ? { title: "Target role", text: jobText.slice(0, 12000) } : undefined;
-    return reviewResumeWithAi(analyzeResume(extracted, { id: resume.id, name: resume.name }, job));
+    return reviewResumeWithAi(await scoreResume(resume, job));
   }, "AI review complete");
 }
 export async function portfolioSettingsAction(values: { published: boolean; slug: string }) {

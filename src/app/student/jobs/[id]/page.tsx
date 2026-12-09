@@ -17,6 +17,9 @@ import { SaveJobButton } from "../save-button";
 import { ApplyDialog } from "./apply-dialog";
 import { JobSections } from "@/components/app/job-sections";
 import { companyTile, pay } from "@/components/site/job-card";
+import { atsJobInput, scoreResume } from "@/lib/services/resume-ats";
+import { scoreLabel, skillsMatch } from "@/lib/ats/score";
+import { SkillsMatchView } from "@/components/app/skills-match";
 import { ProfileTabs } from "../../profile/profile-tabs";
 
 export default async function JobDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ apply?: string }> }) {
@@ -34,6 +37,10 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   const active = last && !["WITHDRAWN", "REJECTED"].includes(last.stage);
   const closed = job.deadline && job.deadline < new Date();
   const match = hasPreferences(student) ? preferenceMatch(job, student) : null;
+  // ATS score of the student's default resume for this job, based on the job's required skills.
+  const defaultResume = resumes[0] ? await db.resume.findUnique({ where: { id: resumes[0].id } }) : null;
+  const ats = defaultResume ? await scoreResume(defaultResume, atsJobInput(job)).catch(() => null) : null;
+  const atsSkills = ats ? skillsMatch(ats) : null;
 
   const applyButton = active
     ? <Button asChild variant="secondary" className="h-12"><Link href={`/student/applications/${last!.id}`}>View application <StatusBadge status={last!.stage} className="ml-1" /></Link></Button>
@@ -86,6 +93,17 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
                 ))}
               </ul>
               <Link href="/student/preferences" className="mt-3 inline-block text-xs font-semibold text-brand-teal hover:underline">Based on your job preferences</Link>
+            </div>
+          )}
+
+          {defaultResume && (
+            <div className="panel p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0"><div className="flex items-center gap-2 font-medium"><FileSearch className="h-4 w-4 text-brand-teal" /> Resume ATS score</div><div className="mt-0.5 truncate text-xs text-muted-foreground">{defaultResume.name}</div></div>
+                {ats && <div className="text-right"><div className="font-display text-3xl font-medium tabular-nums leading-none">{ats.score}<span className="text-base text-muted-foreground">/100</span></div><div className="mt-1 text-[11px] text-muted-foreground">{scoreLabel(ats.score)}</div></div>}
+              </div>
+              {atsSkills ? <div className="mt-4"><SkillsMatchView match={atsSkills} compact /></div> : !ats && <p className="mt-3 text-sm text-muted-foreground">We couldn&apos;t read this resume. Open the full check to see why.</p>}
+              <Link href={`/student/resumes/ats?jobId=${job.id}&resumeId=${defaultResume.id}`} className="mt-3 inline-block text-xs font-semibold text-brand-teal hover:underline">See the full ATS report</Link>
             </div>
           )}
 
