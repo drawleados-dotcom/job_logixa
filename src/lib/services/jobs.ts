@@ -240,11 +240,22 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   const skip = (f.page - 1) * JOB_PAGE_SIZE;
   // Recommended jobs open on "Best match"; it can also be picked on all jobs.
   const byMatch = prefs && (f.sort === "match" || (view === "recommended" && !f.sort));
+  // Jobs the student is eligible for come first, then the ones they are not, each part in the chosen order.
+  const eligibleFirst = async () => {
+    const rows = await db.job.findMany({ where, select: { id: true, minCgpa: true, graduationYears: true, eligibleDepartments: true, maxBacklogs: true, experienceMin: true, eligibleDegrees: true } });
+    const eligibleIds = rows.filter((r) => checkEligibility(r, student).eligible).map((r) => r.id);
+    const n = eligibleIds.length;
+    const first = skip < n ? await findJobPage({ AND: [where, { id: { in: eligibleIds } }] }, f.sort, skip, JOB_PAGE_SIZE, find) : [];
+    const rest = JOB_PAGE_SIZE - first.length;
+    const second = rest > 0 ? await findJobPage({ AND: [where, { id: { notIn: eligibleIds } }] }, f.sort, Math.max(0, skip - n), rest, find) : [];
+    return [...first, ...second];
+  };
   const [page, total] = await Promise.all([
     byMatch
       ? find({ where, orderBy: [{ publishedAt: "desc" }], skip: 0, take: MATCH_POOL }).then((jobs) =>
-        jobs.map((j) => ({ j, score: preferenceMatch(j, student).percent })).sort((a, b) => b.score - a.score).slice(skip, skip + JOB_PAGE_SIZE).map((x) => x.j))
-      : findJobPage(where, f.sort, skip, JOB_PAGE_SIZE, find),
+        jobs.map((j) => ({ j, eligible: checkEligibility(j, student).eligible, score: preferenceMatch(j, student).percent }))
+          .sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score).slice(skip, skip + JOB_PAGE_SIZE).map((x) => x.j))
+      : eligibleFirst(),
     db.job.count({ where }),
   ]);
   return {
@@ -335,7 +346,8 @@ export async function recommendedJobs(studentId: string, take = 5) {
   const lower = new Set(s.skills.map((k) => k.toLowerCase()));
   return jobs
     .map((j) => ({ ...j, match: j.skills.length ? Math.round((j.skills.filter((k) => lower.has(k.toLowerCase())).length / j.skills.length) * 100) : 0, eligibility: checkEligibility(j, s) }))
-    .sort((a, b) => b.match - a.match)
+    // Eligible jobs first, then by skill match.
+    .sort((a, b) => Number(b.eligibility.eligible) - Number(a.eligibility.eligible) || b.match - a.match)
     .slice(0, take);
 }
 
