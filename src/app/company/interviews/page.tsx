@@ -27,11 +27,38 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
     <>
       <PageHeader title="Interviews" description="All interviews across your jobs." />
       <FilterBar action="/company/interviews">
-        <FilterSelect label="When" name="when" defaultValue={sp.when} options={[{ value: "past", label: "Past" }, { value: "all", label: "All" }]} />
-        <FilterSelect label="Panel" name="mine" defaultValue={sp.mine} options={[{ value: "1", label: "Where I'm an interviewer" }]} />
+        <FilterSelect label="When" name="when" defaultValue={sp.when} allLabel="Upcoming" className="min-w-0 flex-1 sm:min-w-[150px] sm:flex-none" options={[{ value: "past", label: "Past" }, { value: "all", label: "All" }]} />
+        <FilterSelect label="Panel" name="mine" defaultValue={sp.mine} allLabel="Everyone" className="min-w-0 flex-1 sm:min-w-[150px] sm:flex-none" options={[{ value: "1", label: "Where I'm an interviewer" }]} />
       </FilterBar>
       {interviews.length === 0 ? <EmptyState icon={CalendarClock} title="No interviews" description="Schedule interviews from a candidate's page." /> : (
-        <Card><Table>
+        <>
+        {/* Phones: one card per interview, since eight table columns can't fit. */}
+        <ul className="space-y-3 md:hidden">
+          {interviews.map((i) => (
+            <li key={i.id}>
+              <Card className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link href={`/company/candidates/${i.applicationId}`} className="block truncate font-semibold hover:text-primary">{i.application.student.user.name}</Link>
+                    <p className="truncate text-sm text-muted-foreground">{i.application.job.title}</p>
+                  </div>
+                  <StatusBadge status={i.status} />
+                </div>
+                <p className="mt-3 flex items-center gap-2 text-sm font-medium"><CalendarClock className="h-4 w-4 shrink-0 text-muted-foreground" />{formatDateTime(i.scheduledAt)}</p>
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                  <div><dt className="text-xs text-muted-foreground">Round</dt><dd>{ROUND_LABEL[i.round]}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Mode</dt><dd className="capitalize">{i.mode.toLowerCase()}{i.meetingLink && <> · <a href={i.meetingLink} target="_blank" rel="noreferrer" className="normal-case text-primary">join</a></>}</dd></div>
+                  <div className="min-w-0"><dt className="text-xs text-muted-foreground">Panel</dt><dd className="truncate">{i.panel.map((p) => p.user.name).join(", ") || "—"}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Feedback</dt><dd>{i._count.feedback}</dd></div>
+                </dl>
+                {(i.candidateConfirmed || (i.status === "SCHEDULED" && i.rescheduleRequestedAt)) && (
+                  <div className="mt-3 flex flex-wrap gap-1">{i.candidateConfirmed && <Badge variant="success">confirmed</Badge>}{i.status === "SCHEDULED" && i.rescheduleRequestedAt && <Badge variant="warning">reschedule requested</Badge>}</div>
+                )}
+              </Card>
+            </li>
+          ))}
+        </ul>
+        <Card className="hidden md:block"><Table>
           <THead><TR><TH>When</TH><TH>Candidate</TH><TH>Job</TH><TH>Round</TH><TH>Mode</TH><TH>Panel</TH><TH>Status</TH><TH>Feedback</TH></TR></THead>
           <TBody>{interviews.map((i) => (
             <TR key={i.id}>
@@ -46,6 +73,7 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
             </TR>
           ))}</TBody>
         </Table></Card>
+        </>
       )}
     </>
   );

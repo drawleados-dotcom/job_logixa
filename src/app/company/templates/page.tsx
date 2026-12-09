@@ -16,9 +16,9 @@ import { TemplateDialog } from "./offer-template-form";
 import { StageMessageDialog } from "./stage-message-form";
 
 const TABS = [
-  { value: "messages", label: "Stage messages", icon: MessageSquareText },
-  { value: "stages", label: "Hiring stages", icon: Workflow },
-  { value: "offers", label: "Offer letters", icon: FileText },
+  { value: "messages", label: "Stage messages", short: "Messages", icon: MessageSquareText },
+  { value: "stages", label: "Hiring stages", short: "Stages", icon: Workflow },
+  { value: "offers", label: "Offer letters", short: "Offers", icon: FileText },
 ] as const;
 
 /** Recruitment templates: the messages sent at each stage, the hiring stages themselves, and offer letters. */
@@ -33,11 +33,17 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Templates" description="What candidates receive at each stage, the stages your team uses, and offer letters." />
-      <nav aria-label="Templates" className="mb-6 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-primary p-1">
-        {TABS.map(({ value, label, icon: Icon }) => (
+      {/* Phones: three separate boxes that always fit. From sm up: one navy pill bar. */}
+      <nav aria-label="Templates" className="mb-6 grid grid-cols-3 gap-2 sm:flex sm:w-fit sm:max-w-full sm:items-center sm:gap-1 sm:overflow-x-auto sm:rounded-full sm:bg-primary sm:p-1">
+        {TABS.map(({ value, label, short, icon: Icon }) => (
           <Link key={value} href={`/company/templates?tab=${value}`} aria-current={tab === value ? "page" : undefined}
-            className={cn("flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors", tab === value ? "bg-card text-foreground shadow-sm" : "text-primary-foreground/75 hover:text-primary-foreground")}>
-            <Icon className="h-4 w-4" />{label}
+            className={cn(
+              "flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 text-xs font-medium shadow-sm transition-colors sm:h-10 sm:shrink-0 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:text-sm sm:shadow-none",
+              tab === value
+                ? "bg-primary text-primary-foreground sm:bg-card sm:text-foreground sm:shadow-sm"
+                : "bg-card text-foreground ring-1 ring-black/[0.04] hover:bg-muted sm:bg-transparent sm:text-primary-foreground/75 sm:ring-0 sm:hover:bg-transparent sm:hover:text-primary-foreground",
+            )}>
+            <Icon className="h-4 w-4 shrink-0" /><span className="truncate sm:hidden">{short}</span><span className="hidden sm:inline">{label}</span>
           </Link>
         ))}
       </nav>
