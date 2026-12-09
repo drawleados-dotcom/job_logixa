@@ -117,7 +117,7 @@ export function OfferPanel({ appId, stage, offer, letterUrl, jobTitle, canRecrui
         </div>
       )}
       {canRecruit && editable && stage === "SELECTED" && <OfferForm appId={appId} jobTitle={jobTitle} offer={offer} isInternship={isInternship} templates={templates} />}
-      {canRecruit && <p className="text-xs text-muted-foreground"><Link href="/company/offers/templates" className="text-primary hover:underline">Manage offer templates</Link></p>}
+      {canRecruit && <p className="text-xs text-muted-foreground"><Link href="/company/templates?tab=offers" className="text-primary hover:underline">Manage offer templates</Link></p>}
     </div>
   );
 }

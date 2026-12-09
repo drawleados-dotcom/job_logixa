@@ -5,8 +5,13 @@ import { activity } from "../audit";
 import { notify, orgMemberIds } from "../notify";
 import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
-import { ACTIVE_STAGES, canRecruiterMove, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
+import { ACTIVE_STAGES, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
 import { getStageSettings } from "./pipeline";
+import { checkMove, resolveTarget, stageName } from "../pipeline";
+import { ATTACH_REQUIRED, fillPlaceholders, messageConfigFor, stageMessageFields } from "../stage-messages";
+import { getStageTemplates } from "./stage-messages";
+import { sendMessage } from "./inbox";
+import { saveUpload, storage } from "../storage";
 import { applySchema, type ApplyInput } from "../validation/student";
 import { checkEligibility, marketplaceWhere } from "./jobs";
 import { checkDriveEligibility } from "./drives";
@@ -118,7 +123,11 @@ export async function withdrawApplication(actor: Actor | null, applicationId: st
  * Optimistic, transaction-safe stage change. Fails if someone else moved the candidate
  * in the meantime (the WHERE includes the expected current stage). Always writes history.
  */
-export async function transition(tx: Tx, applicationId: string, from: ApplicationStage, to: ApplicationStage, actorId: string | null, note?: string) {
+export async function transition(
+  tx: Tx, applicationId: string, from: ApplicationStage, to: ApplicationStage, actorId: string | null, note?: string,
+  /** A stage the company added (it comes after `to`); any other move takes the candidate out of one. */
+  custom?: { key: string; label: string } | null,
+) {
   // Keep the "one active application per job" key in step with the stage
   let key: string | undefined;
   if (INACTIVE_STAGES.includes(to)) key = closedKey(applicationId);
@@ -128,14 +137,15 @@ export async function transition(tx: Tx, applicationId: string, from: Applicatio
   }
   // Inbox: the change shows as a status update. One the company makes is new to the student;
   // the student's own (withdrawing, declining an offer) already notifies the recruiters.
-  const owner = await tx.application.findUnique({ where: { id: applicationId }, select: { student: { select: { userId: true } } } });
+  const owner = await tx.application.findUnique({ where: { id: applicationId }, select: { customStage: true, student: { select: { userId: true } }, job: { select: { org: { select: { customStages: true } } } } } });
+  const fromCustomLabel = owner?.customStage ? owner.job.org.customStages.find((c) => c.key === owner.customStage)?.label ?? null : null;
   const byStudent = !!actorId && owner?.student.userId === actorId;
   let r;
   try {
     r = await tx.application.updateMany({
       where: { id: applicationId, stage: from },
       data: {
-        stage: to, stageChangedAt: new Date(), lastMessageAt: new Date(), ...(byStudent ? {} : { studentUnread: true }),
+        stage: to, customStage: custom?.key ?? null, stageChangedAt: new Date(), lastMessageAt: new Date(), ...(byStudent ? {} : { studentUnread: true }),
         ...(to === "HIRED" ? { hiredAt: new Date() } : {}), ...(key ? { activeKey: key } : {}),
       },
     });
@@ -144,7 +154,7 @@ export async function transition(tx: Tx, applicationId: string, from: Applicatio
     throw e;
   }
   if (r.count !== 1) throw new ConflictError("This application was updated by someone else. Refresh and try again.");
-  await tx.applicationStageHistory.create({ data: { applicationId, fromStage: from, toStage: to, changedById: actorId, note } });
+  await tx.applicationStageHistory.create({ data: { applicationId, fromStage: from, toStage: to, fromCustomLabel, toCustomLabel: custom?.label ?? null, changedById: actorId, note } });
 }
 
 /** Loads an application only if it belongs to the actor's company (tenant isolation). */
@@ -168,22 +178,70 @@ export async function notifyStudentOfStage(app: { id: string; student: { userId:
   });
 }
 
-export async function moveStage(actor: Actor | null, applicationId: string, to: ApplicationStage, note?: string) {
+/**
+ * The message sent with a stage change (Templates → Stage messages): written in the move dialog, or
+ * the saved template as it is (bulk moves). Assessment and interview messages need a link or a document.
+ */
+export type StageMessageInput =
+  | { fromTemplate: true }
+  | { body: string; linkUrl?: string; linkLabel?: string; useTemplateDocument?: boolean; files?: File[] };
+
+/** Moves a candidate to a stage (built-in, or "custom:<key>" for one the company added). */
+export async function moveStage(actor: Actor | null, applicationId: string, to: string, note?: string, message?: StageMessageInput | null) {
   const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
   const app = await loadCompanyApplication(orgId, applicationId);
-  const check = canRecruiterMove(app.stage, to);
+  const settings = await getStageSettings(orgId);
+  const check = checkMove(settings, app, to);
   if (!check.ok) throw new AppError(check.reason!);
-  const { labels, enabled } = await getStageSettings(orgId);
-  if (!enabled.includes(to)) throw new AppError(`${labels[to]} is turned off in your company's hiring stages`);
-  if (to === "HIRED" && app.offer?.status !== "ACCEPTED") throw new AppError("The candidate must accept the offer before being marked hired");
+  const target = resolveTarget(settings, to)!;
+  if (target.stage === "HIRED" && app.offer?.status !== "ACCEPTED") throw new AppError("The candidate must accept the offer before being marked hired");
 
-  await db.$transaction(async (tx) => {
-    await transition(tx, app.id, app.stage, to, actor!.id, note?.slice(0, 1000));
-    if (to === "REJECTED") await tx.interview.updateMany({ where: { applicationId: app.id, status: "SCHEDULED" }, data: { status: "CANCELLED" } });
-    if (to === "HIRED") await onHired(tx, app, actor!.id);
-    await activity({ orgId, actorId: actor!.id, subjectUserId: app.student.userId, entityType: "Application", entityId: app.id, action: "application.stage_changed", summary: `Moved ${app.student.user.name} from ${labels[app.stage]} to ${labels[to]}`, meta: { from: app.stage, to } }, tx);
-  });
-  await notifyStudentOfStage(app, to, actor!.org!.name);
+  // Work out the message before moving, so a missing link or a bad file stops the move too.
+  const cfg = message && !target.custom ? messageConfigFor(target.stage) : null;
+  if (message && !cfg) throw new AppError("There's no message to send for this stage");
+  let msg: { body: string; link: { url: string; label: string } | null; documents: { name: string; key: string; mimeType: string; size: number }[] } | null = null;
+  const uploaded: Awaited<ReturnType<typeof saveUpload>>[] = [];
+  if (message && cfg) {
+    const tpl = (await getStageTemplates(orgId))[cfg.kind];
+    const vars = { candidateName: app.student.user.name, jobTitle: app.job.title, companyName: actor!.org!.name };
+    const input = "fromTemplate" in message
+      ? { body: fillPlaceholders(tpl.body, vars), linkUrl: tpl.linkUrl ?? "", linkLabel: tpl.linkLabel ?? "", useTemplateDocument: true, files: [] as File[] }
+      : message;
+    const v = stageMessageFields.parse({ body: input.body, linkUrl: input.linkUrl, linkLabel: input.linkLabel });
+    const link = cfg.attach && v.linkUrl ? { url: v.linkUrl, label: v.linkLabel || cfg.linkLabel } : null;
+    const documents = cfg.attach && input.useTemplateDocument && tpl.document ? [tpl.document] : [];
+    const files = cfg.attach ? (input.files ?? []).filter((f) => f && typeof f !== "string" && f.size > 0) : [];
+    if (cfg.attach && !link && !documents.length && !files.length) {
+      throw new AppError("fromTemplate" in message ? `Add a link or a document to the ${cfg.title} message in Templates first` : ATTACH_REQUIRED);
+    }
+    try {
+      for (const f of files) uploaded.push(await saveUpload(f, "document", `messages/${app.id}`));
+    } catch (e) {
+      await Promise.all(uploaded.map((f) => storage().remove(f.key).catch(() => undefined)));
+      throw e;
+    }
+    msg = { body: v.body, link, documents: [...documents, ...uploaded.map((f) => ({ name: f.name.slice(0, 120), key: f.key, mimeType: f.contentType, size: f.size }))] };
+  }
+
+  const fromName = stageName(settings, app);
+  try {
+    await db.$transaction(async (tx) => {
+      await transition(tx, app.id, app.stage, target.stage, actor!.id, note?.slice(0, 1000), target.custom ? { key: target.custom.key, label: target.custom.label } : null);
+      if (target.stage === "REJECTED") await tx.interview.updateMany({ where: { applicationId: app.id, status: "SCHEDULED" }, data: { status: "CANCELLED" } });
+      if (target.stage === "HIRED") await onHired(tx, app, actor!.id);
+      await activity({ orgId, actorId: actor!.id, subjectUserId: app.student.userId, entityType: "Application", entityId: app.id, action: "application.stage_changed", summary: `Moved ${app.student.user.name} from ${fromName} to ${target.label}`, meta: { from: app.stage, to: target.id } }, tx);
+    });
+  } catch (e) {
+    await Promise.all(uploaded.map((f) => storage().remove(f.key).catch(() => undefined)));
+    throw e;
+  }
+  if (msg) {
+    const label = STUDENT_STAGE_LABEL[toStudentStage(target.stage, false)];
+    await sendMessage(actor, app.id, msg.body, [], { link: msg.link, documents: msg.documents, title: `${app.job.title}: ${label}` });
+  } else if (target.stage !== app.stage) {
+    // A move into a company stage that follows the current one changes nothing for the candidate.
+    await notifyStudentOfStage(app, target.stage, actor!.org!.name);
+  }
 }
 
 /** Hiring side-effects: placement record for full-time roles, internship record for internships. */
@@ -210,10 +268,11 @@ async function onHired(tx: Tx, app: Awaited<ReturnType<typeof loadCompanyApplica
   await tx.activity.create({ data: { orgId: app.job.orgId, actorId, subjectUserId: app.student.userId, entityType: "Application", entityId: app.id, action: "application.hired", summary: `Hired ${app.student.user.name} for ${app.job.title}` } });
 }
 
-export async function bulkMoveStage(actor: Actor | null, ids: string[], to: ApplicationStage) {
+/** Moves up to 100 candidates; with `sendTemplate`, each gets the stage's saved message. */
+export async function bulkMoveStage(actor: Actor | null, ids: string[], to: string, opts: { sendTemplate?: boolean } = {}) {
   const results = { moved: 0, failed: [] as string[] };
   for (const id of ids.slice(0, 100)) {
-    try { await moveStage(actor, id, to); results.moved++; } catch (e) { results.failed.push(`${id}: ${e instanceof Error ? e.message : "error"}`); }
+    try { await moveStage(actor, id, to, undefined, opts.sendTemplate ? { fromTemplate: true } : null); results.moved++; } catch (e) { results.failed.push(`${id}: ${e instanceof Error ? e.message : "error"}`); }
   }
   return results;
 }
@@ -272,7 +331,8 @@ export async function listPipeline(actor: Actor | null, f: PipelineFilter, opts:
   const { orgId } = requireOrg(actor, "COMPANY");
   const where: Prisma.ApplicationWhereInput = {
     job: { orgId, ...(f.jobId ? { id: f.jobId } : {}) },
-    ...(f.stage ? { stage: f.stage as ApplicationStage } : {}),
+    // "custom:<key>": a stage the company added; a built-in stage also lists the company stages after it.
+    ...(f.stage ? (f.stage.startsWith("custom:") ? { customStage: f.stage.slice(7) } : { stage: f.stage as ApplicationStage }) : {}),
     ...(f.assigned === "me" ? { assignedToId: actor!.id } : f.assigned === "none" ? { assignedToId: null } : f.assigned ? { assignedToId: f.assigned } : {}),
     ...(f.tag ? { tags: { has: f.tag.toLowerCase() } } : {}),
     ...(f.driveId ? { driveId: f.driveId } : {}),

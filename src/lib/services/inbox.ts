@@ -6,7 +6,9 @@ import { notify, orgMemberIds } from "../notify";
 import { requireActor, requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { saveUpload, storage } from "../storage";
-import { INBOX_LIMITS, STAGE_LABEL, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
+import { INBOX_LIMITS, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
+import { stageName } from "../pipeline";
+import { getStageSettings } from "./pipeline";
 
 /**
  * Inbox: one conversation per application, between the student and the company's recruiters.
@@ -35,9 +37,9 @@ function inboxSide(actor: Actor | null): Side {
 
 const upcomingInterviews = () => ({ where: { status: "SCHEDULED" as const, scheduledAt: { gte: new Date() } }, select: { id: true } });
 
-/** The stage as each side calls it: students see the student-friendly stages. */
-function stageLabel(side: Side["side"], stage: Parameters<typeof toStudentStage>[0], upcoming: boolean) {
-  return side === "student" ? STUDENT_STAGE_LABEL[toStudentStage(stage, upcoming)] : STAGE_LABEL[stage];
+/** The stage as each side calls it: students see the student-friendly stages, recruiters their company's names. */
+function stageLabel(side: Side["side"], stage: Parameters<typeof toStudentStage>[0], upcoming: boolean, names: Awaited<ReturnType<typeof getStageSettings>>, customLabel?: string | null) {
+  return side === "student" ? STUDENT_STAGE_LABEL[toStudentStage(stage, upcoming)] : customLabel ?? names.labels[stage];
 }
 
 export type InboxThread = Awaited<ReturnType<typeof listInbox>>[number];
@@ -53,14 +55,15 @@ export async function listInbox(actor: Actor | null) {
     orderBy: [{ lastMessageAt: "desc" }, { stageChangedAt: "desc" }],
     take: 100,
     select: {
-      id: true, stage: true, stageChangedAt: true, lastMessageAt: true, lastMessage: true, lastMessageFromCompany: true, studentUnread: true, companyUnread: true,
+      id: true, stage: true, customStage: true, stageChangedAt: true, lastMessageAt: true, lastMessage: true, lastMessageFromCompany: true, studentUnread: true, companyUnread: true,
       job: { select: { title: true, org: { select: { name: true, logoKey: true } } } },
       student: { select: { user: { select: { name: true, avatarKey: true } } } },
       interviews: upcomingInterviews(),
     },
   });
+  const names = await getStageSettings(s.side === "company" ? s.orgId : null);
   return apps.map((a) => {
-    const status = stageLabel(s.side, a.stage, a.interviews.length > 0);
+    const status = stageLabel(s.side, a.stage, a.interviews.length > 0, names, s.side === "company" ? stageName(names, a) : null);
     const mine = a.lastMessageFromCompany === (s.side === "company");
     return {
       id: a.id,
@@ -83,7 +86,7 @@ export type OfferTerms = { title: string; salary: number; currency: string; bonu
 export type ThreadItem =
   // A stage change ("Status: …"), or an offer update such as "Offer accepted" (event: true).
   | { kind: "status"; id: string; at: Date; label: string; note: string | null; event?: boolean }
-  | { kind: "message"; id: string; at: Date; mine: boolean; author: string; body: string; tag?: string; attachments: { name: string; key: string; mimeType: string; size: number }[] }
+  | { kind: "message"; id: string; at: Date; mine: boolean; author: string; body: string; tag?: string; attachments: { name: string; key: string; mimeType: string; size: number }[]; link?: { url: string; label: string } | null }
   // A sent offer. Only the latest one carries the letter and, while it awaits an answer, respond = true.
   | { kind: "offer"; id: string; at: Date; mine: boolean; author: string; offerId: string; version: number; terms: OfferTerms; perMonth: boolean; letterKey: string | null; respond: boolean; expired: boolean };
 
@@ -104,7 +107,7 @@ export async function getThread(actor: Actor | null, applicationId: string) {
   const app = await db.application.findFirst({
     where: { AND: [{ id: applicationId }, s.where] },
     include: {
-      job: { select: { id: true, title: true, employmentType: true, org: { select: { name: true, logoKey: true } } } },
+      job: { select: { id: true, title: true, employmentType: true, orgId: true, org: { select: { name: true, logoKey: true } } } },
       student: { select: { userId: true, user: { select: { name: true, avatarKey: true } } } },
       history: { orderBy: { createdAt: "asc" } },
       messages: { orderBy: { createdAt: "asc" }, include: { author: { select: { name: true } } } },
@@ -117,11 +120,13 @@ export async function getThread(actor: Actor | null, applicationId: string) {
   const wasUnread = Boolean(app[unreadField]);
   if (wasUnread) await db.application.update({ where: { id: app.id }, data: { [unreadField]: false } });
 
+  const names = await getStageSettings(app.job.orgId);
   const statuses: ThreadItem[] = [];
   for (const h of app.history) {
     // Students see the stage name only (history notes are internal), and one entry when two
     // stages read the same to them (e.g. Screening and Shortlisted are both "Under Review").
-    const label = stageLabel(s.side, h.toStage, true);
+    // Interview rounds read "Interview Scheduled" to students; an assessment stays "Assessment".
+    const label = stageLabel(s.side, h.toStage, h.toStage !== "ASSESSMENT", names, h.toCustomLabel);
     if (s.side === "student" && statuses.at(-1)?.kind === "status" && (statuses.at(-1) as { label: string }).label === label) continue;
     statuses.push({ kind: "status", id: h.id, at: h.createdAt, label, note: s.side === "company" ? h.note : null });
   }
@@ -137,6 +142,7 @@ export async function getThread(actor: Actor | null, applicationId: string) {
 
   const messages: ThreadItem[] = app.messages.map((m) => ({
     kind: "message", id: m.id, at: m.createdAt, mine: mine(m.fromCompany), body: m.body, attachments: m.attachments, author: authorOf(m.fromCompany, m.authorId, m.author?.name),
+    link: m.linkUrl ? { url: m.linkUrl, label: m.linkLabel || "Open link" } : null,
   }));
 
   // The offer, from the moment it is sent; drafts and revisions stay with the recruiters.
@@ -197,13 +203,22 @@ export async function getThread(actor: Actor | null, applicationId: string) {
       avatarKey: s.side === "student" ? app.job.org.logoKey : app.student.user.avatarKey,
       // StatusBadge key: student-friendly stage for students, the ATS stage for recruiters.
       statusKey: s.side === "student" ? toStudentStage(app.stage, app.interviews.length > 0) : app.stage,
+      statusLabel: s.side === "student" ? undefined : stageName(names, app),
       items,
     },
   };
 }
 
-/** A message from the student or a recruiter, with up to MAX_ATTACHMENTS documents. */
-export async function sendMessage(actor: Actor | null, applicationId: string, body: string, files: File[] = []) {
+type StoredDocument = { name: string; key: string; mimeType: string; size: number };
+
+/**
+ * A message from the student or a recruiter, with up to MAX_ATTACHMENTS documents. Recruiters can
+ * also add a link (shown as a button) and documents already stored, e.g. from a stage message template.
+ */
+export async function sendMessage(
+  actor: Actor | null, applicationId: string, body: string, files: File[] = [],
+  opts: { link?: { url: string; label: string } | null; documents?: StoredDocument[]; title?: string } = {},
+) {
   const s = inboxSide(actor);
   const app = await db.application.findFirst({
     where: { AND: [{ id: applicationId }, s.where] },
@@ -212,9 +227,11 @@ export async function sendMessage(actor: Actor | null, applicationId: string, bo
   if (!app) throw new NotFoundError("Conversation");
   const text = body.trim();
   const uploads = files.filter((f) => f && typeof f !== "string" && f.size > 0);
-  if (!text && uploads.length === 0) throw new AppError("Write a message or attach a document");
+  const stored = s.side === "company" ? opts.documents ?? [] : [];
+  const link = s.side === "company" ? opts.link ?? null : null;
+  if (!text && uploads.length === 0 && stored.length === 0 && !link) throw new AppError("Write a message or attach a document");
   if (text.length > MAX_MESSAGE_LENGTH) throw new AppError(`A message can be up to ${MAX_MESSAGE_LENGTH} characters`);
-  if (uploads.length > MAX_ATTACHMENTS) throw new AppError(`Attach up to ${MAX_ATTACHMENTS} documents to a message`);
+  if (uploads.length + stored.length > MAX_ATTACHMENTS) throw new AppError(`Attach up to ${MAX_ATTACHMENTS} documents to a message`);
   if (uploads.reduce((n, f) => n + f.size, 0) > INBOX_LIMITS.totalBytes) throw new AppError("Documents can be up to 10 MB in total per message");
 
   // Store the documents only once the sender may write here; if one fails, remove the others.
@@ -227,13 +244,14 @@ export async function sendMessage(actor: Actor | null, applicationId: string, bo
   }
 
   const fromCompany = s.side === "company";
-  const preview = (text || (saved.length === 1 ? `Document: ${saved[0]!.name}` : `${saved.length} documents`)).replace(/\s+/g, " ").slice(0, 140);
+  const attachments = [...stored, ...saved.map((f) => ({ name: f.name.slice(0, 120), key: f.key, mimeType: f.contentType, size: f.size }))];
+  const preview = (text || (attachments.length === 1 ? `Document: ${attachments[0]!.name}` : attachments.length ? `${attachments.length} documents` : link!.label)).replace(/\s+/g, " ").slice(0, 140);
   const studentName = app.student.user.name;
   const message = await db.$transaction(async (tx) => {
     const m = await tx.applicationMessage.create({
       data: {
-        applicationId: app.id, authorId: s.actor.id, fromCompany, body: text,
-        attachments: saved.map((f) => ({ name: f.name.slice(0, 120), key: f.key, mimeType: f.contentType, size: f.size })),
+        applicationId: app.id, authorId: s.actor.id, fromCompany, body: text, attachments,
+        ...(link ? { linkUrl: link.url, linkLabel: link.label } : {}),
       },
     });
     await tx.application.update({
@@ -249,7 +267,7 @@ export async function sendMessage(actor: Actor | null, applicationId: string, bo
   });
 
   if (fromCompany) {
-    await notify({ userIds: [app.student.userId], type: "application.message", title: `New message from ${app.job.org.name}`, body: `${app.job.title}: ${preview}`, link: `/student/inbox/${app.id}` });
+    await notify({ userIds: [app.student.userId], type: "application.message", title: opts.title ?? `New message from ${app.job.org.name}`, body: opts.title ? `${app.job.org.name}: ${preview}` : `${app.job.title}: ${preview}`, link: `/student/inbox/${app.id}` });
   } else {
     // The recruiter the candidate is assigned to, or else every recruiter.
     const to = app.assignedToId ? [app.assignedToId] : await orgMemberIds(app.job.orgId, RECRUITER_ROLES);

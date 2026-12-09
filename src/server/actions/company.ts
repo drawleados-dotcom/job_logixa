@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import type { ApplicationStage, InterviewStatus, InternshipStatus } from "@prisma/client";
+import type { InterviewStatus, InternshipStatus, StageMessageKind } from "@prisma/client";
 import { run } from "@/lib/action";
 import { getActor } from "@/lib/auth/current";
 import { saveUpload } from "@/lib/storage";
@@ -14,6 +14,7 @@ import type { JobInput } from "@/lib/validation/job";
 import { checkRequisitionId, updateRequisitionSettings } from "@/lib/services/requisition";
 import type { RequisitionSettingsInput } from "@/lib/validation/requisition";
 import { updateStageSettings } from "@/lib/services/pipeline";
+import { resetStageTemplate, saveStageTemplate } from "@/lib/services/stage-messages";
 import type { PipelineStagesInput } from "@/lib/pipeline";
 import type { InterviewInput, OfferInput, OfferTemplateInput } from "@/lib/validation/hiring";
 
@@ -48,7 +49,7 @@ export async function updateRequisitionSettingsAction(values: RequisitionSetting
   return run(async () => { await updateRequisitionSettings(await getActor(), values); rp("/company/settings", "/company/jobs/new"); return true; }, "Requisition ID settings saved");
 }
 export async function updatePipelineStagesAction(values: PipelineStagesInput) {
-  return run(async () => { await updateStageSettings(await getActor(), values); rp("/company/settings", "/company/candidates", "/company"); return true; }, "Hiring stages saved");
+  return run(async () => { await updateStageSettings(await getActor(), values); rp("/company/templates", "/company/candidates", "/company"); return true; }, "Hiring stages saved");
 }
 export async function checkRequisitionIdAction(requisitionId: string, excludeJobId?: string) {
   return run(async () => checkRequisitionId(await getActor(), requisitionId, excludeJobId));
@@ -57,11 +58,40 @@ export async function deleteJobAction(id: string) {
   return run(async () => { await jobs.deleteDraftJob(await getActor(), id); rp("/company/jobs"); return true; }, "Draft deleted");
 }
 
-export async function moveStageAction(id: string, stage: ApplicationStage, note?: string) {
+/** `stage`: a built-in stage, or "custom:<key>" for one the company added. */
+export async function moveStageAction(id: string, stage: string, note?: string) {
   return run(async () => { await apps.moveStage(await getActor(), id, stage, note); rp("/company/candidates", `/company/candidates/${id}`, "/company"); return true; }, "Stage updated");
 }
-export async function bulkMoveAction(ids: string[], stage: ApplicationStage) {
-  return run(async () => { const r = await apps.bulkMoveStage(await getActor(), ids, stage); rp("/company/candidates"); return r; });
+/** The move dialog: a stage change with the stage's message (text, link, template document, new documents). */
+export async function moveStageWithMessageAction(fd: FormData) {
+  const id = String(fd.get("id") ?? "");
+  const text = (k: string) => String(fd.get(k) ?? "");
+  return run(async () => {
+    const message = fd.get("send") === "1"
+      ? { body: text("body"), linkUrl: text("linkUrl"), linkLabel: text("linkLabel"), useTemplateDocument: fd.get("useTemplateDocument") === "1", files: fd.getAll("files").filter((f): f is File => typeof f !== "string") }
+      : null;
+    await apps.moveStage(await getActor(), id, text("to"), text("note") || undefined, message);
+    rp("/company/candidates", `/company/candidates/${id}`, "/company", "/company/inbox", `/company/inbox/${id}`);
+    return true;
+  }, fd.get("send") === "1" ? "Stage updated and message sent" : "Stage updated");
+}
+export async function bulkMoveAction(ids: string[], stage: string, sendTemplate = false) {
+  return run(async () => { const r = await apps.bulkMoveStage(await getActor(), ids, stage, { sendTemplate }); rp("/company/candidates", "/company/inbox"); return r; });
+}
+export async function saveStageTemplateAction(fd: FormData) {
+  const kind = String(fd.get("kind") ?? "") as StageMessageKind;
+  const file = fd.get("file");
+  return run(async () => {
+    await saveStageTemplate(await getActor(), kind, {
+      body: String(fd.get("body") ?? ""), linkUrl: String(fd.get("linkUrl") ?? ""), linkLabel: String(fd.get("linkLabel") ?? ""),
+      removeDocument: fd.get("removeDocument") === "1", file: file && typeof file !== "string" ? file : null,
+    });
+    rp("/company/templates");
+    return true;
+  }, "Message template saved");
+}
+export async function resetStageTemplateAction(kind: StageMessageKind) {
+  return run(async () => { await resetStageTemplate(await getActor(), kind); rp("/company/templates"); return true; }, "Back to the default message");
 }
 export async function assignAction(id: string, userId: string | null) {
   return run(async () => { await apps.assignApplication(await getActor(), id, userId); rp(`/company/candidates/${id}`); return true; }, "Assignment updated");
@@ -124,13 +154,13 @@ export async function offerClarificationReplyAction(offerId: string, appId: stri
   return run(async () => { await hiring.respondOfferClarification(await getActor(), offerId, message); rp(`/company/candidates/${appId}`); return true; }, "Reply sent to the candidate");
 }
 export async function saveOfferTemplateAction(id: string | null, values: OfferTemplateInput) {
-  return run(async () => { const tid = await hiring.upsertOfferTemplate(await getActor(), id, values); rp("/company/offers/templates"); return { id: tid }; }, "Template saved");
+  return run(async () => { const tid = await hiring.upsertOfferTemplate(await getActor(), id, values); rp("/company/templates"); return { id: tid }; }, "Template saved");
 }
 export async function approveOfferTemplateAction(id: string) {
-  return run(async () => { await hiring.approveOfferTemplate(await getActor(), id); rp("/company/offers/templates"); return true; }, "Template approved");
+  return run(async () => { await hiring.approveOfferTemplate(await getActor(), id); rp("/company/templates"); return true; }, "Template approved");
 }
 export async function deleteOfferTemplateAction(id: string) {
-  return run(async () => { await hiring.deleteOfferTemplate(await getActor(), id); rp("/company/offers/templates"); return true; }, "Template deleted");
+  return run(async () => { await hiring.deleteOfferTemplate(await getActor(), id); rp("/company/templates"); return true; }, "Template deleted");
 }
 
 export async function respondDriveAction(id: string, accept: boolean) {

@@ -13,6 +13,8 @@ import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { ROUND_LABEL } from "@/lib/constants";
 import { getStageSettings } from "@/lib/services/pipeline";
+import { getStageTemplates } from "@/lib/services/stage-messages";
+import { stageName } from "@/lib/pipeline";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { StageControl, AssignControl, RatingControl, TagsControl } from "./controls";
 import { NotesPanel } from "./notes";
@@ -28,13 +30,14 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   try { data = await getCandidate(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { app, timeline, communications, otherApps, documents, templates, eligibility } = data;
   const s = app.student;
-  const [members, resumeView, resumeDl, avatar, letterUrl, stages] = await Promise.all([
+  const [members, resumeView, resumeDl, avatar, letterUrl, stages, stageTemplates] = await Promise.all([
     db.orgMember.findMany({ where: { orgId: actor!.org!.id }, include: { user: { select: { id: true, name: true } } } }),
     app.resume ? privateUrl(app.resume.fileKey) : null,
     app.resume ? privateUrl(app.resume.fileKey, `${s.user.name.replace(/\W+/g, "_")}-resume${app.resume.mimeType === "application/pdf" ? ".pdf" : ".docx"}`) : null,
     assetUrl(s.user.avatarKey),
     app.offer?.letterKey ? privateUrl(app.offer.letterKey) : null,
     getStageSettings(actor!.org!.id),
+    getStageTemplates(actor!.org!.id),
   ]);
   const STAGE_LABEL = stages.labels;
   const docLinks = await Promise.all(documents.map(async (d) => ({ ...d, url: await privateUrl(d.fileKey, d.name) })));
@@ -45,8 +48,8 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   return (
     <>
       <PageHeader title={s.user.name} back={{ href: `/company/candidates?jobId=${app.jobId}`, label: "Candidates" }}
-        description={<span className="flex flex-wrap items-center gap-2">Applied for <Link href={`/company/jobs/${app.jobId}`} className="text-primary hover:underline">{app.job.title}</Link> · {timeAgo(app.appliedAt)} <StatusBadge status={app.stage} label={STAGE_LABEL[app.stage]} />{app.drive && <Badge variant="secondary">{app.drive.title}</Badge>}</span>}
-        actions={canRecruit ? <><Button asChild variant="outline"><Link href={`/company/inbox/${app.id}`}><MessageSquare /> Message</Link></Button><StageControl id={app.id} stage={app.stage} stages={stages} /></> : undefined} />
+        description={<span className="flex flex-wrap items-center gap-2">Applied for <Link href={`/company/jobs/${app.jobId}`} className="text-primary hover:underline">{app.job.title}</Link> · {timeAgo(app.appliedAt)} <StatusBadge status={app.stage} label={stageName(stages, app)} />{app.drive && <Badge variant="secondary">{app.drive.title}</Badge>}</span>}
+        actions={canRecruit ? <><Button asChild variant="outline"><Link href={`/company/inbox/${app.id}`}><MessageSquare /> Message</Link></Button><StageControl app={{ stage: app.stage, customStage: app.customStage }} candidate={{ id: app.id, name: s.user.name, jobTitle: app.job.title }} stages={stages} templates={stageTemplates} companyName={actor!.org!.name} /></> : undefined} />
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <Tabs defaultValue="profile">
@@ -112,7 +115,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
 
             <TabsContent value="timeline"><Card><CardContent className="pt-5">
               <ol className="relative space-y-4 border-l pl-6">
-                {[...app.history.map((h) => ({ id: h.id, at: h.createdAt, text: `${h.fromStage ? `${STAGE_LABEL[h.fromStage]} → ` : ""}${STAGE_LABEL[h.toStage]}`, by: h.changedBy?.name, note: h.note })),
+                {[...app.history.map((h) => ({ id: h.id, at: h.createdAt, text: `${h.fromStage ? `${h.fromCustomLabel ?? STAGE_LABEL[h.fromStage]} → ` : ""}${h.toCustomLabel ?? STAGE_LABEL[h.toStage]}`, by: h.changedBy?.name, note: h.note })),
                   ...timeline.filter((t) => t.action !== "application.stage_changed").map((t) => ({ id: t.id, at: t.createdAt, text: t.summary, by: t.actor?.name, note: null }))]
                   .sort((a, b) => +new Date(b.at) - +new Date(a.at))
                   .map((e) => <li key={e.id}><span className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full bg-primary/60" /><div className="text-sm font-medium">{e.text}</div><div className="text-xs text-muted-foreground">{e.by ?? "System"} · {formatDateTime(e.at)}</div>{e.note && <div className="text-sm text-muted-foreground">“{e.note}”</div>}</li>)}

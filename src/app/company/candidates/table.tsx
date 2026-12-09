@@ -3,9 +3,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import type { ApplicationStage } from "@prisma/client";
+import type { StageMessageKind } from "@prisma/client";
 import { RECRUITER_MOVABLE } from "@/lib/constants";
-import type { StageSettings } from "@/lib/pipeline";
+import { orderedStages, resolveTarget, stageName, type StageSettings } from "@/lib/pipeline";
+import { messageConfigFor, type StageTemplate } from "@/lib/stage-messages";
+import { Checkbox } from "@/components/ui/input";
 import { bulkMoveAction } from "@/server/actions/company";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,9 +16,16 @@ import { Table, THead, TBody, TR, TH, TD, Avatar } from "@/components/ui/misc";
 import { StatusBadge } from "@/components/app/page";
 import { formatDate } from "@/lib/utils";
 
-export function CandidateTable({ items, stages }: { items: any[]; stages: StageSettings; total: number; page: number; pageSize: number; searchParams: Record<string, string | undefined> }) {
+export function CandidateTable({ items, stages, templates }: { items: any[]; stages: StageSettings; templates: Record<StageMessageKind, StageTemplate>; total: number; page: number; pageSize: number; searchParams: Record<string, string | undefined> }) {
   const [sel, setSel] = React.useState<string[]>([]);
-  const [stage, setStage] = React.useState<ApplicationStage | "">("");
+  const [stage, setStage] = React.useState("");
+  const [sendTemplate, setSendTemplate] = React.useState(true);
+  // Stages a group can be moved to (an offer, hiring and withdrawing happen one candidate at a time).
+  const targets = orderedStages(stages).filter((c) => c.enabled && RECRUITER_MOVABLE.includes(c.stage) && c.stage !== "HIRED");
+  const target = stage ? resolveTarget(stages, stage) : null;
+  const cfg = target && !target.custom ? messageConfigFor(target.stage) : null;
+  const tpl = cfg ? templates[cfg.kind] : null;
+  const tplReady = !!cfg && (!cfg.attach || !!tpl?.linkUrl || !!tpl?.document);
   const [pending, start] = React.useTransition();
   const router = useRouter();
   const all = sel.length === items.length && items.length > 0;
@@ -25,9 +34,15 @@ export function CandidateTable({ items, stages }: { items: any[]; stages: StageS
       {sel.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b bg-accent/40 p-3 text-sm">
           <span>{sel.length} selected</span>
-          <NativeSelect value={stage} onChange={(e) => setStage(e.target.value as ApplicationStage)} className="w-48"><option value="">Move to stage…</option>{RECRUITER_MOVABLE.filter((s) => s !== "HIRED" && stages.enabled.includes(s)).map((s) => <option key={s} value={s}>{stages.labels[s]}</option>)}</NativeSelect>
+          <NativeSelect value={stage} onChange={(e) => setStage(e.target.value)} className="w-48"><option value="">Move to stage…</option>{targets.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</NativeSelect>
+          {cfg && (
+            <label className="flex items-center gap-2" title={tplReady ? undefined : `Add a link or a document to the ${cfg.title} message in Templates to send it to a group`}>
+              <Checkbox checked={sendTemplate && tplReady} disabled={!tplReady} onChange={(e) => setSendTemplate(e.target.checked)} />
+              <span className={tplReady ? undefined : "text-muted-foreground"}>Send the {cfg.title.toLowerCase()} message{tplReady ? "" : " (needs a link or document in Templates)"}</span>
+            </label>
+          )}
           <Button size="sm" disabled={!stage} loading={pending} onClick={() => start(async () => {
-            const r = await bulkMoveAction(sel, stage as ApplicationStage);
+            const r = await bulkMoveAction(sel, stage, !!cfg && tplReady && sendTemplate);
             if (r.ok) { toast.success(`Moved ${r.data.moved} candidate(s)`); if (r.data.failed.length) toast.error(`${r.data.failed.length} could not be moved: ${r.data.failed[0]}`); setSel([]); router.refresh(); } else toast.error(r.error);
           })}>Apply</Button>
         </div>
@@ -43,7 +58,7 @@ export function CandidateTable({ items, stages }: { items: any[]; stages: StageS
               <TD><input type="checkbox" checked={sel.includes(a.id)} onChange={() => setSel((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))} aria-label={`Select ${a.student.user.name}`} /></TD>
               <TD><Link href={`/company/candidates/${a.id}`} className="flex items-center gap-2 font-medium hover:text-primary"><Avatar name={a.student.user.name} className="h-7 w-7 text-[10px]" />{a.student.user.name}</Link></TD>
               <TD>{a.job.title}</TD>
-              <TD><StatusBadge status={a.stage} label={stages.labels[a.stage as ApplicationStage]} /></TD>
+              <TD><StatusBadge status={a.stage} label={stageName(stages, a)} /></TD>
               <TD className="max-w-[160px] truncate">{a.student.college?.name ?? "—"}</TD>
               <TD>{a.student.cgpa ? Number(a.student.cgpa).toFixed(2) : "—"}</TD>
               <TD>{a.rating ? "★".repeat(a.rating) : "—"}</TD>

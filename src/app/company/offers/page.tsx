@@ -22,7 +22,7 @@ export default async function CompanyOffers({ searchParams }: { searchParams: Pr
   const c = (s: OfferStatus) => counts.find((x) => x.status === s)?._count ?? 0;
   return (
     <>
-      <PageHeader title="Offers" description="Track every offer from draft to acceptance and joining." actions={<Button asChild variant="outline"><Link href="/company/offers/templates">Offer templates</Link></Button>} />
+      <PageHeader title="Offers" description="Track every offer from draft to acceptance and joining." actions={<Button asChild variant="outline"><Link href="/company/templates?tab=offers">Offer templates</Link></Button>} />
       <div className="mb-6 grid gap-3 sm:grid-cols-5">{(["DRAFT", "SENT", "ACCEPTED", "DECLINED", "WITHDRAWN"] as const).map((s) => <KpiCard key={s} label={humanize(s)} value={c(s)} href={`/company/offers?status=${s}`} tone={s === "ACCEPTED" ? "success" : s === "DECLINED" ? "destructive" : "default"} />)}</div>
       <FilterBar action="/company/offers"><FilterSelect label="Status" name="status" defaultValue={sp.status} options={["DRAFT", "SENT", "ACCEPTED", "DECLINED", "WITHDRAWN"].map((v) => ({ value: v, label: humanize(v) }))} /></FilterBar>
       {offers.length === 0 ? <EmptyState icon={Trophy} title="No offers" /> : (

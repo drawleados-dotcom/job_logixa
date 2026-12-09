@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Download, FileText, MessagesSquare, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Download, ExternalLink, FileText, MessagesSquare, Trophy } from "lucide-react";
 import { assetUrl, privateUrl } from "@/lib/storage";
 import type { InboxThread, ThreadItem, getThread } from "@/lib/services/inbox";
 import { PageHeader, StatusBadge } from "@/components/app/page";
@@ -119,7 +119,7 @@ async function Conversation({ portal, data }: { portal: Portal; data: Thread }) 
           <h2 className="truncate font-display text-base font-semibold">{t.title}</h2>
           <p className="truncate text-xs text-muted-foreground">{t.subtitle}</p>
         </div>
-        <StatusBadge status={t.statusKey} className="hidden sm:inline-flex" />
+        <StatusBadge status={t.statusKey} label={t.statusLabel} className="hidden sm:inline-flex" />
         <Button asChild size="sm" variant="outline" className="shrink-0"><Link href={copy.openHref(t)}><span className="hidden sm:inline">{copy.open}</span><ArrowUpRight /></Link></Button>
       </header>
 
@@ -140,6 +140,12 @@ async function Conversation({ portal, data }: { portal: Portal; data: Thread }) 
             <div className={cn("max-w-[min(36rem,85%)] space-y-2 rounded-3xl px-4 py-2.5 text-sm shadow-sm", item.mine ? "rounded-br-lg bg-primary text-primary-foreground" : "rounded-bl-lg bg-card ring-1 ring-black/[0.04]")}>
               {item.tag && <p className={cn("text-[11px] font-medium uppercase tracking-wide", item.mine ? "text-primary-foreground/70" : "text-muted-foreground")}>{item.tag}</p>}
               {item.body && <p className="whitespace-pre-line break-words">{item.body}</p>}
+              {item.link && (
+                <a href={item.link.url} target="_blank" rel="noopener noreferrer nofollow"
+                  className={cn("inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-medium transition-colors", item.mine ? "bg-white text-primary hover:bg-white/90" : "bg-brand-teal text-white hover:bg-brand-teal/90")}>
+                  {item.link.label}<ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                </a>
+              )}
               {item.files.length > 0 && (
                 <ul className="space-y-1.5">
                   {item.files.map((f) => (

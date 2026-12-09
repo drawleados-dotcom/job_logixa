@@ -334,6 +334,15 @@ type PipelineStageSetting {
   enabled Boolean          @default(true)
 }
 
+/// A stage a company added to its hiring pipeline. It sits right after `after` and counts as that
+/// stage everywhere else (analytics, the candidate's own progress), so the hiring flow is unchanged.
+type CustomStageSetting {
+  key     String // stable id, stored on Application.customStage
+  label   String
+  after   ApplicationStage
+  enabled Boolean          @default(true)
+}
+
 type PlacementPolicy {
   maxOffersPerStudent   Int? // multiple-offer policy: accepted offers allowed per student
   blockAfterPlacement   Boolean @default(false) // placed students can not apply to further jobs …
@@ -473,6 +482,7 @@ model Organization {
   reqYear               Int?      // defaults to the current year
   // Company: hiring stages its team uses, and what they are called (empty = all stages, default names)
   pipelineStages        PipelineStageSetting[]
+  customStages          CustomStageSetting[] // stages the owner added, in the order they come
   // College specific
   universityAffiliation String?
   placementPhone        String?
@@ -511,6 +521,7 @@ model Organization {
   activities        Activity[]
   tickets           SupportTicket[]
   offerTemplates    OfferTemplate[]
+  stageMessageTemplates StageMessageTemplate[]
   announcements     Announcement[]
 
   @@index([type, status])
@@ -846,6 +857,7 @@ model Application {
   resumeId     String?
   coverLetter  String?
   stage        ApplicationStage  @default(NEW)
+  customStage  String? // key of a company-added stage the candidate is in (it comes after `stage`)
   source       ApplicationSource @default(DIRECT)
   driveId      String?
   assignedToId String?
@@ -899,11 +911,38 @@ model ApplicationMessage {
   fromCompany   Boolean
   body          String
   attachments   MessageAttachment[]
+  linkUrl       String? // shown as a button, e.g. an assessment or interview link
+  linkLabel     String?
   createdAt     DateTime            @default(now())
   application   Application         @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   author        User?               @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
   @@index([applicationId, createdAt])
+}
+
+/// What a company sends a candidate when moving them to a stage (Templates → Stage messages).
+enum StageMessageKind {
+  SHORTLISTED
+  ASSESSMENT
+  INTERVIEW
+  HR_INTERVIEW
+  REJECTED
+}
+
+model StageMessageTemplate {
+  id          String             @id @default(cuid()) @map("_id")
+  orgId       String
+  kind        StageMessageKind
+  body        String
+  linkUrl     String?
+  linkLabel   String?
+  document    MessageAttachment?
+  updatedById String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  org         Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, kind])
 }
 
 model ScreeningAnswer {
@@ -922,6 +961,8 @@ model ApplicationStageHistory {
   applicationId String
   fromStage     ApplicationStage?
   toStage       ApplicationStage
+  fromCustomLabel String? // name of the company-added stage, when the move was from / into one
+  toCustomLabel   String?
   changedById   String?
   note          String?
   createdAt     DateTime          @default(now())

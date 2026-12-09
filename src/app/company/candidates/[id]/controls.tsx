@@ -4,14 +4,14 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import type { ApplicationStage } from "@prisma/client";
 import { Star } from "lucide-react";
-import { RECRUITER_MOVABLE, canRecruiterMove } from "@/lib/constants";
-import type { StageSettings } from "@/lib/pipeline";
-import { assignAction, moveStageAction, rateAction, tagsAction } from "@/server/actions/company";
+import type { StageMessageKind } from "@prisma/client";
+import { checkMove, orderedStages, type StageColumn, type StageSettings } from "@/lib/pipeline";
+import type { StageTemplate } from "@/lib/stage-messages";
+import { MoveStageDialog, type MoveCandidate } from "../move-dialog";
+import { assignAction, rateAction, tagsAction } from "@/server/actions/company";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/input";
 
 function useRun() {
   const router = useRouter();
@@ -21,30 +21,24 @@ function useRun() {
   return { pending, exec };
 }
 
-/** "Move to stage": only the stages the company uses (Settings → Hiring stages), by the names it gave them. */
-export function StageControl({ id, stage, stages }: { id: string; stage: ApplicationStage; stages: StageSettings }) {
-  const [to, setTo] = React.useState<ApplicationStage | "">("");
-  const [note, setNote] = React.useState("");
-  const { pending, exec } = useRun();
-  const options = RECRUITER_MOVABLE.filter((s) => canRecruiterMove(stage, s).ok && stages.enabled.includes(s));
+/** "Move to stage": the stages the company uses (Templates → Hiring stages), by its names, with the stage's message. */
+export function StageControl({ app, candidate, stages, templates, companyName }: {
+  app: { stage: ApplicationStage; customStage: string | null };
+  candidate: MoveCandidate;
+  stages: StageSettings;
+  templates: Record<StageMessageKind, StageTemplate>;
+  companyName: string;
+}) {
+  const [to, setTo] = React.useState<StageColumn | null>(null);
+  const options = orderedStages(stages).filter((c) => checkMove(stages, app, c.id).ok);
   if (!options.length) return null;
   return (
     <>
-      <NativeSelect value="" onChange={(e) => setTo(e.target.value as ApplicationStage)} className="w-52" aria-label="Move to stage">
+      <NativeSelect value="" onChange={(e) => setTo(options.find((o) => o.id === e.target.value) ?? null)} className="w-52" aria-label="Move to stage">
         <option value="">Move to stage…</option>
-        {options.map((s) => <option key={s} value={s}>{stages.labels[s]}</option>)}
+        {options.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
       </NativeSelect>
-      <Dialog open={!!to} onOpenChange={(o) => !o && setTo("")}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Move to {to && stages.labels[to]}?</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">The candidate will be notified and the change is recorded in the timeline.</p>
-          <Textarea placeholder="Internal note (optional, not shown to the candidate)" value={note} onChange={(e) => setNote(e.target.value)} />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setTo("")}>Cancel</Button>
-            <Button variant={to === "REJECTED" ? "destructive" : "default"} loading={pending} onClick={() => exec(() => moveStageAction(id, to as ApplicationStage, note || undefined), () => { setTo(""); setNote(""); })}>Confirm</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {to && <MoveStageDialog candidate={candidate} target={to} templates={templates} companyName={companyName} onClose={() => setTo(null)} />}
     </>
   );
 }
