@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { createJob } from "@/lib/services/jobs";
-import { applyToJob, bulkMoveStage, listPipeline, moveStage } from "@/lib/services/applications";
+import { applyToJob, bulkMoveStage, listPipeline, moveStage, pipelineStageCounts } from "@/lib/services/applications";
 import { scheduleInterview } from "@/lib/services/hiring";
 import { addUploadedResume } from "@/lib/services/student";
 import { getStageSettings, updateStageSettings } from "@/lib/services/pipeline";
@@ -53,6 +53,15 @@ describe("Stages a company adds", () => {
     const h = await db.applicationStageHistory.findFirstOrThrow({ where: { applicationId: apps.priya! }, orderBy: { createdAt: "desc" } });
     expect(h).toMatchObject({ fromStage: "SHORTLISTED", toStage: "SHORTLISTED", toCustomLabel: "Group discussion" });
     expect((await listPipeline(recruiter, { stage: customTarget(gd) })).items.map((a) => a.id)).toEqual([apps.priya]);
+    // The candidates page's stage tabs: each candidate is counted once, in the stage they are in.
+    expect((await listPipeline(recruiter, { stage: "SHORTLISTED" })).items).toEqual([]);
+    await moveStage(recruiter, apps.arjun!, "SCREENING");
+    expect(await pipelineStageCounts(recruiter, { stage: "SHORTLISTED" })).toEqual({ all: 2, SCREENING: 1, [customTarget(gd)]: 1 });
+    // Search: by name, by skill, by job title.
+    expect(await pipelineStageCounts(recruiter, { q: "arjun" })).toEqual({ all: 1, SCREENING: 1 });
+    expect((await listPipeline(recruiter, { q: "TypeScript" })).total).toBe(2);
+    expect((await listPipeline(recruiter, { q: "frontend" })).total).toBe(2);
+    expect((await listPipeline(recruiter, { q: "nobody-matches" })).total).toBe(0);
     await expect(moveStage(recruiter, apps.priya!, customTarget(gd))).rejects.toThrow(/already in this stage/);
   });
 
@@ -63,6 +72,8 @@ describe("Stages a company adds", () => {
   it("is left when the candidate moves on, including by scheduling an interview", async () => {
     await scheduleInterview(owner, { applicationId: apps.priya!, round: "ROUND_1", scheduledAt: future(3), durationMinutes: 30, mode: "ONSITE", venue: "Office", panelistIds: [] });
     expect(await appOf(apps.priya!)).toMatchObject({ stage: "INTERVIEW_1", customStage: null });
+    expect(await pipelineStageCounts(recruiter, {})).toEqual({ all: 2, SCREENING: 1, INTERVIEW_1: 1 });
+    expect((await listPipeline(recruiter, { stage: "INTERVIEW_1" })).items.map((a) => a.id)).toEqual([apps.priya]);
     const s = await updateStageSettings(owner, { stages: builtIns, custom: [] });
     expect(s.custom).toEqual([]);
     expect((await getStageSettings(owner.org!.id)).custom).toEqual([]);

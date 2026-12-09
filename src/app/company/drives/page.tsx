@@ -29,7 +29,7 @@ export default async function CompanyDrives() {
                 {i.status === "ACCEPTED" && (
                   <div className="space-y-2">
                     <div className="text-sm font-medium">Your roles in this drive</div>
-                    {i.drive.jobs.length === 0 ? <p className="text-sm text-muted-foreground">No roles yet.</p> : i.drive.jobs.map((j) => <div key={j.id} className="flex items-center justify-between rounded-xl border p-2 text-sm"><Link href={`/company/jobs/${j.id}`} className="font-medium hover:text-primary">{j.title}</Link><span className="flex items-center gap-2"><StatusBadge status={j.status} /><Link href={`/company/candidates?driveId=${i.driveId}&view=table`} className="text-primary">{j._count.applications} applicants</Link></span></div>)}
+                    {i.drive.jobs.length === 0 ? <p className="text-sm text-muted-foreground">No roles yet.</p> : i.drive.jobs.map((j) => <div key={j.id} className="flex items-center justify-between rounded-xl border p-2 text-sm"><Link href={`/company/jobs/${j.id}`} className="font-medium hover:text-primary">{j.title}</Link><span className="flex items-center gap-2"><StatusBadge status={j.status} /><Link href={`/company/candidates?driveId=${i.driveId}`} className="text-primary">{j._count.applications} applicants</Link></span></div>)}
                     {!["COMPLETED", "CANCELLED"].includes(i.drive.status) && <Button asChild size="sm"><Link href={`/company/jobs/new?driveId=${i.driveId}`}><Plus /> Add role to drive</Link></Button>}
                   </div>
                 )}

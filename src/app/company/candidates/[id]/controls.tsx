@@ -22,23 +22,26 @@ function useRun() {
 }
 
 /** "Move to stage": the stages the company uses (Templates → Hiring stages), by its names, with the stage's message. */
-export function StageControl({ app, candidate, stages, templates, companyName }: {
+export function StageControl({ app, candidate, stages, templates, companyName, onMoved, className }: {
   app: { stage: ApplicationStage; customStage: string | null };
   candidate: MoveCandidate;
   stages: StageSettings;
   templates: Record<StageMessageKind, StageTemplate>;
   companyName: string;
+  /** Called after the candidate is moved. */
+  onMoved?: () => void;
+  className?: string;
 }) {
   const [to, setTo] = React.useState<StageColumn | null>(null);
   const options = orderedStages(stages).filter((c) => checkMove(stages, app, c.id).ok);
   if (!options.length) return null;
   return (
     <>
-      <NativeSelect value="" onChange={(e) => setTo(options.find((o) => o.id === e.target.value) ?? null)} className="w-52" aria-label="Move to stage">
+      <NativeSelect value="" onChange={(e) => setTo(options.find((o) => o.id === e.target.value) ?? null)} className={className ?? "w-52"} aria-label="Move to stage">
         <option value="">Move to stage…</option>
         {options.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
       </NativeSelect>
-      {to && <MoveStageDialog candidate={candidate} target={to} templates={templates} companyName={companyName} onClose={() => setTo(null)} />}
+      {to && <MoveStageDialog candidate={candidate} target={to} templates={templates} companyName={companyName} onClose={(moved) => { setTo(null); if (moved) onMoved?.(); }} />}
     </>
   );
 }

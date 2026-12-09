@@ -327,19 +327,52 @@ export async function deleteCandidateNote(actor: Actor | null, noteId: string) {
 
 export type PipelineFilter = { jobId?: string; q?: string; stage?: string; assigned?: string; tag?: string; driveId?: string; source?: string; minRating?: string; page?: number };
 
-export async function listPipeline(actor: Actor | null, f: PipelineFilter, opts: { all?: boolean } = {}) {
-  const { orgId } = requireOrg(actor, "COMPANY");
-  const where: Prisma.ApplicationWhereInput = {
+/**
+ * The candidates a filter selects. A built-in stage lists only candidates in that stage itself, not in
+ * the company stages after it. The search matches the candidate's name, email or a skill, or the job title.
+ */
+async function pipelineWhere(orgId: string, actorId: string, f: Omit<PipelineFilter, "page">): Promise<Prisma.ApplicationWhereInput> {
+  const notCustom: Prisma.ApplicationWhereInput = { OR: [{ customStage: null }, { customStage: { isSet: false } }] };
+  // Students are found first, collection by collection: Prisma on MongoDB fails on an OR that filters
+  // both the student's user and the student's skills through the application.
+  const q = f.q?.trim();
+  let studentIds: string[] = [];
+  if (q) {
+    const users = await db.user.findMany({ where: { role: "STUDENT", OR: [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }] }, select: { id: true } });
+    const students = await db.studentProfile.findMany({ where: { OR: [{ userId: { in: users.map((u) => u.id) } }, { skills: { has: q } }] }, select: { id: true } });
+    studentIds = students.map((x) => x.id);
+  }
+  return {
     job: { orgId, ...(f.jobId ? { id: f.jobId } : {}) },
-    // "custom:<key>": a stage the company added; a built-in stage also lists the company stages after it.
-    ...(f.stage ? (f.stage.startsWith("custom:") ? { customStage: f.stage.slice(7) } : { stage: f.stage as ApplicationStage }) : {}),
-    ...(f.assigned === "me" ? { assignedToId: actor!.id } : f.assigned === "none" ? { assignedToId: null } : f.assigned ? { assignedToId: f.assigned } : {}),
+    ...(f.stage ? (f.stage.startsWith("custom:") ? { customStage: f.stage.slice(7) } : { stage: f.stage as ApplicationStage, AND: [notCustom] }) : {}),
+    ...(f.assigned === "me" ? { assignedToId: actorId } : f.assigned === "none" ? { assignedToId: null } : f.assigned ? { assignedToId: f.assigned } : {}),
     ...(f.tag ? { tags: { has: f.tag.toLowerCase() } } : {}),
     ...(f.driveId ? { driveId: f.driveId } : {}),
     ...(f.source ? { source: f.source as never } : {}),
     ...(f.minRating ? { rating: { gte: Number(f.minRating) } } : {}),
-    ...(f.q ? { OR: [{ student: { user: { name: { contains: f.q, mode: "insensitive" } } } }, { student: { user: { email: { contains: f.q, mode: "insensitive" } } } }, { student: { skills: { has: f.q } } }, { job: { title: { contains: f.q, mode: "insensitive" } } }] } : {}),
+    ...(q ? { OR: [{ studentId: { in: studentIds } }, { job: { title: { contains: q, mode: "insensitive" } } }] } : {}),
   };
+}
+
+/**
+ * How many candidates each stage tab holds under the other filters, keyed like the stage filter
+ * (a built-in stage, or "custom:<key>"), with "all" for the total.
+ */
+export async function pipelineStageCounts(actor: Actor | null, f: PipelineFilter) {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  // groupBy can't take relation filters (job, student) on MongoDB, so this reads the two fields and counts here.
+  const rows = await db.application.findMany({ where: await pipelineWhere(orgId, actor!.id, { ...f, stage: undefined }), select: { stage: true, customStage: true } });
+  const counts: Record<string, number> = { all: rows.length };
+  for (const r of rows) {
+    const key = r.customStage ? `custom:${r.customStage}` : r.stage;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
+
+export async function listPipeline(actor: Actor | null, f: PipelineFilter, opts: { all?: boolean } = {}) {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  const where = await pipelineWhere(orgId, actor!.id, f);
   const page = f.page ?? 1;
   const [items, total] = await Promise.all([
     db.application.findMany({
@@ -349,9 +382,9 @@ export async function listPipeline(actor: Actor | null, f: PipelineFilter, opts:
       take: opts.all ? 500 : ATS_PAGE_SIZE,
       include: {
         job: { select: { id: true, title: true } },
-        student: { select: { id: true, skills: true, cgpa: true, graduationYear: true, user: { select: { name: true, email: true, avatarKey: true } }, college: { select: { name: true } } } },
+        student: { select: { id: true, skills: true, cgpa: true, graduationYear: true, degree: true, branch: true, phone: true, city: true, state: true, collegeName: true, user: { select: { name: true, email: true, avatarKey: true } }, college: { select: { name: true } } } },
         assignedTo: { select: { id: true, name: true } },
-        interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: new Date() } }, select: { scheduledAt: true }, orderBy: { scheduledAt: "asc" }, take: 1 },
+        interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: new Date() } }, select: { scheduledAt: true, round: true }, orderBy: { scheduledAt: "asc" }, take: 1 },
       },
     }),
     db.application.count({ where }),

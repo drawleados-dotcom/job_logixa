@@ -1,6 +1,5 @@
 "use client";
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { StageMessageKind } from "@prisma/client";
@@ -15,9 +14,13 @@ import { NativeSelect } from "@/components/ui/input";
 import { Table, THead, TBody, TR, TH, TD, Avatar } from "@/components/ui/misc";
 import { StatusBadge } from "@/components/app/page";
 import { formatDate } from "@/lib/utils";
+import { CandidateQuickView, type PipelineItem } from "./quick-view";
 
-export function CandidateTable({ items, stages, templates }: { items: any[]; stages: StageSettings; templates: Record<StageMessageKind, StageTemplate>; total: number; page: number; pageSize: number; searchParams: Record<string, string | undefined> }) {
+/** The candidates list. A click on a row opens a summary of the candidate with Move to stage; the full profile opens from there. */
+export function CandidateTable({ items, stages, templates, companyName }: { items: PipelineItem[]; stages: StageSettings; templates: Record<StageMessageKind, StageTemplate>; companyName: string }) {
   const [sel, setSel] = React.useState<string[]>([]);
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const open = items.find((i) => i.id === openId) ?? null;
   const [stage, setStage] = React.useState("");
   const [sendTemplate, setSendTemplate] = React.useState(true);
   // Stages a group can be moved to (an offer, hiring and withdrawing happen one candidate at a time).
@@ -54,9 +57,10 @@ export function CandidateTable({ items, stages, templates }: { items: any[]; sta
         </TR></THead>
         <TBody>
           {items.map((a) => (
-            <TR key={a.id}>
-              <TD><input type="checkbox" checked={sel.includes(a.id)} onChange={() => setSel((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))} aria-label={`Select ${a.student.user.name}`} /></TD>
-              <TD><Link href={`/company/candidates/${a.id}`} className="flex items-center gap-2 font-medium hover:text-primary"><Avatar name={a.student.user.name} className="h-7 w-7 text-[10px]" />{a.student.user.name}</Link></TD>
+            <TR key={a.id} tabIndex={0} aria-label={`${a.student.user.name}, ${a.job.title}: show details`} className="cursor-pointer outline-none hover:bg-muted/50 focus-visible:bg-muted/60"
+              onClick={() => setOpenId(a.id)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setOpenId(a.id); } }}>
+              <TD onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={sel.includes(a.id)} onChange={() => setSel((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))} aria-label={`Select ${a.student.user.name}`} /></TD>
+              <TD><span className="flex items-center gap-2 font-medium"><Avatar name={a.student.user.name} className="h-7 w-7 text-[10px]" />{a.student.user.name}</span></TD>
               <TD>{a.job.title}</TD>
               <TD><StatusBadge status={a.stage} label={stageName(stages, a)} /></TD>
               <TD className="max-w-[160px] truncate">{a.student.college?.name ?? "—"}</TD>
@@ -68,6 +72,7 @@ export function CandidateTable({ items, stages, templates }: { items: any[]; sta
           ))}
         </TBody>
       </Table>
+      {open && <CandidateQuickView item={open} stages={stages} templates={templates} companyName={companyName} onClose={() => setOpenId(null)} />}
     </Card>
   );
 }

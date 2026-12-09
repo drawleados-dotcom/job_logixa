@@ -28,8 +28,8 @@ export default async function CompanyDashboard({ searchParams }: { searchParams:
         </Spotlight>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <KpiCard label="Active jobs" value={d.activeJobs} icon={Briefcase} href="/company/jobs?status=PUBLISHED" hint={<>{d.draftJobs} draft · {d.expiredJobs} expired{d.pendingJobs ? ` · ${d.pendingJobs} awaiting approval` : ""}</>} />
-          <KpiCard label="Applications" value={d.total} icon={ClipboardList} href="/company/candidates?view=table" hint={<>{d.newApps} new · {d.underReview} under review</>} />
-          <KpiCard label="Shortlisted" value={d.shortlisted} icon={Star} href="/company/candidates?stage=SHORTLISTED&view=table" hint={`${d.shortlistRate}% of applicants reach shortlist`} />
+          <KpiCard label="Applications" value={d.total} icon={ClipboardList} href="/company/candidates" hint={<>{d.newApps} new · {d.underReview} under review</>} />
+          <KpiCard label="Shortlisted" value={d.shortlisted} icon={Star} href="/company/candidates?stage=SHORTLISTED" hint={`${d.shortlistRate}% of applicants reach shortlist`} />
           <KpiCard label="Interviews" value={d.interviews} icon={CalendarClock} tone="warning" href="/company/interviews" hint={`scheduled · ${d.interviewsCompleted} completed`} />
           <KpiCard label="Offers issued" value={d.offersReleased} icon={Trophy} href="/company/offers" tone="success" hint={`${d.offersAccepted} accepted · ${d.offersDeclined} declined`} />
           <KpiCard label="Hires" value={d.hires} icon={Trophy} tone="success" href="/company/analytics" hint="Joined after accepting an offer" />

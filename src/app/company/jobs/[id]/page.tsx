@@ -43,7 +43,7 @@ export default async function CompanyJob({ params }: { params: Promise<{ id: str
       {job.status === "DRAFT" && job.approvalNote && <div className="mb-4 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-sm"><b>Changes requested by Logixa:</b> {job.approvalNote}</div>}
       {job.moderationNote && <div className="mb-4 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-sm"><b>Moderation note:</b> {job.moderationNote}</div>}
       <div className="mb-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {(["NEW", "SCREENING", "SHORTLISTED", "INTERVIEW_1", "SELECTED", "HIRED"] as const).filter((s) => stageSettings.enabled.includes(s)).map((s) => <KpiCard key={s} label={stageSettings.labels[s]} value={stages.find((x) => x.stage === s)?._count ?? 0} href={`/company/candidates?jobId=${job.id}&stage=${s}&view=table`} />)}
+        {(["NEW", "SCREENING", "SHORTLISTED", "INTERVIEW_1", "SELECTED", "HIRED"] as const).filter((s) => stageSettings.enabled.includes(s)).map((s) => <KpiCard key={s} label={stageSettings.labels[s]} value={stages.find((x) => x.stage === s)?._count ?? 0} href={`/company/candidates?jobId=${job.id}&stage=${s}`} />)}
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
