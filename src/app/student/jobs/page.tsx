@@ -62,7 +62,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <nav aria-label="Job lists" className="mb-5 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-primary p-1">
+      <nav aria-label="Job lists" className="mb-5 grid grid-cols-2 gap-1 rounded-3xl bg-primary p-1 sm:flex sm:w-fit sm:max-w-full sm:items-center sm:overflow-x-auto sm:rounded-full">
         {VIEWS.map(([view, label, Icon]) => {
           const params = new URLSearchParams(Object.entries({ ...current, view }));
           return (
@@ -70,9 +70,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               key={view}
               href={`/student/jobs?${params.toString()}`}
               aria-current={tab === view ? "page" : undefined}
-              className={cn("flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors", tab === view ? "bg-card text-foreground shadow-sm" : "text-primary-foreground/75 hover:text-primary-foreground")}
+              className={cn("flex h-10 min-w-0 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors sm:shrink-0 sm:justify-start sm:px-4", tab === view ? "bg-card text-foreground shadow-sm" : "text-primary-foreground/75 hover:text-primary-foreground")}
             >
-              <Icon className="h-4 w-4" />{label}
+              <Icon className="h-4 w-4 shrink-0" /><span className="truncate sm:hidden">{CRUMB[view] === "All" ? "All jobs" : CRUMB[view]}</span><span className="hidden sm:inline">{label}</span>
             </Link>
           );
         })}
