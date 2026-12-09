@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Actor } from "@/lib/auth/actor";
 import { createJob, searchJobs } from "@/lib/services/jobs";
 import { searchPublicJobs } from "@/lib/services/public-jobs";
+import { applyToJob, withdrawApplication } from "@/lib/services/applications";
+import { addUploadedResume } from "@/lib/services/student";
 import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
 
 let student: Actor;
@@ -16,11 +18,12 @@ beforeAll(async () => {
     yearly: jobInput({ title: "Frontend Engineer", location: "Bengaluru, Karnataka", salaryMin: 600000, salaryMax: 1200000 }),
     // ₹40,000–50,000 a month = ₹4.8–6 lakh a year
     monthly: jobInput({ title: "Support Engineer", location: "Chennai", workMode: "ONSITE", salaryMin: 40000, salaryMax: 50000, salaryPeriod: "MONTH" }),
-    low: jobInput({ title: "Data Entry Operator", location: "Chennai", workMode: "ONSITE", salaryMin: 250000, salaryMax: 300000 }),
+    low: jobInput({ title: "Data Entry Operator", location: "Chennai", workMode: "ONSITE", experienceMin: 3, salaryMin: 250000, salaryMax: 300000 }),
     // ₹30,000 a month = ₹3.6 lakh a year
     intern: jobInput({ title: "Frontend Intern", location: "Pune", workMode: "REMOTE", employmentType: "INTERNSHIP", salaryMin: undefined, salaryMax: undefined, stipend: 30000, durationMonths: 6 }),
     undisclosed: jobInput({ title: "Sales Executive", location: "Bengaluru", salaryMin: undefined, salaryMax: undefined }),
     remoteText: jobInput({ title: "Content Writer", location: "Remote", workMode: "REMOTE", salaryMin: undefined, salaryMax: undefined }),
+    hybrid: jobInput({ title: "Backend Engineer", location: "Hyderabad", workMode: "HYBRID", experienceMin: 0, salaryMin: undefined, salaryMax: undefined }),
   };
   for (const [k, v] of Object.entries(jobs)) ids[k] = (await createJob(company, { ...v, questions: [] }, { publish: true })).id;
 });
@@ -46,12 +49,39 @@ describe("Find Jobs filters", () => {
     expect(await listed({ location: "Remote" })).toEqual(only("intern", "remoteText"));
   });
 
+  it("filters on work mode, job type and years of experience", async () => {
+    expect(await listed({ mode: "HYBRID" })).toEqual(only("yearly", "undisclosed", "hybrid"));
+    expect(await listed({ mode: "ONSITE", location: "Chennai" })).toEqual(only("monthly", "low"));
+    expect(await listed({ type: "INTERNSHIP" })).toEqual(only("intern"));
+    // Only the data entry role asks for experience (3 years)
+    expect(await listed({ experience: "0" })).not.toContain(ids.low);
+    expect(await listed({ experience: "3" })).toContain(ids.low);
+  });
+
   it("combines location and salary, also on the recommended list", async () => {
     expect(await listed({ location: "Chennai", salaryMin: "500000" })).toEqual(only("monthly"));
     // Onboarding skills (React, TypeScript, SQL) recommend the React jobs; the filters narrow those.
     const recommended = await searchJobs(student, { view: "recommended", location: "Bengaluru", salaryMin: "500000" });
     expect(recommended.view).toBe("recommended");
     expect(recommended.items.map((j) => j.id)).toEqual([ids.yearly]);
+  });
+
+  it("moves applied jobs to Applied jobs and withdrawn ones to Withdrawn jobs", async () => {
+    const resume = await addUploadedResume(student, { key: "resumes/test/priya.pdf", contentType: "application/pdf", size: 1234, name: "priya.pdf" });
+    const kept = await applyToJob(student, { jobId: ids.hybrid!, resumeId: resume.id, answers: {} });
+    const dropped = await applyToJob(student, { jobId: ids.remoteText!, resumeId: resume.id, answers: {} });
+    await withdrawApplication(student, dropped.id);
+
+    const all = await listed({});
+    expect(all).not.toContain(ids.hybrid);
+    expect(all).not.toContain(ids.remoteText);
+    const applied = await searchJobs(student, { view: "applied" });
+    expect(applied).toMatchObject({ view: "applied", total: 1 });
+    expect(applied.items.map((j) => [j.id, j.application?.id, j.application?.stage])).toEqual([[ids.hybrid, kept.id, "NEW"]]);
+    const withdrawn = await searchJobs(student, { view: "withdrawn" });
+    expect(withdrawn.items.map((j) => [j.id, j.application?.stage])).toEqual([[ids.remoteText, "WITHDRAWN"]]);
+    // The filters apply to these lists too
+    expect((await searchJobs(student, { view: "withdrawn", mode: "HYBRID" })).total).toBe(0);
   });
 
   it("uses the same location and salary rules on the public job board", async () => {

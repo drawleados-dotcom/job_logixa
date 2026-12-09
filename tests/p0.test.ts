@@ -153,7 +153,8 @@ describe("WF-05 Eligibility, required documents and college placement policy", (
     const doc = await addStudentDocument(s, "TRANSCRIPT", { key: "documents/t.pdf", contentType: "application/pdf", size: 10, name: "t.pdf" });
     const app = await applyToJob(s, { jobId, resumeId, answers: {}, documentIds: [doc.id] });
     expect(app.documentIds).toEqual([doc.id]);
-    expect((await searchJobs(s, { degree: "B.E.", eligibleOnly: "1" })).items.map((x) => x.id)).toContain(jobId);
+    // Applied, so it is listed under Applied jobs (filters still apply there)
+    expect((await searchJobs(s, { view: "applied", degree: "B.E.", eligibleOnly: "1" })).items.map((x) => x.id)).toContain(jobId);
   });
 
   it("enforces the college's dream-offer and multiple-offer rules", async () => {

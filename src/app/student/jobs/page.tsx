@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Briefcase, Check, Clock, MapPin, SlidersHorizontal, Smartphone, Sparkles } from "lucide-react";
+import { ArrowUpRight, Briefcase, Check, CircleCheck, Clock, MapPin, SlidersHorizontal, Smartphone, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getActor } from "@/lib/auth/current";
 import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
@@ -12,20 +12,27 @@ import { SavedSearches } from "./saved-searches";
 import { JobFilters } from "./job-filters";
 import { listSavedSearches } from "@/lib/services/saved-searches";
 import { companyTile, pay } from "@/components/site/job-card";
+import { STUDENT_STAGE_LABEL, toStudentStage } from "@/lib/constants";
 
-const TYPES = [["", "All types"], ["FULL_TIME", "Full-time"], ["INTERNSHIP", "Internship"], ["PART_TIME", "Part-time"], ["CONTRACT", "Contract"]] as const;
+const VIEWS = [["all", "All jobs", Briefcase], ["recommended", "Recommended for you", Sparkles], ["applied", "Applied jobs", CircleCheck], ["withdrawn", "Withdrawn jobs", Undo2]] as const;
+const CRUMB = { all: "All", recommended: "For you", applied: "Applied", withdrawn: "Withdrawn" } as const;
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const actor = await getActor();
-  // Find Jobs opens on the jobs recommended from the student's Job Preferences; a search (e.g. from
-  // the header) shows all jobs unless it asks for the recommended ones.
-  const searching = Object.entries(sp).some(([k, v]) => !["page", "sort", "view", "type"].includes(k) && v);
-  const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? (searching ? "all" : "recommended") }), listSavedSearches(actor)]);
+  // Find Jobs opens on All jobs. All jobs and Recommended leave out the jobs the student has applied
+  // to or withdrawn from; those are under Applied jobs and Withdrawn jobs.
+  const filterKeys = ["location", "salaryMin", "stipendMin", "mode", "type", "experience"];
+  const searching = Object.entries(sp).some(([k, v]) => !["page", "sort", "view", ...filterKeys].includes(k) && v);
+  const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? "all" }), listSavedSearches(actor)]);
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
+  // The tab asked for; Recommended without preferences shows a prompt to set them.
+  const tab = VIEWS.some(([v]) => v === sp.view) ? (sp.view as keyof typeof CRUMB) : res.view;
+  const needsPreferences = tab === "recommended" && !res.hasPreferences;
   const recommended = res.view === "recommended";
-  const filtered = !!(current.location || current.salaryMin || current.stipendMin);
-  const roles = `${res.total} open role${res.total === 1 ? "" : "s"}`;
+  const mine = res.view === "applied" || res.view === "withdrawn";
+  const filtered = filterKeys.some((k) => current[k]);
+  const roles = mine ? `${res.total} ${res.view === "applied" ? "application" : "withdrawn application"}${res.total === 1 ? "" : "s"}` : `${res.total} open role${res.total === 1 ? "" : "s"}`;
   const logos = await Promise.all(res.items.map((j) => assetUrl(j.org.logoKey)));
   const href = (params: Record<string, string | undefined>) => {
     const q = new URLSearchParams();
@@ -37,8 +44,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     <>
       <PageHeader
         title="Find Jobs"
-        crumb={recommended ? "For you" : "All"}
-        description={recommended ? `${roles} matching your job preferences${filtered ? " and filters" : ""}` : searching ? `${roles} matching your search` : roles}
+        crumb={CRUMB[tab]}
+        description={needsPreferences ? "Set your job preferences to see the jobs that fit you" : recommended ? `${roles} matching your job preferences${filtered ? " and filters" : ""}` : searching || filtered ? `${roles} matching your ${searching ? "search" : "filters"}` : roles}
         actions={<Button asChild variant="outline"><Link href="/student/preferences"><SlidersHorizontal /> Job preferences</Link></Button>}
       />
       {/* Find Jobs is where the student portal opens, so the reminder lives here. */}
@@ -48,50 +55,45 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <Button asChild size="sm" variant="outline"><Link href="/student/settings#mobile">Verify now</Link></Button>
         </div>
       )}
-      {!res.hasPreferences && (
+      {!res.hasPreferences && !needsPreferences && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-primary px-6 py-5 text-sm text-primary-foreground">
           <span className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal"><Sparkles className="h-5 w-5" /></span> Tell us the role, location, skills and salary you want, and Find Jobs will show the jobs that fit you first.</span>
           <Button asChild variant="accent"><Link href="/student/preferences">Set job preferences</Link></Button>
         </div>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        {res.hasPreferences ? (
-          <nav aria-label="Job lists" className="inline-flex h-12 items-center gap-1 rounded-full bg-primary p-1">
-            {([["recommended", "Recommended for you", Sparkles], ["all", "All jobs", Briefcase]] as const).map(([view, label, Icon]) => (
-              <Link
-                key={view}
-                href={`/student/jobs?view=${view}`}
-                aria-current={res.view === view ? "page" : undefined}
-                className={cn("flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors", res.view === view ? "bg-card text-foreground shadow-sm" : "text-primary-foreground/75 hover:text-primary-foreground")}
-              >
-                <Icon className="h-4 w-4" />{label}
-              </Link>
-            ))}
-          </nav>
-        ) : <span />}
-        <nav aria-label="Job type" className="flex flex-wrap gap-2">
-          {TYPES.map(([type, label]) => {
-            const on = (sp.type ?? "") === type;
-            return (
-              // Internships are filtered on a monthly stipend, other jobs on a yearly salary.
-              <Link key={label} href={href({ type: type || undefined, view: res.view, page: undefined, [type === "INTERNSHIP" ? "salaryMin" : "stipendMin"]: undefined })} aria-current={on ? "true" : undefined}
-                className={cn("flex h-10 items-center gap-1.5 rounded-full px-4 text-sm transition-colors", on ? "bg-brand-teal font-medium text-white" : "bg-card text-foreground/75 shadow-sm ring-1 ring-black/[0.04] hover:text-foreground")}>
-                {on && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />}{label}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
+      <nav aria-label="Job lists" className="mb-5 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-primary p-1">
+        {VIEWS.map(([view, label, Icon]) => {
+          const params = new URLSearchParams(Object.entries({ ...current, view }));
+          return (
+            <Link
+              key={view}
+              href={`/student/jobs?${params.toString()}`}
+              aria-current={tab === view ? "page" : undefined}
+              className={cn("flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors", tab === view ? "bg-card text-foreground shadow-sm" : "text-primary-foreground/75 hover:text-primary-foreground")}
+            >
+              <Icon className="h-4 w-4" />{label}
+            </Link>
+          );
+        })}
+      </nav>
 
-      {/* Keyword and experience come from the header search; location and salary are filtered here. */}
-      <JobFilters current={current} view={res.view} />
+      {/* The keyword comes from the header search; everything else is filtered here. */}
+      <JobFilters current={current} view={tab} />
       <SavedSearches saved={saved.map((s) => ({ id: s.id, name: s.name, query: s.query as Record<string, string> }))} current={current} />
 
-      {res.items.length === 0 ? (
+      {needsPreferences ? (
+        <EmptyState icon={Sparkles} title="Set your job preferences first" description="Tell us the role, location, skills and salary you want, and we will recommend the jobs that fit you."
+          action={<Button asChild><Link href="/student/preferences">Set job preferences</Link></Button>} />
+      ) : res.items.length === 0 ? (
         filtered ? (
-          <EmptyState icon={MapPin} title="No jobs match these filters" description="Try another location or a lower salary."
-            action={<Button asChild variant="outline"><Link href={href({ location: undefined, salaryMin: undefined, stipendMin: undefined, view: res.view, page: undefined })}>Clear filters</Link></Button>} />
+          <EmptyState icon={MapPin} title="No jobs match these filters" description="Try another location, salary or job type."
+            action={<Button asChild variant="outline"><Link href={href({ location: undefined, salaryMin: undefined, stipendMin: undefined, mode: undefined, type: undefined, experience: undefined, view: res.view, page: undefined })}>Clear filters</Link></Button>} />
+        ) : res.view === "applied" ? (
+          <EmptyState icon={CircleCheck} title="You haven't applied to any jobs yet" description="Jobs you apply to move here from All jobs, with where each application stands."
+            action={<Button asChild><Link href="/student/jobs?view=all">Find jobs</Link></Button>} />
+        ) : res.view === "withdrawn" ? (
+          <EmptyState icon={Undo2} title="No withdrawn applications" description="Applications you withdraw are listed here." />
         ) : recommended ? (
           <EmptyState icon={Sparkles} title="No open jobs match your preferences yet" description="Add more roles, locations or skills, or look through all jobs."
             action={<div className="flex gap-2"><Button asChild variant="outline"><Link href="/student/preferences">Edit job preferences</Link></Button><Button asChild><Link href="/student/jobs?view=all">See all jobs</Link></Button></div>} />
@@ -102,13 +104,15 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       ) : (
         <>
           <ul className="grid gap-4 xl:grid-cols-2">
-            {res.items.map((j, i) => (
+            {res.items.map((j, i) => {
+              const stage = j.application ? toStudentStage(j.application.stage, false) : null;
+              return (
               <li key={j.id} className="panel group relative flex animate-rise flex-col p-5 transition-shadow hover:shadow-xl sm:p-6" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
                 <div className="flex items-start gap-4">
                   {logos[i] ? <Avatar name={j.org.name} src={logos[i]} className="h-14 w-14 rounded-2xl" /> : <span className={cn("flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-base font-bold", companyTile(j.org.name))}>{j.org.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>}
                   <div className="min-w-0 flex-1">
                     {/* The title link covers the whole card; the save button sits above it. */}
-                    <Link href={`/student/jobs/${j.id}`} className="font-display text-lg font-semibold leading-snug after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary">{j.title}</Link>
+                    <Link href={mine && j.application ? `/student/applications/${j.application.id}` : `/student/jobs/${j.id}`} className="font-display text-lg font-semibold leading-snug after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary">{j.title}</Link>
                     <div className="mt-0.5 text-sm text-muted-foreground">{j.org.name} · Posted {timeAgo(j.publishedAt ?? j.createdAt)}</div>
                   </div>
                   <SaveJobButton jobId={j.id} saved={j.saved} iconOnly className="relative z-10" />
@@ -118,8 +122,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   <span className="rounded-full bg-muted px-2.5 py-1">{humanize(j.workMode)}</span>
                   {!(j.workMode === "REMOTE" && /^remote$/i.test(j.location)) && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1"><MapPin className="h-3 w-3" />{j.location}</span>}
                   <span className="rounded-full bg-muted px-2.5 py-1">{j.experienceMin === 0 ? "Freshers welcome" : `${j.experienceMin}+ yrs`}</span>
-                  {j.applied && <span className="rounded-full bg-success/[0.12] px-2.5 py-1 font-medium text-success">Applied</span>}
-                  {!j.eligibility.eligible && <span className="rounded-full bg-destructive/10 px-2.5 py-1 font-medium text-destructive" title={j.eligibility.reasons.join("; ")}>Not eligible</span>}
+                  {stage && <span className={cn("rounded-full px-2.5 py-1 font-medium", stage === "WITHDRAWN" || stage === "REJECTED" ? "bg-destructive/10 text-destructive" : "bg-success/[0.12] text-success")}>{STUDENT_STAGE_LABEL[stage]}</span>}
+                  {!mine && !j.eligibility.eligible && <span className="rounded-full bg-destructive/10 px-2.5 py-1 font-medium text-destructive" title={j.eligibility.reasons.join("; ")}>Not eligible</span>}
                 </div>
                 {j.match && (
                   <div className="mt-4 flex items-center gap-3">
@@ -137,7 +141,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   <span aria-hidden="true" className="icon-btn transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"><ArrowUpRight /></span>
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
           {res.total > JOB_PAGE_SIZE && <div className="panel mt-5 overflow-hidden"><Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={sp} basePath="/student/jobs" /></div>}
         </>

@@ -219,25 +219,48 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
   const prefs = hasPreferences(student);
   // Without preferences there is nothing to recommend on, so "recommended" shows all jobs.
-  const view = f.view === "recommended" && prefs ? "recommended" : "all";
-  const and: Prisma.JobWhereInput[] = [marketplaceWhere(student)];
-  if (view === "recommended") and.push(...preferencesWhere(student));
-  if (f.q) and.push({ OR: [{ title: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { org: { name: { contains: f.q, mode: "insensitive" } } }, { skills: { has: f.q } }] });
-  if (f.company) and.push({ org: { name: { contains: f.company, mode: "insensitive" } } });
-  if (f.department) and.push({ department: { contains: f.department, mode: "insensitive" } });
+  const view = f.view === "recommended" && !prefs ? "all" : f.view ?? "all";
+  const mine = view === "applied" || view === "withdrawn";
+  const filters: Prisma.JobWhereInput[] = [];
+  if (f.q) filters.push({ OR: [{ title: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { org: { name: { contains: f.q, mode: "insensitive" } } }, { skills: { has: f.q } }] });
+  if (f.company) filters.push({ org: { name: { contains: f.company, mode: "insensitive" } } });
+  if (f.department) filters.push({ department: { contains: f.department, mode: "insensitive" } });
   if (f.skills) {
     const skills = f.skills.split(",").map((s) => s.trim()).filter(Boolean);
-    if (skills.length) and.push({ OR: skills.map((s) => ({ skills: { has: s } })) });
+    if (skills.length) filters.push({ OR: skills.map((s) => ({ skills: { has: s } })) });
   }
-  and.push(...commonJobFilters(f));
-  if (f.saved) and.push({ savedBy: { some: { studentId } } });
-  if (f.eligibleOnly) and.push(...eligibilityWhere(student));
-  const where: Prisma.JobWhereInput = { AND: and };
+  filters.push(...commonJobFilters(f));
+  if (f.saved) filters.push({ savedBy: { some: { studentId } } });
+  if (f.eligibleOnly) filters.push(...eligibilityWhere(student));
   const find = (a: { where: Prisma.JobWhereInput; orderBy: Prisma.JobOrderByWithRelationInput[]; skip: number; take: number }) => db.job.findMany({
     ...a,
-    include: { org: { select: { name: true, logoKey: true, slug: true } }, savedBy: { where: { studentId }, select: { studentId: true } }, applications: { where: { studentId }, select: { stage: true } } },
+    include: { org: { select: { name: true, logoKey: true, slug: true } }, savedBy: { where: { studentId }, select: { studentId: true } }, applications: { where: { studentId }, select: { id: true, stage: true } } },
   });
   const skip = (f.page - 1) * JOB_PAGE_SIZE;
+  const shape = (jobs: Awaited<ReturnType<typeof find>>) => jobs.map((j) => ({
+    ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility: checkEligibility(j, student),
+    application: j.applications[0] ?? null, match: prefs ? preferenceMatch(j, student) : null,
+  }));
+
+  if (mine) {
+    // Applied / Withdrawn: the student's own applications, newest first, even once the job has closed.
+    const apps = await db.application.findMany({
+      where: { studentId, stage: view === "withdrawn" ? "WITHDRAWN" : { not: "WITHDRAWN" } },
+      orderBy: view === "withdrawn" ? [{ withdrawnAt: "desc" }, { appliedAt: "desc" }] : [{ appliedAt: "desc" }],
+      select: { jobId: true },
+    });
+    const order = apps.map((a) => a.jobId);
+    const ids = new Set((await db.job.findMany({ where: { AND: [{ id: { in: order } }, ...filters] }, select: { id: true } })).map((j) => j.id));
+    const pageIds = order.filter((id) => ids.has(id)).slice(skip, skip + JOB_PAGE_SIZE);
+    const jobs = await find({ where: { id: { in: pageIds } }, orderBy: [], skip: 0, take: JOB_PAGE_SIZE });
+    jobs.sort((a, b) => pageIds.indexOf(a.id) - pageIds.indexOf(b.id));
+    return { total: ids.size, page: f.page, filters: f, view, hasPreferences: prefs, sort: f.sort, items: shape(jobs) };
+  }
+
+  // All jobs and Recommended leave out jobs the student has applied to or withdrawn from: those have their own lists.
+  const and: Prisma.JobWhereInput[] = [marketplaceWhere(student), { applications: { none: { studentId } } }];
+  if (view === "recommended") and.push(...preferencesWhere(student));
+  const where: Prisma.JobWhereInput = { AND: [...and, ...filters] };
   // Recommended jobs open on "Best match"; it can also be picked on all jobs.
   const byMatch = prefs && (f.sort === "match" || (view === "recommended" && !f.sort));
   // Jobs the student is eligible for come first, then the ones they are not, each part in the chosen order.
@@ -258,13 +281,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
       : eligibleFirst(),
     db.job.count({ where }),
   ]);
-  return {
-    total, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort,
-    items: page.map((j) => ({
-      ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility: checkEligibility(j, student),
-      match: prefs ? preferenceMatch(j, student) : null,
-    })),
-  };
+  return { total, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
 }
 
 /** The Job Preferences page: saved preferences, suggestions taken from open jobs, and how many jobs match. */

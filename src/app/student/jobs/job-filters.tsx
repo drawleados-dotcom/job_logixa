@@ -12,11 +12,18 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const SALARIES = [2, 3, 5, 8, 12, 20].map((l) => ({ value: String(l * LAKH), label: `₹${l} LPA & above` }));
 const STIPENDS = [5_000, 10_000, 15_000, 25_000, 40_000].map((n) => ({ value: String(n), label: `${inr(n)} / month & above` }));
 
+const MODES = [["ONSITE", "Onsite"], ["HYBRID", "Hybrid"], ["REMOTE", "Remote"]] as const;
+const TYPES = [["FULL_TIME", "Full-time"], ["INTERNSHIP", "Internship"], ["PART_TIME", "Part-time"], ["CONTRACT", "Contract"]] as const;
+/** Jobs that ask for at most this many years: what a student with that much experience can apply to. */
+const EXPERIENCE = [[0, "Fresher"], [1, "1 year"], [2, "2 years"], [3, "3 years"], [5, "5 years"], [7, "7 years"], [10, "10+ years"]] as const;
+
 const pill = "rounded-full bg-card shadow-sm ring-1 ring-black/[0.04]";
+const select = (on: boolean) => cn(pill, "h-11 w-auto border-0 pl-4", on && "font-medium text-brand-teal ring-brand-teal/40");
 
 /**
- * Location and salary filters on Find Jobs. They keep the list the student is on (Recommended or
- * All jobs) and the rest of the search, and apply at once: a picked place or salary, or Enter.
+ * The Find Jobs filters: location, salary, work mode, job type and years of experience. They keep
+ * the list the student is on (All jobs, Recommended, Applied, Withdrawn) and the rest of the search,
+ * and apply at once: a picked option or place, or Enter.
  */
 export function JobFilters({ current, view }: { current: Record<string, string>; view: string }) {
   const router = useRouter();
@@ -29,7 +36,7 @@ export function JobFilters({ current, view }: { current: Record<string, string>;
   const payOptions = pay && !options.some((o) => o.value === pay) && Number(pay) > 0
     ? [...options, { value: pay, label: internship ? `${inr(Number(pay))} / month & above` : `${inr(Number(pay))} a year & above` }].sort((a, b) => Number(a.value) - Number(b.value))
     : options;
-  const filtered = !!(location || current.salaryMin || current.stipendMin);
+  const filtered = !!(location || current.salaryMin || current.stipendMin || current.mode || current.type || current.experience);
 
   function apply(changes: Record<string, string>) {
     const q = new URLSearchParams(current);
@@ -77,14 +84,31 @@ export function JobFilters({ current, view }: { current: Record<string, string>;
         value={pay}
         onChange={(e) => apply({ [payKey]: e.target.value })}
         aria-label={internship ? "Minimum stipend" : "Minimum salary"}
-        className={cn(pill, "h-11 w-auto min-w-[13rem] border-0 pl-4", pay && "font-medium text-brand-teal ring-brand-teal/40")}
+        className={cn(select(!!pay), "min-w-[13rem]")}
       >
         <option value="">{internship ? "Any stipend" : "Any salary"}</option>
         {payOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </NativeSelect>
 
+      <NativeSelect value={current.mode ?? ""} onChange={(e) => apply({ mode: e.target.value })} aria-label="Work mode" className={cn(select(!!current.mode), "min-w-[10rem]")}>
+        <option value="">Any work mode</option>
+        {MODES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+      </NativeSelect>
+
+      {/* Internships are filtered on a monthly stipend, other jobs on a yearly salary, so a new type drops the other one. */}
+      <NativeSelect value={current.type ?? ""} onChange={(e) => apply({ type: e.target.value, [e.target.value === "INTERNSHIP" ? "salaryMin" : "stipendMin"]: "" })} aria-label="Job type" className={cn(select(!!current.type), "min-w-[10rem]")}>
+        <option value="">Any job type</option>
+        {TYPES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+      </NativeSelect>
+
+      <NativeSelect value={current.experience ?? ""} onChange={(e) => apply({ experience: e.target.value })} aria-label="Years of experience" className={cn(select(!!current.experience), "min-w-[11rem]")}>
+        <option value="">Any experience</option>
+        {EXPERIENCE.map(([v, label]) => <option key={v} value={String(v)}>{label}</option>)}
+        {current.experience && !EXPERIENCE.some(([v]) => String(v) === current.experience) && <option value={current.experience}>{current.experience} years</option>}
+      </NativeSelect>
+
       {filtered && (
-        <button type="button" onClick={() => apply({ location: "", salaryMin: "", stipendMin: "" })} className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={() => apply({ location: "", salaryMin: "", stipendMin: "", mode: "", type: "", experience: "" })} className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground hover:text-foreground">
           <X className="h-4 w-4" /> Clear filters
         </button>
       )}
