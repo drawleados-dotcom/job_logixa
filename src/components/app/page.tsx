@@ -98,7 +98,7 @@ export function Pagination({ page, pageSize, total, searchParams, basePath }: { 
   };
   const pill = "icon-btn h-9 w-9";
   return (
-    <div className="flex items-center justify-between gap-2 border-t px-6 py-4 text-sm text-muted-foreground">
+    <div className="flex items-center justify-between gap-2 border-t px-4 py-4 text-sm text-muted-foreground sm:px-6">
       <span>{total === 0 ? "No results" : `Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total}`}</span>
       <div className="flex items-center gap-2">
         <Link aria-label="Previous page" aria-disabled={page <= 1} className={cn(pill, page <= 1 && "pointer-events-none opacity-40")} href={href(page - 1)}><ChevronLeft /></Link>
@@ -112,9 +112,10 @@ export function Pagination({ page, pageSize, total, searchParams, basePath }: { 
 /** GET form that writes filters into the URL (server components read them). */
 export function FilterBar({ children, action, className }: { children: React.ReactNode; action?: string; className?: string }) {
   return (
-    <form action={action} className={cn("panel mb-5 flex flex-wrap items-end gap-3 p-4", className)}>
+    // Phones: two fields per row, buttons on their own row. From sm up: one wrapping row.
+    <form action={action} className={cn("panel mb-5 grid grid-cols-2 items-end gap-3 p-4 sm:flex sm:flex-wrap", className)}>
       {children}
-      <div className="flex gap-2">
+      <div className="col-span-2 flex gap-2">
         <button type="submit" className="h-10 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">Apply</button>
         <Link href={action ?? "?"} className="inline-flex h-10 items-center gap-1.5 rounded-full border bg-card px-4 text-sm hover:bg-muted"><RotateCcw className="h-3.5 w-3.5" />Reset</Link>
       </div>
@@ -126,17 +127,17 @@ const filterField = "h-10 rounded-full border border-transparent bg-muted px-4 t
 
 export function FilterInput({ label, className, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
-    <label className={cn("flex min-w-[150px] flex-1 flex-col gap-1.5 text-xs font-medium text-muted-foreground", className)}>
+    <label className={cn("col-span-2 flex min-w-0 flex-1 flex-col gap-1.5 text-xs font-medium text-muted-foreground sm:min-w-[150px]", className)}>
       <span className="pl-1">{label}</span>
-      <input className={filterField} {...props} />
+      <input className={cn(filterField, "w-full min-w-0")} {...props} />
     </label>
   );
 }
 export function FilterSelect({ label, options, className, allLabel = "All", ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: { value: string; label: string }[]; allLabel?: string }) {
   return (
-    <label className={cn("flex min-w-[150px] flex-col gap-1.5 text-xs font-medium text-muted-foreground", className)}>
-      <span className="pl-1">{label}</span>
-      <NativeSelect className={cn(filterField, "cursor-pointer pr-8")} {...props}>
+    <label className={cn("flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted-foreground sm:min-w-[150px]", className)}>
+      <span className="truncate pl-1">{label}</span>
+      <NativeSelect className={cn(filterField, "w-full min-w-0 cursor-pointer pr-8")} {...props}>
         <option value="">{allLabel}</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </NativeSelect>

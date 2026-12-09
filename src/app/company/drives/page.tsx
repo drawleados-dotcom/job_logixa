@@ -18,9 +18,9 @@ export default async function CompanyDrives() {
         <div className="space-y-4">
           {invites.map((i) => (
             <Card key={i.id}>
-              <CardHeader className="flex-row items-start justify-between space-y-0">
+              <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 space-y-0">
                 <div><CardTitle>{i.drive.title}</CardTitle><p className="text-sm text-muted-foreground">{i.drive.college.name}{i.drive.college.city && `, ${i.drive.college.city}`} · {formatDate(i.drive.driveDate)}</p></div>
-                <div className="flex gap-1"><StatusBadge status={i.status} /><StatusBadge status={i.drive.status} /></div>
+                <div className="flex flex-wrap gap-1"><StatusBadge status={i.status} /><StatusBadge status={i.drive.status} /></div>
               </CardHeader>
               <CardContent className="space-y-4">
                 {i.message && <p className="rounded-md bg-muted/50 p-2 text-sm">“{i.message}”</p>}
@@ -29,12 +29,12 @@ export default async function CompanyDrives() {
                 {i.status === "ACCEPTED" && (
                   <div className="space-y-2">
                     <div className="text-sm font-medium">Your roles in this drive</div>
-                    {i.drive.jobs.length === 0 ? <p className="text-sm text-muted-foreground">No roles yet.</p> : i.drive.jobs.map((j) => <div key={j.id} className="flex items-center justify-between rounded-xl border p-2 text-sm"><Link href={`/company/jobs/${j.id}`} className="font-medium hover:text-primary">{j.title}</Link><span className="flex items-center gap-2"><StatusBadge status={j.status} /><Link href={`/company/candidates?driveId=${i.driveId}`} className="text-primary">{j._count.applications} applicants</Link></span></div>)}
+                    {i.drive.jobs.length === 0 ? <p className="text-sm text-muted-foreground">No roles yet.</p> : i.drive.jobs.map((j) => <div key={j.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2 text-sm"><Link href={`/company/jobs/${j.id}`} className="font-medium hover:text-primary">{j.title}</Link><span className="flex items-center gap-2"><StatusBadge status={j.status} /><Link href={`/company/candidates?driveId=${i.driveId}`} className="text-primary">{j._count.applications} applicants</Link></span></div>)}
                     {!["COMPLETED", "CANCELLED"].includes(i.drive.status) && <Button asChild size="sm"><Link href={`/company/jobs/new?driveId=${i.driveId}`}><Plus /> Add role to drive</Link></Button>}
                   </div>
                 )}
                 {i.status === "INVITED" && !["COMPLETED", "CANCELLED"].includes(i.drive.status) && (
-                  <div className="flex gap-2"><ActionButton action={respondDriveAction.bind(null, i.id, true)}>Accept invitation</ActionButton><ActionButton variant="outline" confirm="Decline this drive?" action={respondDriveAction.bind(null, i.id, false)}>Decline</ActionButton></div>
+                  <div className="flex flex-wrap gap-2"><ActionButton action={respondDriveAction.bind(null, i.id, true)}>Accept invitation</ActionButton><ActionButton variant="outline" confirm="Decline this drive?" action={respondDriveAction.bind(null, i.id, false)}>Decline</ActionButton></div>
                 )}
               </CardContent>
             </Card>

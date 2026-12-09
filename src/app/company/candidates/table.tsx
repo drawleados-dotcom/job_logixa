@@ -37,7 +37,7 @@ export function CandidateTable({ items, stages, templates, companyName }: { item
       {sel.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b bg-accent/40 p-3 text-sm">
           <span>{sel.length} selected</span>
-          <NativeSelect value={stage} onChange={(e) => setStage(e.target.value)} className="w-48"><option value="">Move to stage…</option>{targets.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</NativeSelect>
+          <NativeSelect value={stage} onChange={(e) => setStage(e.target.value)} className="w-full sm:w-48"><option value="">Move to stage…</option>{targets.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</NativeSelect>
           {cfg && (
             <label className="flex items-center gap-2" title={tplReady ? undefined : `Add a link or a document to the ${cfg.title} message in Templates to send it to a group`}>
               <Checkbox checked={sendTemplate && tplReady} disabled={!tplReady} onChange={(e) => setSendTemplate(e.target.checked)} />
@@ -50,7 +50,27 @@ export function CandidateTable({ items, stages, templates, companyName }: { item
           })}>Apply</Button>
         </div>
       )}
-      <Table>
+      {/* Phones: one row per candidate instead of a nine-column table. */}
+      <div className="flex items-center gap-3 border-b px-4 py-3 text-xs text-muted-foreground md:hidden">
+        <input type="checkbox" checked={all} onChange={() => setSel(all ? [] : items.map((i) => i.id))} aria-label="Select all" />Select all
+      </div>
+      <ul className="divide-y divide-border/70 md:hidden">
+        {items.map((a) => (
+          <li key={a.id} className="flex gap-3 p-4">
+            <input type="checkbox" className="mt-2 shrink-0" checked={sel.includes(a.id)} onChange={() => setSel((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))} aria-label={`Select ${a.student.user.name}`} />
+            <button type="button" onClick={() => setOpenId(a.id)} aria-label={`${a.student.user.name}, ${a.job.title}: show details`} className="min-w-0 flex-1 text-left">
+              <div className="flex items-start justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2 font-medium"><Avatar name={a.student.user.name} className="h-7 w-7 shrink-0 text-[10px]" /><span className="truncate">{a.student.user.name}</span></span>
+                <StatusBadge status={a.stage} label={stageName(stages, a)} className="shrink-0" />
+              </div>
+              <p className="mt-1 truncate text-sm">{a.job.title}</p>
+              <p className="truncate text-xs text-muted-foreground">{[a.student.college?.name, a.student.cgpa ? `CGPA ${Number(a.student.cgpa).toFixed(2)}` : null, a.rating ? "★".repeat(a.rating) : null].filter(Boolean).join(" · ") || "—"}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{a.assignedTo?.name ? `${a.assignedTo.name} · ` : ""}Updated {formatDate(a.stageChangedAt)}</p>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Table className="max-md:hidden">
         <THead><TR>
           <TH className="w-8"><input type="checkbox" checked={all} onChange={() => setSel(all ? [] : items.map((i) => i.id))} aria-label="Select all" /></TH>
           <TH>Candidate</TH><TH>Job</TH><TH>Stage</TH><TH>College</TH><TH>CGPA</TH><TH>Rating</TH><TH>Assigned</TH><TH>Updated</TH>

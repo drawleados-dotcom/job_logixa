@@ -46,7 +46,7 @@ export const ThemedSelect = React.forwardRef<HTMLButtonElement, React.SelectHTML
             className,
           )}
         >
-          <SelectPrimitive.Value />
+          <span className="min-w-0 truncate"><SelectPrimitive.Value /></span>
           <SelectPrimitive.Icon asChild><ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" /></SelectPrimitive.Icon>
         </SelectPrimitive.Trigger>
         <SelectPrimitive.Portal>

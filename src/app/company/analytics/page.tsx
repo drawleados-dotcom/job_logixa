@@ -14,7 +14,7 @@ export default async function CompanyAnalytics({ searchParams }: { searchParams:
     <>
       <PageHeader title="Recruitment analytics" description={jobId ? jobs.find((j) => j.id === jobId)!.title : "All jobs"} />
       <RecruitmentAnalytics jobId={jobId} sp={sp} basePath="/company/analytics" extraFilters={
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">Job
+        <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground sm:min-w-[12rem]">Job
           <NativeSelect name="jobId" defaultValue={jobId ?? ""} className="h-9 rounded-xl border bg-background px-2 text-sm text-foreground"><option value="">All jobs</option>{jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</NativeSelect>
         </label>} />
       <div className="mt-6"><MetricDefinitions /></div>

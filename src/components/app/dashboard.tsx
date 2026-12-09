@@ -15,7 +15,7 @@ export function HatchRows({ rows, tone = "teal", empty = "No data yet." }: { row
       {rows.map((r) => {
         const body = (
           <>
-            <span className="w-36 shrink-0 truncate rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm ring-1 ring-black/[0.05]">{r.name}</span>
+            <span className="w-28 shrink-0 truncate rounded-full sm:w-36 bg-card px-3 py-1.5 text-xs font-medium shadow-sm ring-1 ring-black/[0.05]">{r.name}</span>
             <span className="h-7 flex-1 rounded-full bg-foreground/[0.04] p-0.5">
               <span className={cn("hatch block h-full rounded-full border transition-[width] duration-700", color[r.tone ?? tone])} style={{ width: `${r.value ? Math.max(6, (r.value / max) * 100) : 0}%` }} />
             </span>

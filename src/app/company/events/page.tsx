@@ -18,7 +18,7 @@ export default async function CompanyEvents() {
         <div className="grid gap-4 md:grid-cols-2">
           {invites.map((i) => (
             <Card key={i.id} className="space-y-2 p-4">
-              <div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{i.event.title}</h3><p className="text-sm text-muted-foreground">{i.event.org.name} · {formatDateTime(i.event.startsAt)}</p></div><Badge variant="secondary">{humanize(i.event.type)}</Badge></div>
+              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-semibold">{i.event.title}</h3><p className="text-sm text-muted-foreground">{i.event.org.name} · {formatDateTime(i.event.startsAt)}</p></div><Badge variant="secondary">{humanize(i.event.type)}</Badge></div>
               {i.event.description && <p className="text-sm">{i.event.description}</p>}
               <div className="flex flex-wrap items-center gap-2"><StatusBadge status={i.status} /><StatusBadge status={i.event.status} /><span className="text-xs text-muted-foreground">{i.event._count.registrations} students registered</span></div>
               {i.status === "INVITED" && i.event.status === "PUBLISHED" && <div className="flex gap-2"><ActionButton size="sm" action={respondEventAction.bind(null, i.id, true)}>Accept</ActionButton><ActionButton size="sm" variant="outline" action={respondEventAction.bind(null, i.id, false)}>Decline</ActionButton></div>}

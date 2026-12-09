@@ -39,8 +39,8 @@ export function StageTabs({ tabs, current }: { tabs: StageTab[]; current: string
           );
         })}
       </nav>
-      {edges.start && <button type="button" onClick={() => page(-1)} aria-label="Earlier stages" className={cn(arrow, "-left-3")}><ChevronLeft className="h-4 w-4" /></button>}
-      {edges.end && <button type="button" onClick={() => page(1)} aria-label="More stages" className={cn(arrow, "-right-3")}><ChevronRight className="h-4 w-4" /></button>}
+      {edges.start && <button type="button" onClick={() => page(-1)} aria-label="Earlier stages" className={cn(arrow, "left-0 sm:-left-3")}><ChevronLeft className="h-4 w-4" /></button>}
+      {edges.end && <button type="button" onClick={() => page(1)} aria-label="More stages" className={cn(arrow, "right-0 sm:-right-3")}><ChevronRight className="h-4 w-4" /></button>}
     </div>
   );
 }

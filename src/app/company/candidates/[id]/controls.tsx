@@ -37,7 +37,7 @@ export function StageControl({ app, candidate, stages, templates, companyName, o
   if (!options.length) return null;
   return (
     <>
-      <NativeSelect value="" onChange={(e) => setTo(options.find((o) => o.id === e.target.value) ?? null)} className={className ?? "w-52"} aria-label="Move to stage">
+      <NativeSelect value="" onChange={(e) => setTo(options.find((o) => o.id === e.target.value) ?? null)} className={className ?? "min-w-0 flex-1 sm:w-52 sm:flex-none"} aria-label="Move to stage">
         <option value="">Move to stage…</option>
         {options.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
       </NativeSelect>

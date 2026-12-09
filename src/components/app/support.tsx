@@ -17,7 +17,7 @@ export async function SupportPage({ actor }: { actor: Actor }) {
         <div className="space-y-4 lg:col-span-2">
           {tickets.length === 0 ? <EmptyState icon={LifeBuoy} title="No tickets" description="Your support conversations will appear here." /> : tickets.map((t) => (
             <Card key={t.id}>
-              <CardHeader className="flex-row items-start justify-between space-y-0"><div><CardTitle className="text-base">{t.subject}</CardTitle><p className="text-xs text-muted-foreground">Opened {formatDateTime(t.createdAt)}</p></div><div className="flex gap-1"><StatusBadge status={t.priority} /><StatusBadge status={t.status} /></div></CardHeader>
+              <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 space-y-0"><div className="min-w-0"><CardTitle className="text-base">{t.subject}</CardTitle><p className="text-xs text-muted-foreground">Opened {formatDateTime(t.createdAt)}</p></div><div className="flex gap-1"><StatusBadge status={t.priority} /><StatusBadge status={t.status} /></div></CardHeader>
               <CardContent className="space-y-3">
                 <p className="whitespace-pre-line text-sm">{t.body}</p>
                 {t.messages.map((m) => <div key={m.id} className={`rounded-2xl p-3 text-sm ${isAdminRole(m.author.role) ? "bg-primary/5" : "bg-muted/50"}`}><div className="text-xs font-medium">{isAdminRole(m.author.role) ? "Logixa Support" : m.author.name} · {formatDateTime(m.createdAt)}</div><p className="whitespace-pre-line">{m.body}</p></div>)}

@@ -53,7 +53,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <Tabs defaultValue="profile">
-            <TabsList>
+            <TabsList variant="boxes">
               <TabsTrigger value="profile">Profile</TabsTrigger>
               <TabsTrigger value="resume">Resume</TabsTrigger>
               <TabsTrigger value="application">Application</TabsTrigger>
@@ -63,7 +63,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
               <TabsTrigger value="comms">Communications</TabsTrigger>
             </TabsList>
             <TabsContent value="profile"><Card><CardContent className="space-y-6 pt-5">
-              <div className="flex items-center gap-4"><Avatar name={s.user.name} src={avatar} className="h-14 w-14" /><div><div className="font-semibold">{s.user.name}</div><div className="text-sm text-muted-foreground">{s.headline}</div><div className="text-sm">{s.user.email}{s.phone && ` · ${s.phone}`}</div></div></div>
+              <div className="flex items-center gap-4"><Avatar name={s.user.name} src={avatar} className="h-14 w-14 shrink-0" /><div className="min-w-0"><div className="font-semibold">{s.user.name}</div><div className="text-sm text-muted-foreground">{s.headline}</div><div className="break-words text-sm">{s.user.email}{s.phone && ` · ${s.phone}`}</div></div></div>
               {s.bio && <p className="text-sm">{s.bio}</p>}
               <DL items={[["College", s.college?.name ?? s.collegeName], ["Degree / branch", [s.degree, s.branch].filter(Boolean).join(" · ") || s.department?.name], ["Course", s.course?.name], ["Graduation", s.graduationYear], ["CGPA", s.cgpa?.toString()], ["Backlogs", s.activeBacklogs], ["Academic record", s.academicVerifiedAt ? `Verified by college ${formatDate(s.academicVerifiedAt)}` : "Not yet verified"], ["Experience", `${s.totalExperienceYears} yrs`], ["Location", [s.city, s.state, s.country].filter(Boolean).join(", ")], ["Available", s.availability ? humanize(s.availability) + (s.availableFrom ? ` (${formatDate(s.availableFrom)})` : "") : "—"]]} />
               <div><div className="mb-1 text-xs text-muted-foreground">Skills</div><div className="flex flex-wrap gap-1">{(s.skillDetails.length ? s.skillDetails : s.skills.map((name) => ({ name, level: null as string | null, category: "TECHNICAL" }))).map((k) => <Badge key={k.name} variant={k.category === "TOOL" ? "outline" : "secondary"}>{k.name}{k.level && <span className="ml-1 text-[10px] opacity-70">{k.level.toLowerCase()}</span>}</Badge>)}</div></div>

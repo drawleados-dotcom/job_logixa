@@ -29,7 +29,26 @@ export default async function CompanyJobs({ searchParams }: { searchParams: Prom
       </FilterBar>
       {total === 0 ? <EmptyState icon={Briefcase} title="No jobs yet" description="Create your first job posting to start receiving applications." action={<Button asChild><Link href="/company/jobs/new">Create job</Link></Button>} /> : (
         <Card>
-          <Table>
+          {/* Phones: one row per job instead of a six-column table. */}
+          <ul className="divide-y divide-border/70 md:hidden">
+            {jobs.map((j) => (
+              <li key={j.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link href={`/company/jobs/${j.id}`} className="block font-semibold hover:text-primary">{j.title}</Link>
+                    <p className="truncate text-xs text-muted-foreground">{[j.location, humanize(j.employmentType), j.drive?.title].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1"><StatusBadge status={j.status} />{j.moderationStatus !== "APPROVED" && <StatusBadge status={j.moderationStatus} />}</div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <Link className="font-medium text-primary hover:underline" href={`/company/candidates?jobId=${j.id}`}>{j._count.applications} application{j._count.applications === 1 ? "" : "s"}</Link>
+                  <span>Deadline {formatDate(j.deadline)}</span>
+                  <span>Updated {formatDate(j.updatedAt)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Table className="max-md:hidden">
             <THead><TR><TH>Title</TH><TH>Status</TH><TH>Type</TH><TH>Applications</TH><TH>Deadline</TH><TH>Updated</TH></TR></THead>
             <TBody>
               {jobs.map((j) => (

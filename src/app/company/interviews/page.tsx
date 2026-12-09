@@ -27,8 +27,8 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
     <>
       <PageHeader title="Interviews" description="All interviews across your jobs." />
       <FilterBar action="/company/interviews">
-        <FilterSelect label="When" name="when" defaultValue={sp.when} allLabel="Upcoming" className="min-w-0 flex-1 sm:min-w-[150px] sm:flex-none" options={[{ value: "past", label: "Past" }, { value: "all", label: "All" }]} />
-        <FilterSelect label="Panel" name="mine" defaultValue={sp.mine} allLabel="Everyone" className="min-w-0 flex-1 sm:min-w-[150px] sm:flex-none" options={[{ value: "1", label: "Where I'm an interviewer" }]} />
+        <FilterSelect label="When" name="when" defaultValue={sp.when} allLabel="Upcoming" options={[{ value: "past", label: "Past" }, { value: "all", label: "All" }]} />
+        <FilterSelect label="Panel" name="mine" defaultValue={sp.mine} allLabel="Everyone" options={[{ value: "1", label: "Where I'm an interviewer" }]} />
       </FilterBar>
       {interviews.length === 0 ? <EmptyState icon={CalendarClock} title="No interviews" description="Schedule interviews from a candidate's page." /> : (
         <>

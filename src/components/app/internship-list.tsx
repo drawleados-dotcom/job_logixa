@@ -23,8 +23,8 @@ export async function InternshipList({ actor, side, status }: { actor: Actor; si
     <div className="space-y-4">
       {items.map((i, idx) => (
         <Card key={i.id}>
-          <CardHeader className="flex-row items-start justify-between space-y-0">
-            <div><CardTitle>{i.student.user.name} · {i.title}</CardTitle><p className="text-sm text-muted-foreground">{side === "company" ? (i.college?.name ?? "No college") : i.companyName} · {i.student.department?.code ?? ""}</p></div>
+          <CardHeader className="flex-row items-start justify-between gap-2 space-y-0">
+            <div className="min-w-0"><CardTitle>{i.student.user.name} · {i.title}</CardTitle><p className="text-sm text-muted-foreground">{side === "company" ? (i.college?.name ?? "No college") : i.companyName} · {i.student.department?.code ?? ""}</p></div>
             <StatusBadge status={i.status} />
           </CardHeader>
           <CardContent className="space-y-3">
