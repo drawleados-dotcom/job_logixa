@@ -62,7 +62,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <nav aria-label="Job lists" className="mb-5 grid grid-cols-2 gap-1 rounded-3xl bg-primary p-1 sm:flex sm:w-fit sm:max-w-full sm:items-center sm:overflow-x-auto sm:rounded-full">
+      <nav aria-label="Job lists" className="mb-5 grid grid-cols-2 gap-2 sm:flex sm:w-fit sm:max-w-full sm:items-center sm:gap-1 sm:overflow-x-auto sm:rounded-full sm:bg-primary sm:p-1">
         {VIEWS.map(([view, label, Icon]) => {
           const params = new URLSearchParams(Object.entries({ ...current, view }));
           return (
@@ -70,7 +70,12 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               key={view}
               href={`/student/jobs?${params.toString()}`}
               aria-current={tab === view ? "page" : undefined}
-              className={cn("flex h-10 min-w-0 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors sm:shrink-0 sm:justify-start sm:px-4", tab === view ? "bg-card text-foreground shadow-sm" : "text-primary-foreground/75 hover:text-primary-foreground")}
+              className={cn(
+                "flex h-12 min-w-0 items-center justify-center gap-2 rounded-2xl px-3 text-sm font-medium shadow-sm transition-colors sm:h-10 sm:shrink-0 sm:justify-start sm:rounded-full sm:px-4 sm:shadow-none",
+                tab === view
+                  ? "bg-primary text-primary-foreground sm:bg-card sm:text-foreground sm:shadow-sm"
+                  : "bg-card text-foreground ring-1 ring-black/[0.04] hover:bg-muted sm:bg-transparent sm:text-primary-foreground/75 sm:ring-0 sm:hover:bg-transparent sm:hover:text-primary-foreground",
+              )}
             >
               <Icon className="h-4 w-4 shrink-0" /><span className="truncate sm:hidden">{CRUMB[view] === "All" ? "All jobs" : CRUMB[view]}</span><span className="hidden sm:inline">{label}</span>
             </Link>
