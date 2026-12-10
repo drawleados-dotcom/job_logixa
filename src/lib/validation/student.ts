@@ -7,7 +7,11 @@ const list = z
   .transform((v) => (Array.isArray(v) ? v : (v ?? "").split(",")).map((s) => s.trim()).filter(Boolean).slice(0, 50));
 const optInt = (min = 0, max = 1e9) => z.preprocess((v) => (v === "" || v == null || Number.isNaN(v) ? undefined : Number(v)), z.number().int().min(min).max(max).optional());
 const optNum = (min = 0, max = 1e9) => z.preprocess((v) => (v === "" || v == null || Number.isNaN(v) ? undefined : Number(v)), z.number().min(min).max(max).optional());
-const optDate = z.preprocess((v) => (v === "" || v == null ? undefined : new Date(v as string)), z.date().optional());
+// A date field whose typed text is not a whole, real date sends a value new Date() can't read.
+const optDate = z.preprocess(
+  (v) => (v === "" || v == null ? undefined : new Date(v as string)),
+  z.date({ errorMap: (issue, ctx) => ({ message: issue.code === "invalid_date" ? "Enter a real date as dd-mm-yyyy" : ctx.defaultError }) }).optional(),
+);
 
 export { list, optInt, optNum, optDate };
 

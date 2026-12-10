@@ -1,41 +1,129 @@
 "use client";
 import * as React from "react";
 import * as P from "@radix-ui/react-popover";
-import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, parseISO, startOfMonth, startOfWeek, subMonths } from "date-fns";
+import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, isValid, parse, parseISO, startOfMonth, startOfWeek, subMonths } from "date-fns";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { inputClass } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-/** A themed date field storing the same YYYY-MM-DD value as a native date input. */
+/** What the field sends while its text is not a whole date, so the form can't save it (new Date() of it is invalid). */
+export const UNFINISHED_DATE = "invalid-date";
+
+const iso = (d: Date) => format(d, "yyyy-MM-dd");
+const shown = (d: Date) => format(d, "dd-MM-yyyy");
+
+function fromIso(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(value)) return null;
+  const d = parseISO(value.slice(0, 10));
+  return isValid(d) ? d : null;
+}
+
+/** dd-mm-yyyy (or with / or .; one-digit day and month allowed) to a date, if it is a real one. */
+export function parseTypedDate(text: string) {
+  const m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(text.trim().replace(/[./]/g, "-"));
+  if (!m) return null;
+  const d = parse(`${m[1]!.padStart(2, "0")}-${m[2]!.padStart(2, "0")}-${m[3]}`, "dd-MM-yyyy", new Date());
+  return isValid(d) && d.getFullYear() >= 1900 && d.getFullYear() <= 2100 ? d : null;
+}
+
+/**
+ * Keeps typed text in dd-mm-yyyy shape: digits only, a dash after the day and the month (typed or
+ * added), at most 2 + 2 + 4 digits. "10122026" becomes "10-12-2026"; "1/2/2026" stays "1-2-2026".
+ */
+export function maskTypedDate(raw: string, adding: boolean) {
+  const done: string[] = []; // finished day / month
+  let cur = "";
+  for (const ch of raw.replace(/[./]/g, "-").replace(/[^\d-]/g, "")) {
+    if (ch === "-") {
+      if (done.length < 2 && cur) { done.push(cur); cur = ""; }
+      continue;
+    }
+    if (cur.length === (done.length < 2 ? 2 : 4)) {
+      if (done.length === 2) continue; // the year is full
+      done.push(cur); cur = "";
+    }
+    cur += ch;
+  }
+  const text = [...done, cur].join("-");
+  return adding && done.length < 2 && cur.length === 2 ? `${text}-` : text;
+}
+
+/**
+ * A date field storing the same YYYY-MM-DD value as a native date input. The date can be typed
+ * (dd-mm-yyyy) or picked from the calendar button. While the text is not a whole, real date the
+ * field sends UNFINISHED_DATE, so the form shows its date error instead of saving or dropping it.
+ */
 export function DatePicker({ value, onChange, label = "Choose date" }: { value: string; onChange: (value: string) => void; label?: string }) {
-  const validSelected = React.useMemo(() => {
-    if (!value) return null;
-    const parsed = parseISO(value);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-  }, [value]);
+  const selected = React.useMemo(() => fromIso(value), [value]);
+  const [text, setText] = React.useState(() => (selected ? shown(selected) : ""));
+  const [touched, setTouched] = React.useState(false);
   const [open, setOpen] = React.useState(false);
-  const [month, setMonth] = React.useState(() => startOfMonth(validSelected ?? new Date()));
+  const [month, setMonth] = React.useState(() => startOfMonth(selected ?? new Date()));
+  // The last value this field sent; any other value came from outside (form reset, another entry).
+  const sent = React.useRef(value);
 
   React.useEffect(() => {
-    if (validSelected) setMonth(startOfMonth(validSelected));
-  }, [validSelected]);
+    if (value === sent.current) return;
+    sent.current = value;
+    setText(selected ? shown(selected) : "");
+    setTouched(false);
+    if (selected) setMonth(startOfMonth(selected));
+  }, [value, selected]);
 
-  const days = eachDayOfInterval({ start: startOfWeek(startOfMonth(month)), end: endOfWeek(endOfMonth(month)) });
-  const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+  const typed = parseTypedDate(text);
+  const invalid = touched && text.trim() !== "" && !typed;
+
+  function send(next: string) {
+    sent.current = next;
+    onChange(next);
+  }
+
+  function type(raw: string) {
+    const next = maskTypedDate(raw, raw.length > text.length);
+    setText(next);
+    const d = parseTypedDate(next);
+    if (d) setMonth(startOfMonth(d));
+    send(!next ? "" : d ? iso(d) : UNFINISHED_DATE);
+  }
+
   function choose(day: Date) {
-    onChange(format(day, "yyyy-MM-dd"));
+    setText(shown(day));
+    setTouched(false);
+    send(iso(day));
     setOpen(false);
   }
 
+  const days = eachDayOfInterval({ start: startOfWeek(startOfMonth(month)), end: endOfWeek(endOfMonth(month)) });
+  const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+  const current = typed ?? selected;
+
   return (
     <P.Root open={open} onOpenChange={setOpen}>
-      <P.Trigger asChild>
-        <button type="button" aria-label={label} aria-haspopup="dialog" aria-expanded={open} className={cn(inputClass, "flex items-center justify-between text-left font-normal")}>
-          <span className={validSelected ? "text-foreground" : "text-muted-foreground"}>{validSelected ? format(validSelected, "dd-MM-yyyy") : "dd-mm-yyyy"}</span>
-          <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
-        </button>
-      </P.Trigger>
+      <P.Anchor asChild>
+        <div className="relative">
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-label={label}
+            aria-invalid={invalid || undefined}
+            placeholder="dd-mm-yyyy"
+            maxLength={10}
+            value={text}
+            onChange={(e) => type(e.target.value)}
+            onBlur={() => setTouched(true)}
+            onKeyDown={(e) => { if (e.key === "ArrowDown" && e.altKey) { e.preventDefault(); setOpen(true); } }}
+            className={cn(inputClass, "pr-11", invalid && "border-destructive")}
+          />
+          <P.Trigger asChild>
+            <button type="button" aria-label={`${label}: open calendar`} aria-haspopup="dialog" aria-expanded={open}
+              className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <CalendarDays aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </P.Trigger>
+        </div>
+      </P.Anchor>
       <P.Portal>
         {/* Opens below the field, or above when there is more room there; on a short window it is
             capped to the room left (8px from the edge) and scrolls instead of running off screen. */}
@@ -51,7 +139,7 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
           <div className="grid grid-cols-7 gap-1 text-center">
             {weekdays.map((day) => <div key={day} className="py-1 text-[11px] font-medium text-muted-foreground">{day}</div>)}
             {days.map((day) => {
-              const selectedDay = !!validSelected && isSameDay(day, validSelected);
+              const selectedDay = !!current && isSameDay(day, current);
               return (
                 <button key={day.toISOString()} type="button" aria-label={format(day, "EEEE, d MMMM yyyy")} aria-pressed={selectedDay}
                   onClick={() => choose(day)}
@@ -65,7 +153,7 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
             })}
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
-            <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-muted-foreground" onClick={() => { onChange(""); setOpen(false); }}>Clear</Button>
+            <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-muted-foreground" onClick={() => { setText(""); setTouched(false); send(""); setOpen(false); }}>Clear</Button>
             <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-primary" onClick={() => choose(new Date())}>Today</Button>
           </div>
         </P.Content>
