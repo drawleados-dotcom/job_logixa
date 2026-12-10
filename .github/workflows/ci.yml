@@ -2,37 +2,35 @@ name: CI
 
 # Checks every change and builds the release images, once. Runs on pull requests into main (opened,
 # updated or reopened), on pushes to the demo-old branch (never merged: its images serve /demo-old),
-# and from the Deploy workflow (deploy.yml) when nothing has tested a commit on main yet. Pushing a
-# feature branch without a pull request runs nothing.
+# and by hand (Actions → CI → Run workflow), e.g. on main when Deploy finds no tested images for it.
+# Pushing a feature branch without a pull request runs nothing. CI never deploys.
 #
 # A pull request run tests GitHub's preview of the merge into main. Its tree id is the tree main gets
 # from merging, squashing or fast-forwarding that pull request (as long as main hasn't moved since),
 # so Deploy finds these images by tree id and releases them without building anything again.
 #
-#   checks ─────────────────────┐
-#   tests ──────────────────────┼─► publish ─► CI result
-#   image ─► smoke ─────────────┘
+#   checks ──┐
+#   image ───┴─► release
 #
-# - checks / tests: lint, type-check (with Next's route types), pipeline scripts, and every test
-#   against MongoDB.
+# - checks: lint, type-check (with Next's route types), the workflows and pipeline scripts, and every
+#   test against MongoDB.
 # - image: builds logixa-app and logixa-tools ONCE and pushes them untagged, by digest. Next.js's
 #   build cache is carried between runs (registry image logixa-next-cache), so unchanged code isn't
 #   compiled again. Its `next build` skips the lint and type-check that `checks` runs in parallel
-#   (SKIP_BUILD_CHECKS); publish needs `checks`, so no image is tagged without them.
-# - smoke: runs THAT app image (by digest) with demo data and requests every page of every portal.
-#   MongoDB starts while the images download.
-# - publish: only when all of the above passed, tags those same digests in ghcr.io with
+#   (SKIP_BUILD_CHECKS); `release` needs `checks`, so no image is tagged without them.
+# - release: only if both passed, runs THAT app image (by digest) with demo data and requests every
+#   page of every portal, then tags those same digests in ghcr.io with
 #     sha-<commit>  which code this is (traceability; for a pull request, GitHub's merge preview)
 #     <tree id>     the hash of the source files, so a merge or fast-forward to main with identical
 #                   files deploys these tested images without building anything again
 #   A tag therefore always means "this exact image passed every check". Deploy pins the digest.
-# - CI result: one check that is green only if every job above succeeded (branch protection).
+#   It is the one check to require on main: it fails (never skips) when checks or image failed.
 on:
   pull_request:
     branches: [main]
   push:
     branches: [demo-old]
-  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -47,11 +45,18 @@ env:
 
 jobs:
   checks:
-    name: Lint and type-check
+    name: Checks (lint, types, tests)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      TEST_DATABASE_URL: mongodb://127.0.0.1:27017/logixa_test?replicaSet=rs0
     steps:
       - uses: actions/checkout@v5
+
+      # Only the tests need it, so it starts in the background while everything else runs.
+      - name: Start MongoDB (in the background)
+        run: |
+          (bash .github/scripts/start-mongo.sh > "$RUNNER_TEMP/mongo.log" 2>&1; echo $? > "$RUNNER_TEMP/mongo.status") &
 
       - uses: actions/setup-node@v5
         with:
@@ -69,7 +74,7 @@ jobs:
 
       # Next's route types (.next/types: each page's props and exports), which `next build` would
       # otherwise generate and check itself. The image build skips its own lint and type-check
-      # (SKIP_BUILD_CHECKS below), so this job is where both happen, before anything is published.
+      # (SKIP_BUILD_CHECKS), so this job is where both happen, before anything is published.
       - name: Generate the route types
         run: npx next typegen
 
@@ -88,27 +93,11 @@ jobs:
       - name: Test the image lookup Deploy uses (fake registry)
         run: bash .github/scripts/find-images.test.sh
 
-  tests:
-    name: Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      TEST_DATABASE_URL: mongodb://127.0.0.1:27017/logixa_test?replicaSet=rs0
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: ./.github/actions/mongo
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Generate the Prisma client
-        run: npx prisma generate
+      - name: Wait for MongoDB
+        run: |
+          for _ in $(seq 1 150); do [ -f "$RUNNER_TEMP/mongo.status" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/mongo.log"
+          [ "$(cat "$RUNNER_TEMP/mongo.status" 2>/dev/null)" = 0 ] || { echo "::error::MongoDB did not start"; exit 1; }
 
       - name: Tests
         run: npm test
@@ -219,15 +208,25 @@ jobs:
             --output "type=image,name=$REGISTRY/logixa-next-cache:latest,push=true,oci-mediatypes=true,compression=zstd,compression-level=3,force-compression=true" \
             "$ctx"
 
-  smoke:
-    name: Smoke-test the release image
-    needs: image
+  # Smoke test, then publish. `!cancelled()` and the first step make it FAIL, not skip, when a job it
+  # needs failed: a skipped job would count as passing if this is the required check on main.
+  release:
+    name: Smoke test and publish
+    needs: [checks, image]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
-      packages: read
+      packages: write
     steps:
+      - name: Every check passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null
+
       - uses: actions/checkout@v5
         with:
           sparse-checkout: |
@@ -256,24 +255,6 @@ jobs:
           bash scripts/ci-smoke-image.sh
           "$REGISTRY/logixa-app@${{ needs.image.outputs.app }}"
           "$REGISTRY/logixa-tools@${{ needs.image.outputs.tools }}"
-
-  publish:
-    name: Publish the tested images
-    needs: [checks, tests, image, smoke]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: .github
-
-      - name: Log in to the GitHub container registry
-        env:
-          TOKEN: ${{ github.token }}
-        run: printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
       - name: Tag the tested digests with the commit and the source tree
         env:
@@ -311,19 +292,3 @@ jobs:
             echo "| logixa-app | \`$APP\` |"
             echo "| logixa-tools | \`$TOOLS\` |"
           } >> "$GITHUB_STEP_SUMMARY"
-
-  # The check to require on main (branch protection): green only if every job above succeeded. A
-  # job skipped because one it needs failed would otherwise count as passing.
-  result:
-    name: CI result
-    if: always()
-    needs: [checks, tests, image, smoke, publish]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Every job succeeded
-        env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: |
-          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null

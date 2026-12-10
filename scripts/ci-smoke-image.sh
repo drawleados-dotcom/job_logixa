@@ -6,7 +6,7 @@
 #
 #   ci-smoke-image.sh <app image@sha256:…> <tools image@sha256:…>
 #
-# Needs MongoDB as a replica set on 127.0.0.1:27017 (.github/actions/mongo) and Docker.
+# Needs MongoDB as a replica set on 127.0.0.1:27017 (.github/scripts/start-mongo.sh) and Docker.
 # scripts/ci-smoke.sh does the same against a local `npm run build`, without Docker.
 set -euo pipefail
 

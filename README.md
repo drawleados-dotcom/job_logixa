@@ -159,11 +159,11 @@ On a review/staging server without SMTP or an SMS gateway, `SHOW_UNSENT_MESSAGES
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | Pull requests into `main` (opened or updated), pushes to `demo-old`, and Deploy's slow path (never deploys by itself) | In parallel: lint + type-check, every test (MongoDB replica set in Docker), and the release images built once; then those exact images are smoke-tested (`scripts/ci-smoke-image.sh`: every page with demo data). Only then are the digests tagged `sha-<commit>` and `<tree id>` |
-| `deploy.yml` | Every push to `main` (or *Run workflow*) | Finds the images CI tested for that commit, pins their digests and releases exactly those on logixa.drawlead.com (runs the full CI first if nothing tested it). The server never builds; it checks the running image and puts the previous version back automatically if the new one doesn't report healthy |
+| `ci.yml` | Pull requests into `main` (opened or updated), pushes to `demo-old`, and *Run workflow* (Deploy starts it on `main` when nothing tested a commit; never deploys by itself) | Three jobs. In parallel: `Checks` (lint, type-check, every test against a MongoDB replica set in Docker) and the release images built once; then `Smoke test and publish`: those exact images are smoke-tested (`scripts/ci-smoke-image.sh`: every page with demo data). Only then are the digests tagged `sha-<commit>` and `<tree id>` |
+| `deploy.yml` | Every push to `main` (or *Run workflow*) | Finds the images CI tested for that commit, pins their digests and releases exactly those on logixa.drawlead.com (starts CI on `main` first if nothing tested it). One job. The server never builds; it checks the running image and puts the previous version back automatically if the new one doesn't report healthy |
 | `rollback.yml` | *Run workflow* | Puts the previous release back |
 
-So the normal flow is: work on a feature branch → open a pull request into `main` (CI runs on it and on every push to it; pushing a branch without a pull request runs nothing) → when `CI result` is green, merge it → it goes live in about a minute. Server-side details and the one-time setup are in `deploy/README.md`.
+So the normal flow is: work on a feature branch → open a pull request into `main` (CI runs on it and on every push to it; pushing a branch without a pull request runs nothing) → when `Smoke test and publish` is green, merge it → it goes live in about a minute. Server-side details and the one-time setup are in `deploy/README.md`.
 
 ---
 
