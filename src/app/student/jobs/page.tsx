@@ -14,21 +14,22 @@ import { listSavedSearches } from "@/lib/services/saved-searches";
 import { companyTile, pay } from "@/components/site/job-card";
 import { STUDENT_STAGE_LABEL, toStudentStage } from "@/lib/constants";
 
-const VIEWS = [["all", "All jobs", Briefcase], ["recommended", "Recommended for you", Sparkles], ["applied", "Applied jobs", CircleCheck], ["withdrawn", "Withdrawn jobs", Undo2]] as const;
-const CRUMB = { all: "All", recommended: "For you", applied: "Applied", withdrawn: "Withdrawn" } as const;
+const VIEWS = [["recommended", "Recommended for you", Sparkles], ["applied", "Applied jobs", CircleCheck], ["withdrawn", "Withdrawn jobs", Undo2]] as const;
+const CRUMB = { all: "Search", recommended: "For you", applied: "Applied", withdrawn: "Withdrawn" } as const;
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const actor = await getActor();
-  // Find Jobs opens on All jobs. All jobs and Recommended leave out the jobs the student has applied
-  // to or withdrawn from; those are under Applied jobs and Withdrawn jobs.
+  // Find Jobs opens on Recommended for you (every open job until the student sets Job Preferences).
+  // A search from the header, saved jobs and the internship links list all open jobs, with no tab
+  // picked. Recommended leaves out the jobs the student has applied to or withdrawn from; those are
+  // under Applied jobs and Withdrawn jobs.
   const filterKeys = ["location", "salaryMin", "stipendMin", "mode", "type", "experience"];
   const searching = Object.entries(sp).some(([k, v]) => !["page", "sort", "view", ...filterKeys].includes(k) && v);
-  const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? "all" }), listSavedSearches(actor)]);
+  const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? (searching ? "all" : "recommended") }), listSavedSearches(actor)]);
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
-  // The tab asked for; Recommended without preferences shows a prompt to set them.
-  const tab = VIEWS.some(([v]) => v === sp.view) ? (sp.view as keyof typeof CRUMB) : res.view;
-  const needsPreferences = tab === "recommended" && !res.hasPreferences;
+  // Recommended without preferences falls back to all open jobs, but its tab stays picked.
+  const tab = sp.view === "recommended" || (!sp.view && !searching) ? "recommended" : res.view;
   const recommended = res.view === "recommended";
   const mine = res.view === "applied" || res.view === "withdrawn";
   const filtered = filterKeys.some((k) => current[k]);
@@ -45,7 +46,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       <PageHeader
         title="Find Jobs"
         crumb={CRUMB[tab]}
-        description={needsPreferences ? "Set your job preferences to see the jobs that fit you" : recommended ? `${roles} matching your job preferences${filtered ? " and filters" : ""}` : searching || filtered ? `${roles} matching your ${searching ? "search" : "filters"}` : roles}
+        description={recommended ? `${roles} matching your job preferences${filtered ? " and filters" : ""}` : searching || filtered ? `${roles} matching your ${searching ? "search" : "filters"}` : roles}
         actions={<Button asChild variant="outline"><Link href="/student/preferences"><SlidersHorizontal /> Job preferences</Link></Button>}
       />
       {/* Find Jobs is where the student portal opens, so the reminder lives here. */}
@@ -55,7 +56,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <Button asChild size="sm" variant="outline"><Link href="/student/settings#mobile">Verify now</Link></Button>
         </div>
       )}
-      {!res.hasPreferences && !needsPreferences && (
+      {!res.hasPreferences && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-primary px-6 py-5 text-sm text-primary-foreground">
           <span className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal"><Sparkles className="h-5 w-5" /></span> Tell us the role, location, skills and salary you want, and Find Jobs will show the jobs that fit you first.</span>
           <Button asChild variant="accent"><Link href="/student/preferences">Set job preferences</Link></Button>
@@ -77,7 +78,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   : "bg-card text-foreground ring-1 ring-black/[0.04] hover:bg-muted sm:bg-transparent sm:text-primary-foreground/75 sm:ring-0 sm:hover:bg-transparent sm:hover:text-primary-foreground",
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" /><span className="truncate sm:hidden">{CRUMB[view] === "All" ? "All jobs" : CRUMB[view]}</span><span className="hidden sm:inline">{label}</span>
+              <Icon className="h-4 w-4 shrink-0" /><span className="truncate sm:hidden">{CRUMB[view]}</span><span className="hidden sm:inline">{label}</span>
             </Link>
           );
         })}
@@ -87,24 +88,21 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       <JobFilters current={current} view={tab} />
       <SavedSearches saved={saved.map((s) => ({ id: s.id, name: s.name, query: s.query as Record<string, string> }))} current={current} />
 
-      {needsPreferences ? (
-        <EmptyState icon={Sparkles} title="Set your job preferences first" description="Tell us the role, location, skills and salary you want, and we will recommend the jobs that fit you."
-          action={<Button asChild><Link href="/student/preferences">Set job preferences</Link></Button>} />
-      ) : res.items.length === 0 ? (
+      {res.items.length === 0 ? (
         filtered ? (
           <EmptyState icon={MapPin} title="No jobs match these filters" description="Try another location, salary or job type."
             action={<Button asChild variant="outline"><Link href={href({ location: undefined, salaryMin: undefined, stipendMin: undefined, mode: undefined, type: undefined, experience: undefined, view: res.view, page: undefined })}>Clear filters</Link></Button>} />
         ) : res.view === "applied" ? (
-          <EmptyState icon={CircleCheck} title="You haven't applied to any jobs yet" description="Jobs you apply to move here from All jobs, with where each application stands."
-            action={<Button asChild><Link href="/student/jobs?view=all">Find jobs</Link></Button>} />
+          <EmptyState icon={CircleCheck} title="You haven't applied to any jobs yet" description="Jobs you apply to move here from Recommended for you, with where each application stands."
+            action={<Button asChild><Link href="/student/jobs">Find jobs</Link></Button>} />
         ) : res.view === "withdrawn" ? (
           <EmptyState icon={Undo2} title="No withdrawn applications" description="Applications you withdraw are listed here." />
         ) : recommended ? (
-          <EmptyState icon={Sparkles} title="No open jobs match your preferences yet" description="Add more roles, locations or skills, or look through all jobs."
-            action={<div className="flex gap-2"><Button asChild variant="outline"><Link href="/student/preferences">Edit job preferences</Link></Button><Button asChild><Link href="/student/jobs?view=all">See all jobs</Link></Button></div>} />
+          <EmptyState icon={Sparkles} title="No open jobs match your preferences yet" description="Add more roles, locations or skills to your job preferences, or search for a job from the top bar."
+            action={<Button asChild><Link href="/student/preferences">Edit job preferences</Link></Button>} />
         ) : (
           <EmptyState icon={Briefcase} title={searching ? "No jobs match your search" : "No open jobs right now"} description={searching ? "Try other keywords or a wider location." : "Check back soon."}
-            action={searching ? <Button asChild variant="outline"><Link href="/student/jobs?view=all">Clear search</Link></Button> : undefined} />
+            action={searching ? <Button asChild variant="outline"><Link href="/student/jobs">Clear search</Link></Button> : undefined} />
         )
       ) : (
         <>

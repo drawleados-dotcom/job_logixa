@@ -22,7 +22,7 @@ const select = (on: boolean) => cn(pill, "h-11 w-full min-w-0 border-0 pl-4 sm:w
 
 /**
  * The Find Jobs filters: location, salary, work mode, job type and years of experience. They keep
- * the list the student is on (All jobs, Recommended, Applied, Withdrawn) and the rest of the search,
+ * the list the student is on (Recommended, Applied, Withdrawn, or a search) and the rest of the search,
  * and apply at once: a picked option or place, or Enter.
  */
 export function JobFilters({ current, view }: { current: Record<string, string>; view: string }) {
