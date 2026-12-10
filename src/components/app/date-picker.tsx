@@ -157,7 +157,7 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
             capped to the room left (8px from the edge) and scrolls instead of running off screen. */}
         <P.Content side="bottom" align="start" sideOffset={6} collisionPadding={8} onOpenAutoFocus={(event) => event.preventDefault()}
           className="z-[70] max-h-[var(--radix-popover-content-available-height)] w-[17.5rem] overflow-y-auto rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-xl outline-none">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center">
               {view === "years" ? (
                 <p className="px-1.5 py-1 text-sm font-semibold">{years[0]} – {years[years.length - 1]}</p>
@@ -198,7 +198,7 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
             </div>
           )}
           {view === "days" && <div className="grid grid-cols-7 gap-1 text-center">
-            {weekdays.map((day) => <div key={day} className="py-1 text-[11px] font-medium text-muted-foreground">{day}</div>)}
+            {weekdays.map((day) => <div key={day} className="py-0.5 text-[11px] font-medium text-muted-foreground">{day}</div>)}
             {days.map((day) => {
               const selectedDay = !!current && isSameDay(day, current);
               return (
@@ -213,7 +213,7 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
               );
             })}
           </div>}
-          <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
+          <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
             <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-muted-foreground" onClick={() => { setText(""); setTouched(false); send(""); setOpen(false); }}>Clear</Button>
             <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-primary" onClick={() => choose(new Date())}>Today</Button>
           </div>
