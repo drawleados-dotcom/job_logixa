@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 /** Save / unsave a job. `iconOnly`: a round bookmark button (job cards). */
 export function SaveJobButton({ jobId, saved: initial, iconOnly, className }: { jobId: string; saved: boolean; iconOnly?: boolean; className?: string }) {
   const [saved, setSaved] = React.useState(initial);
-  // Follow the server after a refresh, e.g. when the job is unsaved from the header's saved-jobs popup.
+  // Follow the server after a refresh, e.g. when the job is unsaved on the Saved Jobs page.
   React.useEffect(() => setSaved(initial), [initial]);
   const [pending, start] = React.useTransition();
   const router = useRouter();

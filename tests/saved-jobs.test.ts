@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { createJob, toggleSaveJob } from "@/lib/services/jobs";
-import { listSavedJobs } from "@/lib/services/saved-jobs";
+import { listSavedJobs, SAVED_JOBS_PAGE_SIZE } from "@/lib/services/saved-jobs";
 import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
 
 let company: Actor, priya: Actor, rahul: Actor;
@@ -18,7 +18,7 @@ beforeAll(async () => {
     ids[title] = (await createJob(company, { ...jobInput({ title }), questions: [] }, { publish: true })).id;
 });
 
-describe("Saved jobs popup", () => {
+describe("Saved Jobs page", () => {
   it("lists only the student's own saved jobs, most recently saved first", async () => {
     await toggleSaveJob(priya, ids["Frontend Engineer"]!);
     await toggleSaveJob(priya, ids["Data Analyst"]!);
@@ -41,6 +41,19 @@ describe("Saved jobs popup", () => {
     const { total, items } = await listSavedJobs(priya);
     expect(total).toBe(1);
     expect(items.map((i) => i.title)).toEqual(["Frontend Engineer"]);
+  });
+
+  it("pages through the saved jobs and keeps the page in range", async () => {
+    const more = await Promise.all(Array.from({ length: SAVED_JOBS_PAGE_SIZE }, (_, i) =>
+      createJob(company, { ...jobInput({ title: `Role ${i}` }), questions: [] }, { publish: true })));
+    for (const job of more) await toggleSaveJob(rahul, job.id);
+    const first = await listSavedJobs(rahul);
+    expect(first.total).toBe(SAVED_JOBS_PAGE_SIZE + 1);
+    expect(first.items).toHaveLength(SAVED_JOBS_PAGE_SIZE);
+    const second = await listSavedJobs(rahul, { page: 2 });
+    expect(second.items.map((i) => i.title)).toEqual(["Backend Engineer"]);
+    expect((await listSavedJobs(rahul, { page: 99 })).page).toBe(2);
+    expect((await listSavedJobs(rahul, { page: -3 })).page).toBe(1);
   });
 
   it("is for students only", async () => {

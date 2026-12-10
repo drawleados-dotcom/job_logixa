@@ -8,7 +8,6 @@ import { AppError } from "@/lib/errors";
 import * as student from "@/lib/services/student";
 import { getJobForStudent, toggleSaveJob } from "@/lib/services/jobs";
 import { atsJobInput, scoreResume } from "@/lib/services/resume-ats";
-import { listSavedJobs } from "@/lib/services/saved-jobs";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
 import { confirmInterview, requestInterviewReschedule, respondToOffer } from "@/lib/services/hiring";
 import { registerForDrive, unregisterFromDrive } from "@/lib/services/drives";
@@ -104,11 +103,7 @@ export async function portfolioSettingsAction(values: { published: boolean; slug
 }
 
 export async function toggleSaveJobAction(jobId: string) {
-  return run(async () => { const r = await toggleSaveJob(await getActor(), jobId); rp("/student/jobs"); rp("/student/applications"); return r; });
-}
-/** The saved-jobs popup in the header. */
-export async function listSavedJobsAction() {
-  return run(async () => listSavedJobs(await getActor()));
+  return run(async () => { const r = await toggleSaveJob(await getActor(), jobId); rp("/student/jobs"); rp("/student/applications"); rp("/student/saved-jobs"); return r; });
 }
 export async function applyAction(values: ApplyInput) {
   return run(async () => {
