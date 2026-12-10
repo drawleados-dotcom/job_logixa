@@ -1,19 +1,10 @@
 name: Start MongoDB
 description: >
   Starts MongoDB 8 as a single-node replica set on 127.0.0.1:27017, like production (Prisma needs a
-  replica set for transactions), and waits until it accepts writes.
+  replica set for transactions), and waits until it accepts writes (.github/scripts/start-mongo.sh).
 runs:
   using: composite
   steps:
     - name: Start MongoDB (single-node replica set, like production)
       shell: bash
-      run: |
-        docker run -d --name mongo -p 127.0.0.1:27017:27017 mongo:8 --replSet rs0 --bind_ip_all
-        for _ in $(seq 1 60); do
-          if docker exec mongo mongosh --quiet --eval "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }) }; quit(db.hello().isWritablePrimary ? 0 : 1)" > /dev/null 2>&1; then
-            exit 0
-          fi
-          sleep 2
-        done
-        docker logs mongo
-        exit 1
+      run: bash "$GITHUB_ACTION_PATH/../../scripts/start-mongo.sh"

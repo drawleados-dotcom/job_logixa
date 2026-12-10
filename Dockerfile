@@ -31,6 +31,10 @@ FROM tools AS build
 # this builder (CI carries it from run to run, see ci.yml) and never ends up in an image. The traced
 # node_modules are moved out of the standalone output so the runtime image can keep them in a layer
 # of their own, which stays the same from one release to the next.
+# CI passes SKIP_BUILD_CHECKS=1: its `Lint and type-check` job runs the same lint and type-check
+# (route types included) on the same source, and no image is published unless it passed. Any other
+# build of this file checks them here as usual.
+ARG SKIP_BUILD_CHECKS=0
 RUN --mount=type=cache,id=logixa-next-cache,target=/app/.next/cache \
   npm run build && mv .next/standalone/node_modules .next/standalone-node_modules
 
