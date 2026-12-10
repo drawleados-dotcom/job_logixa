@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts MongoDB 8 as a single-node replica set on 127.0.0.1:27017, like production (Prisma needs a
-# replica set for transactions), and waits until it accepts writes. Used by the `Tests` job (through
-# .github/actions/mongo) and by the `Smoke-test the release image` job, which runs it while the
+# replica set for transactions), and waits until it accepts writes. Used by the `Checks` job (in a
+# background step) and by the `Smoke test and publish` job, which runs it while the
 # release images are still downloading.
 set -euo pipefail
 
