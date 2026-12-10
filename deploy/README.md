@@ -18,14 +18,14 @@ It does not use the server's own MongoDB (port 27017) or the other apps' ports.
 
 Images are built once, by CI, smoke-tested as they are, and the server only pulls those exact images, by digest:
 
-1. **Work happens on a feature branch.** Each push runs **CI** (`ci.yml`; also on pull requests). It never deploys. In parallel:
+1. **Work happens on a feature branch, with a pull request into `main`.** Opening the pull request, and every push to it, runs **CI** (`ci.yml`) on GitHub's preview of the merge. Pushing a branch without a pull request runs nothing (except `demo-old`, see below). CI never deploys. In parallel:
    - `Lint and type-check`: lint, type-check, the workflows (actionlint), the pipeline scripts (shellcheck), and `deploy/ci-deploy.test.sh` (this server script against a fake Docker and registry);
    - `Tests`: every test against MongoDB;
    - `Build the release images`: `logixa-app` and `logixa-tools`, built **once** and pushed untagged by digest. Next.js's build cache is carried from run to run (registry image `logixa-next-cache`), so unchanged code isn't compiled again;
    - `Smoke-test the release image`: runs **that** app image, by digest, with demo data loaded by that tools image, and requests every page of every portal.
 
    Only when all four pass, `Publish the tested images` tags the same digests `sha-<commit>` (which code it is) and `<tree id>` (a hash of the source files), then checks that the lookup Deploy uses returns exactly those digests. A tag therefore always means "this exact image passed every check". `CI result` is green only if every job succeeded.
-2. **`main` moves to the tested commit** (a fast-forward, or a merge with identical files). **Deploy** (`deploy.yml`) runs on every push to `main`:
+2. **The pull request is merged** (merge, squash or fast-forward: all give `main` the same files as the tested merge preview, as long as `main` hasn't moved since CI ran, so Deploy finds the images by `<tree id>`). **Deploy** (`deploy.yml`) runs on every push to `main`:
    - `Find the tested images` resolves `sha-<commit>` (or else `<tree id>`) to digests and checks that both images carry CI's label for this source tree (`.github/scripts/find-images.sh`). If they were found by tree, it also tags the same digests `sha-<this commit>` (promotion: nothing is rebuilt, and it checks the digests didn't change). Its token can write to the registry, so it stays in this job.
    - `Deploy to logixa.drawlead.com` connects over SSH with a read-only token and runs `logixa-deploy deploy <commit> <app digest> <tools digest>` on the server (`/usr/local/sbin/logixa-deploy`, installed from `deploy/ci-deploy.sh`), which
      - fetches that commit from GitHub, and refuses any commit that isn't on `main`;
@@ -38,7 +38,7 @@ Images are built once, by CI, smoke-tested as they are, and the server only pull
      - installs its own new version as `/usr/local/sbin/logixa-deploy`. Rollbacks don't touch it, so going back to an old commit never removes the pipeline's entry point.
 3. GitHub checks https://logixa.drawlead.com/api/health.
 
-**For a deploy in about a minute, move `main` only after the branch's CI is green.** If `main` is pushed while CI for that source is still running, Deploy waits for it and then releases. If nothing has tested that source yet (a commit made directly on `main`, or `main` moved before the merge), Deploy runs the full CI itself first and then releases the same way (several minutes).
+**For a deploy in about a minute, merge only after the pull request's CI is green.** If `main` is pushed while CI for that source is still running, Deploy waits for it and then releases. If nothing has tested that source yet (a commit made directly on `main`, or `main` moved after the pull request's last CI run), Deploy runs the full CI itself first and then releases the same way (several minutes).
 
 **Which code is live?** The registry: `logixa-app:sha-<commit>`. The server: `logixa-deploy status` (commit and image digests). The workflow run: the summary of `Find the tested images` lists the commit and digests released.
 
@@ -51,7 +51,7 @@ GitHub → Settings → Rules → Rulesets → *New branch ruleset*, target `mai
 - **Require status checks to pass**, with the check **`CI result`** (source: GitHub Actions). It is green only when `Lint and type-check`, `Tests`, `Build the release images`, `Smoke-test the release image` and `Publish the tested images` all succeeded. Requiring only `Publish the tested images` is not enough: a job skipped because an earlier one failed counts as passing.
 - Leave *Require branches to be up to date* **off**: it would force a rebase (and a new CI run) for every commit that lands on `main` meanwhile, without adding safety, since the deploy pins the tested digests anyway.
 - **Block force pushes** and **Restrict deletions**.
-- *Require a pull request before merging*: optional. Without it, `main` can still be fast-forwarded to a commit whose `CI result` passed on its branch (the fastest deploy); a commit without that check is rejected.
+- *Require a pull request before merging*: recommended. CI only runs on pull requests now, so a commit pushed to `main` without one has no `CI result` and is rejected anyway; this makes the rule explicit.
 - Bypass list: empty (admins included), so nothing reaches `main` untested.
 
 The app is unavailable for a few seconds while its container restarts. Deploys run one at a time (a push during a deploy waits).
@@ -60,7 +60,7 @@ The app is unavailable for a few seconds while its container restarts. Deploys r
 
 ### Release process
 
-Every release goes **feature branch → CI (`CI result` green) → review → approved merge → deployment**. Moving `main` by a fast-forward to the commit CI tested reuses its images (`sha-<commit>`), so Deploy releases in about a minute. A commit pushed straight to `main`, or a merge whose files differ from what the branch tested, still deploys only tested images, but Deploy has to run the whole CI first (about 6 minutes) and the change skipped review.
+Every release goes **feature branch → pull request → CI (`CI result` green) → review → approved merge → deployment**. Merging the pull request reuses the images its CI tested (found by `<tree id>`), so Deploy releases in about a minute. A commit pushed straight to `main`, or a merge whose files differ from what the branch tested, still deploys only tested images, but Deploy has to run the whole CI first (about 6 minutes) and the change skipped review.
 
 ### Release log
 
@@ -105,7 +105,7 @@ so it can only run that script (no shell, no forwarding), and the script only de
 
 The design before the December 2026 redesign stays available at https://logixa.drawlead.com/demo-old:
 
-- Its code is the `demo-old` branch: the old `main` plus `basePath: "/demo-old"` (and a few links, forms and images that Next doesn't prefix by itself). CI builds and tests it like any branch and publishes `logixa-app:<tree id>`.
+- Its code is the `demo-old` branch: the old `main` plus `basePath: "/demo-old"` (and a few links, forms and images that Next doesn't prefix by itself). It is never merged, so it has no pull request: CI runs on every push to `demo-old` (the one branch with a push trigger in `ci.yml`) and publishes `logixa-app:<tree id>`.
 - `deploy/demo-old.tree` (on `main`) names that tree id. After each successful release, `logixa-deploy` pulls the image, tags it `logixa-app-old`, and starts the `app-old` service (compose profile `demo-old`). It never fails a release: if the image can't be pulled, `/demo-old` stays as it was.
 - The main app proxies `/demo-old` and `/demo-old/*` to `http://app-old:3000` (rewrites in `next.config.ts`), so nginx needs no change. Both apps use the same database, uploads volume and `.env`, so they show the same data and share sign-ins. Uploaded files, exports and certificates are served by the main app for both.
 - To change the old version: commit to `demo-old`, wait for its CI, put the new `git rev-parse demo-old^{tree}` in `deploy/demo-old.tree` on `main`.

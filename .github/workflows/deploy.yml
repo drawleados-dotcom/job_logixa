@@ -4,8 +4,9 @@ name: Deploy
 # passed every CI check (ci.yml), pinned by digest:
 #
 # 1. Find the tested images: logixa-app / logixa-tools tagged sha-<commit> (CI ran on this very
-#    commit on its feature branch, and main was fast-forwarded to it), or else tagged <tree id> (a
-#    merge commit with the same files). Both must carry CI's label for this source tree
+#    commit), or else tagged <tree id> (the usual case: the pull request's CI tested GitHub's merge
+#    preview, which has the same files as the merge, squash or fast-forward that reached main).
+#    Both must carry CI's label for this source tree
 #    (.github/scripts/find-images.sh). The tags are resolved to digests once, here.
 # 2. Promote: if they were found by tree, tag the same digests sha-<this commit> too, so the
 #    registry says which commit is live. Nothing is rebuilt; the digests can't change.
@@ -15,13 +16,13 @@ name: Deploy
 #    (deploy/ci-deploy.sh, installed there as logixa-deploy). If the images can't be pulled, the
 #    deploy fails and the running version is left alone: the server never builds images itself.
 #
-# Fast path (about a minute): the branch's CI passed before main moved to it. If CI for this source
+# Fast path (about a minute): the pull request's CI passed before it was merged. If CI for this source
 # is still running, the deploy waits for it. If nothing has tested this source (a commit made
 # directly on main, or main moved before the merge), CI runs here first in full (slow path).
 #
 # "Run workflow" redeploys main by hand. With "dry run" it only finds and checks the images for the
-# chosen branch and releases nothing; it works on any branch, so the lookup can be tried before a
-# change reaches main.
+# chosen branch and releases nothing; it works on any branch whose pull request CI passed while the
+# branch was up to date with main, so the lookup can be tried before a change reaches main.
 on:
   push:
     branches: [main]
@@ -134,7 +135,7 @@ jobs:
           done
           echo "ready=$ready" >> "$GITHUB_OUTPUT"
           if [ "$ready" != true ]; then
-            echo "::notice::No tested images for source tree $tree, so CI runs here first (slow path). Let the branch's CI pass before moving main for a fast deploy."
+            echo "::notice::No tested images for source tree $tree, so CI runs here first (slow path). Merge a pull request after its CI passed for a fast deploy."
           fi
 
       - name: Promote the tested images to this commit

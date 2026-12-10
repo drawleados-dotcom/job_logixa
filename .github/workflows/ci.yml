@@ -1,8 +1,13 @@
 name: CI
 
-# Checks every change and builds the release images, once. Runs on pull requests and on pushes to any
-# branch except main. Pushes to main use it from the Deploy workflow (deploy.yml) only when nothing
-# has tested that source yet.
+# Checks every change and builds the release images, once. Runs on pull requests into main (opened,
+# updated or reopened), on pushes to the demo-old branch (never merged: its images serve /demo-old),
+# and from the Deploy workflow (deploy.yml) when nothing has tested a commit on main yet. Pushing a
+# feature branch without a pull request runs nothing.
+#
+# A pull request run tests GitHub's preview of the merge into main. Its tree id is the tree main gets
+# from merging, squashing or fast-forwarding that pull request (as long as main hasn't moved since),
+# so Deploy finds these images by tree id and releases them without building anything again.
 #
 #   checks ─────────────────────┐
 #   tests ──────────────────────┼─► publish ─► CI result
@@ -14,15 +19,16 @@ name: CI
 #   compiled again.
 # - smoke: runs THAT app image (by digest) with demo data and requests every page of every portal.
 # - publish: only when all of the above passed, tags those same digests in ghcr.io with
-#     sha-<commit>  which code this is (traceability)
+#     sha-<commit>  which code this is (traceability; for a pull request, GitHub's merge preview)
 #     <tree id>     the hash of the source files, so a merge or fast-forward to main with identical
 #                   files deploys these tested images without building anything again
 #   A tag therefore always means "this exact image passed every check". Deploy pins the digest.
 # - CI result: one check that is green only if every job above succeeded (branch protection).
 on:
   pull_request:
+    branches: [main]
   push:
-    branches-ignore: [main]
+    branches: [demo-old]
   workflow_call:
 
 permissions:
@@ -271,7 +277,7 @@ jobs:
             docker buildx imagetools create --prefer-index=false -t "$REGISTRY/$name:sha-$GITHUB_SHA" -t "$REGISTRY/$name:$TREE" "$REGISTRY/$name@$digest"
           done
 
-      # The same lookup Deploy uses, so it is exercised on every branch, not first on main.
+      # The same lookup Deploy uses, so it is exercised on every pull request, not first on main.
       - name: Check that Deploy would pick exactly these images
         env:
           TREE: ${{ needs.image.outputs.tree }}
