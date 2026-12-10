@@ -1,11 +1,14 @@
 "use client";
 import * as React from "react";
 import * as P from "@radix-ui/react-popover";
-import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, isValid, parse, parseISO, startOfMonth, startOfWeek, subMonths } from "date-fns";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { addMonths, addYears, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, isValid, parse, parseISO, setMonth as withMonth, setYear as withYear, startOfMonth, startOfWeek, subMonths, subYears } from "date-fns";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { inputClass } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+
+/** Years shown at once when picking a year in the calendar. */
+const YEARS_PER_PAGE = 12;
 
 /** What the field sends while its text is not a whole date, so the form can't save it (new Date() of it is invalid). */
 export const UNFINISHED_DATE = "invalid-date";
@@ -53,6 +56,8 @@ export function maskTypedDate(raw: string, adding: boolean) {
  * A date field storing the same YYYY-MM-DD value as a native date input. The date can be typed
  * (dd-mm-yyyy) or picked from the calendar button. While the text is not a whole, real date the
  * field sends UNFINISHED_DATE, so the form shows its date error instead of saving or dropping it.
+ * In the calendar, the month and the year in the header open a month grid and a year grid, so a
+ * date far away (a date of birth, say) takes a few clicks instead of one click per month.
  */
 export function DatePicker({ value, onChange, label = "Choose date" }: { value: string; onChange: (value: string) => void; label?: string }) {
   const selected = React.useMemo(() => fromIso(value), [value]);
@@ -60,6 +65,9 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
   const [touched, setTouched] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const [month, setMonth] = React.useState(() => startOfMonth(selected ?? new Date()));
+  // What the calendar shows: the days of `month`, the months of its year, or a page of years.
+  const [view, setView] = React.useState<"days" | "months" | "years">("days");
+  const [yearPageStart, setYearPageStart] = React.useState(0);
   // The last value this field sent; any other value came from outside (form reset, another entry).
   const sent = React.useRef(value);
 
@@ -98,8 +106,28 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
   const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
   const current = typed ?? selected;
 
+  function showYears() {
+    const year = month.getFullYear();
+    setYearPageStart(year - (year % YEARS_PER_PAGE));
+    setView("years");
+  }
+  const thisMonth = startOfMonth(new Date());
+  const years = Array.from({ length: YEARS_PER_PAGE }, (_, i) => yearPageStart + i);
+  const step = (dir: 1 | -1) => {
+    if (view === "days") setMonth((m) => (dir > 0 ? addMonths(m, 1) : subMonths(m, 1)));
+    else if (view === "months") setMonth((m) => (dir > 0 ? addYears(m, 1) : subYears(m, 1)));
+    else setYearPageStart((y) => y + dir * YEARS_PER_PAGE);
+  };
+  const stepLabel = { days: "month", months: "year", years: `${YEARS_PER_PAGE} years` }[view];
+  const headerButton = "flex items-center gap-0.5 rounded-lg px-1.5 py-1 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const cell = (isSelected: boolean, isCurrent: boolean) => cn(
+    "h-10 rounded-lg text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    isCurrent && !isSelected && "font-semibold text-primary ring-1 ring-inset ring-primary/30",
+    isSelected && "bg-primary text-primary-foreground hover:bg-primary/90",
+  );
+
   return (
-    <P.Root open={open} onOpenChange={setOpen}>
+    <P.Root open={open} onOpenChange={(o) => { setOpen(o); if (o) setView("days"); }}>
       <P.Anchor asChild>
         <div className="relative">
           <input
@@ -130,13 +158,46 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
         <P.Content side="bottom" align="start" sideOffset={6} collisionPadding={8} onOpenAutoFocus={(event) => event.preventDefault()}
           className="z-[70] max-h-[var(--radix-popover-content-available-height)] w-[17.5rem] overflow-y-auto rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-xl outline-none">
           <div className="mb-3 flex items-center justify-between">
-            <p className="px-1 text-sm font-semibold">{format(month, "MMMM yyyy")}</p>
+            <div className="flex items-center">
+              {view === "years" ? (
+                <p className="px-1.5 py-1 text-sm font-semibold">{years[0]} – {years[years.length - 1]}</p>
+              ) : (
+                <>
+                  {view === "days" && (
+                    <button type="button" className={headerButton} aria-label={`Choose month, ${format(month, "MMMM")}`} onClick={() => setView("months")}>
+                      {format(month, "MMMM")}<ChevronDown aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+                    </button>
+                  )}
+                  <button type="button" className={headerButton} aria-label={`Choose year, ${format(month, "yyyy")}`} onClick={showYears}>
+                    {format(month, "yyyy")}<ChevronDown aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+                  </button>
+                </>
+              )}
+            </div>
             <div className="flex gap-1">
-              <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-lg" aria-label="Previous month" onClick={() => setMonth((m) => subMonths(m, 1))}><ChevronLeft /></Button>
-              <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-lg" aria-label="Next month" onClick={() => setMonth((m) => addMonths(m, 1))}><ChevronRight /></Button>
+              <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-lg" aria-label={`Previous ${stepLabel}`} onClick={() => step(-1)}><ChevronLeft /></Button>
+              <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-lg" aria-label={`Next ${stepLabel}`} onClick={() => step(1)}><ChevronRight /></Button>
             </div>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center">
+          {view === "months" && (
+            <div className="grid grid-cols-3 gap-1 text-center">
+              {Array.from({ length: 12 }, (_, i) => withMonth(month, i)).map((m) => (
+                <button key={m.getMonth()} type="button" aria-label={format(m, "MMMM yyyy")} aria-pressed={!!current && isSameMonth(m, current)}
+                  onClick={() => { setMonth(m); setView("days"); }}
+                  className={cell(!!current && isSameMonth(m, current), isSameMonth(m, thisMonth))}>{format(m, "MMM")}</button>
+              ))}
+            </div>
+          )}
+          {view === "years" && (
+            <div className="grid grid-cols-3 gap-1 text-center">
+              {years.map((y) => (
+                <button key={y} type="button" aria-label={String(y)} aria-pressed={current?.getFullYear() === y}
+                  onClick={() => { setMonth((m) => withYear(m, y)); setView("months"); }}
+                  className={cell(current?.getFullYear() === y, thisMonth.getFullYear() === y)}>{y}</button>
+              ))}
+            </div>
+          )}
+          {view === "days" && <div className="grid grid-cols-7 gap-1 text-center">
             {weekdays.map((day) => <div key={day} className="py-1 text-[11px] font-medium text-muted-foreground">{day}</div>)}
             {days.map((day) => {
               const selectedDay = !!current && isSameDay(day, current);
@@ -151,7 +212,7 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
                   )}>{format(day, "d")}</button>
               );
             })}
-          </div>
+          </div>}
           <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
             <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-muted-foreground" onClick={() => { setText(""); setTouched(false); send(""); setOpen(false); }}>Clear</Button>
             <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-primary" onClick={() => choose(new Date())}>Today</Button>
