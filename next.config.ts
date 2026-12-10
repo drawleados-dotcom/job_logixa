@@ -8,8 +8,17 @@ import type { NextConfig } from "next";
  */
 const DEMO_OLD_ORIGIN = process.env.DEMO_OLD_ORIGIN ?? "http://app-old:3000";
 
+/**
+ * SKIP_BUILD_CHECKS=1 skips the lint and type-check `next build` normally runs. Only CI's image build
+ * sets it (Dockerfile, ci.yml): its `Lint and type-check` job runs `next lint`, `next typegen` and
+ * `tsc` on the same source, and the images are tagged only once that job passed.
+ */
+const skipBuildChecks = process.env.SKIP_BUILD_CHECKS === "1";
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  eslint: { ignoreDuringBuilds: skipBuildChecks },
+  typescript: { ignoreBuildErrors: skipBuildChecks },
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },
   },

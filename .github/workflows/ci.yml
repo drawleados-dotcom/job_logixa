@@ -13,11 +13,14 @@ name: CI
 #   tests ──────────────────────┼─► publish ─► CI result
 #   image ─► smoke ─────────────┘
 #
-# - checks / tests: lint, type-check, pipeline scripts, and every test against MongoDB.
+# - checks / tests: lint, type-check (with Next's route types), pipeline scripts, and every test
+#   against MongoDB.
 # - image: builds logixa-app and logixa-tools ONCE and pushes them untagged, by digest. Next.js's
 #   build cache is carried between runs (registry image logixa-next-cache), so unchanged code isn't
-#   compiled again.
+#   compiled again. Its `next build` skips the lint and type-check that `checks` runs in parallel
+#   (SKIP_BUILD_CHECKS); publish needs `checks`, so no image is tagged without them.
 # - smoke: runs THAT app image (by digest) with demo data and requests every page of every portal.
+#   MongoDB starts while the images download.
 # - publish: only when all of the above passed, tags those same digests in ghcr.io with
 #     sha-<commit>  which code this is (traceability; for a pull request, GitHub's merge preview)
 #     <tree id>     the hash of the source files, so a merge or fast-forward to main with identical
@@ -64,6 +67,12 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # Next's route types (.next/types: each page's props and exports), which `next build` would
+      # otherwise generate and check itself. The image build skips its own lint and type-check
+      # (SKIP_BUILD_CHECKS below), so this job is where both happen, before anything is published.
+      - name: Generate the route types
+        run: npx next typegen
+
       - name: Type-check
         run: npm run typecheck
 
@@ -71,7 +80,7 @@ jobs:
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color -shellcheck=
 
       - name: Check the pipeline scripts
-        run: shellcheck -S warning deploy/ci-deploy.sh scripts/ci-smoke-image.sh .github/scripts/find-images.sh
+        run: shellcheck -S warning deploy/ci-deploy.sh scripts/ci-smoke-image.sh .github/scripts/find-images.sh .github/scripts/start-mongo.sh
 
       - name: Test the server's deploy script (fake Docker and registry)
         run: bash deploy/ci-deploy.test.sh
@@ -185,7 +194,8 @@ jobs:
               --metadata-file "$meta" . || return 1
             jq -er '."containerimage.digest"' "$meta"
           }
-          app=$(build logixa-app "$RUNNER_TEMP/app.json" --cache-to "$cache,mode=max,image-manifest=true,oci-mediatypes=true")
+          # SKIP_BUILD_CHECKS=1: `next build` leaves lint and type-check to the `checks` job (see top).
+          app=$(build logixa-app "$RUNNER_TEMP/app.json" --build-arg SKIP_BUILD_CHECKS=1 --cache-to "$cache,mode=max,image-manifest=true,oci-mediatypes=true")
           tools=$(build logixa-tools "$RUNNER_TEMP/tools.json" --target tools)
           echo "app=$app" >> "$GITHUB_OUTPUT"
           echo "tools=$tools" >> "$GITHUB_OUTPUT"
@@ -224,21 +234,22 @@ jobs:
             .github
             scripts
 
-      - uses: ./.github/actions/mongo
-
       - name: Log in to the GitHub container registry
         env:
           TOKEN: ${{ github.token }}
         run: printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-      - name: Pull the images, by digest
+      # Both take a while and neither needs the other, so MongoDB starts while the images download.
+      - name: Pull the images, by digest, while MongoDB starts
         env:
           APP: ${{ env.REGISTRY }}/logixa-app@${{ needs.image.outputs.app }}
           TOOLS: ${{ env.REGISTRY }}/logixa-tools@${{ needs.image.outputs.tools }}
         run: |
-          docker pull -q "$TOOLS" &
-          docker pull -q "$APP"
-          wait $!
+          docker pull -q "$TOOLS" & tools=$!
+          docker pull -q "$APP" & app=$!
+          bash .github/scripts/start-mongo.sh
+          wait "$tools"
+          wait "$app"
 
       - name: Smoke-test every page on the release image
         run: >-
