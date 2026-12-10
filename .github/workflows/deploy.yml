@@ -1,154 +1,304 @@
 name: Deploy
 
-# Every push to main releases that commit on the VPS (logixa.drawlead.com), using only images that
-# passed every CI check (ci.yml), pinned by digest:
+# The whole pipeline, in one workflow: every push to main (a merged pull request or a direct push) is
+# checked, built, smoke-tested and then released on the VPS (logixa.drawlead.com). Nothing is
+# released unless every job before it passed, and the server runs exactly the images that were
+# smoke-tested, pinned by digest.
 #
-# 1. Find the tested images: logixa-app / logixa-tools tagged sha-<commit> (CI ran on this very
-#    commit), or else tagged <tree id> (the usual case: the pull request's CI tested GitHub's merge
-#    preview, which has the same files as the merge, squash or fast-forward that reached main).
-#    Both must carry CI's label for this source tree
-#    (.github/scripts/find-images.sh). The tags are resolved to digests once, here.
-# 2. Promote: if they were found by tree, tag the same digests sha-<this commit> too, so the
-#    registry says which commit is live. Nothing is rebuilt; the digests can't change.
-# 3. Release: the server pulls exactly those digests, checks their label again, syncs the database
-#    only if the schema changed, swaps the app, and checks that the running container is that image.
-#    If the new version doesn't report healthy, the previous one is put back automatically
-#    (deploy/ci-deploy.sh, installed there as logixa-deploy). If the images can't be pulled, the
-#    deploy fails and the running version is left alone: the server never builds images itself.
+#   checks ──┐
+#   image ───┴─► smoke ─► release
 #
-# Fast path (about a minute): the pull request's CI passed before it was merged. If CI for this source
-# is still running, the deploy waits for it. If nothing has tested this source (a commit made
-# directly on main, or main moved before the merge), CI runs here first in full (slow path).
+# - checks: lint, type-check (with Next's route types), the workflows and pipeline scripts, and every
+#   test against MongoDB.
+# - image: builds logixa-app and logixa-tools ONCE and pushes them untagged, by digest. Next.js's
+#   build cache is carried between runs (registry image logixa-next-cache), so unchanged code isn't
+#   compiled again. Its `next build` skips the lint and type-check that `checks` runs in parallel
+#   (SKIP_BUILD_CHECKS): nothing after it runs unless `checks` passed. Source that was already built
+#   and tested (same tree id) reuses those images instead.
+# - smoke: runs THAT app image (by digest) with demo data and requests every page of every portal,
+#   then tags those same digests in ghcr.io with
+#     sha-<commit>  which code this is
+#     <tree id>     the hash of the source files, so identical source later reuses these images
+#   A tag therefore always means "this exact image passed every check".
+# - release: the server pulls exactly those digests, checks their label again, syncs the database only
+#   if the schema changed, swaps the app, and checks that the running container is that image. If the
+#   new version doesn't report healthy, the previous one is put back automatically
+#   (deploy/ci-deploy.sh, installed there as logixa-deploy); the server never builds images. Then the
+#   live site's /api/health is checked from here.
 #
-# "Run workflow" redeploys main by hand. With "dry run" it only finds and checks the images for the
-# chosen branch and releases nothing; it works on any branch whose pull request CI passed while the
-# branch was up to date with main, so the lookup can be tried before a change reaches main.
+# "Run workflow" on main redeploys main; on any other branch it runs every check, build and smoke
+# test without releasing anything (a way to test a branch before merging it).
+#
+# /demo-old is not built here: pushes to the demo-old branch run that branch's own workflows, and
+# the server pulls the image named in deploy/demo-old.tree after each release.
 on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      dry-run:
-        description: Only find and check the tested images; release nothing
-        type: boolean
-        default: false
 
-permissions:
-  contents: read
+# Nothing by default; each job asks for exactly what it needs.
+permissions: {}
 
-# One release at a time. A push that arrives during a deploy waits for it instead of cancelling it.
+# One run at a time per branch, in order: a push to main that arrives meanwhile waits (a newer one
+# replaces it). Manual runs on other branches never hold up a release.
 concurrency:
-  group: ${{ inputs.dry-run && format('deploy-dry-run-{0}', github.ref) || 'deploy-production' }}
+  group: deploy-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io/${{ github.repository_owner }}
+  NEXT_TELEMETRY_DISABLED: "1"
   DEPLOY_HOST: 76.13.189.72
   # The server's SSH host key (public), so the connection can't be redirected elsewhere.
   DEPLOY_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDwA3/ZETl7kSgaMu5w3xM+NjrBCoP7FtJG00uvE32lT
 
 jobs:
-  dry-run:
-    name: Find and check the tested images (dry run)
-    if: inputs.dry-run
+  checks:
+    name: Checks (lint, types, tests)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
-      packages: read
+    env:
+      TEST_DATABASE_URL: mongodb://127.0.0.1:27017/logixa_test?replicaSet=rs0
     steps:
       - uses: actions/checkout@v5
-        with:
-          sparse-checkout: .github
 
-      - name: Find the images CI built and tested from this source
+      # Only the tests need it, so it starts in the background while everything else runs.
+      - name: Start MongoDB (in the background)
+        run: |
+          (bash .github/scripts/start-mongo.sh > "$RUNNER_TEMP/mongo.log" 2>&1; echo $? > "$RUNNER_TEMP/mongo.status") &
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate the Prisma client
+        run: npx prisma generate
+
+      - name: Lint
+        run: npm run lint
+
+      # Next's route types (.next/types: each page's props and exports), which `next build` would
+      # otherwise generate and check itself. The image build skips its own lint and type-check
+      # (SKIP_BUILD_CHECKS), so this job is where both happen.
+      - name: Generate the route types
+        run: npx next typegen
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Check the workflows
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color -shellcheck=
+
+      - name: Check the pipeline scripts
+        run: shellcheck -S warning deploy/ci-deploy.sh scripts/ci-smoke-image.sh .github/scripts/find-images.sh .github/scripts/start-mongo.sh
+
+      - name: Test the server's deploy script (fake Docker and registry)
+        run: bash deploy/ci-deploy.test.sh
+
+      - name: Test the image lookup (fake registry)
+        run: bash .github/scripts/find-images.test.sh
+
+      - name: Wait for MongoDB
+        run: |
+          for _ in $(seq 1 150); do [ -f "$RUNNER_TEMP/mongo.status" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/mongo.log"
+          [ "$(cat "$RUNNER_TEMP/mongo.status" 2>/dev/null)" = 0 ] || { echo "::error::MongoDB did not start"; exit 1; }
+
+      - name: Tests
+        run: npm test
+
+  image:
+    name: Build the release images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+      app: ${{ steps.found.outputs.app || steps.build.outputs.app }}
+      tools: ${{ steps.found.outputs.tools || steps.build.outputs.tools }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Log in to the GitHub container registry
         env:
           TOKEN: ${{ github.token }}
+        run: printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Source tree id
+        id: tree
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      # The same files were built and passed every check before (e.g. a redeploy, or a revert to a
+      # tested version): reuse those images. They are smoke-tested again below all the same.
+      - name: Look for tested images of this source
+        id: found
+        env:
+          TREE: ${{ steps.tree.outputs.tree }}
         run: |
-          printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin > /dev/null
-          tree=$(git rev-parse 'HEAD^{tree}')
           status=0
-          out=$(bash .github/scripts/find-images.sh "$GITHUB_SHA" "$tree") || status=$?
-          echo "$out"
+          out=$(bash .github/scripts/find-images.sh "$GITHUB_SHA" "$TREE") || status=$?
           case $status in
-            0) echo "A deploy of ${GITHUB_SHA:0:12} would release these digests (nothing was released: dry run)." ;;
-            1) echo "::warning::No tested images for ${GITHUB_SHA:0:12}: a deploy would run CI first (slow path)." ;;
-            *) exit "$status" ;;
+            0) echo "$out" >> "$GITHUB_OUTPUT" ;;
+            1) echo "Nothing published for this source yet: building." ;;
+            *) echo "::warning::The published images for this source tree are not usable (see above): building them again." ;;
           esac
 
-  # Finds and promotes the images. Its token can tag images (packages: write), so it is kept away
-  # from the server, which gets the read-only token of the `release` job.
-  find:
-    name: Find the tested images
-    # Only main is ever released (the server refuses any other commit as well).
-    if: ${{ !inputs.dry-run && github.ref == 'refs/heads/main' }}
+      - name: Set up the image builder
+        if: steps.found.outputs.app == ''
+        run: docker buildx create --use --driver docker-container > /dev/null
+
+      # Next.js's build cache lives in a BuildKit cache mount (Dockerfile, stage `build`). A fresh
+      # runner starts with it empty, so it is loaded from the last run's copy. Best effort: without
+      # it the build is only slower.
+      - name: Restore the Next.js build cache
+        if: steps.found.outputs.app == ''
+        continue-on-error: true
+        run: |
+          ctx=$(mktemp -d)
+          cat > "$ctx/Dockerfile" <<EOF
+          FROM $REGISTRY/logixa-next-cache:latest AS saved
+          FROM busybox:1.37
+          RUN --mount=type=cache,id=logixa-next-cache,target=/cache \
+              --mount=type=bind,from=saved,target=/saved \
+              cp -a /saved/. /cache/ && du -sh /cache
+          EOF
+          docker buildx build --progress=plain --no-cache "$ctx"
+
+      - name: Build and push (untagged until every check passes)
+        id: build
+        if: steps.found.outputs.app == ''
+        env:
+          TREE: ${{ steps.tree.outputs.tree }}
+        run: |
+          # Layer cache in the registry, so unchanged layers (dependencies above all) keep the same
+          # digest from one release to the next and the server doesn't download them again.
+          cache=type=registry,ref=$REGISTRY/logixa-app:buildcache
+          build() {  # <name> <metadata file> [extra args]
+            local name=$1 meta=$2
+            shift 2
+            docker buildx build "$@" \
+              --provenance=false \
+              --label "com.drawlead.logixa=$TREE" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --cache-from "$cache" \
+              --output "type=image,name=$REGISTRY/$name,push-by-digest=true,name-canonical=true,push=true" \
+              --metadata-file "$meta" . || return 1
+            jq -er '."containerimage.digest"' "$meta"
+          }
+          # SKIP_BUILD_CHECKS=1: `next build` leaves lint and type-check to the `checks` job (see top).
+          app=$(build logixa-app "$RUNNER_TEMP/app.json" --build-arg SKIP_BUILD_CHECKS=1 --cache-to "$cache,mode=max,image-manifest=true,oci-mediatypes=true")
+          tools=$(build logixa-tools "$RUNNER_TEMP/tools.json" --target tools)
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "tools=$tools" >> "$GITHUB_OUTPUT"
+          echo "Built logixa-app@$app and logixa-tools@$tools"
+
+      - name: Save the Next.js build cache
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          ctx=$(mktemp -d)
+          # Past 1.5 GB the cache starts over, so it can't grow without bound.
+          cat > "$ctx/Dockerfile" <<'EOF'
+          FROM busybox:1.37 AS copy
+          RUN --mount=type=cache,id=logixa-next-cache,target=/cache \
+              mkdir /out && if [ "$(du -sm /cache | cut -f1)" -lt 1536 ]; then cp -a /cache/. /out/; fi && du -sh /out
+          FROM scratch
+          COPY --from=copy /out /
+          EOF
+          docker buildx build --progress=plain --no-cache --provenance=false \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --output "type=image,name=$REGISTRY/logixa-next-cache:latest,push=true,oci-mediatypes=true,compression=zstd,compression-level=3,force-compression=true" \
+            "$ctx"
+
+  smoke:
+    name: Smoke test and publish
+    needs: [checks, image]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     permissions:
       contents: read
-      packages: write  # to tag the promoted digests sha-<commit>
-      actions: read    # to see whether CI runs are still in progress
-    outputs:
-      ready: ${{ steps.images.outputs.ready }}
-      app: ${{ steps.images.outputs.app }}
-      tools: ${{ steps.images.outputs.tools }}
+      packages: write  # to tag the tested digests
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github
+          sparse-checkout: |
+            .github
+            scripts
 
-      - name: Find the images CI built and tested from this source
-        id: images
+      - name: Log in to the GitHub container registry
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tree=$(git rev-parse 'HEAD^{tree}')
-          printf '%s\n' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin > /dev/null
-          find_images() {  # writes the outputs and succeeds when found; exits the step on a bad tag
-            local out status=0
-            out=$(bash .github/scripts/find-images.sh "$GITHUB_SHA" "$tree") || status=$?
-            case $status in
-              0) echo "$out" >> "$GITHUB_OUTPUT"; return 0 ;;
-              1) return 1 ;;
-              *) exit "$status" ;;
-            esac
-          }
-          ci_running() {  # an API error counts as "no", so the deploy falls back to running CI itself
-            local status count
-            for status in queued in_progress; do
-              count=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=$status&per_page=1" --jq .total_count) || return 1
-              [ "$count" = 0 ] || return 0
-            done
-            return 1
-          }
-          ready=false
-          deadline=$((SECONDS + 1800))
-          while :; do
-            if find_images; then ready=true; break; fi
-            if ! ci_running; then
-              if find_images; then ready=true; fi   # it may have been published just now
-              break
-            fi
-            [ "$SECONDS" -lt "$deadline" ] || break
-            echo "Waiting for a CI run in progress to publish the images for source tree $tree…"
-            sleep 10
-          done
-          echo "ready=$ready" >> "$GITHUB_OUTPUT"
-          if [ "$ready" != true ]; then
-            echo "::notice::No tested images for source tree $tree, so CI runs here first (slow path). Merge a pull request after its CI passed for a fast deploy."
-          fi
+          TOKEN: ${{ github.token }}
+        run: printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-      - name: Promote the tested images to this commit
-        if: steps.images.outputs.ready == 'true'
-        uses: ./.github/actions/promote
-        with:
-          app: ${{ steps.images.outputs.app }}
-          tools: ${{ steps.images.outputs.tools }}
+      # Both take a while and neither needs the other, so MongoDB starts while the images download.
+      - name: Pull the images, by digest, while MongoDB starts
+        env:
+          APP: ${{ env.REGISTRY }}/logixa-app@${{ needs.image.outputs.app }}
+          TOOLS: ${{ env.REGISTRY }}/logixa-tools@${{ needs.image.outputs.tools }}
+        run: |
+          docker pull -q "$TOOLS" & tools=$!
+          docker pull -q "$APP" & app=$!
+          bash .github/scripts/start-mongo.sh
+          wait "$tools"
+          wait "$app"
+
+      - name: Smoke-test every page on the release image
+        run: >-
+          bash scripts/ci-smoke-image.sh
+          "$REGISTRY/logixa-app@${{ needs.image.outputs.app }}"
+          "$REGISTRY/logixa-tools@${{ needs.image.outputs.tools }}"
+
+      - name: Tag the tested digests with the commit and the source tree
+        env:
+          TREE: ${{ needs.image.outputs.tree }}
+          APP: ${{ needs.image.outputs.app }}
+          TOOLS: ${{ needs.image.outputs.tools }}
+        run: |
+          # Tools first: the lookup treats the app tag as the signal that both are there. Retagging
+          # doesn't change an image: the tags point at the very digests that were smoke-tested.
+          for name in logixa-tools logixa-app; do
+            if [ "$name" = logixa-app ]; then digest=$APP; else digest=$TOOLS; fi
+            docker buildx imagetools create --prefer-index=false -t "$REGISTRY/$name:sha-$GITHUB_SHA" -t "$REGISTRY/$name:$TREE" "$REGISTRY/$name@$digest"
+          done
+
+      # The same lookup (.github/scripts/find-images.sh) any later run uses to reuse these images.
+      - name: Check that Deploy would pick exactly these images
+        env:
+          TREE: ${{ needs.image.outputs.tree }}
+          APP: ${{ needs.image.outputs.app }}
+          TOOLS: ${{ needs.image.outputs.tools }}
+        run: |
+          status=0
+          out=$(bash .github/scripts/find-images.sh "$GITHUB_SHA" "$TREE") || status=$?
+          echo "$out"
+          [ "$status" = 0 ] || { echo "::error::The image lookup did not find the images just tagged (exit $status)"; exit 1; }
+          grep -qx "found=sha" <<< "$out" || { echo "::error::Found by tree id, not by sha-$GITHUB_SHA"; exit 1; }
+          grep -qx "app=$APP" <<< "$out" || { echo "::error::sha-$GITHUB_SHA does not point at the tested app image $APP"; exit 1; }
+          grep -qx "tools=$TOOLS" <<< "$out" || { echo "::error::sha-$GITHUB_SHA does not point at the tested tools image $TOOLS"; exit 1; }
+          {
+            echo "### Tested release images"
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| Source tree | \`$TREE\` |"
+            echo "| logixa-app | \`$APP\` |"
+            echo "| logixa-tools | \`$TOOLS\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   release:
     name: Deploy to logixa.drawlead.com
-    needs: find
-    if: needs.find.outputs.ready == 'true'
+    needs: [image, smoke]
+    # Only main is ever released (the server refuses any other commit as well).
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -167,69 +317,5 @@ jobs:
         with:
           ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
           token: ${{ github.token }}
-          app: ${{ needs.find.outputs.app }}
-          tools: ${{ needs.find.outputs.tools }}
-
-  # Slow path: nothing has tested this source yet. The full CI, then the same promotion and release.
-  ci:
-    name: CI
-    needs: find
-    if: needs.find.outputs.ready == 'false'
-    uses: ./.github/workflows/ci.yml
-    permissions:
-      contents: read
-      packages: write
-
-  find-after-ci:
-    name: Find the images CI just tested
-    needs: ci
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: write
-    outputs:
-      app: ${{ steps.images.outputs.app }}
-      tools: ${{ steps.images.outputs.tools }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: .github
-
-      - name: Find the images CI just tested
-        id: images
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          printf '%s\n' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin > /dev/null
-          bash .github/scripts/find-images.sh "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
-
-      - name: Promote the tested images to this commit
-        uses: ./.github/actions/promote
-        with:
-          app: ${{ steps.images.outputs.app }}
-          tools: ${{ steps.images.outputs.tools }}
-
-  release-after-ci:
-    name: Deploy to logixa.drawlead.com (after CI)
-    needs: find-after-ci
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: read
-    environment:
-      name: production
-      url: https://logixa.drawlead.com
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: .github
-
-      - name: Release
-        uses: ./.github/actions/release
-        with:
-          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
-          token: ${{ github.token }}
-          app: ${{ needs.find-after-ci.outputs.app }}
-          tools: ${{ needs.find-after-ci.outputs.tools }}
+          app: ${{ needs.image.outputs.app }}
+          tools: ${{ needs.image.outputs.tools }}

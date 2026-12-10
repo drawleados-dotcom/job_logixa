@@ -71,7 +71,7 @@ npm test          # needs `npm run db:start`; uses TEST_DATABASE_URL (database n
 npm run smoke     # with the app running: renders every page of every portal as each demo role, checks access control and exports
 ```
 
-CI runs all of this on every pull request into `main` (see *CI/CD* below).
+The Deploy workflow runs all of this before every release (see *CI/CD* below).
 
 52 Vitest tests run against a real MongoDB replica set through the service layer (the same code the UI calls):
 
@@ -159,11 +159,10 @@ On a review/staging server without SMTP or an SMS gateway, `SHOW_UNSENT_MESSAGES
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | Pull requests into `main` (opened or updated), pushes to `demo-old`, and Deploy's slow path (never deploys by itself) | In parallel: lint + type-check, every test (MongoDB replica set in Docker), and the release images built once; then those exact images are smoke-tested (`scripts/ci-smoke-image.sh`: every page with demo data). Only then are the digests tagged `sha-<commit>` and `<tree id>` |
-| `deploy.yml` | Every push to `main` (or *Run workflow*) | Finds the images CI tested for that commit, pins their digests and releases exactly those on logixa.drawlead.com (runs the full CI first if nothing tested it). The server never builds; it checks the running image and puts the previous version back automatically if the new one doesn't report healthy |
+| `deploy.yml` | Every push to `main` (merged pull request or direct push), or *Run workflow* | The whole pipeline. In parallel: `Checks` (lint, type-check, every test against a MongoDB replica set in Docker) and the release images built once; then `Smoke test and publish`: those exact images are smoke-tested (`scripts/ci-smoke-image.sh`: every page with demo data) and their digests tagged `sha-<commit>` and `<tree id>`; then, for `main` only, the release on logixa.drawlead.com with exactly those digests. The server never builds; it checks the running image and puts the previous version back automatically if the new one doesn't report healthy. *Run workflow* on another branch tests it without releasing |
 | `rollback.yml` | *Run workflow* | Puts the previous release back |
 
-So the normal flow is: work on a feature branch → open a pull request into `main` (CI runs on it and on every push to it; pushing a branch without a pull request runs nothing) → when `CI result` is green, merge it → it goes live in about a minute. Server-side details and the one-time setup are in `deploy/README.md`.
+So the normal flow is: work on a feature branch → open a pull request into `main` and get it reviewed (nothing runs on it by itself; *Run workflow* on the branch tests it) → merge it → Deploy checks, builds, smoke-tests and releases it (about 5–6 minutes). Server-side details and the one-time setup are in `deploy/README.md`.
 
 ---
 

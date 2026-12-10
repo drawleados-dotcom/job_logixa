@@ -3,7 +3,7 @@
 #
 #   REGISTRY=ghcr.io/<owner> find-images.sh <commit> <tree id>     (after `docker login ghcr.io`)
 #
-# CI tags the images it tested (ci.yml, job `publish`) twice, as exact copies of the tested
+# The pipeline tags the images it tested (deploy.yml, job `smoke`) twice, as exact copies of the tested
 # manifests (so a tag's digest IS the tested digest):
 #   sha-<commit>  the commit CI ran on: says exactly which code an image is
 #   <tree id>     the hash of that commit's files: a merge commit, or a commit fast-forwarded onto

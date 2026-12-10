@@ -2,11 +2,11 @@
 # Smoke-tests the release images themselves: the exact logixa-app image that production will run
 # (pinned by digest), started the way docker-compose.yml starts it, with the demo data loaded by the
 # matching logixa-tools image into a new, empty database; then every page of every portal is
-# requested by scripts/smoke-pages.ts (run from the tools image). Used by CI (job `smoke`).
+# requested by scripts/smoke-pages.ts (run from the tools image). Used by the Deploy workflow (job `smoke`).
 #
 #   ci-smoke-image.sh <app image@sha256:…> <tools image@sha256:…>
 #
-# Needs MongoDB as a replica set on 127.0.0.1:27017 (.github/actions/mongo) and Docker.
+# Needs MongoDB as a replica set on 127.0.0.1:27017 (.github/scripts/start-mongo.sh) and Docker.
 # scripts/ci-smoke.sh does the same against a local `npm run build`, without Docker.
 set -euo pipefail
 
