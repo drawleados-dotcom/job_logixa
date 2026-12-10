@@ -382,14 +382,22 @@ export async function listPipeline(actor: Actor | null, f: PipelineFilter, opts:
       take: opts.all ? 500 : ATS_PAGE_SIZE,
       include: {
         job: { select: { id: true, title: true } },
-        student: { select: { id: true, skills: true, cgpa: true, graduationYear: true, degree: true, branch: true, phone: true, city: true, state: true, collegeName: true, user: { select: { name: true, email: true, avatarKey: true } }, college: { select: { name: true } } } },
+        student: { select: { id: true, skills: true, cgpa: true, graduationYear: true, degree: true, branch: true, phone: true, city: true, state: true, collegeName: true, user: { select: { name: true, email: true, avatarKey: true, phone: true } }, college: { select: { name: true } } } },
         assignedTo: { select: { id: true, name: true } },
         interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: new Date() } }, select: { scheduledAt: true, round: true }, orderBy: { scheduledAt: "asc" }, take: 1 },
       },
     }),
     db.application.count({ where }),
   ]);
-  return { items, total, page };
+  return { items: items.map((a) => ({ ...a, student: { ...a.student, phone: contactPhone(a.student) } })), total, page };
+}
+
+/**
+ * The student's mobile for recruiters: the number on the account (the one Settings verifies and
+ * changes), else the copy the profile took at onboarding.
+ */
+function contactPhone(s: { phone: string | null; user: { phone: string | null } }) {
+  return s.user.phone ?? s.phone;
 }
 
 export async function getCandidate(actor: Actor | null, applicationId: string) {
@@ -408,7 +416,7 @@ export async function getCandidate(actor: Actor | null, applicationId: string) {
       drive: { select: { title: true } },
       student: {
         include: {
-          user: { select: { name: true, email: true, avatarKey: true } },
+          user: { select: { name: true, email: true, avatarKey: true, phone: true } },
           college: { select: { name: true } },
           department: { select: { name: true, code: true } },
           course: { select: { name: true } },
@@ -422,6 +430,7 @@ export async function getCandidate(actor: Actor | null, applicationId: string) {
     },
   });
   if (!app) throw new NotFoundError("Candidate");
+  app.student.phone = contactPhone(app.student);
   const [timeline, communications, otherApps, documents, templates] = await Promise.all([
     db.activity.findMany({ where: { entityType: "Application", entityId: app.id }, orderBy: { createdAt: "desc" }, take: 50, include: { actor: { select: { name: true } } } }),
     db.notification.findMany({ where: { userId: app.student.userId, link: { contains: app.id } }, orderBy: { createdAt: "desc" }, take: 50 }),

@@ -59,6 +59,17 @@ describe("Workflow A – company posts job → student applies → hire", () => 
     expect(detail.app.student.user.name).toBe("Priya Sharma");
   });
 
+  it("6b. recruiters see the mobile on the student's account, not a stale profile copy", async () => {
+    await db.user.update({ where: { id: student.id }, data: { phone: "+917000000002", phoneVerifiedAt: new Date() } });
+    await db.studentProfile.update({ where: { userId: student.id }, data: { phone: "+919999999999" } });
+    expect((await listPipeline(company, { jobId })).items[0]!.student.phone).toBe("+917000000002");
+    expect((await getCandidate(company, appId)).app.student.phone).toBe("+917000000002");
+    // No number on the account: the profile's copy is still shown
+    await db.user.update({ where: { id: student.id }, data: { phone: null, phoneVerifiedAt: null } });
+    expect((await getCandidate(company, appId)).app.student.phone).toBe("+919999999999");
+    await db.user.update({ where: { id: student.id }, data: { phone: "+917000000002", phoneVerifiedAt: new Date() } });
+  });
+
   it("7. recruiter changes status with permission checks and history", async () => {
     await moveStage(company, appId, "SCREENING");
     await moveStage(company, appId, "SHORTLISTED", "Strong portfolio");
