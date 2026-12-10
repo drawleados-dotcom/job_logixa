@@ -212,7 +212,8 @@ export async function profileCompletion(studentId: string) {
     ["Profile photo", !!p.user.avatarKey],
     ["Headline", !!p.headline],
     ["About / bio", !!p.bio],
-    ["Phone", !!p.phone],
+    // Mobile verification saves the number on the account; older profiles kept one on the profile.
+    ["Phone", !!(p.user.phone || p.phone)],
     ["Location", !!p.city],
     ["Institution", !!(p.collegeId || p.collegeName)],
     ["Graduation year", !!p.graduationYear],

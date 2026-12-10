@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { updatePersonal, upsertSection } from "@/lib/services/student";
+import { profileCompletion, updatePersonal, upsertSection } from "@/lib/services/student";
 import { makeStudent, resetDb } from "./helpers";
 
 let student: Actor;
@@ -12,6 +12,16 @@ beforeAll(async () => {
 });
 
 const profile = () => db.studentProfile.findUniqueOrThrow({ where: { userId: student.id }, include: { user: true, experiences: true } });
+
+describe("Profile completion", () => {
+  it("counts a verified mobile on the account as the phone", async () => {
+    await db.user.update({ where: { id: student.id }, data: { phone: "+917000000001", phoneVerifiedAt: new Date() } });
+    const p = await db.studentProfile.update({ where: { userId: student.id }, data: { phone: null } });
+    const { missing } = await profileCompletion(p.id);
+    expect(missing).not.toContain("Phone");
+    expect(missing).not.toContain("Mobile verified");
+  });
+});
 
 describe("Profile sections", () => {
   it("saves only the fields a section's dialog sends, and clears the ones sent empty", async () => {
