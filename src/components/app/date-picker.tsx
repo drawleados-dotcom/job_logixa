@@ -37,8 +37,10 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
         </button>
       </P.Trigger>
       <P.Portal>
-        <P.Content side="bottom" align="start" sideOffset={6} onOpenAutoFocus={(event) => event.preventDefault()}
-          className="z-[70] w-[17.5rem] rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-xl outline-none">
+        {/* Opens below the field, or above when there is more room there; on a short window it is
+            capped to the room left (8px from the edge) and scrolls instead of running off screen. */}
+        <P.Content side="bottom" align="start" sideOffset={6} collisionPadding={8} onOpenAutoFocus={(event) => event.preventDefault()}
+          className="z-[70] max-h-[var(--radix-popover-content-available-height)] w-[17.5rem] overflow-y-auto rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-xl outline-none">
           <div className="mb-3 flex items-center justify-between">
             <p className="px-1 text-sm font-semibold">{format(month, "MMMM yyyy")}</p>
             <div className="flex gap-1">
@@ -54,7 +56,7 @@ export function DatePicker({ value, onChange, label = "Choose date" }: { value: 
                 <button key={day.toISOString()} type="button" aria-label={format(day, "EEEE, d MMMM yyyy")} aria-pressed={selectedDay}
                   onClick={() => choose(day)}
                   className={cn(
-                    "h-9 rounded-lg text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "h-8 rounded-lg text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     !isSameMonth(day, month) && "text-muted-foreground/50",
                     isToday(day) && !selectedDay && "font-semibold text-primary ring-1 ring-inset ring-primary/30",
                     selectedDay && "bg-primary text-primary-foreground hover:bg-primary/90",
