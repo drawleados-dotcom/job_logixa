@@ -72,6 +72,9 @@ export const PlaceInput = React.forwardRef<HTMLInputElement, {
   const seen = new Set(local.map((o) => `${o.name.toLowerCase()}|${(o.city ?? "").toLowerCase()}`));
   const options = [...local, ...remote.filter((o) => !seen.has(`${o.name.toLowerCase()}|${(o.city ?? "").toLowerCase()}`))];
   const show = open && (options.length > 0 || (loading && q.length >= minQueryLength));
+  // The highlighted option (hover or arrow keys) shows its full name in the box until the pointer
+  // leaves the list, Escape or blur; the typed text stays the value and drives the search.
+  const preview = show && active >= 0 ? options[active]?.name : undefined;
   const Icon = ICON[kind];
 
   function pick(o: PlaceOption) {
@@ -95,16 +98,16 @@ export const PlaceInput = React.forwardRef<HTMLInputElement, {
         aria-invalid={invalid || undefined}
         autoComplete={autoComplete}
         disabled={disabled}
-        value={value}
+        value={preview ?? value}
         placeholder={placeholder}
-        onChange={(e) => { onChange(e.target.value); setOpen(true); }}
+        onChange={(e) => { onChange(e.target.value); setActive(-1); setOpen(true); }}
         onFocus={() => setOpen(true)}
-        onBlur={() => { setTimeout(() => setOpen(false), 120); onBlur?.(); }}
+        onBlur={() => { setActive(-1); setTimeout(() => setOpen(false), 120); onBlur?.(); }}
         onKeyDown={(e) => {
           if (show && e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(options.length - 1, a + 1)); return; }
           if (show && e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(-1, a - 1)); return; }
           if (show && e.key === "Enter" && active >= 0 && options[active]) { e.preventDefault(); pick(options[active]!); return; }
-          if (e.key === "Escape" && show) { e.preventDefault(); setOpen(false); return; }
+          if (e.key === "Escape" && show) { e.preventDefault(); setOpen(false); setActive(-1); return; }
           onKeyDown?.(e);
         }}
         className={cn(inputClass, "pl-10", invalid && "border-destructive", className)}
@@ -113,7 +116,7 @@ export const PlaceInput = React.forwardRef<HTMLInputElement, {
       <Icon aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       {loading && <Loader2 aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
       {show && (
-        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-80 overflow-y-auto rounded-2xl border border-black/5 bg-popover p-1.5 shadow-2xl">
+        <ul id={listId} role="listbox" onMouseLeave={() => setActive(-1)} className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-80 overflow-y-auto rounded-2xl border border-black/5 bg-popover p-1.5 shadow-2xl">
           {options.length === 0 && <li className="px-3 py-2.5 text-sm text-muted-foreground">Searching…</li>}
           {options.map((o, i) => (
             <li
