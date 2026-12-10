@@ -3,7 +3,7 @@ import {
   LayoutDashboard, User, FileText, FolderKanban, Search, KanbanSquare, CalendarClock, BadgeCheck, GraduationCap, Briefcase,
   Users, BarChart3, Building2, Settings, Handshake, CalendarDays, Layers, ShieldCheck, ScrollText, LifeBuoy, CreditCard,
   ClipboardList, Mail, School, UserCog, Megaphone, BadgeCheckIcon, Scale, FileText as FileTextIcon, KeyRound, Inbox, Newspaper, FileSpreadsheet,
-  SlidersHorizontal,
+  SlidersHorizontal, Bookmark,
 } from "lucide-react";
 
 /** `superOnly` items are hidden from Platform Admins (pages and actions are also guarded server-side). */
@@ -21,6 +21,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     ] },
     { section: "My activity", items: [
       { href: "/student/applications", label: "My Applications", icon: KanbanSquare },
+      { href: "/student/saved-jobs", label: "Saved Jobs", icon: Bookmark },
       { href: "/student/inbox", label: "Inbox", icon: Inbox },
       { href: "/student/interviews", label: "Interviews", icon: CalendarClock },
       { href: "/student/offers", label: "Offers", icon: BadgeCheck },

@@ -16,9 +16,8 @@ import { listNotificationsAction, logoutAction, markNotificationsReadAction } fr
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { CompletionRing } from "./completion-ring";
 import { JobSearch, JobSearchTrigger } from "./job-search";
-import { SavedJobs } from "./saved-jobs";
 
-/** Round white buttons in the top bar (saved jobs, notifications). */
+/** Round white buttons in the top bar (notifications). */
 const TOP_ICON = "relative h-12 w-12 rounded-full bg-card text-foreground shadow-sm ring-1 ring-black/[0.04] hover:bg-muted [&_svg]:size-[18px]";
 
 const useUi = create<{ collapsed: boolean; toggle: () => void }>()(
@@ -230,11 +229,10 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
   const student = portal === "student";
   const sub = student ? "Student" : user.orgName ?? user.roleLabel;
 
-  // Search pill | (students: saved jobs) | notifications | account pill
+  // Search pill | notifications | account pill (saved jobs are in the sidebar)
   const actions = (
     <div className="ml-auto flex min-w-0 items-center gap-2">
       {student ? <JobSearchTrigger className="w-12 sm:w-64 xl:w-80" /> : <HeaderSearch portal={portal} />}
-      {student && <SavedJobs className={TOP_ICON} />}
       <Notifications initialUnread={unread} className={TOP_ICON} />
       <AccountMenu portal={portal} user={user} />
     </div>
