@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { beginMfaEnrollment, confirmMfaEnrollment, disableMfa, totp } from "@/lib/auth/mfa";
 import { changePassword, completeMfaLogin, loginWithPassword, registerAccount } from "@/lib/auth/service";
 import {
-  OAuthError, finishOAuth, oauthSignIn, profileFromIdToken, resolveOAuthAccount, seal, startOAuth, unlinkIdentity, unseal,
+  OAuthError, finishOAuth, oauthSignIn, profileFromGitHub, profileFromIdToken, profileFromLinkedIn, resolveOAuthAccount, seal, startOAuth, unlinkIdentity, unseal,
   type OAuthFlow, type OAuthProfile,
 } from "@/lib/auth/oauth";
 import { registerSchema } from "@/lib/validation/auth";
@@ -14,6 +14,10 @@ process.env.GOOGLE_CLIENT_ID = "google-client";
 process.env.GOOGLE_CLIENT_SECRET = "google-secret";
 process.env.MICROSOFT_CLIENT_ID = "ms-client";
 process.env.MICROSOFT_CLIENT_SECRET = "ms-secret";
+process.env.LINKEDIN_CLIENT_ID = "li-client";
+process.env.LINKEDIN_CLIENT_SECRET = "li-secret";
+process.env.GITHUB_CLIENT_ID = "gh-client";
+process.env.GITHUB_CLIENT_SECRET = "gh-secret";
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const jwt = (claims: object) => `${b64({ alg: "RS256" })}.${b64(claims)}.signature`;
@@ -51,6 +55,64 @@ describe("ID tokens", () => {
     expect(ms({ email: undefined, preferred_username: "Ravi@Contoso.com" })).toMatchObject({ email: "ravi@contoso.com", emailVerified: false });
     // The issuer must name the token's own tenant
     expect(() => ms({ iss: "https://login.microsoftonline.com/other-tenant/v2.0" })).toThrow(/Invalid/);
+  });
+});
+
+describe("LinkedIn and GitHub accounts", () => {
+  it("reads a LinkedIn member and trusts the email only when LinkedIn verified it", () => {
+    expect(profileFromLinkedIn({ sub: "li-1", name: "Priya Sharma", email: "Priya@Gmail.com", email_verified: true }))
+      .toEqual({ provider: "linkedin", subject: "li-1", email: "priya@gmail.com", emailVerified: true, name: "Priya Sharma" });
+    expect(profileFromLinkedIn({ sub: "li-1", given_name: "Priya", family_name: "Sharma", email: "p@x.com" })).toMatchObject({ name: "Priya Sharma", emailVerified: false });
+    expect(() => profileFromLinkedIn({ email: "p@x.com" })).toThrow(/Invalid/);
+  });
+
+  it("uses GitHub's numeric id and a verified address, primary first, never the noreply relay", () => {
+    const user = { id: 42, login: "priya-dev", name: null, email: null };
+    expect(profileFromGitHub(user, [
+      { email: "42+priya@users.noreply.github.com", primary: true, verified: true },
+      { email: "old@x.com", primary: false, verified: false },
+      { email: "Priya@Gmail.com", primary: false, verified: true },
+    ])).toEqual({ provider: "github", subject: "42", email: "priya@gmail.com", emailVerified: true, name: "priya-dev" });
+    // Only an unverified address: it pre-fills the form, and the email is confirmed with a code
+    expect(profileFromGitHub(user, [{ email: "new@x.com", primary: true, verified: false }])).toMatchObject({ email: "new@x.com", emailVerified: false });
+    expect(profileFromGitHub(user, [])).toMatchObject({ email: null, emailVerified: false });
+    expect(() => profileFromGitHub({ login: "x" }, [])).toThrow(/Invalid/);
+  });
+
+  it("GitHub: no PKCE or nonce, the access token reads the user, and a 200 with an error fails", async () => {
+    const { url, cookie } = startOAuth("github", { intent: "register", type: "COMPANY" });
+    const f = unseal<OAuthFlow>(cookie)!;
+    const q = new URL(url).searchParams;
+    expect(url.startsWith("https://github.com/login/oauth/authorize?")).toBe(true);
+    expect([q.get("scope"), q.get("state"), q.get("nonce"), q.get("code_challenge")]).toEqual(["read:user user:email", f.state, null, null]);
+    expect(f.type).toBe("COMPANY");
+
+    const fetch = vi.fn(async (u: string, init?: RequestInit) => {
+      if (u === "https://github.com/login/oauth/access_token") {
+        expect(new URLSearchParams(init!.body as string).get("code_verifier")).toBeNull();
+        return new Response(JSON.stringify({ access_token: "gho_x" }), { status: 200 });
+      }
+      expect((init!.headers as Record<string, string>).authorization).toBe("Bearer gho_x");
+      if (u === "https://api.github.com/user") return new Response(JSON.stringify({ id: 7, login: "ravi", name: "Ravi K" }), { status: 200 });
+      return new Response(JSON.stringify([{ email: "ravi@x.com", primary: true, verified: true }]), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const done = await finishOAuth("github", new URLSearchParams({ code: "abc", state: f.state }), cookie);
+    expect(done.profile).toEqual({ provider: "github", subject: "7", email: "ravi@x.com", emailVerified: true, name: "Ravi K" });
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "bad_verification_code" }), { status: 200 })));
+    await expect(finishOAuth("github", new URLSearchParams({ code: "abc", state: f.state }), cookie)).rejects.toMatchObject({ code: "failed" });
+  });
+
+  it("LinkedIn: reads the member from userinfo with the access token", async () => {
+    const { url, cookie } = startOAuth("linkedin", { intent: "login" });
+    const f = unseal<OAuthFlow>(cookie)!;
+    expect(new URL(url).searchParams.get("scope")).toBe("openid profile email");
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => u.endsWith("/accessToken")
+      ? new Response(JSON.stringify({ access_token: "li_x", id_token: "ignored" }), { status: 200 })
+      : new Response(JSON.stringify({ sub: "li-9", name: "Meera", email: "meera@x.com", email_verified: true }), { status: 200 })));
+    const done = await finishOAuth("linkedin", new URLSearchParams({ code: "abc", state: f.state }), cookie);
+    expect(done.profile).toEqual({ provider: "linkedin", subject: "li-9", email: "meera@x.com", emailVerified: true, name: "Meera" });
   });
 });
 

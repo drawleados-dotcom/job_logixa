@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getAllSettings, graduationYearOptions } from "@/lib/services/settings";
-import { SIGNUP_COOKIE, enabledProviders, unseal, type PendingSignup } from "@/lib/auth/oauth";
+import { SIGNUP_COOKIE, signupProviders, unseal, type PendingSignup } from "@/lib/auth/oauth";
 import { listCountries } from "@/lib/places";
 import { providerErrorMessage } from "@/components/auth/provider-buttons";
 import { RegisterForm } from "./form";
@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     db.organization.findMany({ where: { type: "COLLEGE", status: "VERIFIED" }, select: { id: true, name: true, city: true, state: true, country: true, universityAffiliation: true }, orderBy: { name: "asc" } }),
     getAllSettings(),
   ]);
-  // A Google / Microsoft account with no Logixa account yet: finish signing up with it.
+  // A Google / LinkedIn / GitHub / Microsoft account with no Logixa account yet: finish signing up with it.
   const pending = unseal<PendingSignup>((await cookies()).get(SIGNUP_COOKIE)?.value);
   return (
     <RegisterForm
@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       branches={settings.masterBranches}
       years={graduationYearOptions()}
       partnerOnly={settings.studentRegistrationMode === "PARTNER_COLLEGES"}
-      providers={enabledProviders()}
+      providers={signupProviders()}
       providerAccount={pending ? { provider: pending.provider, email: pending.email, emailVerified: pending.emailVerified, name: pending.name } : null}
       emailCode={env.authProvider === "local"}
       error={providerErrorMessage(oauth_error, provider) ?? undefined}

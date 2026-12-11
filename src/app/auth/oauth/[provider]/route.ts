@@ -4,7 +4,7 @@ import { getActor } from "@/lib/auth/current";
 import { FLOW_COOKIE, enabledProviders, isOAuthProvider, startOAuth, type OAuthIntent } from "@/lib/auth/oauth";
 
 /**
- * Sends the user to Google / Microsoft. `intent`: login (default), register (from the sign-up page,
+ * Sends the user to Google / Microsoft / LinkedIn / GitHub. `intent`: login (default), register (from the sign-up page,
  * with the chosen account `type`) or link (a signed-in user connecting an account in Settings).
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {

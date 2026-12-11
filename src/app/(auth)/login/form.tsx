@@ -13,6 +13,18 @@ import { ProviderButtons } from "@/components/auth/provider-popup";
 const TITLE = { student: "Student sign in", company: "Employer sign in", college: "College sign in" } as const;
 const REG = { student: "STUDENT", company: "COMPANY", college: "COLLEGE" } as const;
 
+/**
+ * Google / Microsoft sign-in from this page. It carries the portal chosen in "Sign in" (Employer,
+ * College…), so a new account that goes on to sign up opens the matching tab on the sign-up form.
+ */
+function oauthHref(provider: ProviderId, as: keyof typeof REG | undefined, next: string | undefined) {
+  const q = new URLSearchParams();
+  if (next) q.set("next", next);
+  if (as) q.set("type", REG[as]);
+  const s = q.toString();
+  return `/auth/oauth/${provider}${s ? `?${s}` : ""}`;
+}
+
 export function LoginForm({ notice, error, as, next, providers, initialChallenge }: {
   notice?: string; error?: string; as?: keyof typeof TITLE; next?: string; providers: ProviderId[]; initialChallenge?: string;
 }) {
@@ -52,7 +64,7 @@ export function LoginForm({ notice, error, as, next, providers, initialChallenge
           }}>Resend verification email</button>
         </div>
       )}
-      <ProviderButtons providers={providers} placement="after" href={(p) => `/auth/oauth/${p}${next ? `?next=${encodeURIComponent(next)}` : ""}`} />
+      <ProviderButtons providers={providers} placement="after" href={(p) => oauthHref(p, as, next)} />
       <p className="text-center text-sm text-muted-foreground">New to Logixa? <Link href={`/register${as ? `?type=${REG[as]}` : ""}`} className="font-medium text-primary hover:underline">Create an account</Link></p>
     </div>
   );
