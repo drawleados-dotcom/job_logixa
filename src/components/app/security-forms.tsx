@@ -76,7 +76,7 @@ function PhoneVerificationForm({ phone, verified, onVerified, compact, otp }: Ph
       <div className="space-y-1.5">
         <Label htmlFor="otp-phone">Mobile number</Label>
         <div className="flex gap-2">
-          <Input id="otp-phone" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="98765 43210" inputMode="tel" autoComplete="tel" />
+          <Input id="otp-phone" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="97412 35680" inputMode="tel" autoComplete="tel" />
           <Button type="button" variant="outline" onClick={send} loading={pending && !sentTo}><Smartphone className="h-4 w-4" /> {sentTo ? "Resend" : "Send code"}</Button>
         </div>
         <p className="text-xs text-muted-foreground">We&apos;ll text a 6-digit code. Indian numbers can be entered without +91.</p>

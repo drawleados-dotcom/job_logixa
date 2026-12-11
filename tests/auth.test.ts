@@ -12,10 +12,10 @@ beforeAll(resetDb);
 
 describe("1. Student registration and login", () => {
   it("registers, requires email verification, then logs in with a session", async () => {
-    const { user, verification } = await registerAccount(studentRegistration("Asha Rao", "Asha@Example.com", { phone: "98765 43210" }));
+    const { user, verification } = await registerAccount(studentRegistration("Asha Rao", "Asha@Example.com", { phone: "97412 35680" }));
     expect(user.email).toBe("asha@example.com");
     expect(user.role).toBe("STUDENT");
-    expect(user.phone).toBe("+919876543210"); // normalised Indian mobile
+    expect(user.phone).toBe("+919741235680"); // normalised Indian mobile
     const profile = await db.studentProfile.findUniqueOrThrow({ where: { userId: user.id } });
     expect(profile).toMatchObject({ degree: "B.E.", branch: "Computer Science & Engineering", graduationYear: 2026, state: "Tamil Nadu", pincode: "600001", collegeName: "Independent Institute" });
     // An email was "sent" (logged to outbox since SMTP is not configured)

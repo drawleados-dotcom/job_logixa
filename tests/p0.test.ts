@@ -46,9 +46,15 @@ beforeAll(async () => {
 
 describe("WF-01 Student registration with mobile OTP", () => {
   it("normalises Indian mobile numbers and rejects invalid ones", () => {
-    expect(normalizePhone("98765 43210")).toBe("+919876543210");
+    expect(normalizePhone("97412 35680")).toBe("+919741235680");
     expect(normalizePhone("+44 7700 900123")).toBe("+447700900123");
     expect(() => normalizePhone("12345")).toThrow(/valid mobile/);
+  });
+
+  it("rejects made-up numbers", () => {
+    for (const fake of ["1234567890", "9876543210", "+91 98765 43210", "0123456789", "9999999999", "9898989898", "+91 12345 67890"]) {
+      expect(() => normalizePhone(fake), fake).toThrow();
+    }
   });
 
   it("requires a verified mobile number before onboarding; wrong codes count towards a limit", async () => {

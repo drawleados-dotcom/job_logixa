@@ -7,7 +7,7 @@ import { normalizePhone } from "@/lib/phone-format";
 export type FirebaseWebConfig = { apiKey: string; authDomain: string; projectId: string; appId?: string };
 
 const MESSAGES: Record<string, string> = {
-  "auth/invalid-phone-number": "Enter a valid mobile number (e.g. 98765 43210 or +44 7700 900123)",
+  "auth/invalid-phone-number": "Enter a valid mobile number (e.g. 97412 35680 or +44 7700 900123)",
   "auth/missing-phone-number": "Enter your mobile number",
   "auth/too-many-requests": "Too many attempts from this device. Try again later.",
   "auth/quota-exceeded": "We can't send more codes right now. Try again later.",

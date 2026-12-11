@@ -43,7 +43,7 @@ describe("Student sign-up in three steps", () => {
 
   const student = {
     name: "Asha Kumar", email: "asha@student.test", password: PASSWORD, accountType: "STUDENT" as const,
-    phone: "+91 98765 43210", dateOfBirth: "2004-05-17", gender: "Female",
+    phone: "+91 97412 35680", dateOfBirth: "2004-05-17", gender: "Female",
     collegeName: "PSG College of Technology", collegeCity: "Coimbatore, Tamil Nadu, India", university: "Anna University",
     degree: "B.E.", branch: "Computer Science", graduationYear: 2027, rollNumber: "21CS001",
     addressLine: "12 Race Course Road", city: "Coimbatore", state: "Tamil Nadu", pincode: "641018", country: "India",

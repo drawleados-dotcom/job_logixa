@@ -1,8 +1,12 @@
 import { z } from "zod";
 import { optStr } from "./org";
+import { phoneError } from "../phone-format";
 
 const optYear = z.preprocess((v) => (v === "" || v == null || Number.isNaN(v) ? undefined : Number(v)), z.number().int().min(1980).max(2100).optional());
-export const phoneSchema = z.string().trim().regex(/^\+?[0-9][0-9\s\-()]{7,18}$/, "Enter a valid mobile number");
+export const phoneSchema = z.string().trim().superRefine((v, ctx) => {
+  const message = phoneError(v);
+  if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+});
 
 export const passwordSchema = z
   .string()
@@ -59,7 +63,10 @@ export const registerSchema = z
       return;
     }
     if (!v.phone) need("phone", "Mobile number is required");
-    else if (!phoneSchema.safeParse(v.phone).success) need("phone", "Enter a valid mobile number");
+    else {
+      const phoneMessage = phoneError(v.phone);
+      if (phoneMessage) need("phone", phoneMessage);
+    }
     if (!v.collegeId && !v.collegeName) need("collegeId", "Select your college / university (or type its name)");
     if (v.collegeId && !v.rollNumber) need("rollNumber", "Your college needs your roll number to verify you");
     if (!v.degree) need("degree", "Select your degree / course");

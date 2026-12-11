@@ -250,7 +250,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
                   readOnly={!!verifiedBy?.emailVerified} hint={verifiedBy?.emailVerified ? `Confirmed by ${PROVIDER_NAME[verifiedBy.provider as ProviderId]}` : undefined} />}
               {/* Under the email on phones; under the email + mobile row on wider screens */}
               {needCode && <EmailCodePanel ec={ec} className={cn(student && "sm:order-last sm:col-span-2")} />}
-              {student && <FInput form={form} name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="98765 43210" hint="Verified with a one-time code" required />}
+              {student && <FInput form={form} name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="97412 35680" hint="Verified with a one-time code" required />}
             </div>
             {(!account || googleFirst) && <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" hint="8+ characters with a letter and a number" required />}
             {student && (

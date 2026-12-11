@@ -106,7 +106,7 @@ function PhoneReset({ config }: { config: FirebaseWebConfig }) {
       <form onSubmit={send} className="space-y-1.5" noValidate>
         <Label htmlFor="reset-phone">Mobile number</Label>
         <div className="flex gap-2">
-          <Input id="reset-phone" value={number} onChange={(e) => { setNumber(e.target.value); if (otp.sentTo) otp.reset(); }} placeholder="98765 43210" inputMode="tel" autoComplete="tel" />
+          <Input id="reset-phone" value={number} onChange={(e) => { setNumber(e.target.value); if (otp.sentTo) otp.reset(); }} placeholder="97412 35680" inputMode="tel" autoComplete="tel" />
           <Button type="submit" variant="outline" loading={pending && !otp.sentTo} disabled={!number.trim()}>{otp.sentTo ? "Resend" : "Send code"}</Button>
         </div>
         <p className="text-xs text-muted-foreground">The mobile number you verified on your Logixa account. Indian numbers can be entered without +91.</p>
