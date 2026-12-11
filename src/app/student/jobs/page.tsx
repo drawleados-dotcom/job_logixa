@@ -20,10 +20,11 @@ const CRUMB = { all: "Search", recommended: "For you", applied: "Applied", withd
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const actor = await getActor();
-  // Find Jobs opens on Recommended for you (every open job until the student sets Job Preferences).
-  // A search from the header, saved jobs and the internship links list all open jobs, with no tab
-  // picked. Recommended leaves out the jobs the student has applied to or withdrawn from; those are
-  // under Applied jobs and Withdrawn jobs.
+  // Find Jobs opens on Recommended for you: only jobs the student is eligible for (every eligible open
+  // job until the student sets Job Preferences). A search from the header, saved jobs and the
+  // internship links list all open jobs, with no tab picked, and mark the ones the student is not
+  // eligible for. Recommended leaves out the jobs the student has applied to or withdrawn from; those
+  // are under Applied jobs and Withdrawn jobs.
   const filterKeys = ["location", "salaryMin", "stipendMin", "mode", "type", "experience"];
   const searching = Object.entries(sp).some(([k, v]) => !["page", "sort", "view", ...filterKeys].includes(k) && v);
   const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? (searching ? "all" : "recommended") }), listSavedSearches(actor)]);
@@ -98,8 +99,10 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         ) : res.view === "withdrawn" ? (
           <EmptyState icon={Undo2} title="No withdrawn applications" description="Applications you withdraw are listed here." />
         ) : recommended ? (
-          <EmptyState icon={Sparkles} title="No open jobs match your preferences yet" description="Add more roles, locations or skills to your job preferences, or search for a job from the top bar."
+          <EmptyState icon={Sparkles} title="No jobs you're eligible for match your preferences yet" description="Add more roles, locations or skills to your job preferences, or search from the top bar to see every job."
             action={<Button asChild><Link href="/student/preferences">Edit job preferences</Link></Button>} />
+        ) : tab === "recommended" && !searching ? (
+          <EmptyState icon={Sparkles} title="No open jobs you're eligible for right now" description="Search from the top bar to see every open job, including ones you aren't eligible for." />
         ) : (
           <EmptyState icon={Briefcase} title={searching ? "No jobs match your search" : "No open jobs right now"} description={searching ? "Try other keywords or a wider location." : "Check back soon."}
             action={searching ? <Button asChild variant="outline"><Link href="/student/jobs">Clear search</Link></Button> : undefined} />

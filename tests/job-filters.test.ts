@@ -4,15 +4,17 @@ import { createJob, searchJobs } from "@/lib/services/jobs";
 import { searchPublicJobs } from "@/lib/services/public-jobs";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
 import { addUploadedResume } from "@/lib/services/student";
+import { db } from "@/lib/db";
 import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
 
 let student: Actor;
+let company: Actor;
 const ids: Record<string, string> = {};
 
 beforeAll(async () => {
   await resetDb();
   const admin = await makeAdmin();
-  const company = await makeCompany(admin, "Nimbus Labs", "hr@nimbus.test");
+  company = await makeCompany(admin, "Nimbus Labs", "hr@nimbus.test");
   student = await makeStudent("Priya Sharma", "priya@student.test");
   const jobs = {
     yearly: jobInput({ title: "Frontend Engineer", location: "Bengaluru, Karnataka", salaryMin: 600000, salaryMax: 1200000 }),
@@ -32,6 +34,23 @@ const listed = async (params: Record<string, unknown>) => (await searchJobs(stud
 const only = (...keys: string[]) => keys.map((k) => ids[k]!).sort();
 
 describe("Find Jobs filters", () => {
+  it("Recommended for you lists only jobs the student is eligible for; a search shows them all", async () => {
+    // Fits the student's preferences (Software Engineer, React) but needs a CGPA of 9; the student has 8.2.
+    const senior = (await createJob(company, { ...jobInput({ title: "Senior Software Engineer", skills: ["React", "TypeScript"], minCgpa: 9 }), questions: [] }, { publish: true })).id;
+    try {
+      const recommended = await searchJobs(student, { view: "recommended" });
+      expect(recommended.items.map((j) => j.id)).not.toContain(senior);
+      expect(recommended.items.every((j) => j.eligibility.eligible)).toBe(true);
+      expect(recommended.total).toBe(recommended.items.length);
+      // Searching (the header search uses the "all" view) shows it, marked not eligible.
+      const searched = (await searchJobs(student, { view: "all", q: "Senior Software" })).items;
+      expect(searched.map((j) => j.id)).toEqual([senior]);
+      expect(searched[0]!.eligibility.eligible).toBe(false);
+    } finally {
+      await db.job.delete({ where: { id: senior } });
+    }
+  });
+
   it("filters on yearly pay, counting monthly salaries and internship stipends a year's worth", async () => {
     expect(await listed({ salaryMin: "500000" })).toEqual(only("yearly", "monthly"));
     expect(await listed({ salaryMin: "300000" })).toEqual(only("yearly", "monthly", "low", "intern"));

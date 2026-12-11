@@ -260,7 +260,13 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   // All jobs and Recommended leave out jobs the student has applied to or withdrawn from: those have their own lists.
   const and: Prisma.JobWhereInput[] = [marketplaceWhere(student), { applications: { none: { studentId } } }];
   if (view === "recommended") and.push(...preferencesWhere(student));
-  const where: Prisma.JobWhereInput = { AND: [...and, ...filters] };
+  let where: Prisma.JobWhereInput = { AND: [...and, ...filters] };
+  // Recommended for you (also its fallback to all jobs before preferences are set) lists only jobs the
+  // student is eligible for. A keyword search shows every job, the ineligible ones marked "Not eligible".
+  if (f.view === "recommended" && !f.q) {
+    const rows = await db.job.findMany({ where, select: { id: true, minCgpa: true, graduationYears: true, eligibleDepartments: true, maxBacklogs: true, experienceMin: true, eligibleDegrees: true } });
+    where = { AND: [where, { id: { in: rows.filter((r) => checkEligibility(r, student).eligible).map((r) => r.id) } }] };
+  }
   // Recommended jobs open on "Best match"; it can also be picked on all jobs.
   const byMatch = prefs && (f.sort === "match" || (view === "recommended" && !f.sort));
   // Jobs the student is eligible for come first, then the ones they are not, each part in the chosen order.
