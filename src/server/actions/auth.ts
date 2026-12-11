@@ -9,7 +9,7 @@ import {
   acceptAccountInvite, changePassword, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount, showUnsentVerification,
   requestPasswordReset, resendVerification, resetPassword, startSession, findAccountByPhone, resetPasswordWithPhone,
 } from "@/lib/auth/service";
-import { MFA_COOKIE, PROVIDER_LABEL, SIGNUP_COOKIE, isOAuthProvider, signupProviders, unlinkIdentity, unseal, type PendingSignup } from "@/lib/auth/oauth";
+import { MFA_COOKIE, SIGNUP_COOKIE, enabledProviders, isOAuthProvider, unlinkIdentity, unseal, type PendingSignup } from "@/lib/auth/oauth";
 import { cookies } from "next/headers";
 import { requestPhoneOtp, verifyPhoneOtp, verifyPhoneWithFirebase } from "@/lib/auth/phone";
 import { firebasePasswordResetConfig } from "@/lib/firebase/config";
@@ -44,16 +44,14 @@ export async function registerAction(values: RegisterInput) {
       return { email: input.email, devVerifyUrl: null as string | null, redirectTo: null as string | null };
     }
     const store = await cookies();
-    // The Google / LinkedIn / GitHub / Microsoft account the callback left in the signup cookie: signed up with it
+    // The Google / Microsoft account the callback left in the signup cookie: signed up with it
     // (no password), or connected first on the form (with a password).
     let pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
     if (pending && !isOAuthProvider(pending.provider)) pending = null;
-    if (!input.password && !pending) throw new AppError("Your Google / LinkedIn / GitHub sign-in has expired. Continue with it again, or choose a password.");
-    // Every new account is connected to Google, LinkedIn or GitHub when one of them is set up on this server.
-    const first = signupProviders();
-    if (first.length && !(pending && first.includes(pending.provider))) {
-      const names = first.map((p) => PROVIDER_LABEL[p]).join(" or ");
-      throw new AppError(`Connect your ${names} account to finish signing up. If you connected it more than 2 hours ago, connect it again.`);
+    if (!input.password && !pending) throw new AppError("Your Google / Microsoft sign-in has expired. Continue with it again, or choose a password.");
+    // Every new account is connected to Google when Google sign-in is set up on this server.
+    if (enabledProviders().includes("google") && pending?.provider !== "google") {
+      throw new AppError("Connect your Google account to finish signing up. If you connected it more than 2 hours ago, connect it again.");
     }
     // The email is confirmed before the account exists (the 6-digit code, or Google / Microsoft), so they're signed straight in.
     const { user } = await registerAccount(input, { ip: meta.ip, identity: pending ?? undefined, requireConfirmedEmail: true });

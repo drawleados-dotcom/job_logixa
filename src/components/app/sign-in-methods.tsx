@@ -4,12 +4,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProviderIcon, PROVIDER_NAME, isProviderId, providerErrorMessage, type ProviderId } from "@/components/auth/provider-buttons";
+import { ProviderIcon, PROVIDER_NAME, providerErrorMessage, type ProviderId } from "@/components/auth/provider-buttons";
 import { unlinkIdentityAction } from "@/server/actions/auth";
 
 type Connected = { provider: ProviderId; email: string | null };
 
-/** Google / Microsoft / LinkedIn / GitHub accounts connected for sign-in; connect goes through the provider and back here. */
+/** Google / Microsoft accounts connected for sign-in; connect goes through the provider and back here. */
 export function SignInMethods({ providers, connected, hasPassword }: { providers: ProviderId[]; connected: Connected[]; hasPassword: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -21,7 +21,7 @@ export function SignInMethods({ providers, connected, hasPassword }: { providers
     const ok = params.get("connected");
     const error = providerErrorMessage(params.get("oauth_error") ?? undefined, params.get("provider") ?? undefined);
     if (!ok && !error) return;
-    if (isProviderId(ok)) toast.success(`${PROVIDER_NAME[ok]} connected. You can now sign in with it.`);
+    if (ok === "google" || ok === "microsoft") toast.success(`${PROVIDER_NAME[ok]} connected. You can now sign in with it.`);
     if (error) toast.error(error);
     router.replace(pathname, { scroll: false });
   }, [params, pathname, router]);

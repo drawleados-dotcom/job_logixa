@@ -412,12 +412,12 @@ model Session {
   @@index([userId])
 }
 
-/// A Google, Microsoft, LinkedIn or GitHub account the user signs in with. One per provider per user.
+/// A Google or Microsoft account the user signs in with (OpenID Connect). One per provider per user.
 model AuthIdentity {
   id        String   @id @default(cuid()) @map("_id")
   userId    String
-  provider  String // google | microsoft | linkedin | github
-  subject   String // the provider's stable user id (Microsoft: tenant id:object id; GitHub: numeric user id)
+  provider  String // google | microsoft
+  subject   String // the provider's stable user id (Microsoft: tenant id:object id)
   email     String? // as the provider reported it when linked
   createdAt DateTime @default(now())
   lastUsedAt DateTime?
