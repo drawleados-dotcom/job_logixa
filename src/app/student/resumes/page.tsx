@@ -16,10 +16,24 @@ import { scoreLabel, scoreTone } from "@/lib/ats/score";
 export default async function ResumesPage() {
   const actor = await getActor();
   const resumes = await db.resume.findMany({ where: { studentId: actor!.studentId! }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], include: { _count: { select: { applications: true } } } });
+  const p = await db.studentProfile.findUnique({
+    where: { id: actor!.studentId! },
+    select: { phone: true, city: true, state: true, country: true, linkedinUrl: true, githubUrl: true, websiteUrl: true, bio: true, skills: true },
+  });
+  // Pre-fill the builder's required fields from the profile.
+  const builderDefaults = {
+    fullName: actor!.name,
+    email: actor!.email,
+    phone: p?.phone ?? "",
+    location: [p?.city, p?.state, p?.country].filter(Boolean).join(", "),
+    links: [p?.linkedinUrl, p?.githubUrl, p?.websiteUrl].filter(Boolean).join(" · "),
+    summary: p?.bio ?? "",
+    skills: (p?.skills ?? []).join(", "),
+  };
   const urls = await Promise.all(resumes.map(async (r) => ({ view: await privateUrl(r.fileKey), download: await privateUrl(r.fileKey, `${r.name.replace(/[^\w.-]+/g, "_")}${r.mimeType === "application/pdf" ? ".pdf" : ".docx"}`) })));
   return (
     <>
-      <PageHeader title="Resumes" description="Store multiple versions and choose which one to send with each application." actions={<ResumeBuilder defaults={{ fullName: actor!.name, email: actor!.email }} />} />
+      <PageHeader title="Resumes" description="Store multiple versions and choose which one to send with each application." actions={<ResumeBuilder defaults={builderDefaults} />} />
       <Card className="mb-6">
         <CardHeader><CardTitle>Upload a resume</CardTitle></CardHeader>
         <CardContent>

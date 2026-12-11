@@ -283,7 +283,7 @@ export async function buildResume(actor: Actor | null, input: ResumeBuilderInput
   const period = (s?: Date | null, e?: Date | null, cur?: boolean) => [s ? formatDate(s, "MMM yyyy") : null, cur ? "Present" : e ? formatDate(e, "MMM yyyy") : null].filter(Boolean).join(" - ");
   const pdf = await generateResumePdf({
     fullName: v.fullName, headline: p.headline, email: v.email, phone: v.phone, location: v.location, links: v.links, summary: v.summary,
-    skills: (v.skills ?? p.skills.join(", ")).split(",").map((s) => s.trim()).filter(Boolean),
+    skills: v.skills.split(",").map((s) => s.trim()).filter(Boolean),
     education: v.includeEducation ? p.educations : [],
     experience: v.includeExperience ? p.experiences.map((e) => ({ title: e.title, company: e.company, location: e.location, period: period(e.startDate, e.endDate, e.current), description: e.description })) : [],
     projects: v.includeProjects ? p.projects.map((pr) => ({ title: pr.title, description: pr.description, skills: pr.skills, links: [pr.githubUrl, pr.liveUrl].filter(Boolean).join("  ") })) : [],

@@ -8,10 +8,12 @@ import { FPlace } from "@/components/app/place-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
-export function ResumeBuilder({ defaults }: { defaults: { fullName: string; email: string } }) {
+type Defaults = { fullName: string; email: string; phone: string; location: string; links: string; summary: string; skills: string };
+
+export function ResumeBuilder({ defaults }: { defaults: Defaults }) {
   const [open, setOpen] = React.useState(false);
   const { form, onSubmit, pending } = useActionForm(resumeBuilderSchema, buildResumeAction, {
-    defaultValues: { name: "Generated resume", fullName: defaults.fullName, email: defaults.email, includeEducation: true, includeExperience: true, includeProjects: true, includeCertifications: true, includeAchievements: true, makeDefault: false },
+    defaultValues: { name: "Generated resume", ...defaults, includeEducation: true, includeExperience: true, includeProjects: true, includeCertifications: true, includeAchievements: true, makeDefault: false },
     onSuccess: () => setOpen(false),
   });
   return (
@@ -26,11 +28,11 @@ export function ResumeBuilder({ defaults }: { defaults: { fullName: string; emai
           <FInput form={form} name="name" label="Version name" required />
           <FInput form={form} name="fullName" label="Full name" required />
           <FInput form={form} name="email" label="Email" type="email" required />
-          <FInput form={form} name="phone" label="Phone" />
-          <FPlace form={form} name="location" label="Location" store="label" />
-          <FInput form={form} name="links" label="Links" placeholder="github.com/you · linkedin.com/in/you" />
-          <FTextarea form={form} name="summary" label="Professional summary" rows={3} className="sm:col-span-2" />
-          <FInput form={form} name="skills" label="Skills override" hint="Leave empty to use your profile skills" className="sm:col-span-2" />
+          <FInput form={form} name="phone" label="Phone" type="tel" required />
+          <FPlace form={form} name="location" label="Location" store="label" required />
+          <FInput form={form} name="links" label="Links" placeholder="github.com/you · linkedin.com/in/you" required />
+          <FTextarea form={form} name="summary" label="Professional summary" rows={3} className="sm:col-span-2" required />
+          <FInput form={form} name="skills" label="Skills" placeholder="React, Node.js, SQL" hint="Comma-separated; filled from your profile skills" className="sm:col-span-2" required />
           <div className="grid grid-cols-2 gap-2 sm:col-span-2 sm:grid-cols-3">
             <FCheckbox form={form} name="includeEducation" label="Education" />
             <FCheckbox form={form} name="includeExperience" label="Experience" />
