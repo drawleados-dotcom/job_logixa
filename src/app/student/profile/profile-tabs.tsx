@@ -5,21 +5,50 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 /**
  * The profile's tab bar. Links to a section (#academic, #resume, … from the completion list,
  * notifications and emails) open the tab that holds it and scroll to it.
+ *
+ * In-page clicks are caught here rather than through `hashchange`: Next.js <Link href="#x">
+ * updates the hash with history.pushState, which fires no `hashchange`, and clicking the
+ * same link twice changes nothing either.
  */
 export function ProfileTabs({ tabs, sectionTab, children }: { tabs: { value: string; label: string }[]; sectionTab: Record<string, string>; children: React.ReactNode }) {
   const [tab, setTab] = React.useState(tabs[0]!.value);
+  // The section to scroll to once its tab has rendered; `n` re-triggers the same section.
+  const [jump, setJump] = React.useState<{ id: string; n: number } | null>(null);
+
   React.useEffect(() => {
-    const sync = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
+    const open = (id: string) => {
       const target = sectionTab[id];
-      if (!target) return;
+      if (!target) return false;
       setTab(target);
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      setJump((j) => ({ id, n: (j?.n ?? 0) + 1 }));
+      return true;
     };
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    const fromHash = () => open(decodeURIComponent(window.location.hash.slice(1)));
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href^='#']");
+      if (!a) return;
+      const id = decodeURIComponent(a.getAttribute("href")!.slice(1));
+      if (!open(id)) return;
+      e.preventDefault();
+      if (window.location.hash !== `#${id}`) history.pushState(history.state, "", `#${id}`);
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    // Capture phase, so this runs before Next.js's own Link click handler.
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("hashchange", fromHash);
+      document.removeEventListener("click", onClick, true);
+    };
   }, [sectionTab]);
+
+  React.useEffect(() => {
+    if (!jump) return;
+    const raf = requestAnimationFrame(() => document.getElementById(jump.id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    return () => cancelAnimationFrame(raf);
+  }, [jump]);
+
   return (
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList variant="boxes" aria-label="Profile sections">
