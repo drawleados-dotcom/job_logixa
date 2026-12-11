@@ -119,10 +119,13 @@ function SearchForm() {
     close();
   }
 
-  const field = "h-11 w-full min-w-0 bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground lg:px-5";
-  const divider = <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-border lg:block" />;
+  // Each field is its own lightly tinted pill, so the three read as separate boxes; focus lifts it to white.
+  const field = cn(
+    "h-11 w-full min-w-0 rounded-full border border-transparent bg-muted/70 px-4 text-sm shadow-none outline-none transition-colors placeholder:text-muted-foreground lg:px-5",
+    "hover:border-foreground/10 hover:bg-muted focus:border-primary/40 focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:border-primary/40 focus-visible:ring-primary/10",
+  );
   return (
-    <form role="search" onSubmit={submit} className="flex flex-col lg:flex-row lg:items-center">
+    <form role="search" onSubmit={submit} className="flex flex-col gap-2 lg:flex-row lg:items-center">
       <Suggest
         field="keyword"
         name="q"
@@ -130,22 +133,20 @@ function SearchForm() {
         aria-label="Keyword, designation or company"
         placeholder="Enter keyword / designation / companies"
         inputClassName={field}
-        className="border-b lg:flex-[1.4] lg:border-0"
+        className="lg:flex-[1.4]"
       />
-      {divider}
-      <div className="relative border-b lg:flex-1 lg:border-0">
+      <div className="relative lg:flex-1">
         <NativeSelect
           name="experience"
           value={experience}
           onChange={(e) => setExperience(e.target.value)}
           aria-label="Experience"
-          className={cn(field, "cursor-pointer appearance-none pr-10 lg:pr-10", !experience && "text-muted-foreground")}
+          className={cn(field, "cursor-pointer appearance-none pr-4 lg:pr-5", !experience && "text-muted-foreground")}
         >
           <option value="">Select experience</option>
           {EXPERIENCE.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </NativeSelect>
       </div>
-      {divider}
       <Suggest
         field="location"
         name="location"
@@ -155,7 +156,7 @@ function SearchForm() {
         inputClassName={field}
         className="lg:flex-1"
       />
-      <Button type="submit" className="mt-2 h-11 rounded-full px-6 text-sm font-semibold lg:ml-2 lg:mt-0">
+      <Button type="submit" className="h-11 rounded-full px-6 text-sm font-semibold">
         <Search /> Search
       </Button>
     </form>
