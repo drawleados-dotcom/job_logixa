@@ -19,6 +19,18 @@ export async function userStatusAction(userId: string, status: UserStatus) {
 export async function deleteStudentAction(userId: string, confirmEmail: string) {
   return run(async () => { await admin.deleteStudentAccount(await getActor(), userId, confirmEmail, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, "Student account deleted");
 }
+/** Super Admin delete and bulk delete: organizations, user accounts, or org members' accounts. `confirm` must be DELETE. */
+export async function bulkDeleteAction(kind: "org" | "user" | "member", ids: string[], confirm: string) {
+  return run(async () => {
+    const actor = await getActor();
+    const ip = (await requestMeta()).ip;
+    const r = kind === "org" ? await admin.deleteOrganizations(actor, ids, confirm, ip)
+      : kind === "member" ? await admin.deleteOrgMembers(actor, ids, confirm, ip)
+      : await admin.deleteUsers(actor, ids, confirm, ip);
+    revalidatePath("/admin", "layout");
+    return r;
+  });
+}
 export async function adminMemberRoleAction(memberId: string, role: string) {
   return run(async () => { await admin.setMemberRoleAsAdmin(await getActor(), memberId, role); revalidatePath("/admin/recruiters"); return true; }, "Role updated");
 }

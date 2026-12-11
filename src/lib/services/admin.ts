@@ -56,7 +56,15 @@ export async function setUserStatus(actor: Actor | null, userId: string, status:
  */
 export async function deleteStudentAccount(actor: Actor | null, userId: string, confirmEmail: string, ip?: string) {
   const admin = requireAdmin(actor);
-  const u = await db.user.findUnique({
+  const u = await loadStudent(userId);
+  if (!u) throw new NotFoundError("Student");
+  if (u.role !== "STUDENT") throw new AppError("Only student accounts can be deleted here");
+  if (confirmEmail.trim().toLowerCase() !== u.email) throw new AppError("Type the student's email exactly to confirm");
+  await purgeStudent(u, admin.id, ip);
+}
+
+function loadStudent(userId: string) {
+  return db.user.findUnique({
     where: { id: userId },
     include: {
       studentProfile: {
@@ -71,10 +79,9 @@ export async function deleteStudentAccount(actor: Actor | null, userId: string, 
       },
     },
   });
-  if (!u) throw new NotFoundError("Student");
-  if (u.role !== "STUDENT") throw new AppError("Only student accounts can be deleted here");
-  if (confirmEmail.trim().toLowerCase() !== u.email) throw new AppError("Type the student's email exactly to confirm");
+}
 
+async function purgeStudent(u: NonNullable<Awaited<ReturnType<typeof loadStudent>>>, adminId: string, ip?: string) {
   const p = u.studentProfile;
   const files = [
     u.avatarKey,
@@ -94,13 +101,137 @@ export async function deleteStudentAccount(actor: Actor | null, userId: string, 
     await tx.notification.deleteMany({ where: { OR: linkedIds.map((id) => ({ link: { contains: id } })) } });
     await tx.user.delete({ where: { id: u.id } }); // cascades everything that belongs to the student
     await audit({
-      actorId: admin.id, action: "admin.student_deleted", entityType: "User", entityId: u.id, ip,
+      actorId: adminId, action: "admin.student_deleted", entityType: "User", entityId: u.id, ip,
       meta: { name: u.name, email: u.email, college: p?.college?.name ?? null, applications: p?.applications.length ?? 0, offers: p?.applications.filter((a) => a.offer).length ?? 0, placementStatus: p?.placementStatus ?? null },
     }, tx);
   }, { timeout: 60_000 });
 
   // Files go once the records are gone; a file that fails to delete only leaves an unreachable blob.
-  await Promise.all(files.map((k) => storage().remove(k).catch((e) => console.error("[storage] remove failed", k, e))));
+  await removeFiles(files);
+}
+
+function removeFiles(keys: (string | null | undefined)[]) {
+  return Promise.all(keys.filter((k): k is string => !!k).map((k) => storage().remove(k).catch((e) => console.error("[storage] remove failed", k, e))));
+}
+
+// ───────── Delete and bulk delete (Super Admin) ─────────
+
+export type BulkDeleteResult = { deleted: number; skipped: { name: string; reason: string }[] };
+const MAX_BULK_DELETE = 100;
+
+/** The ids to delete, de-duplicated; the typed confirmation must be DELETE. */
+function deleteIds(ids: string[], confirm: string) {
+  if (confirm.trim() !== "DELETE") throw new AppError("Type DELETE to confirm");
+  const unique = [...new Set(ids.filter((id) => typeof id === "string" && id))];
+  if (!unique.length) throw new AppError("Select at least one row");
+  if (unique.length > MAX_BULK_DELETE) throw new AppError(`Delete at most ${MAX_BULK_DELETE} at a time`);
+  return unique;
+}
+
+const errorText = (e: unknown) => (e instanceof AppError ? e.message : "Could not delete");
+
+/**
+ * Permanently deletes user accounts, one at a time. Students go with everything that belongs to them
+ * (as deleteStudentAccount). Staff accounts take their memberships, notes and interview feedback;
+ * jobs, interviews and messages they created stay, without the author. Skipped: Super Admins, the
+ * admin's own account, and the only owner of an organization (delete the organization instead).
+ */
+export async function deleteUsers(actor: Actor | null, userIds: string[], confirm: string, ip?: string): Promise<BulkDeleteResult> {
+  const admin = requireSuperAdmin(actor);
+  const ids = deleteIds(userIds, confirm);
+  const result: BulkDeleteResult = { deleted: 0, skipped: [] };
+  for (const id of ids) {
+    const u = await db.user.findUnique({ where: { id }, include: { memberships: { include: { org: { select: { id: true, name: true } } } } } });
+    if (!u) continue; // already gone
+    try {
+      if (u.id === admin.id) throw new AppError("You cannot delete your own account");
+      if (u.role === "SUPER_ADMIN") throw new AppError("Super Admin accounts are managed via the CLI");
+      for (const m of u.memberships.filter((x) => x.role === "OWNER")) {
+        const owners = await db.orgMember.count({ where: { orgId: m.orgId, role: "OWNER", userId: { not: u.id } } });
+        if (!owners) throw new AppError(`Only owner of ${m.org.name}: delete the organization or make someone else owner first`);
+      }
+      if (u.role === "STUDENT") {
+        const s = await loadStudent(u.id);
+        if (s) await purgeStudent(s, admin.id, ip);
+      } else {
+        await db.$transaction(async (tx) => {
+          await tx.activity.deleteMany({ where: { subjectUserId: u.id } });
+          await tx.user.delete({ where: { id: u.id } });
+          await audit({
+            actorId: admin.id, action: "admin.user_deleted", entityType: "User", entityId: u.id, ip,
+            meta: { name: u.name, email: u.email, role: u.role, organizations: u.memberships.map((m) => `${m.org.name} (${m.role.toLowerCase()})`) },
+          }, tx);
+        }, { timeout: 60_000 });
+        await removeFiles([u.avatarKey]);
+      }
+      result.deleted++;
+    } catch (e) {
+      result.skipped.push({ name: u.email, reason: errorText(e) });
+    }
+  }
+  return result;
+}
+
+/** Recruiters & staff: deletes the accounts of these org members (see deleteUsers). */
+export async function deleteOrgMembers(actor: Actor | null, memberIds: string[], confirm: string, ip?: string) {
+  requireSuperAdmin(actor);
+  const ids = deleteIds(memberIds, confirm);
+  const members = await db.orgMember.findMany({ where: { id: { in: ids } }, select: { userId: true } });
+  if (!members.length) return { deleted: 0, skipped: [] } satisfies BulkDeleteResult;
+  return deleteUsers(actor, members.map((m) => m.userId), confirm, ip);
+}
+
+/**
+ * Permanently deletes organizations, one at a time. The schema cascades the organization's jobs and
+ * every application to them, drives, events, documents, departments, templates and subscription;
+ * students linked to a college are kept and unlinked. Team members who belong to no other
+ * organization are deleted too, since their account has nothing left to open. The audit log keeps
+ * who deleted what.
+ */
+export async function deleteOrganizations(actor: Actor | null, orgIds: string[], confirm: string, ip?: string): Promise<BulkDeleteResult> {
+  const admin = requireSuperAdmin(actor);
+  const ids = deleteIds(orgIds, confirm);
+  const result: BulkDeleteResult = { deleted: 0, skipped: [] };
+  for (const id of ids) {
+    const org = await db.organization.findUnique({
+      where: { id },
+      include: {
+        documents: { select: { fileKey: true } },
+        members: { include: { user: { select: { id: true, role: true, avatarKey: true, _count: { select: { memberships: true } } } } } },
+        jobs: { select: { applications: { select: { offer: { select: { letterKey: true } } } } } },
+        _count: { select: { jobs: true, students: true } },
+      },
+    });
+    if (!org) continue;
+    try {
+      // Members with no other organization go too; admins and the actor never do.
+      const orphans = org.members
+        .map((m) => m.user)
+        .filter((u) => u._count.memberships === 1 && u.id !== admin.id && (u.role === "COMPANY" || u.role === "COLLEGE"));
+      const applications = org.jobs.reduce((n, j) => n + j.applications.length, 0);
+      await db.$transaction(async (tx) => {
+        await tx.organization.delete({ where: { id: org.id } }); // cascades everything that belongs to it
+        if (orphans.length) {
+          await tx.activity.deleteMany({ where: { subjectUserId: { in: orphans.map((u) => u.id) } } });
+          for (const u of orphans) await tx.user.delete({ where: { id: u.id } }); // one by one, so each cascades
+        }
+        await audit({
+          actorId: admin.id, action: "admin.org_deleted", entityType: "Organization", entityId: org.id, ip,
+          meta: { name: org.name, type: org.type, email: org.officialEmail, jobs: org._count.jobs, applications, students: org._count.students, accountsDeleted: orphans.length },
+        }, tx);
+      }, { timeout: 120_000 });
+      await removeFiles([
+        org.logoKey,
+        ...org.documents.map((d) => d.fileKey),
+        ...org.jobs.flatMap((j) => j.applications.map((a) => a.offer?.letterKey)),
+        ...orphans.map((u) => u.avatarKey),
+      ]);
+      result.deleted++;
+    } catch (e) {
+      result.skipped.push({ name: org.name, reason: errorText(e) });
+    }
+  }
+  return result;
 }
 
 export async function setMemberRoleAsAdmin(actor: Actor | null, memberId: string, role: string) {
