@@ -76,7 +76,7 @@ describe("Mobile number verification and password reset with Firebase", () => {
   });
 
   it("refuses numbers that aren't verified on exactly one account", async () => {
-    await expect(findAccountByPhone(idToken({ phone_number: "+919999999999" }), opts)).rejects.toThrow(/No account has this verified mobile number/);
+    await expect(findAccountByPhone(idToken({ phone_number: "+919741200000" }), opts)).rejects.toThrow(/No account has this verified mobile number/);
 
     const u = await db.user.findUniqueOrThrow({ where: { email: "fb@student.test" } });
     await db.user.update({ where: { id: u.id }, data: { phoneVerifiedAt: null } }); // unverified number: could be a typo for someone else's
