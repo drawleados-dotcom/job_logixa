@@ -272,17 +272,18 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
                 extra={partners} remote={!partnerOnly} placeholder="e.g. PSG College of Technology" aria-label="College or institution" invalid={!!errors.collegeId} />
             </Field>
             {collegeId && <p className="-mt-2 flex items-center gap-1.5 text-xs font-medium text-brand-teal"><Check className="h-3.5 w-3.5" /> On Logixa: your college verifies you before you can join its campus drives.</p>}
+            {/* Full width like the college field: university and place names are long. */}
+            <Field label="University" hint="The university your college is affiliated to" error={errors.university?.message}>
+              <Controller control={form.control} name="university" render={({ field }) => (
+                <PlaceInput kind="university" value={(field.value as string) ?? ""} onChange={field.onChange} placeholder="e.g. Anna University" aria-label="University" />
+              )} />
+            </Field>
+            <Field label="College location" hint="City where your college is" error={errors.collegeCity?.message}>
+              <Controller control={form.control} name="collegeCity" render={({ field }) => (
+                <PlaceInput kind="city" value={(field.value as string) ?? ""} onChange={field.onChange} onPick={(p) => field.onChange(p.label)} placeholder="e.g. Coimbatore" aria-label="College location" />
+              )} />
+            </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="University" hint="The university your college is affiliated to" error={errors.university?.message}>
-                <Controller control={form.control} name="university" render={({ field }) => (
-                  <PlaceInput kind="university" value={(field.value as string) ?? ""} onChange={field.onChange} placeholder="e.g. Anna University" aria-label="University" />
-                )} />
-              </Field>
-              <Field label="College location" hint="City where your college is" error={errors.collegeCity?.message}>
-                <Controller control={form.control} name="collegeCity" render={({ field }) => (
-                  <PlaceInput kind="city" value={(field.value as string) ?? ""} onChange={field.onChange} onPick={(p) => field.onChange(p.label)} placeholder="e.g. Coimbatore" aria-label="College location" />
-                )} />
-              </Field>
               <FSelect form={form} name="degree" label="Degree / course" placeholder="Select" options={degrees.map((d) => ({ value: d, label: d }))} required />
               <FSelect form={form} name="branch" label="Branch / specialization" placeholder="Select" options={branches.map((b) => ({ value: b, label: b }))} required />
               <FSelect form={form} name="graduationYear" label="Graduation year" placeholder="Select" options={years.map((y) => ({ value: String(y), label: String(y) }))} required />
