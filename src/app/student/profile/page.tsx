@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getActor } from "@/lib/auth/current";
 import { profileCompletion } from "@/lib/services/student";
+import { MIN_SKILLS, REQUIRED_DOCUMENTS, type StrengthSectionId } from "@/lib/profile-strength";
 import { getAllSettings } from "@/lib/services/settings";
 import { assetUrl, privateUrl } from "@/lib/storage";
 import { deleteResumeAction, setDefaultResumeAction } from "@/server/actions/student";
@@ -21,6 +22,7 @@ import { CodingProfilesEditor, SkillsEditor } from "./skills";
 import { DocumentsPanel } from "./documents";
 import { PhotoButton, ResumeUpload } from "./uploads";
 import { ProfileTabs } from "./profile-tabs";
+import { OptOutToggle } from "./opt-out";
 import { AchievementList, CertificationList, EducationList, ExperienceList, ProjectList } from "./sections";
 
 /** Old ?tab= links (notifications, emails) land on the matching section. */
@@ -29,15 +31,13 @@ const TAB_SECTION: Record<string, string> = { personal: "personal", academic: "a
 /** Which tab holds each section (for #section links). */
 const SECTION_TAB: Record<string, string> = {
   top: "overview", personal: "overview", academic: "academic", skills: "skills", coding: "skills",
-  experience: "experience", projects: "experience", documents: "documents", resume: "documents", links: "links",
+  experience: "experience", projects: "experience", documents: "documents", resume: "documents", "required-documents": "documents", links: "links",
 };
 
-/** Where each "still missing" item of the completion score is fixed. */
-const FIX: Record<string, string> = {
-  "Profile photo": "#top", Headline: "#personal", "About / bio": "#personal", Phone: "/student/settings#mobile", Location: "#personal", Address: "#personal",
-  Institution: "#academic", "Graduation year": "#academic", CGPA: "#academic", "Degree & branch": "#academic", Education: "#academic",
-  "Skills (3+)": "#skills", "Skill proficiency": "#skills", "Mobile verified": "/student/settings#mobile", "Preferred roles": "/student/preferences",
-  "Salary expectations": "/student/preferences", Projects: "#projects", "Certifications or experience": "#experience", Resume: "#resume", "Documents (transcript / certificates)": "#documents",
+/** Where a profile strength section is filled in (the element its link opens). */
+const SECTION_ANCHOR: Record<StrengthSectionId, string> = {
+  personal: "personal", academic: "academic", skills: "skills", experience: "experience", projects: "projects",
+  coding: "coding", resume: "resume", documents: "required-documents", links: "links",
 };
 
 const CODING_URL: Record<string, (h: string) => string> = {
@@ -154,17 +154,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const linkCount = [p.linkedinUrl, p.githubUrl, p.websiteUrl].filter(Boolean).length;
   const who = [p.gender, p.dateOfBirth && `${age(p.dateOfBirth)} years`].filter(Boolean).join(", ");
 
-  const strength: { id: string; label: string; done: boolean }[] = [
-    { id: "personal", label: "Personal", done: !!(p.bio && p.city && p.dateOfBirth) },
-    { id: "academic", label: "Academic", done: !!(institution && p.degree && p.graduationYear) },
-    { id: "skills", label: "Skills", done: p.skillDetails.length > 0 },
-    { id: "experience", label: "Experience", done: p.experiences.length > 0 },
-    { id: "projects", label: "Projects", done: p.projects.length > 0 },
-    { id: "coding", label: "Coding", done: p.codingProfiles.length > 0 },
-    { id: "resume", label: "Resume", done: resumes.length > 0 },
-    { id: "documents", label: "Documents", done: docs.length > 0 },
-    { id: "links", label: "Links", done: linkCount > 0 },
-  ];
+  const done = completion.sections.filter((s) => s.done).length;
+  // Each missing item links to where it's filled in (the mobile number lives in Settings).
+  const todo = completion.sections.flatMap((s) => s.missing.map((m) => ({ label: m, href: m === "Mobile number" ? "/student/settings#mobile" : `#${SECTION_ANCHOR[s.id]}`, open: m !== "Mobile number" })));
   const defaultResume = resumes.length ? { r: resumes[0]!, urls: resumeUrls[0]! } : null;
 
   return (
@@ -220,19 +212,20 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <div className="panel flex items-center justify-between px-5 py-4">
           <div>
             <div className="font-medium">Profile strength</div>
-            <div className="text-xs text-muted-foreground">{completion.missing.length ? `${completion.missing.length} thing${completion.missing.length === 1 ? "" : "s"} left to add` : "Everything is filled in"}</div>
+            <div className="text-xs text-muted-foreground">{done === completion.sections.length ? "Every section is complete" : `${done} of ${completion.sections.length} sections complete`}</div>
           </div>
           <div className="text-right"><div className="font-display text-3xl font-medium tabular-nums leading-none">{completion.percent}%</div><div className="mt-1 text-[11px] text-muted-foreground">Complete</div></div>
         </div>
 
         <nav aria-label="Profile sections" className="panel space-y-1.5 p-2">
-          {strength.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="group flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-muted">
+          {completion.sections.map((s) => (
+            <a key={s.id} href={`#${SECTION_ANCHOR[s.id]}`} data-open-form="" title={s.done ? `${s.label}: complete` : `Still needed: ${s.missing.join(", ")}`}
+              className="group flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-muted">
               <span className="flex w-[7.5rem] shrink-0 items-center justify-between gap-1 rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm ring-1 ring-black/[0.05]">
                 {s.label}
-                <span className={cn("flex items-center gap-1 text-[11px]", s.done ? "text-brand-teal" : "text-destructive")}><span className="h-1.5 w-1.5 rounded-full bg-current" />{s.done ? "Done" : "Add"}</span>
+                <span className={cn("flex items-center gap-1 text-[11px]", s.done ? "text-brand-teal" : "text-muted-foreground")}><span className="h-1.5 w-1.5 rounded-full bg-current" />{s.done ? "Done" : "Add"}</span>
               </span>
-              <HatchBar value={s.done ? 100 : 22} tone={s.done ? "teal" : "rose"} className="h-8 flex-1 bg-transparent" label={`${s.label}: ${s.done ? "done" : "missing"}`} />
+              <HatchBar value={100} tone={s.done ? "teal" : "grey"} className="h-8 flex-1 bg-transparent" label={`${s.label}: ${s.done ? "complete" : `still needed: ${s.missing.join(", ")}`}`} />
             </a>
           ))}
         </nav>
@@ -245,20 +238,20 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           tabs={[{ value: "overview", label: "Overview" }, { value: "academic", label: "Academic" }, { value: "skills", label: "Skills" }, { value: "experience", label: "Experience" }, { value: "documents", label: "Documents" }, { value: "links", label: "Links" }]}
         >
           <TabsContent value="overview" className="space-y-5">
-            {completion.missing.length > 0 && (
+            {todo.length > 0 && (
               <div className="panel flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
                 <div className="sm:w-56">
                   <div className="font-display text-lg font-semibold">Complete your profile</div>
                   <p className="text-sm text-muted-foreground">Complete profiles get noticed first by recruiters.</p>
                 </div>
                 <ul className="flex flex-1 flex-wrap gap-2">
-                  {completion.missing.slice(0, 8).map((m) => (
-                    <li key={m}><Link href={FIX[m] ?? "#top"} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm transition-colors hover:bg-brand-teal hover:text-white"><span className="h-1.5 w-1.5 rounded-full bg-current" />{m}</Link></li>
+                  {todo.slice(0, 8).map((m) => (
+                    <li key={m.label}><Link href={m.href} data-open-form={m.open ? "" : undefined} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm transition-colors hover:bg-brand-teal hover:text-white"><span className="h-1.5 w-1.5 rounded-full bg-current" />{m.label}</Link></li>
                   ))}
                 </ul>
               </div>
             )}
-            <Section id="personal" title="Personal details" description="Your name, photo, location and contact details." action={<EditDialog title="Personal details" wide><PersonalForm p={plain} /></EditDialog>}>
+            <Section id="personal" title="Personal details" description="Your name, photo, location and contact details." action={<EditDialog title="Personal details" wide section="personal"><PersonalForm p={plain} /></EditDialog>}>
               <div>
                 <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">About me</div>
                 <p className="whitespace-pre-line text-[15px] leading-relaxed">{p.bio || <span className="text-muted-foreground">Tell recruiters about yourself: what you build, what you&apos;re learning and what you&apos;re looking for.</span>}</p>
@@ -277,7 +270,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </TabsContent>
 
           <TabsContent value="academic">
-            <Section id="academic" title="Academic details" description="Institution, degree, branch, CGPA, graduation year, backlogs and your 10th / 12th scores." action={<EditDialog title="Academic details" wide focusDialog><AcademicForm p={plain} colleges={colleges} degrees={settings.masterDegrees} branches={settings.masterBranches} /></EditDialog>}>
+            <Section id="academic" title="Academic details" description="Institution, degree, branch, CGPA, graduation year, backlogs and your 10th / 12th scores." action={<EditDialog title="Academic details" wide focusDialog section="academic"><AcademicForm p={plain} colleges={colleges} degrees={settings.masterDegrees} branches={settings.masterBranches} /></EditDialog>}>
               <Facts items={[
                 ["Institution", institution && <>{institution} {p.collegeLinkStatus !== "NONE" && <Badge className="ml-1" variant={p.collegeLinkStatus === "VERIFIED" ? "success" : p.collegeLinkStatus === "PENDING" ? "warning" : "secondary"}>{p.collegeLinkStatus === "VERIFIED" ? "verified" : p.collegeLinkStatus.toLowerCase()}</Badge>}</>],
                 ["Degree", p.degree],
@@ -295,8 +288,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </TabsContent>
 
           <TabsContent value="skills" className="space-y-5">
-            <Section id="skills" title="Key skills" description="Technical skills and tools, with how good you are at each. Recruiters search and match on these."
-              action={<EditDialog title="Key skills" description="Rate your proficiency honestly." wide add={p.skillDetails.length === 0}><SkillsEditor skills={plain.skillDetails} legacy={plain.skills} /></EditDialog>}>
+            <Section id="skills" title="Key skills" description={`Technical skills and tools, with how good you are at each. Recruiters search and match on these. Add at least ${MIN_SKILLS}.`}
+              action={<EditDialog title="Key skills" description={`Add at least ${MIN_SKILLS} skills and rate your proficiency honestly.`} wide add={p.skillDetails.length === 0} section="skills"><SkillsEditor skills={plain.skillDetails} legacy={plain.skills} /></EditDialog>}>
               {p.skillDetails.length === 0 && p.skills.length === 0 ? <p className="text-sm text-muted-foreground">No skills added yet.</p> : (
                 (["TECHNICAL", "TOOL"] as const).map((cat) => {
                   const list = p.skillDetails.length ? p.skillDetails.filter((s) => s.category === cat) : cat === "TECHNICAL" ? p.skills.map((name) => ({ name, level: null })) : [];
@@ -318,8 +311,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               )}
             </Section>
             <Section id="coding" title="Coding profiles" description="Your problem-solving record from LeetCode, Codeforces and others."
-              action={<EditDialog title="Coding profiles" description="LeetCode, Codeforces, CodeChef and more. Add a row for each." wide add={p.codingProfiles.length === 0}><CodingProfilesEditor profiles={plain.codingProfiles} /></EditDialog>}>
-              {p.codingProfiles.length === 0 ? <p className="text-sm text-muted-foreground">No coding profiles yet.</p> : (
+              action={<EditDialog title="Coding profiles" description="LeetCode, Codeforces, CodeChef and more. Add a row for each." wide add={p.codingProfiles.length === 0} section={p.noCodingProfiles ? undefined : "coding"}><CodingProfilesEditor profiles={plain.codingProfiles} /></EditDialog>}>
+              {p.codingProfiles.length === 0 && <OptOutToggle field="noCodingProfiles" checked={!!p.noCodingProfiles} label="Coding profiles don't apply to me" hint="Tick this if your field doesn't use LeetCode, Codeforces or similar sites." />}
+              {p.codingProfiles.length === 0 ? (!p.noCodingProfiles && <p className="text-sm text-muted-foreground">No coding profiles yet.</p>) : (
                 <ul className="grid gap-3 sm:grid-cols-2">
                   {p.codingProfiles.map((c) => {
                     const url = c.url ?? CODING_URL[c.platform]?.(c.handle);
@@ -344,6 +338,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <TabsContent value="experience">
             <Section id="experience" title="Experience" description="Internships, jobs, projects and achievements.">
               <Part title="Internships & employment">
+                {p.experiences.length === 0 && <div className="mb-3"><OptOutToggle field="fresher" checked={!!p.fresher} label="I'm a fresher" hint="No internships or jobs yet. You can still add them later." /></div>}
                 <ExperienceList items={plain.experiences} />
               </Part>
               <Part id="projects" title="Projects">
@@ -387,7 +382,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 )}
                 <ResumeUpload first={resumes.length === 0} />
               </Part>
-              <Part title="Certificates & transcripts">
+              <Part id="required-documents" title="Certificates & transcripts">
+                <p className="mb-3 text-sm text-muted-foreground">Required for a complete profile: {REQUIRED_DOCUMENTS.map((d) => <b key={d.kind} className={cn("font-medium", docs.some((x) => x.kind === d.kind) ? "text-brand-teal" : "text-foreground")}>{d.label}{docs.some((x) => x.kind === d.kind) ? " ✓" : ""}</b>).reduce<React.ReactNode[]>((a, b, i) => (i ? [...a, " and ", b] : [b]), [])}.</p>
                 <DocumentsPanel docs={JSON.parse(JSON.stringify(documents))} />
               </Part>
               <Part title="Certifications">
@@ -397,7 +393,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </TabsContent>
 
           <TabsContent value="links">
-            <Section id="links" title="Links" description="LinkedIn, GitHub and your portfolio." action={<EditDialog title="Links" add={linkCount === 0}><LinksForm p={plain} /></EditDialog>}>
+            <Section id="links" title="Links" description="Your LinkedIn profile is required; GitHub and a website are optional but must be valid." action={<EditDialog title="Links" add={linkCount === 0} section="links"><LinksForm p={plain} /></EditDialog>}>
               <ul className="grid gap-3 sm:grid-cols-2">
                 {([["LinkedIn", p.linkedinUrl, Link2], ["GitHub", p.githubUrl, Code2], ["Website / portfolio", p.websiteUrl, Globe]] as const).map(([label, url, Icon]) => (
                   <li key={label} className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3">

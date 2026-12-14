@@ -30,7 +30,7 @@ export function EducationList({ items }: { items: Items }) {
 
 export function ExperienceList({ items }: { items: Items }) {
   return (
-    <SectionEditor inline kind="experience" label="Experience" items={items} schema={experienceSchema} empty="Add internships and jobs, with what you worked on."
+    <SectionEditor inline section="experience" kind="experience" label="Experience" items={items} schema={experienceSchema} empty="Add internships and jobs, with what you worked on."
       fields={[
         { name: "kind", label: "Type", type: "select", options: [{ value: "INTERNSHIP", label: "Internship" }, { value: "EMPLOYMENT", label: "Employment (job)" }] },
         { name: "title", label: "Role / designation", required: true }, { name: "company", label: "Company", type: "company", required: true }, { name: "location", label: "Location", type: "city" },
@@ -47,7 +47,7 @@ export function ExperienceList({ items }: { items: Items }) {
 
 export function ProjectList({ items }: { items: Items }) {
   return (
-    <SectionEditor inline kind="project" label="Project" items={items} schema={projectSchema} empty="Add projects you've built. They also appear on your public portfolio."
+    <SectionEditor inline section="projects" kind="project" label="Project" items={items} schema={projectSchema} empty="Add projects you've built. They also appear on your public portfolio."
       fields={[{ name: "title", label: "Title", required: true, full: true }, { name: "description", label: "Description", type: "textarea" }, { name: "githubUrl", label: "Code (GitHub) URL", type: "url" }, { name: "liveUrl", label: "Live URL", type: "url" }, { name: "skills", label: "Skills used (comma separated)", full: true }, { name: "published", label: "Show on my public portfolio", type: "checkbox" }]}
       render={(pr) => ({
         title: <span className="flex flex-wrap items-center gap-2">{pr.title}{!pr.published && <Badge variant="secondary">Hidden from portfolio</Badge>}</span>,

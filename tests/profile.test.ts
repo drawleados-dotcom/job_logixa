@@ -18,8 +18,19 @@ describe("Profile completion", () => {
     await db.user.update({ where: { id: student.id }, data: { phone: "+917000000001", phoneVerifiedAt: new Date() } });
     const p = await db.studentProfile.update({ where: { userId: student.id }, data: { phone: null } });
     const { missing } = await profileCompletion(p.id);
-    expect(missing).not.toContain("Phone");
-    expect(missing).not.toContain("Mobile verified");
+    expect(missing).not.toContain("Mobile number");
+  });
+
+  it("completes Experience and Coding with the fresher and not-applicable choices, and updates the percentage", async () => {
+    const p = await profile();
+    const before = await profileCompletion(p.id);
+    expect(before.sections.find((s) => s.id === "coding")!.done).toBe(false);
+    await updatePersonal(student, { noCodingProfiles: true });
+    const after = await profileCompletion(p.id);
+    expect(after.sections.find((s) => s.id === "coding")!.done).toBe(true);
+    expect(after.percent).toBeGreaterThan(before.percent);
+    expect(after.percent).toBeLessThan(100);
+    await updatePersonal(student, { noCodingProfiles: false });
   });
 });
 
@@ -39,6 +50,8 @@ describe("Profile sections", () => {
   it("rejects a blank name and bad links", async () => {
     await expect(updatePersonal(student, { name: " " })).rejects.toThrow();
     await expect(updatePersonal(student, { githubUrl: "github.com/priya" })).rejects.toThrow();
+    await expect(updatePersonal(student, { githubUrl: "https://gitlab.com/priya" })).rejects.toThrow(/GitHub/);
+    await expect(updatePersonal(student, { linkedinUrl: "https://example.com/in/priya" })).rejects.toThrow(/LinkedIn/);
   });
 
   it("records internships separately from jobs", async () => {

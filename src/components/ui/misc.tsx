@@ -15,9 +15,9 @@ export function Progress({ value, className, tone = "primary" }: { value: number
  * A pill-shaped bar with diagonal hatching, filled to `value` % (match rates, profile strength).
  * `tone`: teal for good, rose for a gap, navy for neutral.
  */
-export function HatchBar({ value, tone = "teal", className, label }: { value: number; tone?: "teal" | "rose" | "navy"; className?: string; label?: string }) {
+export function HatchBar({ value, tone = "teal", className, label }: { value: number; tone?: "teal" | "rose" | "navy" | "grey"; className?: string; label?: string }) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
-  const color = { teal: "border-brand-teal/50 bg-brand-teal/[0.08] text-brand-teal/45", rose: "border-destructive/40 bg-destructive/[0.06] text-destructive/35", navy: "border-primary/40 bg-primary/[0.06] text-primary/35" }[tone];
+  const color = { teal: "border-brand-teal/50 bg-brand-teal/[0.08] text-brand-teal/45", rose: "border-destructive/40 bg-destructive/[0.06] text-destructive/35", navy: "border-primary/40 bg-primary/[0.06] text-primary/35", grey: "border-foreground/15 bg-foreground/[0.03] text-foreground/20" }[tone];
   return (
     <div className={cn("h-7 w-full rounded-full bg-foreground/[0.04] p-0.5", className)} role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
       <div className={cn("hatch h-full rounded-full border transition-[width] duration-700", color)} style={{ width: `${Math.max(v, 8)}%` }} />

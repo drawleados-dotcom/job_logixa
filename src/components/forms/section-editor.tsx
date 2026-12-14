@@ -4,6 +4,7 @@ import { Award, Briefcase, FolderGit2, GraduationCap, Pencil, Plus, Trash2, Trop
 import type { z } from "zod";
 import { useActionForm, FInput, FTextarea, FCheckbox, FSelect } from "@/components/app/form";
 import { ActionButton } from "@/components/app/action-button";
+import { useOpenSection } from "@/components/app/open-section";
 import { FPlace } from "@/components/app/place-field";
 import { FCompany } from "@/components/app/company-field";
 import { FDate } from "@/components/app/date-field";
@@ -59,12 +60,15 @@ function ItemForm({ kind, schema, fields, item, onDone }: { kind: SectionKind; s
  * A list of profile entries with add / edit (in a dialog) / delete.
  * `inline`: for a section on the profile page: a round icon per entry, rows separated by lines, "Add" underneath.
  */
-export function SectionEditor({ kind, label, items, schema, fields, render, inline, empty }: {
+export function SectionEditor({ kind, label, items, schema, fields, render, inline, empty, section }: {
   kind: SectionKind; label: string; items: Record<string, any>[]; schema: z.ZodTypeAny; fields: FieldDef[];
   render: (item: any) => { title: React.ReactNode; subtitle?: React.ReactNode; body?: React.ReactNode; extra?: React.ReactNode };
   inline?: boolean; empty?: string;
+  /** My Profile section id: its profile strength link opens the "Add" form while the list is empty. */
+  section?: string;
 }) {
   const [editing, setEditing] = React.useState<Record<string, any> | null | undefined>(undefined);
+  useOpenSection(section, () => { if (!items.length) setEditing(null); });
   const Icon = KIND_ICON[kind];
   const dialog = (
     <Dialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)}>

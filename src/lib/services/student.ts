@@ -10,12 +10,13 @@ import { randomToken } from "../crypto";
 import { generateResumePdf } from "../pdf";
 import { formatDate, slugify } from "../utils";
 import {
-  academicSchema, achievementSchema, certificationSchema, codingProfilesSchema, educationSchema, experienceSchema, personalSchema, preferencesSchema,
+  academicSchema, achievementSchema, certificationSchema, codingProfilesSchema, educationSchema, experienceSchema, personalFields, personalSchema, preferencesSchema,
   privacySchema, projectSchema, resumeBuilderSchema, skillsSchema, studentOnboardingSchema, type ResumeBuilderInput,
 } from "../validation/student";
 import type { DocumentKind } from "@prisma/client";
 import { PLACEMENT_ROLES } from "../auth/guards";
 import { getSetting } from "./settings";
+import { profileStrength } from "../profile-strength";
 
 /** Validates that a department/course belongs to the given college (prevents cross-tenant references). */
 async function validateAcademicRefs(tx: Tx, collegeId?: string | null, departmentId?: string | null, courseId?: string | null) {
@@ -82,7 +83,7 @@ export async function completeStudentOnboarding(actor: Actor | null, input: unkn
 export async function updatePersonal(actor: Actor | null, input: unknown) {
   const { actor: a, studentId } = requireStudent(actor);
   const v = personalSchema.parse(input) as Record<string, unknown>;
-  const sent = Object.keys(input && typeof input === "object" ? input : {}).filter((k) => k in personalSchema.shape);
+  const sent = Object.keys(input && typeof input === "object" ? input : {}).filter((k) => k in personalFields.shape);
   const { name, ...profile } = Object.fromEntries(sent.map((k) => [k, v[k] === "" ? null : v[k] ?? null])) as Record<string, unknown>;
   await db.$transaction(async (tx) => {
     if (Object.keys(profile).length) await tx.studentProfile.update({ where: { id: studentId }, data: profile });
@@ -206,33 +207,18 @@ export async function setProjectImage(actor: Actor | null, projectId: string, ke
 export async function profileCompletion(studentId: string) {
   const p = await db.studentProfile.findUniqueOrThrow({
     where: { id: studentId },
-    include: { user: true, _count: { select: { educations: true, experiences: true, projects: true, certifications: true, resumes: true, documents: true } } },
+    include: { user: true, documents: { select: { kind: true } }, _count: { select: { experiences: true, projects: true, resumes: true } } },
   });
-  const checks: [string, boolean][] = [
-    ["Profile photo", !!p.user.avatarKey],
-    ["Headline", !!p.headline],
-    ["About / bio", !!p.bio],
+  return profileStrength({
+    ...p,
+    name: p.user.name,
     // Mobile verification saves the number on the account; older profiles kept one on the profile.
-    ["Phone", !!(p.user.phone || p.phone)],
-    ["Location", !!p.city],
-    ["Institution", !!(p.collegeId || p.collegeName)],
-    ["Graduation year", !!p.graduationYear],
-    ["CGPA", p.cgpa != null],
-    ["Skills (3+)", p.skills.length >= 3],
-    ["Skill proficiency", p.skillDetails.length >= 3],
-    ["Address", !!p.state && !!p.pincode],
-    ["Degree & branch", !!p.degree && !!p.branch],
-    ["Mobile verified", !!p.user.phoneVerifiedAt],
-    ["Preferred roles", p.preferredRoles.length > 0],
-    ["Salary expectations", p.expectedSalaryMin != null],
-    ["Education", p._count.educations > 0],
-    ["Projects", p._count.projects > 0],
-    ["Certifications or experience", p._count.certifications + p._count.experiences > 0],
-    ["Resume", p._count.resumes > 0],
-    ["Documents (transcript / certificates)", p._count.documents > 0],
-  ];
-  const done = checks.filter(([, ok]) => ok).length;
-  return { percent: Math.round((done / checks.length) * 100), missing: checks.filter(([, ok]) => !ok).map(([l]) => l) };
+    phone: p.user.phone || p.phone,
+    experienceCount: p._count.experiences,
+    projectCount: p._count.projects,
+    resumeCount: p._count.resumes,
+    documentKinds: p.documents.map((d) => d.kind),
+  });
 }
 
 // ───────── Resumes ─────────

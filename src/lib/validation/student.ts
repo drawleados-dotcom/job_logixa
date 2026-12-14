@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { optStr, optUrl } from "./org";
+import { isGitHubUrl, isLinkedInUrl } from "../profile-strength";
 
 const list = z
   .union([z.string(), z.array(z.string())])
@@ -33,7 +34,8 @@ export const studentOnboardingSchema = z.object({
   githubUrl: optUrl,
 });
 
-export const personalSchema = z.object({
+/** The fields personal details (and the Links dialog) can send; personalSchema adds the link checks. */
+export const personalFields = z.object({
   name: z.string().trim().min(2, "Enter your full name").max(100).optional(),
   headline: optStr(120),
   bio: optStr(2000),
@@ -48,6 +50,12 @@ export const personalSchema = z.object({
   linkedinUrl: optUrl,
   githubUrl: optUrl,
   websiteUrl: optUrl,
+  fresher: z.boolean().optional(),
+  noCodingProfiles: z.boolean().optional(),
+});
+export const personalSchema = personalFields.superRefine((v, ctx) => {
+  if (v.linkedinUrl && !isLinkedInUrl(v.linkedinUrl)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["linkedinUrl"], message: "Enter your LinkedIn profile URL (linkedin.com/in/…)" });
+  if (v.githubUrl && !isGitHubUrl(v.githubUrl)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["githubUrl"], message: "Enter your GitHub URL (github.com/…)" });
 });
 
 export const academicSchema = z.object({
