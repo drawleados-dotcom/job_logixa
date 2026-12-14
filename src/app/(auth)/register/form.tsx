@@ -4,17 +4,16 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Controller } from "react-hook-form";
 import { ArrowLeft, ArrowRight, Building2, Check, GraduationCap, MailCheck, School } from "lucide-react";
-import { toast } from "sonner";
 import { registerSchema } from "@/lib/validation/auth";
 import { cancelProviderSignupAction, registerAction } from "@/server/actions/auth";
-import { ProviderIcon, PROVIDER_NAME, type ProviderId } from "@/components/auth/provider-buttons";
+import { PROVIDER_NAME, type ProviderId } from "@/components/auth/provider-buttons";
 import { useProviderPopup, type ConnectedAccount } from "@/components/auth/provider-popup";
 import { useActionForm, FInput, FCheckbox, FSelect, Field } from "@/components/app/form";
 import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { EmailCodeInput, EmailCodePanel, useEmailCode } from "./email-code";
-import { GoogleConnected, SignUpChoice } from "./google-connect";
+import { SignUpChoice, SocialConnected } from "./social-connect";
 
 const TYPES = [
   { value: "STUDENT", label: "Student", icon: GraduationCap, desc: "Find jobs & internships" },
@@ -26,8 +25,8 @@ const LOGIN_AS = { STUDENT: "student", COMPANY: "company", COLLEGE: "college" } 
 
 /**
  * Sign-up runs in steps; each step's fields are checked before moving on. Students fill in personal,
- * academic and address details; employers and colleges one set of details. When Google sign-in is
- * set up on this server, they first choose between Google and creating the account manually.
+ * academic and address details; employers and colleges one set of details. When social
+ * sign-in is set up on this server, they first choose between one of those accounts and creating it manually.
  */
 type Step = { id: "details" | "academic" | "address"; label: string; title: string; fields: readonly string[] };
 const STUDENT_STEPS: Step[] = [
@@ -43,7 +42,7 @@ const GENDERS = ["Female", "Male", "Non-binary", "Prefer not to say"].map((g) =>
 
 type College = { id: string; name: string; city: string | null; state: string | null; country: string | null; universityAffiliation: string | null };
 
-/** A Google / Microsoft account the student is signing up with (instead of a password). */
+/** A social account with no Logixa account yet, from the sign-in page. */
 type ProviderAccount = { provider: ProviderId; email: string | null; emailVerified: boolean; name: string | null };
 
 export function RegisterForm({ initialType, locked, colleges, countries, degrees, branches, years, partnerOnly, providers, providerAccount: account, emailCode, error }: {
@@ -58,21 +57,11 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   const router = useRouter();
   const [done, setDone] = React.useState<{ email: string; devVerifyUrl: string | null } | null>(null);
   const [step, setStep] = React.useState(0);
-  const canUseGoogle = providers.includes("google");
-  // Signing up with Microsoft (from the sign-in page): no choice to make, and no password.
-  const passwordless = !!account && account.provider !== "google";
   const { form, onSubmit, pending } = useActionForm(registerSchema, registerAction, {
-    defaultValues: account
-      ? { accountType: initialType, name: account.name ?? "", email: account.email ?? "", ...(passwordless ? { withProvider: true } : { password: "" }), orgName: "", country: "India" }
-      : { accountType: initialType, name: "", email: "", password: "", orgName: "", country: "India" },
-    // The email was confirmed on the form (code, or Google / Microsoft): straight in. Otherwise (Supabase): check your inbox.
+    defaultValues: { accountType: initialType, name: account?.name ?? "", email: account?.email ?? "", password: "", orgName: "", country: "India" },
+    // The email was confirmed on the form (code, or a social account): straight in. Otherwise (Supabase): check your inbox.
     onSuccess: (d) => (d.redirectTo ? router.push(d.redirectTo) : setDone(d)),
     refresh: false,
-  });
-  const [leaving, startLeaving] = React.useTransition();
-  const useOtherMethod = () => startLeaving(async () => {
-    const r = await cancelProviderSignupAction();
-    if (r.ok) window.location.reload(); else toast.error(r.error);
   });
   const type = form.watch("accountType");
   const collegeId = form.watch("collegeId");
@@ -84,19 +73,19 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   const current = steps[step]!;
   const last = step === steps.length - 1;
 
-  // The first question: continue with Google, or create the account manually (Google is then never
-  // asked for). Already answered when the sign-up started from "Continue with Google" on the sign-in page.
-  const [method, setMethod] = React.useState<"google" | "manual" | null>(account?.provider === "google" ? "google" : null);
-  const choosing = canUseGoogle && !passwordless && !method;
-  // The Google account, connected in a popup. It is linked when the Logixa account is created.
-  const [google, setGoogle] = React.useState<ConnectedAccount | null>(account?.provider === "google" ? account : null);
-  const [googleError, setGoogleError] = React.useState<string | null>(null);
-  // The provider account that confirmed the email. Without one it's confirmed with a 6-digit code.
+  // The first question: continue with a social account, or create the account manually (no social account
+  // is then asked for). Already answered when the sign-up started from the buttons on the sign-in page.
+  const [method, setMethod] = React.useState<"social" | "manual" | null>(account ? "social" : null);
+  const choosing = providers.length > 0 && !method;
+  // The social account, connected in a popup. It is linked when the Logixa account is created.
+  const [social, setSocial] = React.useState<ConnectedAccount | null>(account);
+  const [socialError, setSocialError] = React.useState<string | null>(null);
+  // The social account that confirmed the email. Without one it's confirmed with a 6-digit code.
   const [confirmedBy, setConfirmedBy] = React.useState<ConnectedAccount | null>(account?.emailVerified ? account : null);
   const resetEmailCode = ec.reset;
-  const connectGoogle = (a: ConnectedAccount) => {
-    if (method === "manual") return; // a late answer, after they chose to go on without Google
-    setGoogle(a); setGoogleError(null); setMethod("google"); resetEmailCode();
+  const connect = (a: ConnectedAccount) => {
+    if (method === "manual") return; // a late answer, after they chose to go on without it
+    setSocial(a); setSocialError(null); setMethod("social"); resetEmailCode();
     form.setValue("manual", false);
     if (a.name && !form.getValues("name")) form.setValue("name", a.name);
     if (a.email) form.setValue("email", a.email);
@@ -105,20 +94,20 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   };
   const typed = form.formState.isDirty;
   const popup = useProviderPopup({
-    onConnected: connectGoogle,
-    onError: setGoogleError,
-    // Opening Google on this page instead would lose what's typed.
-    onBlocked: typed ? () => setGoogleError("Your browser blocked the Google window. Allow pop-ups for this site, then try again.") : undefined,
+    onConnected: connect,
+    onError: setSocialError,
+    // Opening the provider on this page instead would lose what's typed.
+    onBlocked: typed ? () => setSocialError("Your browser blocked the sign-in window. Allow pop-ups for this site, then try again.") : undefined,
   });
-  const openGoogle = () => { setGoogleError(null); popup.open("google", `/auth/oauth/google?intent=register&type=${type}`); };
-  const chooseGoogle = () => { if (google) setMethod("google"); else openGoogle(); };
+  const openProvider = (p: ProviderId) => { setSocialError(null); popup.open(p, `/auth/oauth/${p}?intent=register&type=${type}`); };
+  const chooseProvider = (p: ProviderId) => { if (social?.provider === p) setMethod("social"); else openProvider(p); };
   const chooseManual = () => {
-    setMethod("manual"); setGoogleError(null);
-    form.setValue("manual", true); // the server then ignores a Google account still waiting in the cookie
-    if (google) { setGoogle(null); setConfirmedBy(null); void cancelProviderSignupAction(); }
+    setMethod("manual"); setSocialError(null);
+    form.setValue("manual", true); // the server then ignores an account still waiting in the cookie
+    if (social) { setSocial(null); setConfirmedBy(null); void cancelProviderSignupAction(); }
   };
 
-  // Email confirmation by code, unless Google / Microsoft already confirmed the address.
+  // Email confirmation by code, unless the social account already confirmed the address.
   const needCode = emailCode && !confirmedBy;
   const proofRefused = errors.emailProof?.message;
   React.useEffect(() => { if (proofRefused) resetEmailCode(); }, [proofRefused, resetEmailCode]); // e.g. confirmed hours ago: confirm again
@@ -232,7 +221,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
           </div>
         )}
 
-        {choosing && <SignUpChoice onGoogle={chooseGoogle} onManual={chooseManual} busy={!!popup.busy} error={googleError} />}
+        {choosing && <SignUpChoice providers={providers} connected={social?.provider} onProvider={chooseProvider} onManual={chooseManual} busy={popup.busy} error={socialError} />}
 
         {!choosing && steps.length > 1 && (
           // Beside the photo panel (lg) the form is too narrow for every label, so only the current step has one.
@@ -263,17 +252,8 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
         {/* ── Step 1: personal details (employers and colleges: all of their details) ── */}
         {!choosing && current.id === "details" && (
           <div className="space-y-4">
-            {google && <GoogleConnected account={google} onChange={openGoogle} busy={!!popup.busy} />}
-            {google && googleError && <p role="alert" className="-mt-2 text-xs text-destructive">{googleError}</p>}
-            {account && passwordless && (
-              <div className="flex items-start gap-3 rounded-2xl bg-muted p-4 text-sm">
-                <ProviderIcon provider={account.provider} className="mt-0.5" />
-                <div className="min-w-0 flex-1">
-                  <p>Signing up with {PROVIDER_NAME[account.provider]}{account.email ? <> as <b className="break-all">{account.email}</b></> : null}. Fill in the rest to finish; you won&apos;t need a password.</p>
-                  <button type="button" onClick={useOtherMethod} disabled={leaving} className="mt-1 text-xs font-medium text-primary hover:underline disabled:opacity-50">Use a different sign-up method</button>
-                </div>
-              </div>
-            )}
+            {social && <SocialConnected account={social} confirmed={!!confirmedBy} onChange={() => openProvider(social.provider)} busy={!!popup.busy} />}
+            {social && socialError && <p role="alert" className="-mt-2 text-xs text-destructive">{socialError}</p>}
             <FInput form={form} name="name" label="Full name" autoComplete="name" required />
             {!student && <FInput form={form} name="orgName" label={type === "COMPANY" ? "Registered company name" : "Institution name"} required />}
             <div className={cn("grid gap-4", student && "sm:grid-cols-2")}>
@@ -285,7 +265,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
               {needCode && <EmailCodePanel ec={ec} className={cn(student && "sm:order-last sm:col-span-2")} />}
               {student && <FInput form={form} name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="97412 35680" hint="Verified with a one-time code" required />}
             </div>
-            {!passwordless && <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" hint="8+ characters with a letter and a number" required />}
+            <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" hint="8+ characters with a letter and a number" required />
             {student && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <FInput form={form} name="dateOfBirth" label="Date of birth" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} />
@@ -345,7 +325,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
         )}
 
         <div className={cn("flex items-center gap-3 pt-1", choosing && "hidden")}>
-          {/* From the first step, back to the choice between Google and manual. */}
+          {/* From the first step, back to the choice between a social account and manual. */}
           {(step > 0 || method) && <Button type="button" variant="outline" size="lg" onClick={() => (step > 0 ? setStep(step - 1) : setMethod(null))}><ArrowLeft /> Back</Button>}
           {/* Separate keys: reusing one <button> would turn it into type="submit" while the Continue
               click that reached the last step is still being handled, so that click submitted the form and

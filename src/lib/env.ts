@@ -25,13 +25,21 @@ export const env = {
   get emailFrom() { return process.env.EMAIL_FROM ?? "Logixa <no-reply@logixa.local>"; },
   get cronSecret() { return process.env.CRON_SECRET ?? ""; },
   get anthropicApiKey() { return process.env.ANTHROPIC_API_KEY ?? ""; },
-  // "Continue with Google / Microsoft" (local auth). A provider shows only when both values are set.
+  // "Continue with Google / GitHub / …" (local auth). A provider shows only when both values are set.
   get googleClientId() { return process.env.GOOGLE_CLIENT_ID ?? ""; },
   get googleClientSecret() { return process.env.GOOGLE_CLIENT_SECRET ?? ""; },
   get microsoftClientId() { return process.env.MICROSOFT_CLIENT_ID ?? ""; },
   get microsoftClientSecret() { return process.env.MICROSOFT_CLIENT_SECRET ?? ""; },
   /** "common" = work, school and personal Microsoft accounts; or a tenant id to allow one organisation. */
   get microsoftTenant() { return process.env.MICROSOFT_TENANT ?? "common"; },
+  get githubClientId() { return process.env.GITHUB_CLIENT_ID ?? ""; },
+  get githubClientSecret() { return process.env.GITHUB_CLIENT_SECRET ?? ""; },
+  get linkedinClientId() { return process.env.LINKEDIN_CLIENT_ID ?? ""; },
+  get linkedinClientSecret() { return process.env.LINKEDIN_CLIENT_SECRET ?? ""; },
+  get facebookClientId() { return process.env.FACEBOOK_CLIENT_ID ?? ""; },
+  get facebookClientSecret() { return process.env.FACEBOOK_CLIENT_SECRET ?? ""; },
+  get xClientId() { return process.env.X_CLIENT_ID ?? ""; },
+  get xClientSecret() { return process.env.X_CLIENT_SECRET ?? ""; },
   // Firebase Authentication for SMS codes (lib/firebase/config.ts). On when API key and project id are set.
   get firebaseApiKey() { return process.env.FIREBASE_API_KEY ?? ""; },
   get firebaseProjectId() { return process.env.FIREBASE_PROJECT_ID ?? ""; },

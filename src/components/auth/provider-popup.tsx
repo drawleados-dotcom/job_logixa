@@ -8,7 +8,7 @@ import { PROVIDER_BUTTON_CLASS, PROVIDER_NAME, ProviderIcon, providerErrorMessag
 export type ConnectedAccount = Extract<PopupMessage, { connected: unknown }>["connected"];
 
 /**
- * Google / Microsoft sign-in in a popup window, so the page stays where it is. The popup's last
+ * Social sign-in in a popup window, so the page stays where it is. The popup's last
  * page (the OAuth callback) answers with a PopupMessage: go to a page (signed in), the account is
  * connected (sign-up form), or an error. With popups blocked, it calls `onBlocked`, or falls back to a full-page redirect.
  */
@@ -69,8 +69,12 @@ export function useProviderPopup({ onConnected, onError, onBlocked }: { onConnec
   return { open, busy };
 }
 
+/** Two buttons per row; with an odd number, the first takes a whole row. Only a full-width one has room for "Continue with". */
+export const isWide = (providers: ProviderId[], i: number) => i === 0 && providers.length % 2 === 1;
+const providerSpan = (providers: ProviderId[], i: number) => (isWide(providers, i) && providers.length > 1 ? "col-span-2" : undefined);
+
 /**
- * "Continue with Google / Microsoft" buttons (sign-in in a popup) with an "or" divider between them and the email form.
+ * "Continue with Google / GitHub / …" buttons (sign-in in a popup) with an "or" divider between them and the email form.
  * `placement` says which side of the form they sit on: "before" (above it) or "after" (under its submit button).
  */
 export function ProviderButtons({ providers, href, verb = "Continue", placement = "before" }: {
@@ -85,11 +89,11 @@ export function ProviderButtons({ providers, href, verb = "Continue", placement 
   return (
     <div className="space-y-4">
       {placement === "after" && divider}
-      <div className={cn("grid gap-3", providers.length > 1 && "sm:grid-cols-2")}>
-        {providers.map((p) => (
-          <ProviderPopupLink key={p} provider={p} href={href(p)} className={PROVIDER_BUTTON_CLASS}>
+      <div className={cn("grid gap-3", providers.length > 1 && "grid-cols-2")}>
+        {providers.map((p, i) => (
+          <ProviderPopupLink key={p} provider={p} href={href(p)} className={cn(PROVIDER_BUTTON_CLASS, providerSpan(providers, i))}>
             <ProviderIcon provider={p} />
-            {verb} with {PROVIDER_NAME[p]}
+            <span><span className={cn(!isWide(providers, i) && "sr-only")}>{verb} with </span>{PROVIDER_NAME[p]}</span>
           </ProviderPopupLink>
         ))}
       </div>

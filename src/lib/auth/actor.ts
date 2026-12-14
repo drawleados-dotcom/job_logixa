@@ -13,7 +13,7 @@ export type Actor = {
   phone: string | null;
   phoneVerified: boolean;
   mfaEnabled: boolean;
-  /** False for accounts that sign in only with Google / Microsoft (or Supabase). */
+  /** False for accounts that sign in only with a social account (or Supabase). */
   hasPassword: boolean;
   studentId?: string;
   org?: { id: string; type: OrgType; status: OrgStatus; name: string; slug: string; logoKey: string | null };

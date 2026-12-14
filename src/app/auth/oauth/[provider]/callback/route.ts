@@ -11,7 +11,7 @@ import {
 const secure = process.env.NODE_ENV === "production";
 
 /**
- * Google / Microsoft send the user back here with a code: sign in, connect, or continue to registration.
+ * The provider sends the user back here with a code: sign in, connect, or continue to registration.
  * Started from a popup (flow.popup): answers the page that opened it instead of redirecting (see `popupReply`).
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {

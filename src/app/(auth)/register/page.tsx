@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     db.organization.findMany({ where: { type: "COLLEGE", status: "VERIFIED" }, select: { id: true, name: true, city: true, state: true, country: true, universityAffiliation: true }, orderBy: { name: "asc" } }),
     getAllSettings(),
   ]);
-  // A Google / Microsoft account with no Logixa account yet: finish signing up with it.
+  // A social account with no Logixa account yet: finish signing up with it.
   const pending = unseal<PendingSignup>((await cookies()).get(SIGNUP_COOKIE)?.value);
   return (
     <RegisterForm

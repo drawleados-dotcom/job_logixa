@@ -21,10 +21,10 @@ export const registerSchema = z
   .object({
     name: z.string().trim().min(2, "Enter your full name").max(100),
     email: emailSchema,
-    /** Optional only when signing up with Google / Microsoft (withProvider; the server checks the provider account). */
+    /** Optional only when signing up with a social account (withProvider; the server checks the provider account). */
     password: passwordSchema.optional(),
     withProvider: z.boolean().optional(),
-    /** Chose "Create manually" on the sign-up form: no Google / Microsoft account is linked, even if one is waiting. */
+    /** Chose "Create manually" on the sign-up form: no social account is linked, even if one is waiting. */
     manual: z.boolean().optional(),
     /** Proof that the email was confirmed with the 6-digit code on the sign-up form (lib/auth/email-code). */
     emailProof: optStr(1000),
@@ -91,7 +91,7 @@ export const resetSchema = z
 export const changePasswordSchema = z
   .object({ current: z.string().min(1, "Enter your current password"), password: passwordSchema, confirm: z.string() })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match" });
-/** First password for an account that signs in with Google / Microsoft. */
+/** First password for an account that signs in with a social account. */
 export const setPasswordSchema = z
   .object({ password: passwordSchema, confirm: z.string() })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match" });

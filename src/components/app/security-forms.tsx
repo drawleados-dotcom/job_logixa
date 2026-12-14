@@ -98,7 +98,7 @@ function PhoneVerificationForm({ phone, verified, onVerified, compact, otp }: Ph
 }
 
 /** Two-factor authentication (TOTP) enrolment and removal. */
-/** `hasPassword`: false for Google / Microsoft-only accounts, which confirm turning it off with a code instead. */
+/** `hasPassword`: false for social-only accounts, which confirm turning it off with a code instead. */
 export function MfaSettings({ enabled, hasPassword = true }: { enabled: boolean; hasPassword?: boolean }) {
   const router = useRouter();
   const [setup, setSetup] = React.useState<{ secret: string; qr: string } | null>(null);
@@ -132,7 +132,7 @@ export function MfaSettings({ enabled, hasPassword = true }: { enabled: boolean;
   if (!setup)
     return (
       <div className="space-y-3 text-sm">
-        <p className="text-muted-foreground">Protect your account with a code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy) each time you sign in, with your password or with Google / Microsoft.</p>
+        <p className="text-muted-foreground">Protect your account with a code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy) each time you sign in, with your password or with a connected account.</p>
         <Button loading={pending} onClick={() => start(async () => { const r = await beginMfaAction(); if (r.ok) setSetup(r.data); else toast.error(r.error); })}><ShieldCheck className="h-4 w-4" /> Set up two-factor authentication</Button>
       </div>
     );

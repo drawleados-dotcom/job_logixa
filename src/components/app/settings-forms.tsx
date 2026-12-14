@@ -13,7 +13,7 @@ export function AccountForm({ name }: { name: string }) {
   const { form, onSubmit, pending } = useActionForm(accountSchema, updateAccountAction, { defaultValues: { name } });
   return <form onSubmit={onSubmit} className="flex items-end gap-2" noValidate><FInput form={form} name="name" label="Display name" className="flex-1" /><Button type="submit" loading={pending}>Save</Button></form>;
 }
-/** Change the password, or set a first one for an account that signs in with Google / Microsoft. */
+/** Change the password, or set a first one for an account that signs in with a social account. */
 export function PasswordForm({ hasPassword = true }: { hasPassword?: boolean }) {
   return hasPassword ? <ChangePasswordForm /> : <SetPasswordForm />;
 }
@@ -21,7 +21,7 @@ function SetPasswordForm() {
   const { form, onSubmit, pending } = useActionForm(setPasswordSchema, setPasswordAction, { reset: true });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
-      <p className="text-sm text-muted-foreground">You sign in with Google or Microsoft. Add a password to also sign in with your email.</p>
+      <p className="text-sm text-muted-foreground">You sign in with a connected account. Add a password to also sign in with your email.</p>
       <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" hint="8+ characters with a letter and a number" />
       <FInput form={form} name="confirm" label="Confirm password" type="password" autoComplete="new-password" />
       <Button type="submit" loading={pending}>Set password</Button>

@@ -91,7 +91,7 @@ export async function confirmMfaEnrollment(userId: string, code: string) {
   return { recovery };
 }
 
-/** Confirmed with the password, or, for accounts that sign in with Google / Microsoft only, a current code. */
+/** Confirmed with the password, or, for accounts that sign in with a social account only, a current code. */
 export async function disableMfa(userId: string, passwordOrCode: string) {
   const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
   if (u.passwordHash) {

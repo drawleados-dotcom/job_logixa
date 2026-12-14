@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const sp = await searchParams;
   const as = sp.as && sp.as in AS ? (sp.as as keyof typeof AS) : undefined;
   const next = sp.next?.startsWith("/") && !sp.next.startsWith("//") ? sp.next : undefined;
-  // After a Google / Microsoft sign-in, accounts with two-factor authentication still enter a code.
+  // After a social sign-in, accounts with two-factor authentication still enter a code.
   const challenge = sp.mfa ? (await cookies()).get(MFA_COOKIE)?.value : undefined;
   return (
     <div className="space-y-6">

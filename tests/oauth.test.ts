@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { beginMfaEnrollment, confirmMfaEnrollment, disableMfa, totp } from "@/lib/auth/mfa";
 import { changePassword, completeMfaLogin, loginWithPassword, registerAccount } from "@/lib/auth/service";
 import {
-  OAuthError, finishOAuth, oauthSignIn, profileFromIdToken, resolveOAuthAccount, seal, startOAuth, unlinkIdentity, unseal,
+  OAuthError, enabledProviders, finishOAuth, oauthSignIn, profileFromFacebook, profileFromGitHub, profileFromIdToken, profileFromLinkedIn, profileFromX, resolveOAuthAccount, seal, startOAuth, unlinkIdentity, unseal,
   type OAuthFlow, type OAuthProfile,
 } from "@/lib/auth/oauth";
 import { registerSchema } from "@/lib/validation/auth";
@@ -14,6 +14,10 @@ process.env.GOOGLE_CLIENT_ID = "google-client";
 process.env.GOOGLE_CLIENT_SECRET = "google-secret";
 process.env.MICROSOFT_CLIENT_ID = "ms-client";
 process.env.MICROSOFT_CLIENT_SECRET = "ms-secret";
+for (const p of ["GITHUB", "LINKEDIN", "FACEBOOK", "X"]) {
+  process.env[`${p}_CLIENT_ID`] = `${p.toLowerCase()}-client`;
+  process.env[`${p}_CLIENT_SECRET`] = `${p.toLowerCase()}-secret`;
+}
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const jwt = (claims: object) => `${b64({ alg: "RS256" })}.${b64(claims)}.signature`;
@@ -51,6 +55,93 @@ describe("ID tokens", () => {
     expect(ms({ email: undefined, preferred_username: "Ravi@Contoso.com" })).toMatchObject({ email: "ravi@contoso.com", emailVerified: false });
     // The issuer must name the token's own tenant
     expect(() => ms({ iss: "https://login.microsoftonline.com/other-tenant/v2.0" })).toThrow(/Invalid/);
+  });
+});
+
+describe("GitHub, LinkedIn, Facebook and X accounts", () => {
+  const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status });
+  /** Runs the whole flow against a fake provider: `api` answers by URL; the token request is returned. */
+  async function signInWith(provider: "github" | "linkedin" | "facebook" | "x", api: Record<string, unknown>, token: unknown = { access_token: "tok" }) {
+    const { url, cookie } = startOAuth(provider, { intent: "register", type: "COMPANY" });
+    const flow = unseal<OAuthFlow>(cookie)!;
+    let tokenRequest: { url: string; body: URLSearchParams; headers: Record<string, string> } | undefined;
+    const calls: { url: URL; headers: Record<string, string> }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (u: string, init: RequestInit) => {
+      const headers = init.headers as Record<string, string>;
+      if (init.method === "POST") { tokenRequest = { url: u, body: init.body as URLSearchParams, headers }; return json(token); }
+      calls.push({ url: new URL(u), headers });
+      const key = new URL(u).pathname;
+      return key in api ? json(api[key]) : json({}, 404);
+    }));
+    const done = finishOAuth(provider, new URLSearchParams({ code: "abc", state: flow.state }), cookie);
+    return { authorize: new URL(url), flow, profile: (await done).profile, tokenRequest: tokenRequest!, calls };
+  }
+
+  it("shows a provider only when both its values are set", () => {
+    expect(enabledProviders()).toEqual(["google", "github", "linkedin", "facebook", "x", "microsoft"]);
+    vi.stubEnv("X_CLIENT_SECRET", "");
+    expect(enabledProviders()).not.toContain("x");
+    vi.unstubAllEnvs();
+  });
+
+  it("GitHub: uses the numeric id and a verified address, primary first, never the noreply relay", async () => {
+    const user = { id: 42, login: "priya-dev", name: null };
+    expect(profileFromGitHub(user, [
+      { email: "42+priya@users.noreply.github.com", primary: true, verified: true },
+      { email: "old@x.com", primary: false, verified: false },
+      { email: "Priya@Gmail.com", primary: false, verified: true },
+    ])).toEqual({ provider: "github", subject: "42", email: "priya@gmail.com", emailVerified: true, name: "priya-dev" });
+    expect(profileFromGitHub(user, [{ email: "new@x.com", primary: true, verified: false }])).toMatchObject({ email: "new@x.com", emailVerified: false });
+    expect(profileFromGitHub(user, [])).toMatchObject({ email: null, emailVerified: false });
+    expect(() => profileFromGitHub({ login: "x" }, [])).toThrow(/Invalid/);
+
+    const r = await signInWith("github", { "/user": { id: 7, login: "ravi", name: "Ravi K" }, "/user/emails": [{ email: "ravi@x.com", primary: true, verified: true }] });
+    expect(r.authorize.host + r.authorize.pathname).toBe("github.com/login/oauth/authorize");
+    expect(r.authorize.searchParams.get("scope")).toBe("read:user user:email");
+    expect(r.calls.every((c) => c.headers.authorization === "Bearer tok")).toBe(true);
+    expect(r.profile).toEqual({ provider: "github", subject: "7", email: "ravi@x.com", emailVerified: true, name: "Ravi K" });
+    // A failed exchange comes back as 200 with an error
+    await expect(signInWith("github", {}, { error: "bad_verification_code" })).rejects.toMatchObject({ code: "failed" });
+  });
+
+  it("LinkedIn: trusts the email only when LinkedIn verified it, and knows its cancel codes", async () => {
+    const r = await signInWith("linkedin", { "/v2/userinfo": { sub: "li-9", name: "Meera", email: "Meera@x.com", email_verified: true } });
+    expect(r.profile).toEqual({ provider: "linkedin", subject: "li-9", email: "meera@x.com", emailVerified: true, name: "Meera" });
+    expect(profileFromLinkedIn({ sub: "li-1", given_name: "Priya", family_name: "Sharma", email: "p@x.com" })).toMatchObject({ name: "Priya Sharma", emailVerified: false });
+    expect(() => profileFromLinkedIn({ email: "p@x.com" })).toThrow(/Invalid/);
+    const { cookie } = startOAuth("linkedin", { intent: "login" });
+    const state = unseal<OAuthFlow>(cookie)!.state;
+    await expect(finishOAuth("linkedin", new URLSearchParams({ error: "user_cancelled_login", state }), cookie)).rejects.toMatchObject({ code: "cancelled" });
+  });
+
+  it("Facebook: signs its API call and never counts the email as verified", async () => {
+    const r = await signInWith("facebook", { "/v27.0/me": { id: "1001", name: "Asha Rao", email: "Asha@Gmail.com" } });
+    expect(r.authorize.searchParams.get("redirect_uri")).toBe("http://localhost:3000/auth/oauth/facebook/callback");
+    expect(r.calls[0]!.url.searchParams.get("appsecret_proof")).toMatch(/^[0-9a-f]{64}$/);
+    expect(r.profile).toEqual({ provider: "facebook", subject: "1001", email: "asha@gmail.com", emailVerified: false, name: "Asha Rao" });
+    expect(profileFromFacebook({ id: "1", name: "No Email" })).toMatchObject({ email: null, emailVerified: false });
+  });
+
+  it("X: uses PKCE, puts the secret in the Authorization header only, and never counts the email as verified", async () => {
+    const r = await signInWith("x", { "/2/users/me": { data: { id: "55", name: "Kiran", username: "kiran", confirmed_email: "Kiran@x.com" } } });
+    expect(r.authorize.searchParams.get("code_challenge")).toBe(createHash("sha256").update(r.flow.verifier).digest("base64url"));
+    expect(r.tokenRequest.headers.authorization).toBe(`Basic ${Buffer.from("x-client:x-secret").toString("base64")}`);
+    expect([r.tokenRequest.body.get("code_verifier"), r.tokenRequest.body.get("client_secret")]).toEqual([r.flow.verifier, null]);
+    expect(r.profile).toEqual({ provider: "x", subject: "55", email: "kiran@x.com", emailVerified: false, name: "Kiran" });
+    expect(profileFromX({ id: "55", username: "kiran" })).toMatchObject({ email: null, name: "kiran" });
+    await expect(signInWith("x", {})).rejects.toMatchObject({ code: "failed" }); // the API refused
+  });
+
+  it("doesn't open an existing account from an unverified Facebook or X email, but signs in once linked", async () => {
+    const u = await db.user.create({ data: { email: "owner@social.test", name: "Owner", role: "STUDENT", emailVerifiedAt: new Date() } });
+    for (const provider of ["facebook", "x"] as const) {
+      const profile: OAuthProfile = { provider, subject: `${provider}-1`, email: u.email, emailVerified: false, name: "Someone" };
+      const flow = (intent: "login" | "link") => ({ provider, state: "s", verifier: "v", nonce: "n", intent, ...(intent === "link" ? { userId: u.id } : {}) }) as OAuthFlow;
+      await expect(resolveOAuthAccount(profile, flow("login"))).rejects.toMatchObject({ code: "unverified" });
+      expect(await resolveOAuthAccount(profile, flow("link"))).toEqual({ kind: "linked" });
+      expect(await resolveOAuthAccount(profile, flow("login"))).toMatchObject({ kind: "signin", user: { id: u.id } });
+    }
+    expect(await resolveOAuthAccount({ provider: "x", subject: "new", email: null, emailVerified: false, name: "New" }, { provider: "x", state: "s", verifier: "v", nonce: "n", intent: "register" })).toEqual({ kind: "signup" });
   });
 });
 

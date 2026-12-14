@@ -74,9 +74,9 @@ export async function registerAccount(
   input: RegisterInput,
   opts: {
     externalAuthId?: string; ip?: string; skipEmail?: boolean;
-    /** Signing up with Google / Microsoft instead of a password. Their verified email counts as verified here. */
+    /** Signing up with a social account instead of a password. Their verified email counts as verified here. */
     identity?: { provider: string; subject: string; email: string | null; emailVerified: boolean };
-    /** Refuse an email that isn't confirmed yet (by the sign-up code in `emailProof`, or by Google / Microsoft). */
+    /** Refuse an email that isn't confirmed yet (by the sign-up code in `emailProof`, or by a social account). */
     requireConfirmedEmail?: boolean;
   } = {},
 ) {
@@ -210,7 +210,7 @@ export async function loginWithPassword(emailIn: string, password: string, meta:
   return { user, token: await startSession(user.id, meta), mfaChallenge: null };
 }
 
-/** `via`: the Google / Microsoft sign-in used, recorded in the audit log. */
+/** `via`: the social sign-in used, recorded in the audit log. */
 export async function startSession(userId: string, meta: { ip?: string; userAgent?: string }, via?: string) {
   const token = await createSession(userId, meta);
   await db.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
@@ -299,7 +299,7 @@ export async function resetPasswordWithPhone(idToken: string, password: string, 
   return user.id;
 }
 
-/** Accounts that sign in only with Google / Microsoft have no password yet; they set one without `current`. */
+/** Accounts that sign in only with a social account have no password yet; they set one without `current`. */
 export async function changePassword(userId: string, current: string | undefined, next: string) {
   const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
   if (u.passwordHash && !(current && (await verifyPassword(current, u.passwordHash)))) throw new AppError("Current password is incorrect");

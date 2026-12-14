@@ -44,17 +44,17 @@ export async function registerAction(values: RegisterInput) {
       return { email: input.email, devVerifyUrl: null as string | null, redirectTo: null as string | null };
     }
     const store = await cookies();
-    // The Google / Microsoft account the callback left in the signup cookie: signed up with it
-    // (no password for Microsoft; with Google they choose one too). Not used when they chose to create the account manually.
+    // The social account the callback left in the signup cookie, connected on the form. Not used when
+    // they chose to create the account manually.
     let pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
     if (pending && !isOAuthProvider(pending.provider)) pending = null;
     if (input.manual) pending = null;
-    if (!input.password && !pending) throw new AppError("Your Google / Microsoft sign-in has expired. Continue with it again, or choose a password.");
-    // They chose Google, but the connected account is gone: say so instead of creating the account without it.
-    if (!input.manual && !pending && enabledProviders().includes("google")) {
-      throw new AppError("Your Google sign-in has expired. Connect your Google account again, or go back and create your account manually.");
+    if (!input.password && !pending) throw new AppError("Choose a password");
+    // They connected an account, but it's gone: say so instead of creating the account without it.
+    if (!input.manual && !pending && enabledProviders().length) {
+      throw new AppError("Your connected account has expired. Go back and connect it again, or create your account manually.");
     }
-    // The email is confirmed before the account exists (the 6-digit code, or Google / Microsoft), so they're signed straight in.
+    // The email is confirmed before the account exists (the 6-digit code, or a social account), so they're signed straight in.
     const { user } = await registerAccount(input, { ip: meta.ip, identity: pending ?? undefined, requireConfirmedEmail: true });
     store.delete(SIGNUP_COOKIE);
     await setSessionCookie(await startSession(user.id, meta, pending?.provider));
@@ -75,7 +75,7 @@ export async function verifySignupEmailCodeAction(email: string, code: string) {
   return run(() => verifySignupEmailCode(email, code));
 }
 
-/** Drops the Google / Microsoft account waiting on the sign-up form ("use a different method"). */
+/** Drops the social account waiting on the sign-up form ("use a different method"). */
 export async function cancelProviderSignupAction() {
   return run(async () => {
     (await cookies()).delete(SIGNUP_COOKIE);
@@ -110,7 +110,7 @@ export async function loginAction(values: { email: string; password: string }, n
 export async function mfaLoginAction(challenge: string, code: string, next?: string | null) {
   return run(async () => {
     const { user, token } = await completeMfaLogin(challenge, code, await requestMeta());
-    (await cookies()).delete(MFA_COOKIE); // set after a Google / Microsoft sign-in
+    (await cookies()).delete(MFA_COOKIE); // set after a social sign-in
     await setSessionCookie(token);
     return { redirectTo: await nextPathFor(user.id, next) };
   });
@@ -271,7 +271,7 @@ export async function changePasswordAction(values: { current: string; password: 
   }, "Password changed");
 }
 
-/** First password for an account that signs in with Google / Microsoft. */
+/** First password for an account that signs in with a social account. */
 export async function setPasswordAction(values: { password: string; confirm: string }) {
   return run(async () => {
     const actor = requireActor(await getActor());
@@ -283,7 +283,7 @@ export async function setPasswordAction(values: { password: string; confirm: str
   }, "Password set. You can now also sign in with your email and password.");
 }
 
-/** Disconnects Google / Microsoft sign-in from the current account. */
+/** Disconnects a social account from the current account. */
 export async function unlinkIdentityAction(provider: string) {
   return run(async () => {
     const actor = requireActor(await getActor());
