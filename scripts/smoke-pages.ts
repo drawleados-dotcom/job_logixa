@@ -110,6 +110,9 @@ async function main() {
   }
   console.log("\n── access control");
   for (const d of deny) await check(d.path, await sessionFor(d.email), failures, d.to);
+  // Signed out: /admin is the administrators' sign-in; other admin pages lead there.
+  await check("/admin", null, failures);
+  await check("/admin/jobs", null, failures, "/admin?next=%2Fadmin%2Fjobs");
   // Exports return files
   const adminToken = await sessionFor("admin@logixa.dev");
   for (const url of ["/api/export/admin?report=placements&format=xlsx", "/api/export/admin?report=users", "/api/health"]) {

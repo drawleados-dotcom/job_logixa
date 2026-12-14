@@ -7,6 +7,7 @@ import { AppError } from "../errors";
 import { audit } from "../audit";
 import { issueMfaChallenge } from "./mfa";
 import { startSession } from "./service";
+import { isAdminRole } from "../permissions";
 
 /**
  * "Continue with Google / GitHub / LinkedIn / Facebook / X / Microsoft": authorization-code flow
@@ -112,7 +113,7 @@ export type PopupMessage =
   | { error: { code: string; provider: string }; to?: never; connected?: never };
 
 /** Errors end the flow with a message on the login, register or settings page. */
-export type OAuthErrorCode = "expired" | "cancelled" | "failed" | "unverified" | "linked_elsewhere" | "other_account" | "suspended" | "verify_email";
+export type OAuthErrorCode = "expired" | "cancelled" | "failed" | "unverified" | "linked_elsewhere" | "other_account" | "suspended" | "verify_email" | "admin_portal";
 export class OAuthError extends Error {
   constructor(public code: OAuthErrorCode, public flow?: OAuthFlow) { super(code); }
 }
@@ -323,6 +324,7 @@ export async function resolveOAuthAccount(profile: OAuthProfile, flow: OAuthFlow
 
   const existing = profile.email ? await db.user.findUnique({ where: { email: profile.email } }) : null;
   if (existing) {
+    if (isAdminRole(existing.role)) throw new OAuthError("admin_portal", flow); // never linked to an administrator by email
     if (!profile.emailVerified) throw new OAuthError("unverified", flow);
     // Nobody had proved they own this address until now. Whoever created the account may not be
     // its owner (account pre-hijacking), so the password and sign-in methods they set are removed
@@ -348,6 +350,8 @@ export async function resolveOAuthAccount(profile: OAuthProfile, flow: OAuthFlow
 /** Signs a provider user in: a session, or a two-factor challenge when they use an authenticator app. */
 export async function oauthSignIn(user: User, provider: OAuthProvider, meta: { ip?: string; userAgent?: string } = {}) {
   if (user.status === "SUSPENDED") throw new OAuthError("suspended");
+  // Administrators sign in only with their email and password, at /admin.
+  if (isAdminRole(user.role)) throw new OAuthError("admin_portal");
   if (!user.emailVerifiedAt) throw new OAuthError("verify_email");
   if (user.mfaEnabledAt) return { token: null, mfaChallenge: issueMfaChallenge(user.id) };
   return { token: await startSession(user.id, meta, provider), mfaChallenge: null };

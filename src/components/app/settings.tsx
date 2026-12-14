@@ -36,7 +36,8 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
   const company = !!requisition;
   const tabs = [{ value: "account", label: "Account" }, { value: "security", label: "Security" }, ...(company ? [{ value: "company", label: "Company" }] : [])];
   const passwordCard = env.authProvider === "local" && <Card><CardHeader><CardTitle>{actor.hasPassword ? "Change password" : "Set a password"}</CardTitle></CardHeader><CardContent><PasswordForm hasPassword={actor.hasPassword} /></CardContent></Card>;
-  const signInCard = env.authProvider === "local" && (providers.length > 0 || connected.length > 0) && (
+  // Administrators sign in with a password only (at /admin), so they have no social sign-in methods.
+  const signInCard = env.authProvider === "local" && !isAdminRole(actor.role) && (providers.length > 0 || connected.length > 0) && (
     <Card id="sign-in-methods"><CardHeader><CardTitle>Sign-in methods</CardTitle><CardDescription>Sign in with a connected account instead of typing your password.</CardDescription></CardHeader>
       <CardContent><SignInMethods providers={providers} connected={connected} hasPassword={actor.hasPassword} /></CardContent></Card>
   );

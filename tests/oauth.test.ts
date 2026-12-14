@@ -274,3 +274,18 @@ describe("Accounts", () => {
     await expect(oauthSignIn(u, "google")).rejects.toMatchObject({ code: "suspended" });
   });
 });
+
+describe("Administrators", () => {
+  it("never sign in with a social account, and aren't linked to one by email", async () => {
+    const admin = await db.user.create({ data: { email: "root-social@test.local", name: "Root", role: "SUPER_ADMIN", emailVerifiedAt: new Date(), onboardedAt: new Date() } });
+    const profile: OAuthProfile = { provider: "google", subject: "g-admin", email: admin.email, emailVerified: true, name: "Root" };
+    await expect(resolveOAuthAccount(profile, flow())).rejects.toMatchObject({ code: "admin_portal" });
+    expect(await db.authIdentity.count({ where: { userId: admin.id } })).toBe(0);
+    // Even one linked earlier doesn't sign them in
+    await db.authIdentity.create({ data: { userId: admin.id, provider: "google", subject: "g-admin", email: admin.email } });
+    const outcome = await resolveOAuthAccount(profile, flow());
+    expect(outcome).toMatchObject({ kind: "signin" });
+    await expect(oauthSignIn(admin, "google")).rejects.toMatchObject({ code: "admin_portal" });
+    expect(await db.session.count({ where: { userId: admin.id } })).toBe(0);
+  });
+});

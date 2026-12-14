@@ -67,6 +67,7 @@ export function providerErrorMessage(code: string | undefined, provider: string 
     linked_elsewhere: `That ${name} account is already connected to a different Logixa account.`,
     other_account: `Your Logixa account is connected to a different ${name} account.`,
     suspended: "Your account has been suspended. Contact support.",
+    admin_portal: "Administrator accounts sign in with their email and password at /admin.",
     verify_email: "Please verify your email before signing in. Check your inbox for the link.",
   };
   return messages[code] ?? messages.failed!;

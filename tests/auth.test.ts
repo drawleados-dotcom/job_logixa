@@ -6,6 +6,7 @@ import {
 import { setJobStatus, createJob } from "@/lib/services/jobs";
 import { actor, jobInput, makeAdmin, PASSWORD, resetDb, studentRegistration } from "./helpers";
 import { setOrgStatus } from "@/lib/services/admin";
+import { hashPassword } from "@/lib/auth/password";
 import { updateCompanyProfile } from "@/lib/services/org";
 
 beforeAll(resetDb);
@@ -98,5 +99,28 @@ describe("3. College registration and login", () => {
     const a = await actor(user.id);
     expect(a.org?.type).toBe("COLLEGE");
     expect(await db.department.count({ where: { orgId: a.org!.id } })).toBe(2);
+  });
+});
+
+describe("Separate sign-in for administrators", () => {
+  it("administrators sign in only at /admin, everyone else only at /login", async () => {
+    const passwordHash = await hashPassword(PASSWORD);
+    await db.user.create({ data: { email: "ops-portal@test.local", name: "Ops", role: "PLATFORM_ADMIN", passwordHash, emailVerifiedAt: new Date(), onboardedAt: new Date() } });
+    await db.user.create({ data: { email: "root-portal@test.local", name: "Root", role: "SUPER_ADMIN", passwordHash, emailVerifiedAt: new Date(), onboardedAt: new Date() } });
+    await db.user.create({ data: { email: "stu-portal@test.local", name: "Stu", role: "STUDENT", passwordHash, emailVerifiedAt: new Date() } });
+
+    for (const email of ["ops-portal@test.local", "root-portal@test.local"]) {
+      await expect(loginWithPassword(email, PASSWORD, {}, "app")).rejects.toThrow(/sign in at \/admin/);
+      expect((await loginWithPassword(email, PASSWORD, {}, "admin")).token).toBeTruthy();
+    }
+    // Without the right password, neither page says which kind of account it is
+    await expect(loginWithPassword("ops-portal@test.local", "wrong-pass1", {}, "app")).rejects.toThrow(/Invalid email or password/);
+    await expect(loginWithPassword("stu-portal@test.local", "wrong-pass1", {}, "admin")).rejects.toThrow(/Invalid email or password/);
+
+    await expect(loginWithPassword("stu-portal@test.local", PASSWORD, {}, "admin")).rejects.toThrow(/only for Logixa administrators/);
+    expect((await loginWithPassword("stu-portal@test.local", PASSWORD, {}, "app")).token).toBeTruthy();
+    // No session was started for the refused attempts
+    const ops = await db.user.findUniqueOrThrow({ where: { email: "ops-portal@test.local" } });
+    expect(await db.session.count({ where: { userId: ops.id } })).toBe(1);
   });
 });

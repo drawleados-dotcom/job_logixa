@@ -6,7 +6,7 @@ import { AppError, ForbiddenError } from "@/lib/errors";
 import { getActor, requestMeta, setSessionCookie } from "@/lib/auth/current";
 import { requireActor } from "@/lib/auth/guards";
 import {
-  acceptAccountInvite, changePassword, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount, showUnsentVerification,
+  acceptAccountInvite, changePassword, checkLoginPortal, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount, showUnsentVerification,
   requestPasswordReset, resendVerification, resetPassword, startSession, findAccountByPhone, resetPasswordWithPhone,
 } from "@/lib/auth/service";
 import { MFA_COOKIE, SIGNUP_COOKIE, enabledProviders, isOAuthProvider, unlinkIdentity, unseal, type PendingSignup } from "@/lib/auth/oauth";
@@ -83,9 +83,11 @@ export async function cancelProviderSignupAction() {
   });
 }
 
-export async function loginAction(values: { email: string; password: string }, next?: string | null) {
+/** `portal`: "admin" from the admin sign-in at /admin; anything else is the /login page, which refuses admin accounts. */
+export async function loginAction(values: { email: string; password: string }, next?: string | null, portal?: string) {
   return run(async () => {
     const input = loginSchema.parse(values);
+    const page = portal === "admin" ? "admin" : "app";
     const meta = await requestMeta();
     if (env.authProvider === "supabase") {
       const { supabaseServer } = await import("@/lib/auth/supabase");
@@ -95,11 +97,12 @@ export async function loginAction(values: { email: string; password: string }, n
       const u = await db.user.findFirst({ where: { externalAuthId: data.user.id } });
       if (!u) throw new AppError("No Logixa profile is linked to this account");
       if (u.status === "SUSPENDED") { await sb.auth.signOut(); throw new ForbiddenError("Your account has been suspended"); }
+      try { checkLoginPortal(u.role, page); } catch (e) { await sb.auth.signOut(); throw e; }
       if (data.user.email_confirmed_at && !u.emailVerifiedAt) await db.user.update({ where: { id: u.id }, data: { emailVerifiedAt: new Date(data.user.email_confirmed_at) } });
       await db.user.update({ where: { id: u.id }, data: { lastLoginAt: new Date() } });
       return { redirectTo: await nextPathFor(u.id, next) };
     }
-    const { user, token, mfaChallenge } = await loginWithPassword(input.email, input.password, meta);
+    const { user, token, mfaChallenge } = await loginWithPassword(input.email, input.password, meta, page);
     if (mfaChallenge) return { mfaRequired: true as const, challenge: mfaChallenge, redirectTo: null };
     await setSessionCookie(token!);
     return { mfaRequired: false as const, challenge: null, redirectTo: await nextPathFor(user.id, next) };

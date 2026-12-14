@@ -57,7 +57,8 @@ export async function requestMeta() {
  */
 export async function requirePortal(role: UserRole): Promise<Actor> {
   const actor = await getActor();
-  if (!actor) redirect("/login");
+  // A session that has ended: back to the sign-in of this portal (administrators have their own).
+  if (!actor) redirect(isAdminRole(role) ? "/admin-login" : "/login");
   if (actor.status === "SUSPENDED") redirect("/suspended");
   // The admin portal serves both Super Admins and Platform Admins
   const allowed = isAdminRole(role) ? isAdminRole(actor.role) : actor.role === role;

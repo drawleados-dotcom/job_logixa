@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { getActor } from "@/lib/auth/current";
+import { isAdminRole } from "@/lib/permissions";
 import { FLOW_COOKIE, enabledProviders, isOAuthProvider, startOAuth, type OAuthIntent } from "@/lib/auth/oauth";
 
 /**
@@ -16,6 +17,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
   if (intent === "link") {
     const actor = await getActor();
     if (!actor) return NextResponse.redirect(new URL("/login", env.appUrl));
+    if (isAdminRole(actor.role)) return NextResponse.redirect(new URL("/admin", env.appUrl)); // administrators sign in with a password only
     userId = actor.id;
   }
   const next = q.get("next");

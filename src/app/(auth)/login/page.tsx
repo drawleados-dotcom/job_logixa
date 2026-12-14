@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   return (
     <div className="space-y-6">
       {next?.startsWith("/student/jobs/") && <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3 text-sm">Sign in as a <b>student</b> to apply — you&apos;ll go straight back to the job.</div>}
-      {env.demoLoginEnabled && <DemoQuickLogin accounts={DEMO_ACCOUNTS} focus={as ? AS[as] : undefined} next={next} />}
+      {env.demoLoginEnabled && <DemoQuickLogin accounts={DEMO_ACCOUNTS.filter((a) => a.group !== "Admin")} focus={as ? AS[as] : undefined} next={next} />}
       <LoginForm
         as={as}
         next={next}

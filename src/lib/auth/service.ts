@@ -16,7 +16,7 @@ import { verifyFirebasePhoneToken } from "./firebase-token";
 import { emailFromProof } from "./email-code";
 import { issueMfaChallenge, readMfaChallenge, verifyMfaCode } from "./mfa";
 import { notify, orgMemberIds } from "../notify";
-import { PLACEMENT_ROLES } from "../permissions";
+import { PLACEMENT_ROLES, isAdminRole } from "../permissions";
 
 const TOKEN_TTL_HOURS: Record<TokenType, number> = { EMAIL_VERIFY: 48, PASSWORD_RESET: 1, ACCOUNT_INVITE: 24 * 14, PHONE_OTP: 1 / 6 };
 
@@ -195,7 +195,21 @@ export async function destroySession(raw: string | undefined | null) {
   if (raw) await db.session.deleteMany({ where: { tokenHash: sha256(raw) } });
 }
 
-export async function loginWithPassword(emailIn: string, password: string, meta: { ip?: string; userAgent?: string } = {}) {
+/**
+ * Which sign-in page is used: "admin" (/admin) for Super Admins and Platform Admins only, "app"
+ * (/login) for everyone else. Left out, any account can sign in (scripts and tests).
+ */
+export type LoginPortal = "app" | "admin";
+
+/** Refuses an account on the other portal's sign-in page; only said after the password is right. */
+export function checkLoginPortal(role: UserRole, portal: LoginPortal | undefined) {
+  if (!portal || isAdminRole(role) === (portal === "admin")) return;
+  throw portal === "admin"
+    ? new AppError("This sign-in is only for Logixa administrators. Sign in at /login instead.", 403, "WRONG_PORTAL")
+    : new AppError("Administrator accounts sign in at /admin.", 403, "WRONG_PORTAL");
+}
+
+export async function loginWithPassword(emailIn: string, password: string, meta: { ip?: string; userAgent?: string } = {}, portal?: LoginPortal) {
   const email = emailIn.trim().toLowerCase();
   rateLimit(`login:${email}`, 8);
   rateLimit(`login-ip:${meta.ip ?? "na"}`, 30);
@@ -203,6 +217,7 @@ export async function loginWithPassword(emailIn: string, password: string, meta:
   // Constant-ish time: always run a bcrypt compare
   const ok = await verifyPassword(password, user?.passwordHash ?? "$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalid");
   if (!user || !user.passwordHash || !ok) throw new AppError("Invalid email or password", 401, "INVALID_CREDENTIALS");
+  checkLoginPortal(user.role, portal);
   if (user.status === "SUSPENDED") throw new ForbiddenError("Your account has been suspended. Contact support.");
   if (!user.emailVerifiedAt) throw new AppError("Please verify your email before signing in", 403, "EMAIL_NOT_VERIFIED");
   // Two-factor: no session until the authenticator code is checked (completeMfaLogin)

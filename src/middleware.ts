@@ -14,7 +14,12 @@ export function middleware(req: NextRequest) {
     req.cookies.has(SESSION_COOKIE) || req.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
   if (!hasSession) {
     const url = req.nextUrl.clone();
-    url.pathname = "/login";
+    // The administrators' sign-in is /admin itself (the page lives at /admin-login).
+    if (pathname === "/admin") {
+      url.pathname = "/admin-login";
+      return NextResponse.rewrite(url);
+    }
+    url.pathname = pathname.startsWith("/admin/") ? "/admin" : "/login";
     url.search = `?next=${encodeURIComponent(pathname + req.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }

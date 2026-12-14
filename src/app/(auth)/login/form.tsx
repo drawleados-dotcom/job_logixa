@@ -13,8 +13,9 @@ import { ProviderButtons } from "@/components/auth/provider-popup";
 const TITLE = { student: "Student sign in", company: "Employer sign in", college: "College sign in" } as const;
 const REG = { student: "STUDENT", company: "COMPANY", college: "COLLEGE" } as const;
 
-export function LoginForm({ notice, error, as, next, providers, initialChallenge }: {
-  notice?: string; error?: string; as?: keyof typeof TITLE; next?: string; providers: ProviderId[]; initialChallenge?: string;
+/** `admin`: the administrators' sign-in at /admin (email and password only, no sign-up). */
+export function LoginForm({ notice, error, as, next, providers, initialChallenge, admin }: {
+  notice?: string; error?: string; as?: keyof typeof TITLE; next?: string; providers: ProviderId[]; initialChallenge?: string; admin?: boolean;
 }) {
   const router = useRouter();
   const [unverified, setUnverified] = React.useState<string | null>(null);
@@ -22,7 +23,7 @@ export function LoginForm({ notice, error, as, next, providers, initialChallenge
   const { form, onSubmit, pending } = useActionForm(
     loginSchema,
     async (v) => {
-      const r = await loginAction(v, next);
+      const r = await loginAction(v, next, admin ? "admin" : undefined);
       if (!r.ok && r.code === "EMAIL_NOT_VERIFIED") setUnverified(v.email);
       return r;
     },
@@ -32,8 +33,8 @@ export function LoginForm({ notice, error, as, next, providers, initialChallenge
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">{as ? TITLE[as] : "Welcome back"}</h1>
-        <p className="text-sm text-muted-foreground">{as ? "Or sign in with your email and password" : "Sign in to your Logixa account"}</p>
+        <h1 className="text-2xl font-semibold">{admin ? "Admin sign in" : as ? TITLE[as] : "Welcome back"}</h1>
+        <p className="text-sm text-muted-foreground">{admin ? "For Logixa Super Admins and Platform Admins" : as ? "Or sign in with your email and password" : "Sign in to your Logixa account"}</p>
       </div>
       {notice && <div className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
@@ -52,8 +53,8 @@ export function LoginForm({ notice, error, as, next, providers, initialChallenge
           }}>Resend verification email</button>
         </div>
       )}
-      <ProviderButtons providers={providers} placement="after" href={(p) => `/auth/oauth/${p}${next ? `?next=${encodeURIComponent(next)}` : ""}`} />
-      <p className="text-center text-sm text-muted-foreground">New to Logixa? <Link href={`/register${as ? `?type=${REG[as]}` : ""}`} className="font-medium text-primary hover:underline">Create an account</Link></p>
+      {!admin && <ProviderButtons providers={providers} placement="after" href={(p) => `/auth/oauth/${p}${next ? `?next=${encodeURIComponent(next)}` : ""}`} />}
+      {!admin && <p className="text-center text-sm text-muted-foreground">New to Logixa? <Link href={`/register${as ? `?type=${REG[as]}` : ""}`} className="font-medium text-primary hover:underline">Create an account</Link></p>}
     </div>
   );
 }
