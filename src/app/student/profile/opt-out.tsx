@@ -5,11 +5,8 @@ import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/input";
 import { updatePersonalAction } from "@/server/actions/student";
 
-/**
- * "I'm a fresher" (Experience) and "Coding profiles don't apply to me" (Coding): ticking one
- * completes its profile strength section without an entry. Saved straight away.
- */
-export function OptOutToggle({ field, checked, label, hint }: { field: "fresher" | "noCodingProfiles"; checked: boolean; label: string; hint?: string }) {
+/** "I'm a fresher" (Experience): completes the section without an entry and leaves it out of profile strength. Saved straight away. */
+export function OptOutToggle({ field, checked, label, hint }: { field: "fresher"; checked: boolean; label: string; hint?: string }) {
   const router = useRouter();
   const [value, setValue] = React.useState(checked);
   const [pending, start] = React.useTransition();

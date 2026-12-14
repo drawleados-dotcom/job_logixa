@@ -207,17 +207,19 @@ export async function setProjectImage(actor: Actor | null, projectId: string, ke
 export async function profileCompletion(studentId: string) {
   const p = await db.studentProfile.findUniqueOrThrow({
     where: { id: studentId },
-    include: { user: true, documents: { select: { kind: true } }, _count: { select: { experiences: true, projects: true, resumes: true } } },
+    include: {
+      user: true, _count: { select: { documents: true } }, resumes: { select: { mimeType: true } },
+      experiences: { select: { kind: true, title: true, company: true, location: true, startDate: true, endDate: true, current: true } },
+      projects: { select: { title: true, description: true, skills: true } },
+    },
   });
   return profileStrength({
     ...p,
     name: p.user.name,
     // Mobile verification saves the number on the account; older profiles kept one on the profile.
     phone: p.user.phone || p.phone,
-    experienceCount: p._count.experiences,
-    projectCount: p._count.projects,
-    resumeCount: p._count.resumes,
-    documentKinds: p.documents.map((d) => d.kind),
+    resumeTypes: p.resumes.map((r) => r.mimeType),
+    documentCount: p._count.documents,
   });
 }
 

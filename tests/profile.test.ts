@@ -21,16 +21,16 @@ describe("Profile completion", () => {
     expect(missing).not.toContain("Mobile number");
   });
 
-  it("completes Experience and Coding with the fresher and not-applicable choices, and updates the percentage", async () => {
+  it("leaves Experience out for a fresher and recalculates after each save", async () => {
     const p = await profile();
     const before = await profileCompletion(p.id);
-    expect(before.sections.find((s) => s.id === "coding")!.done).toBe(false);
-    await updatePersonal(student, { noCodingProfiles: true });
+    expect(before.sections.find((s) => s.id === "experience")).toMatchObject({ counted: true, done: false });
+    await updatePersonal(student, { fresher: true });
     const after = await profileCompletion(p.id);
-    expect(after.sections.find((s) => s.id === "coding")!.done).toBe(true);
+    expect(after.sections.find((s) => s.id === "experience")).toMatchObject({ counted: false, done: true, percent: 100 });
     expect(after.percent).toBeGreaterThan(before.percent);
     expect(after.percent).toBeLessThan(100);
-    await updatePersonal(student, { noCodingProfiles: false });
+    await updatePersonal(student, { fresher: false });
   });
 });
 

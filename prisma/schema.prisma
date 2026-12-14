@@ -622,8 +622,7 @@ model StudentProfile {
   expectedSalaryMin    Int?
   expectedSalaryMax    Int?
   totalExperienceYears Float           @default(0)
-  fresher              Boolean? // "I'm a fresher": completes Experience without an entry
-  noCodingProfiles     Boolean? // coding profiles don't apply to this student: completes Coding
+  fresher              Boolean? // "I'm a fresher": Experience is complete and not counted in profile strength
   // privacy / consent
   shareWithCollege     Boolean           @default(true)
   openToRecruiters     Boolean           @default(false)

@@ -51,7 +51,6 @@ export const personalFields = z.object({
   githubUrl: optUrl,
   websiteUrl: optUrl,
   fresher: z.boolean().optional(),
-  noCodingProfiles: z.boolean().optional(),
 });
 export const personalSchema = personalFields.superRefine((v, ctx) => {
   if (v.linkedinUrl && !isLinkedInUrl(v.linkedinUrl)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["linkedinUrl"], message: "Enter your LinkedIn profile URL (linkedin.com/in/…)" });
