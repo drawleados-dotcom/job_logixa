@@ -14,7 +14,7 @@ import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { EmailCodeInput, EmailCodePanel, useEmailCode } from "./email-code";
-import { GoogleConnect, GoogleConnected } from "./google-connect";
+import { GoogleConnected, SignUpChoice } from "./google-connect";
 
 const TYPES = [
   { value: "STUDENT", label: "Student", icon: GraduationCap, desc: "Find jobs & internships" },
@@ -26,11 +26,10 @@ const LOGIN_AS = { STUDENT: "student", COMPANY: "company", COLLEGE: "college" } 
 
 /**
  * Sign-up runs in steps; each step's fields are checked before moving on. Students fill in personal,
- * academic and address details; employers and colleges one set of details. Connecting Google is the
- * second step, when Google sign-in is set up on this server.
+ * academic and address details; employers and colleges one set of details. When Google sign-in is
+ * set up on this server, they first choose between Google and creating the account manually.
  */
-type Step = { id: "details" | "google" | "academic" | "address"; label: string; title: string; fields: readonly string[] };
-const GOOGLE_STEP: Step = { id: "google", label: "Google", title: "Connect Google", fields: [] };
+type Step = { id: "details" | "academic" | "address"; label: string; title: string; fields: readonly string[] };
 const STUDENT_STEPS: Step[] = [
   { id: "details", label: "Personal", title: "Personal details", fields: ["name", "email", "emailProof", "phone", "password", "dateOfBirth", "gender"] },
   { id: "academic", label: "Academic", title: "Academic details", fields: ["collegeId", "collegeName", "university", "collegeCity", "degree", "branch", "graduationYear", "rollNumber"] },
@@ -39,10 +38,6 @@ const STUDENT_STEPS: Step[] = [
 const ORG_STEPS: Step[] = [
   { id: "details", label: "Details", title: "Your details", fields: ["name", "orgName", "email", "emailProof", "password", "acceptTerms"] },
 ];
-const stepsFor = (student: boolean, withGoogle: boolean) => {
-  const [first, ...rest] = student ? STUDENT_STEPS : ORG_STEPS;
-  return withGoogle ? [first!, GOOGLE_STEP, ...rest] : [first!, ...rest];
-};
 
 const GENDERS = ["Female", "Male", "Non-binary", "Prefer not to say"].map((g) => ({ value: g, label: g }));
 
@@ -63,11 +58,12 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   const router = useRouter();
   const [done, setDone] = React.useState<{ email: string; devVerifyUrl: string | null } | null>(null);
   const [step, setStep] = React.useState(0);
-  // Google sign-in set up on this server: the account is created by hand (with a password), and Google is connected as step 2.
-  const googleStep = providers.includes("google");
+  const canUseGoogle = providers.includes("google");
+  // Signing up with Microsoft (from the sign-in page): no choice to make, and no password.
+  const passwordless = !!account && account.provider !== "google";
   const { form, onSubmit, pending } = useActionForm(registerSchema, registerAction, {
     defaultValues: account
-      ? { accountType: initialType, name: account.name ?? "", email: account.email ?? "", ...(googleStep ? { password: "" } : { withProvider: true }), orgName: "", country: "India" }
+      ? { accountType: initialType, name: account.name ?? "", email: account.email ?? "", ...(passwordless ? { withProvider: true } : { password: "" }), orgName: "", country: "India" }
       : { accountType: initialType, name: "", email: "", password: "", orgName: "", country: "India" },
     // The email was confirmed on the form (code, or Google / Microsoft): straight in. Otherwise (Supabase): check your inbox.
     onSuccess: (d) => (d.redirectTo ? router.push(d.redirectTo) : setDone(d)),
@@ -76,7 +72,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   const [leaving, startLeaving] = React.useTransition();
   const useOtherMethod = () => startLeaving(async () => {
     const r = await cancelProviderSignupAction();
-    if (r.ok) router.refresh(); else toast.error(r.error);
+    if (r.ok) window.location.reload(); else toast.error(r.error);
   });
   const type = form.watch("accountType");
   const collegeId = form.watch("collegeId");
@@ -84,35 +80,46 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   const errors = form.formState.errors as Record<string, { message?: string } | undefined>;
   const ec = useEmailCode(form);
 
-  const steps = stepsFor(student, googleStep);
+  const steps = student ? STUDENT_STEPS : ORG_STEPS;
   const current = steps[step]!;
   const last = step === steps.length - 1;
 
-  // Step 2: a Google account is connected in a popup (or already was, when the sign-up started from
-  // "Continue with Google" on the sign-in page). It is linked when the Logixa account is created.
+  // The first question: continue with Google, or create the account manually (Google is then never
+  // asked for). Already answered when the sign-up started from "Continue with Google" on the sign-in page.
+  const [method, setMethod] = React.useState<"google" | "manual" | null>(account?.provider === "google" ? "google" : null);
+  const choosing = canUseGoogle && !passwordless && !method;
+  // The Google account, connected in a popup. It is linked when the Logixa account is created.
   const [google, setGoogle] = React.useState<ConnectedAccount | null>(account?.provider === "google" ? account : null);
   const [googleError, setGoogleError] = React.useState<string | null>(null);
-  // Who confirmed the email, when the sign-up started with a provider account. Otherwise it's
-  // confirmed with a 6-digit code, and can differ from the Google account's address.
-  const [confirmedBy, setConfirmedBy] = React.useState<ConnectedAccount | null>(account?.emailVerified && (!googleStep || account.provider === "google") ? account : null);
+  // The provider account that confirmed the email. Without one it's confirmed with a 6-digit code.
+  const [confirmedBy, setConfirmedBy] = React.useState<ConnectedAccount | null>(account?.emailVerified ? account : null);
+  const resetEmailCode = ec.reset;
   const connectGoogle = (a: ConnectedAccount) => {
-    setGoogle(a); setGoogleError(null);
-    if (!confirmedBy) return;
-    // The email came from the Google account this one replaces.
+    if (method === "manual") return; // a late answer, after they chose to go on without Google
+    setGoogle(a); setGoogleError(null); setMethod("google"); resetEmailCode();
+    form.setValue("manual", false);
+    if (a.name && !form.getValues("name")) form.setValue("name", a.name);
     if (a.email) form.setValue("email", a.email);
     setConfirmedBy(a.email && a.emailVerified ? a : null);
+    form.clearErrors(["name", "email", "emailProof"]);
   };
+  const typed = form.formState.isDirty;
   const popup = useProviderPopup({
     onConnected: connectGoogle,
     onError: setGoogleError,
     // Opening Google on this page instead would lose what's typed.
-    onBlocked: () => setGoogleError("Your browser blocked the Google window. Allow pop-ups for this site, then try again."),
+    onBlocked: typed ? () => setGoogleError("Your browser blocked the Google window. Allow pop-ups for this site, then try again.") : undefined,
   });
   const openGoogle = () => { setGoogleError(null); popup.open("google", `/auth/oauth/google?intent=register&type=${type}`); };
+  const chooseGoogle = () => { if (google) setMethod("google"); else openGoogle(); };
+  const chooseManual = () => {
+    setMethod("manual"); setGoogleError(null);
+    form.setValue("manual", true); // the server then ignores a Google account still waiting in the cookie
+    if (google) { setGoogle(null); setConfirmedBy(null); void cancelProviderSignupAction(); }
+  };
 
   // Email confirmation by code, unless Google / Microsoft already confirmed the address.
   const needCode = emailCode && !confirmedBy;
-  const resetEmailCode = ec.reset;
   const proofRefused = errors.emailProof?.message;
   React.useEffect(() => { if (proofRefused) resetEmailCode(); }, [proofRefused, resetEmailCode]); // e.g. confirmed hours ago: confirm again
 
@@ -148,11 +155,6 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   }
 
   async function next() {
-    if (current.id === "google") {
-      if (google) setStep(step + 1);
-      else setGoogleError("Connect your Google account to continue");
-      return;
-    }
     const ok = await form.trigger(current.fields as never);
     const confirmed = step !== 0 || !needCode || ec.check({ focus: ok });
     if (ok && confirmed) setStep(step + 1);
@@ -190,15 +192,17 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
       <div>
         <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{locked ? `Create your ${TITLE[type]} account` : "Create your account"}</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          {steps.length > 1 ? `Step ${step + 1} of ${steps.length} · ${current.title}` : locked ? TYPES.find((t) => t.value === type)!.desc : "Choose how you'll use Logixa"}
+          {choosing ? (locked ? "Choose how you want to sign up" : "Choose how you'll use Logixa and how you want to sign up")
+            : steps.length > 1 ? `Step ${step + 1} of ${steps.length} · ${current.title}`
+            : locked ? TYPES.find((t) => t.value === type)!.desc : "Choose how you'll use Logixa"}
         </p>
       </div>
       {error && <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/[0.06] p-3.5 text-sm text-destructive">{error}</div>}
 
       <form
         onSubmit={(e) => {
+          if (choosing) { e.preventDefault(); return; }
           if (!last) { e.preventDefault(); void next(); return; }
-          if (googleStep && !google) { e.preventDefault(); setGoogleError("Connect your Google account to continue"); return; }
           if (needCode && !ec.check({ focus: step === 0 })) { // on a later step, the error takes them back to the email
             e.preventDefault();
             if (steps.length === 1) void form.trigger().then(() => ec.check({ focus: false })); // show the other missing fields too
@@ -228,7 +232,9 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
           </div>
         )}
 
-        {steps.length > 1 && (
+        {choosing && <SignUpChoice onGoogle={chooseGoogle} onManual={chooseManual} busy={!!popup.busy} error={googleError} />}
+
+        {!choosing && steps.length > 1 && (
           // Beside the photo panel (lg) the form is too narrow for every label, so only the current step has one.
           <ol className="flex items-center gap-2" aria-label="Sign-up steps">
             {steps.map((s, i) => (
@@ -255,9 +261,11 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
         )}
 
         {/* ── Step 1: personal details (employers and colleges: all of their details) ── */}
-        {current.id === "details" && (
+        {!choosing && current.id === "details" && (
           <div className="space-y-4">
-            {account && !googleStep && (
+            {google && <GoogleConnected account={google} onChange={openGoogle} busy={!!popup.busy} />}
+            {google && googleError && <p role="alert" className="-mt-2 text-xs text-destructive">{googleError}</p>}
+            {account && passwordless && (
               <div className="flex items-start gap-3 rounded-2xl bg-muted p-4 text-sm">
                 <ProviderIcon provider={account.provider} className="mt-0.5" />
                 <div className="min-w-0 flex-1">
@@ -277,7 +285,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
               {needCode && <EmailCodePanel ec={ec} className={cn(student && "sm:order-last sm:col-span-2")} />}
               {student && <FInput form={form} name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="97412 35680" hint="Verified with a one-time code" required />}
             </div>
-            {(!account || googleStep) && <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" hint="8+ characters with a letter and a number" required />}
+            {!passwordless && <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" hint="8+ characters with a letter and a number" required />}
             {student && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <FInput form={form} name="dateOfBirth" label="Date of birth" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} />
@@ -287,16 +295,6 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
             {!student && termsAndSubmit}
           </div>
         )}
-
-        {/* ── Step 2: connect Google ── */}
-        {current.id === "google" && (google
-          ? (
-            <div className="space-y-2">
-              <GoogleConnected account={google} onChange={openGoogle} busy={!!popup.busy} />
-              {googleError && <p role="alert" className="text-xs text-destructive">{googleError}</p>}
-            </div>
-          )
-          : <GoogleConnect onConnect={openGoogle} busy={!!popup.busy} error={googleError} />)}
 
         {/* ── Academic ── */}
         {current.id === "academic" && (
@@ -346,8 +344,9 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
           </div>
         )}
 
-        <div className="flex items-center gap-3 pt-1">
-          {step > 0 && <Button type="button" variant="outline" size="lg" onClick={() => setStep(step - 1)}><ArrowLeft /> Back</Button>}
+        <div className={cn("flex items-center gap-3 pt-1", choosing && "hidden")}>
+          {/* From the first step, back to the choice between Google and manual. */}
+          {(step > 0 || method) && <Button type="button" variant="outline" size="lg" onClick={() => (step > 0 ? setStep(step - 1) : setMethod(null))}><ArrowLeft /> Back</Button>}
           {/* Separate keys: reusing one <button> would turn it into type="submit" while the Continue
               click that reached the last step is still being handled, so that click submitted the form and
               flagged every empty address field at once. */}

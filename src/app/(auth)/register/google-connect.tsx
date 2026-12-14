@@ -1,34 +1,44 @@
 "use client";
-import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
-import { PROVIDER_BUTTON_CLASS, ProviderIcon } from "@/components/auth/provider-buttons";
+import { CheckCircle2, ChevronRight, Loader2, PencilLine } from "lucide-react";
+import { ProviderIcon } from "@/components/auth/provider-buttons";
 import type { ConnectedAccount } from "@/components/auth/provider-popup";
 import { cn } from "@/lib/utils";
 
 /**
- * Step 2 of sign-up when Google sign-in is set up: connect a Google account (in a popup, so what's
- * typed on the form stays). The account is linked when the Logixa account is created.
+ * The first question of sign-up when Google sign-in is set up: continue with Google, or create the
+ * account manually. Google opens in a popup and fills in the name and confirmed email; the account
+ * is linked when the Logixa account is created. Creating it manually never asks for Google.
  */
-export function GoogleConnect({ onConnect, busy, error }: { onConnect: () => void; busy: boolean; error: string | null }) {
+export function SignUpChoice({ onGoogle, onManual, busy, error }: { onGoogle: () => void; onManual: () => void; busy: boolean; error: string | null }) {
   return (
-    <div role="group" aria-labelledby="google-connect-title" className={cn("space-y-4 rounded-[1.4rem] border p-5 sm:p-6", error ? "border-destructive/40" : "border-border")}>
-      <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal/10 text-brand-teal"><ShieldCheck className="h-5 w-5" aria-hidden="true" /></span>
-        <div className="min-w-0 text-sm">
-          <p id="google-connect-title" className="font-medium">Connect your Google account <span className="text-destructive" aria-hidden="true">*</span></p>
-          <p className="mt-0.5 text-muted-foreground">You can then sign in with Google or with your password. It doesn&apos;t have to be the same email address.</p>
-        </div>
-      </div>
-      <button type="button" onClick={onConnect} disabled={busy} aria-describedby={error ? "google-connect-error" : undefined} className={cn(PROVIDER_BUTTON_CLASS, "w-full disabled:cursor-wait disabled:opacity-70")}>
-        {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ProviderIcon provider="google" />}
-        {busy ? "Waiting for Google…" : "Continue with Google"}
+    <div role="group" aria-labelledby="sign-up-choice" className="space-y-3">
+      <p id="sign-up-choice" className="text-sm font-medium">How do you want to create your account?</p>
+      <button type="button" onClick={onGoogle} disabled={busy} aria-describedby={error ? "google-error" : undefined} className={cn(CHOICE_CLASS, error && "border-destructive/40")}>
+        <span className={CHOICE_ICON_CLASS}>{busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ProviderIcon provider="google" />}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{busy ? "Waiting for Google…" : "Continue with Google"}</span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">We&apos;ll fill in your name and email, so there&apos;s no email code to enter.</span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </button>
-      {error && <p id="google-connect-error" role="alert" className="text-xs text-destructive">{error}</p>}
-      <p className="text-xs text-muted-foreground">Google opens in a small window. We only read your name and email address.</p>
+      {error && <p id="google-error" role="alert" className="text-xs text-destructive">{error}</p>}
+      <button type="button" onClick={onManual} className={CHOICE_CLASS}>
+        <span className={CHOICE_ICON_CLASS}><PencilLine className="h-5 w-5 text-brand-teal" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">Create manually</span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">Type in your details and confirm your email with a 6-digit code.</span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </button>
     </div>
   );
 }
 
-/** Shown on the same step once Google is connected. */
+const CHOICE_CLASS =
+  "flex w-full items-center gap-4 rounded-2xl border border-input bg-card p-4 text-left shadow-sm transition-colors hover:border-foreground/25 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-70";
+const CHOICE_ICON_CLASS = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted";
+
+/** Shown at the top of the form once Google is connected. */
 export function GoogleConnected({ account, onChange, busy }: { account: ConnectedAccount; onChange: () => void; busy: boolean }) {
   return (
     <div className="flex items-start gap-3 rounded-2xl border border-brand-teal/25 bg-brand-teal/[0.05] p-4 text-sm">

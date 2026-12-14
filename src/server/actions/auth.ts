@@ -45,17 +45,18 @@ export async function registerAction(values: RegisterInput) {
     }
     const store = await cookies();
     // The Google / Microsoft account the callback left in the signup cookie: signed up with it
-    // (no password), or connected on step 2 of the form (with a password).
+    // (no password for Microsoft; with Google they choose one too). Not used when they chose to create the account manually.
     let pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
     if (pending && !isOAuthProvider(pending.provider)) pending = null;
+    if (input.manual) pending = null;
     if (!input.password && !pending) throw new AppError("Your Google / Microsoft sign-in has expired. Continue with it again, or choose a password.");
-    // Every new account is connected to Google when Google sign-in is set up on this server.
-    if (enabledProviders().includes("google") && pending?.provider !== "google") {
-      throw new AppError("Connect your Google account to finish signing up. If you connected it more than 2 hours ago, connect it again.");
+    // They chose Google, but the connected account is gone: say so instead of creating the account without it.
+    if (!input.manual && !pending && enabledProviders().includes("google")) {
+      throw new AppError("Your Google sign-in has expired. Connect your Google account again, or go back and create your account manually.");
     }
     // The email is confirmed before the account exists (the 6-digit code, or Google / Microsoft), so they're signed straight in.
     const { user } = await registerAccount(input, { ip: meta.ip, identity: pending ?? undefined, requireConfirmedEmail: true });
-    if (pending) store.delete(SIGNUP_COOKIE);
+    store.delete(SIGNUP_COOKIE);
     await setSessionCookie(await startSession(user.id, meta, pending?.provider));
     return { email: input.email, devVerifyUrl: null as string | null, redirectTo: landingPath(user) as string | null };
   });
