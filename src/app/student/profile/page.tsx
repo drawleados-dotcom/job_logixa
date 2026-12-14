@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getActor } from "@/lib/auth/current";
 import { profileCompletion } from "@/lib/services/student";
-import { MIN_INPUTS, MIN_PROJECTS, type StrengthSection, type StrengthSectionId } from "@/lib/profile-strength";
+import { MIN_SKILLS, MIN_PROJECTS, type StrengthSection, type StrengthSectionId } from "@/lib/profile-strength";
 import { getAllSettings } from "@/lib/services/settings";
 import { assetUrl, privateUrl } from "@/lib/storage";
 import { deleteResumeAction, setDefaultResumeAction } from "@/server/actions/student";
@@ -296,8 +296,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </TabsContent>
 
           <TabsContent value="skills" className="space-y-5">
-            <Section id="skills" title="Key skills" description={`Technical skills and tools, with how good you are at each. Recruiters search and match on these. Add at least ${MIN_INPUTS}.`}
-              action={<EditDialog title="Key skills" description={`Add at least ${MIN_INPUTS} skills and rate your proficiency honestly.`} wide add={p.skillDetails.length === 0} section="skills"><SkillsEditor skills={plain.skillDetails} legacy={plain.skills} /></EditDialog>}>
+            <Section id="skills" title="Key skills" description={`Technical skills and tools, with how good you are at each. Recruiters search and match on these. Add at least ${MIN_SKILLS}.`}
+              action={<EditDialog title="Key skills" description={`Add at least ${MIN_SKILLS} skills and rate your proficiency honestly.`} wide add={p.skillDetails.length === 0} section="skills"><SkillsEditor skills={plain.skillDetails} legacy={plain.skills} /></EditDialog>}>
               {p.skillDetails.length === 0 && p.skills.length === 0 ? <p className="text-sm text-muted-foreground">No skills added yet.</p> : (
                 (["TECHNICAL", "TOOL"] as const).map((cat) => {
                   const list = p.skillDetails.length ? p.skillDetails.filter((s) => s.category === cat) : cat === "TECHNICAL" ? p.skills.map((name) => ({ name, level: null })) : [];

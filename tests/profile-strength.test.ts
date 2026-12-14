@@ -26,19 +26,28 @@ describe("Profile strength", () => {
     expect(strength({ ...full, projects: [...full.projects, project("A"), project("B"), project("C")], skillDetails: [...full.skillDetails, ...["Go", "Rust", "C"].map((name) => ({ name }))] }).percent).toBe(100);
   });
 
-  it("personal and academic are Done from 3 inputs and show their real percentage", () => {
-    const two = { ...empty, name: "Asha", headline: "Student" };
-    expect(section(two, "personal")).toMatchObject({ filled: 2, total: 10, percent: 20, done: false, status: "partial" });
-    expect(section({ ...two, bio: "Hi" }, "personal")).toMatchObject({ filled: 3, percent: 30, done: true });
-    expect(section({ ...empty, degree: "B.E.", branch: "CSE" }, "academic")).toMatchObject({ filled: 2, total: 7, done: false });
-    expect(section({ ...empty, degree: "B.E.", branch: "CSE", graduationYear: 2026 }, "academic").done).toBe(true);
+  it("each section is its required inputs filled / required inputs, Done only at 100%", () => {
+    // Academic needs 5: 3 of them is 60%
+    const academic = { ...empty, collegeName: "PSG", degree: "B.E.", branch: "CSE" };
+    expect(section(academic, "academic")).toMatchObject({ filled: 3, total: 5, percent: 60, done: false, status: "partial", missing: ["CGPA", "Graduation year"] });
+    expect(section({ ...academic, cgpa: 8.1, graduationYear: 2026 }, "academic")).toMatchObject({ percent: 100, done: true });
+    // Personal needs 5; optional fields (headline, 10th score, …) don't count either way
+    expect(section({ ...full, gender: null }, "personal")).toMatchObject({ filled: 4, total: 5, percent: 80, done: false, missing: ["Gender"] });
+    expect(strength({ ...full, headline: null, bio: null, state: null, percentage10: null, percentage12: null }).percent).toBe(100);
+  });
+
+  it("the overall percentage matches the sections: all required inputs filled / all required inputs", () => {
+    const s = strength({ ...full, projects: [] });
+    const counted = s.sections.filter((x) => x.counted);
+    const f = counted.reduce((n, x) => n + x.filled, 0), t = counted.reduce((n, x) => n + x.total, 0);
+    expect(s.percent).toBe(Math.floor((f / t) * 100));
+    expect(s).toMatchObject({ done: counted.length - 1, counted: counted.length });
   });
 
   // Scenario 3
-  it("a student with 2 of 5 skills is at 40% and not Done; 3 skills are Done", () => {
-    const two = { ...full, skillDetails: full.skillDetails.slice(0, 2) };
-    expect(section(two, "skills")).toMatchObject({ percent: 40, done: false, missing: ["3 more skills"] });
-    expect(section({ ...full, skillDetails: full.skillDetails.slice(0, 3) }, "skills")).toMatchObject({ percent: 60, done: true });
+  it("needs 3 skills: 2 is 67% and not Done", () => {
+    expect(section({ ...full, skillDetails: full.skillDetails.slice(0, 2) }, "skills")).toMatchObject({ percent: 66, done: false, missing: ["1 more skill"] });
+    expect(section({ ...full, skillDetails: full.skillDetails.slice(0, 3) }, "skills")).toMatchObject({ percent: 100, done: true });
   });
 
   // Scenario 1
@@ -93,8 +102,8 @@ describe("Profile strength", () => {
   // Scenario 10
   it("goes down again when information is deleted", () => {
     const before = strength(full).percent;
-    const after = strength({ ...full, projects: full.projects.slice(0, 1), skillDetails: full.skillDetails.slice(0, 2), bio: null });
+    const after = strength({ ...full, projects: full.projects.slice(0, 1), skillDetails: full.skillDetails.slice(0, 2), gender: null });
     expect(after.percent).toBeLessThan(before);
-    expect(after.sections.filter((s) => s.counted && !s.done).map((s) => s.id)).toEqual(["skills", "projects"]);
+    expect(after.sections.filter((s) => s.counted && !s.done).map((s) => s.id)).toEqual(["personal", "skills", "projects"]);
   });
 });

@@ -1,11 +1,13 @@
 /**
  * Profile strength, from the inputs a student has actually filled in.
  *
- * Every section counts its filled inputs against its applicable inputs (its percentage) and has its
- * own rule for "Done". The overall percentage is
- *   filled applicable inputs / applicable inputs × 100
- * over the counted sections. Optional sections (Coding, Documents) and Experience for a fresher are
- * left out, so they never lower it. Used by the profile page, the account menu ring and analytics.
+ * Every section has a fixed list of required inputs (its minimum criteria). Its percentage is
+ *   required inputs filled / required inputs × 100
+ * and it is Done only at 100%. The overall percentage is the same over every counted section:
+ *   all required inputs filled / all required inputs × 100
+ * Other fields (headline, 10th score, …) are welcome but don't count either way. Optional sections
+ * (Coding, Documents) and Experience for a fresher are left out, so they never lower it.
+ * Used by the profile page, the account menu ring and analytics.
  */
 
 export const STRENGTH_SECTIONS = [
@@ -21,10 +23,8 @@ export const STRENGTH_SECTIONS = [
 ] as const;
 export type StrengthSectionId = (typeof STRENGTH_SECTIONS)[number]["id"];
 
-/** Personal, Academic and Skills are Done from this many filled inputs. */
-export const MIN_INPUTS = 3;
-/** Skills: the progress bar is out of this many (Done from MIN_INPUTS). */
-export const SKILL_SLOTS = 5;
+/** Skills: this many are required. */
+export const MIN_SKILLS = 3;
 /** Projects: this many complete projects are Done (more are welcome but not needed). */
 export const MIN_PROJECTS = 2;
 /** Resume files that count (the upload accepts only these). */
@@ -98,78 +98,73 @@ export function projectInputs(p: Project): [string, boolean][] {
   return [["Title", filled(p.title)], ["Description", filled(p.description)], ["Skills used", (p.skills ?? []).some((s) => s.trim())]];
 }
 
-function section(id: StrengthSectionId, inputs: [string, boolean][], done: (filled: number) => boolean, extra: Partial<StrengthSection> = {}): StrengthSection {
+/** A section is Done when every required input is filled (and `extra` holds, e.g. no invalid optional link). */
+function section(id: StrengthSectionId, inputs: [string, boolean][], extraOk = true): StrengthSection {
   const f = inputs.filter(([, ok]) => ok).length;
-  const isDone = done(f);
+  const isDone = f === inputs.length && extraOk;
   return {
     id, label: STRENGTH_SECTIONS.find((s) => s.id === id)!.label,
     filled: f, total: inputs.length, percent: pct(f, inputs.length), done: isDone,
     status: isDone ? "done" : f > 0 ? "partial" : "empty",
     counted: true, optional: false,
     missing: inputs.filter(([, ok]) => !ok).map(([label]) => label),
-    ...extra,
   };
 }
 
 export function profileStrength(p: StrengthInput): { percent: number; sections: StrengthSection[]; missing: string[]; done: number; counted: number } {
+  // Required: name, mobile, date of birth, gender, city. Headline, about me and the rest of the address are optional.
   const personal = section("personal", [
     ["Full name", filled(p.name)],
-    ["Headline", filled(p.headline)],
-    ["About me", filled(p.bio)],
+    ["Mobile number", filled(p.phone)],
     ["Date of birth", filled(p.dateOfBirth)],
     ["Gender", filled(p.gender)],
-    ["Mobile number", filled(p.phone)],
     ["City", filled(p.city)],
-    ["State", filled(p.state)],
-    ["PIN code", filled(p.pincode)],
-    ["Country", filled(p.country)],
-  ], (f) => f >= MIN_INPUTS);
+  ]);
 
+  // Required: the 5 placement essentials. 10th / 12th scores are optional.
   const academic = section("academic", [
     ["Institution", filled(p.collegeId) || filled(p.collegeName)],
     ["Degree", filled(p.degree)],
     ["Branch", filled(p.branch)],
     ["CGPA", p.cgpa != null],
     ["Graduation year", p.graduationYear != null],
-    ["10th score", p.percentage10 != null],
-    ["12th / diploma score", p.percentage12 != null],
-  ], (f) => f >= MIN_INPUTS);
+  ]);
 
   const skillCount = (p.skillDetails.length ? p.skillDetails.map((s) => s.name) : p.skills).filter((s) => s.trim()).length;
-  const skills = section("skills", Array.from({ length: SKILL_SLOTS }, (_, i) => [`Skill ${i + 1}`, i < skillCount] as [string, boolean]), (f) => f >= MIN_INPUTS);
-  skills.missing = skillCount >= SKILL_SLOTS ? [] : [`${SKILL_SLOTS - skillCount} more skill${SKILL_SLOTS - skillCount === 1 ? "" : "s"}`];
+  const skills = section("skills", Array.from({ length: MIN_SKILLS }, (_, i) => [`Skill ${i + 1}`, i < skillCount] as [string, boolean]));
+  skills.missing = skillCount >= MIN_SKILLS ? [] : [`${MIN_SKILLS - skillCount} more skill${MIN_SKILLS - skillCount === 1 ? "" : "s"}`];
 
   // A fresher (no entries) is complete and left out of the overall percentage. Without entries and
   // without "fresher", one empty entry's inputs count, so the section shows as not started.
   let experience: StrengthSection;
   if (p.fresher && p.experiences.length === 0) {
-    experience = { ...section("experience", [], () => true), counted: false, note: "Fresher" };
+    experience = { ...section("experience", []), counted: false, note: "Fresher" };
   } else {
     const entries = p.experiences.length ? p.experiences : [{}];
     const inputs = entries.flatMap((e, i) => experienceInputs(e).map(([l, ok]) => [entries.length > 1 ? `${l} (experience ${i + 1})` : l, ok] as [string, boolean]));
-    experience = section("experience", inputs, (f) => p.experiences.length > 0 && f === inputs.length);
+    experience = section("experience", inputs, p.experiences.length > 0);
     if (!p.experiences.length) experience.missing = ["Experience, or mark yourself a fresher"];
   }
 
   // The two most complete projects count; a missing one counts as empty.
   const best = [...p.projects].map(projectInputs).sort((a, b) => b.filter(([, ok]) => ok).length - a.filter(([, ok]) => ok).length).slice(0, MIN_PROJECTS);
   while (best.length < MIN_PROJECTS) best.push(projectInputs({}));
-  const projects = section("projects", best.flatMap((inputs, i) => inputs.map(([l, ok]) => [`${l} (project ${i + 1})`, ok] as [string, boolean])), (f) => f === MIN_PROJECTS * 3);
+  const projects = section("projects", best.flatMap((inputs, i) => inputs.map(([l, ok]) => [`${l} (project ${i + 1})`, ok] as [string, boolean])));
   const complete = best.filter((inputs) => inputs.every(([, ok]) => ok)).length;
   if (!projects.done) projects.missing = [complete === 0 && p.projects.length === 0 ? `${MIN_PROJECTS} projects` : `Complete ${MIN_PROJECTS - complete} more project${MIN_PROJECTS - complete === 1 ? "" : "s"}`];
 
-  const resume = section("resume", [["Resume", p.resumeTypes.some((t) => RESUME_TYPES.includes(t))]], (f) => f === 1);
+  const resume = section("resume", [["Resume", p.resumeTypes.some((t) => RESUME_TYPES.includes(t))]]);
 
   // LinkedIn is the required link. GitHub and a website are optional: not counted, but a filled one must be valid.
   const badOptional = (p.githubUrl && !isGitHubUrl(p.githubUrl)) || (p.websiteUrl && !isHttpUrl(p.websiteUrl));
-  const links = section("links", [["LinkedIn profile", !!p.linkedinUrl && isLinkedInUrl(p.linkedinUrl)]], (f) => f === 1 && !badOptional);
+  const links = section("links", [["LinkedIn profile", !!p.linkedinUrl && isLinkedInUrl(p.linkedinUrl)]], !badOptional);
   if (badOptional) { links.missing.push(p.githubUrl && !isGitHubUrl(p.githubUrl) ? "A valid GitHub link" : "A valid website link"); if (links.status === "done") links.status = "partial"; }
 
   // Optional: never counted. Coding is green once added; Documents are red as a reminder until one is uploaded.
   const codingCount = p.codingProfiles.filter((c) => c.handle.trim() && (!c.url || isHttpUrl(c.url))).length;
-  const coding: StrengthSection = { ...section("coding", [["Coding profile", codingCount > 0]], (f) => f === 1), counted: false, optional: true, missing: [], note: "Optional" };
+  const coding: StrengthSection = { ...section("coding", [["Coding profile", codingCount > 0]]), counted: false, optional: true, missing: [], note: "Optional" };
   if (!coding.done) coding.status = "empty";
-  const documents: StrengthSection = { ...section("documents", [["Documents", p.documentCount > 0]], (f) => f === 1), counted: false, optional: true, missing: [], note: "Optional" };
+  const documents: StrengthSection = { ...section("documents", [["Documents", p.documentCount > 0]]), counted: false, optional: true, missing: [], note: "Optional" };
   if (!documents.done) documents.status = "reminder";
 
   const sections = [personal, academic, skills, experience, projects, coding, resume, documents, links];
