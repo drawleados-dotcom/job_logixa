@@ -45,7 +45,7 @@ export function RowSelect({ id, label }: { id: string; label: string }) {
   return <input type="checkbox" aria-label={`Select ${label}`} className={box} checked={selected.has(id)} onChange={() => toggle(id)} />;
 }
 
-export function BulkDeleteBar({ kind, noun }: { kind: Kind; noun: string }) {
+export function BulkDeleteBar({ kind, noun, nounPlural = `${noun}s` }: { kind: Kind; noun: string; nounPlural?: string }) {
   const { selected, clear } = useSelection();
   const [open, setOpen] = React.useState(false);
   if (!selected.size) return null;
@@ -55,7 +55,7 @@ export function BulkDeleteBar({ kind, noun }: { kind: Kind; noun: string }) {
       <span className="font-medium">{n} selected</span>
       <Button size="sm" variant="ghost" onClick={clear}><X className="h-3.5 w-3.5" /> Clear</Button>
       <Button size="sm" variant="destructive" className="ml-auto" onClick={() => setOpen(true)}><Trash2 className="h-3.5 w-3.5" /> Delete selected</Button>
-      <DeleteDialog open={open} onOpenChange={setOpen} kind={kind} ids={[...selected]} title={`Delete ${n} ${noun}${n === 1 ? "" : "s"}?`} warning={WARNINGS[kind]} onDone={clear} />
+      <DeleteDialog open={open} onOpenChange={setOpen} kind={kind} ids={[...selected]} title={`Delete ${n} ${n === 1 ? noun : nounPlural}?`} warning={WARNINGS[kind]} onDone={clear} />
     </div>
   );
 }

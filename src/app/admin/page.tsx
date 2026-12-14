@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/misc";
 import { TrendChart } from "@/components/app/charts";
 import { formatDate, timeAgo } from "@/lib/utils";
+import { orgHref } from "./organizations/org-types";
 
 export default async function AdminHome() {
   const actor = await getActor();
@@ -29,8 +30,8 @@ export default async function AdminHome() {
         </Spotlight>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <KpiCard label="Users" value={a.users} icon={Users} href="/admin/users" />
-          <KpiCard label="Companies" value={a.companies} icon={Building2} href="/admin/organizations?type=COMPANY" />
-          <KpiCard label="Colleges" value={a.colleges} icon={School} href="/admin/organizations?type=COLLEGE" />
+          <KpiCard label="Companies" value={a.companies} icon={Building2} href="/admin/companies" />
+          <KpiCard label="Colleges" value={a.colleges} icon={School} href="/admin/colleges" />
           <KpiCard label="Pending" value={a.pendingOrgs} icon={ShieldAlert} tone={a.pendingOrgs ? "warning" : "default"} href="/admin/organizations?status=PENDING" />
           <KpiCard label="Live jobs" value={a.liveJobs} hint={`${a.jobs} total`} icon={Briefcase} href="/admin/jobs" />
           <KpiCard label="Applications" value={a.applications} icon={ClipboardList} href="/admin/applications" />
@@ -42,7 +43,7 @@ export default async function AdminHome() {
         <Card className="lg:col-span-3"><CardHeader><CardTitle>Sign-ups · last 30 days</CardTitle></CardHeader><CardContent><TrendChart data={a.signups} series={[{ key: "student", label: "Students" }, { key: "company", label: "Company" }, { key: "college", label: "College" }]} /></CardContent></Card>
         <Card className="lg:col-span-2"><CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle>Verification queue</CardTitle><Link href="/admin/organizations?status=PENDING" className="text-xs font-semibold text-brand-teal hover:underline">See all</Link></CardHeader><CardContent className="space-y-2">
           {pending.length === 0 ? <p className="text-sm text-muted-foreground">Nothing pending.</p> : pending.map((o) => (
-            <Link key={o.id} href={`/admin/organizations/${o.id}`} className="flex items-center gap-3 rounded-2xl bg-muted/70 p-2.5 pr-3 text-sm transition-colors hover:bg-muted">
+            <Link key={o.id} href={orgHref(o)} className="flex items-center gap-3 rounded-2xl bg-muted/70 p-2.5 pr-3 text-sm transition-colors hover:bg-muted">
               <Avatar name={o.name} className="h-10 w-10 rounded-xl" />
               <span className="min-w-0 flex-1"><b className="block truncate font-medium">{o.name}</b><span className="text-xs text-muted-foreground">{o.type.toLowerCase()} · {formatDate(o.createdAt)}</span></span>
               <StatusBadge status={o.status} />
