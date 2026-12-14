@@ -123,7 +123,7 @@ function pick(portal: Portal, hrefs: string[]): NavItem[] {
 
 /** The account menu (avatar, top right), in groups separated by a divider. */
 export const ACCOUNT_MENU: Record<Portal, NavItem[][]> = {
-  student: [pick("student", ["/student/applications", "/student/preferences", "/student/resumes"]), pick("student", ["/student/support", "/student/settings"])],
+  student: [pick("student", ["/student/support", "/student/settings"])], // applications, preferences and resumes are in the sidebar
   company: [pick("company", ["/company/profile", "/company/team"]), pick("company", ["/company/support", "/company/settings"])],
   college: [pick("college", ["/college/profile", "/college/team"]), pick("college", ["/college/support", "/college/settings"])],
   admin: [], // keeps the single "Account settings" link
