@@ -48,7 +48,7 @@ export function enabledProviders(): OAuthProvider[] {
 
 export const FLOW_COOKIE = "logixa_oauth"; // state, PKCE verifier and nonce while the user is at the provider
 export const SIGNUP_COOKIE = "logixa_oauth_signup"; // a provider account waiting for the registration form
-/** How long a connected provider account waits for the registration form: long enough for the three-step student form. */
+/** How long a connected provider account waits for the registration form: long enough to finish the student form. */
 export const SIGNUP_TTL_S = 2 * 3600;
 export const MFA_COOKIE = "logixa_mfa"; // two-factor challenge after a provider sign-in
 

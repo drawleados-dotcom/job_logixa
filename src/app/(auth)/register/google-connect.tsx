@@ -5,31 +5,30 @@ import type { ConnectedAccount } from "@/components/auth/provider-popup";
 import { cn } from "@/lib/utils";
 
 /**
- * Sign-up starts here when Google sign-in is set up: connect a Google account first (in a popup, so
- * the page stays as it is). Its name and confirmed email fill the form, and the rest of the form
- * shows only after that. The account is linked when the Logixa account is created.
+ * Step 2 of sign-up when Google sign-in is set up: connect a Google account (in a popup, so what's
+ * typed on the form stays). The account is linked when the Logixa account is created.
  */
-export function GoogleFirst({ onConnect, busy, error }: { onConnect: () => void; busy: boolean; error: string | null }) {
+export function GoogleConnect({ onConnect, busy, error }: { onConnect: () => void; busy: boolean; error: string | null }) {
   return (
-    <div role="group" aria-labelledby="google-first-title" className={cn("space-y-4 rounded-[1.4rem] border p-5 sm:p-6", error ? "border-destructive/40" : "border-border")}>
+    <div role="group" aria-labelledby="google-connect-title" className={cn("space-y-4 rounded-[1.4rem] border p-5 sm:p-6", error ? "border-destructive/40" : "border-border")}>
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal/10 text-brand-teal"><ShieldCheck className="h-5 w-5" aria-hidden="true" /></span>
         <div className="min-w-0 text-sm">
-          <p id="google-first-title" className="font-medium">Connect your Google account to start <span className="text-destructive" aria-hidden="true">*</span></p>
-          <p className="mt-0.5 text-muted-foreground">We&apos;ll fill in your name and email from Google, so there&apos;s no email code to enter. Then you fill in the rest.</p>
+          <p id="google-connect-title" className="font-medium">Connect your Google account <span className="text-destructive" aria-hidden="true">*</span></p>
+          <p className="mt-0.5 text-muted-foreground">You can then sign in with Google or with your password. It doesn&apos;t have to be the same email address.</p>
         </div>
       </div>
-      <button type="button" onClick={onConnect} disabled={busy} aria-describedby={error ? "google-first-error" : undefined} className={cn(PROVIDER_BUTTON_CLASS, "w-full disabled:cursor-wait disabled:opacity-70")}>
+      <button type="button" onClick={onConnect} disabled={busy} aria-describedby={error ? "google-connect-error" : undefined} className={cn(PROVIDER_BUTTON_CLASS, "w-full disabled:cursor-wait disabled:opacity-70")}>
         {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ProviderIcon provider="google" />}
         {busy ? "Waiting for Google…" : "Continue with Google"}
       </button>
-      {error && <p id="google-first-error" role="alert" className="text-xs text-destructive">{error}</p>}
+      {error && <p id="google-connect-error" role="alert" className="text-xs text-destructive">{error}</p>}
       <p className="text-xs text-muted-foreground">Google opens in a small window. We only read your name and email address.</p>
     </div>
   );
 }
 
-/** Shown at the top of the form once Google is connected. */
+/** Shown on the same step once Google is connected. */
 export function GoogleConnected({ account, onChange, busy }: { account: ConnectedAccount; onChange: () => void; busy: boolean }) {
   return (
     <div className="flex items-start gap-3 rounded-2xl border border-brand-teal/25 bg-brand-teal/[0.05] p-4 text-sm">

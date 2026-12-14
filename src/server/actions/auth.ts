@@ -45,7 +45,7 @@ export async function registerAction(values: RegisterInput) {
     }
     const store = await cookies();
     // The Google / Microsoft account the callback left in the signup cookie: signed up with it
-    // (no password), or connected first on the form (with a password).
+    // (no password), or connected on step 2 of the form (with a password).
     let pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
     if (pending && !isOAuthProvider(pending.provider)) pending = null;
     if (!input.password && !pending) throw new AppError("Your Google / Microsoft sign-in has expired. Continue with it again, or choose a password.");

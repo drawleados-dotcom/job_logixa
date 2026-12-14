@@ -10,14 +10,14 @@ export type ConnectedAccount = Extract<PopupMessage, { connected: unknown }>["co
 /**
  * Google / Microsoft sign-in in a popup window, so the page stays where it is. The popup's last
  * page (the OAuth callback) answers with a PopupMessage: go to a page (signed in), the account is
- * connected (sign-up form), or an error. With popups blocked, it falls back to a full-page redirect.
+ * connected (sign-up form), or an error. With popups blocked, it calls `onBlocked`, or falls back to a full-page redirect.
  */
-export function useProviderPopup({ onConnected, onError }: { onConnected?: (a: ConnectedAccount) => void; onError?: (message: string) => void } = {}) {
+export function useProviderPopup({ onConnected, onError, onBlocked }: { onConnected?: (a: ConnectedAccount) => void; onError?: (message: string) => void; onBlocked?: () => void } = {}) {
   const [busy, setBusy] = React.useState<ProviderId | null>(null);
   const waiting = React.useRef<string | null>(null);
   const popup = React.useRef<Window | null>(null);
-  const handlers = React.useRef({ onConnected, onError });
-  handlers.current = { onConnected, onError };
+  const handlers = React.useRef({ onConnected, onError, onBlocked });
+  handlers.current = { onConnected, onError, onBlocked };
 
   React.useEffect(() => {
     const handle = (d: unknown) => {
@@ -58,6 +58,7 @@ export function useProviderPopup({ onConnected, onError }: { onConnected?: (a: C
     const left = Math.round(window.screenX + Math.max(0, (window.outerWidth - w) / 2));
     const top = Math.round(window.screenY + Math.max(0, (window.outerHeight - h) / 2.5));
     const win = window.open(`${href}${href.includes("?") ? "&" : "?"}popup=${id}`, "logixa-oauth", `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+    if (!win && handlers.current.onBlocked) return handlers.current.onBlocked();
     if (!win) return void window.location.assign(href); // popups blocked: sign in on this page instead
     waiting.current = id;
     popup.current = win;
