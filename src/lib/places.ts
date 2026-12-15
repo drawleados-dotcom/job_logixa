@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { universitiesOnly } from "./university-parts";
 
 /**
  * Search over the world place lists in data/places (built by scripts/build-places.mjs):
@@ -27,7 +28,7 @@ type Index = {
 };
 
 let countries: Map<string, string> | null = null;
-const indexes: Partial<Record<"city" | "college", Index>> = {};
+const indexes: Partial<Record<PlaceKind, Index>> = {};
 
 function loadCountries() {
   countries ??= new Map(
@@ -40,11 +41,15 @@ export function listCountries() {
   return [...loadCountries()].map(([cc, name]) => ({ cc, name }));
 }
 
-function load(kind: "city" | "college"): Index {
+function load(kind: PlaceKind): Index {
   const cached = indexes[kind];
   if (cached) return cached;
-  const text = zlib.gunzipSync(fs.readFileSync(path.join(DIR, kind === "city" ? "cities.tsv.gz" : "colleges.tsv.gz"))).toString("utf8");
-  const rows = text.split("\n").filter(Boolean).map((l) => l.split("\t"));
+  let rows: string[][];
+  if (kind === "university") rows = universitiesOnly(load("college").rows, normalizePlace);
+  else {
+    const text = zlib.gunzipSync(fs.readFileSync(path.join(DIR, kind === "city" ? "cities.tsv.gz" : "colleges.tsv.gz"))).toString("utf8");
+    rows = text.split("\n").filter(Boolean).map((l) => l.split("\t"));
+  }
   const starts = new Int32Array(rows.length);
   let keys = "";
   const parts: string[] = [];
@@ -96,12 +101,10 @@ export function searchPlaces(kind: PlaceKind, query: string, { limit = 8, prefer
   const q = normalizePlace(query);
   if (q.length < 2) return [];
   const names = loadCountries();
-  const index = load(kind === "city" ? "city" : "college");
-  const universityOnly = kind === "university";
+  const index = load(kind);
   const words = q.split(" ");
   const full = (row: number) => normalizePlace(index.rows[row]!.join(" ") + " " + (names.get(index.rows[row]![kind === "city" ? 3 : 2]!) ?? ""));
   const accept = (row: number) => {
-    if (universityOnly && index.rows[row]![3] !== "1") return false;
     if (words.length === 1) return true;
     const text = full(row);
     return words.every((w) => text.includes(w));

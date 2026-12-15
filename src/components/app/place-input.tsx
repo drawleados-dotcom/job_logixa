@@ -59,7 +59,8 @@ export const PlaceInput = React.forwardRef<HTMLInputElement, {
     if (!open || !useRemote || query.length < minQueryLength) { setRemote([]); return; }
     const ctrl = new AbortController();
     setLoading(true);
-    fetch(`/api/places?kind=${kind}&q=${encodeURIComponent(query)}&limit=8`, { signal: ctrl.signal })
+    // Answers are cached for a day: raise `v` when the lists change, so nobody keeps seeing the old ones.
+    fetch(`/api/places?kind=${kind}&q=${encodeURIComponent(query)}&limit=8&v=2`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((d: { items: PlaceOption[] }) => { setRemote(d.items); setActive(-1); })
       .catch(() => {})

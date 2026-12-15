@@ -111,7 +111,7 @@ export function EmailCodeInput({ form, ec, label }: { form: Form; ec: EmailCode;
             readOnly={isConfirmed}
             aria-invalid={!!error || undefined}
             onKeyDown={(e) => { if (e.key === "Enter" && !isConfirmed && !ec.waiting) { e.preventDefault(); ec.send(); } }}
-            className={cn(isConfirmed ? "pr-28 text-muted-foreground" : "pr-[6.75rem]")}
+            className={cn(isConfirmed ? "pr-28 text-muted-foreground" : !ec.waiting && "pr-[6.75rem]")} // room for the button, when there is one
             {...form.register("email")}
           />
           {isConfirmed ? (

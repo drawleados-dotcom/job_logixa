@@ -21,9 +21,24 @@ describe("World place lists (sign-up, profile, job preferences)", () => {
     expect(psg?.label).toBe("PSG College of Technology — Coimbatore, India");
     expect(searchPlaces("college", "anna university chennai").map((p) => p.name)).toContain("Anna University, Chennai");
     expect(searchPlaces("college", "harvard university").map((p) => p.country)).toContain("United States");
-    const universities = searchPlaces("university", "anna", { limit: 20 });
+    const universities = searchPlaces("university", "anna", { limit: 20, preferCountry: "IN" }).filter((u) => u.cc === "IN");
     expect(universities.map((u) => u.name)).toContain("Anna University");
     expect(universities.every((u) => /universit|institute|vidyapeeth|vishwavidyalaya|\biit\b|\bnit\b/i.test(u.name))).toBe(true);
+  });
+
+  it("shows a university once in the university picker, not its faculties, departments and colleges", () => {
+    const named = (kind: "university" | "college", q: string) => searchPlaces(kind, q, { limit: 20, preferCountry: "IN" }).map((p) => p.name);
+    expect(named("university", "osmania")).toEqual(["Osmania University"]);
+    expect(named("university", "osmania university law")).toEqual([]);
+    // Students can still pick the college they study at.
+    expect(named("college", "osmania")).toContain("University College of Engineering, Osmania University");
+    // Known only through its faculties in the list: shown by its own name.
+    expect(named("university", "jain university")).toContain("Jain University");
+    expect(named("university", "jain university").filter((n) => /faculty|centre|department/i.test(n))).toEqual([]);
+    expect(named("university", "lucknow university")).not.toContain("Lucknow University"); // listed as University of Lucknow
+    // Real universities and campuses with such words in their names stay.
+    for (const name of ["University College London", "National Law School of India University", "Indian Institute of Technology Bombay", "Indian Institute of Science", "University Visvesvaraya College of Engineering", "Anna University, Chennai", "University of California, Berkeley"])
+      expect(named("university", name), name).toContain(name);
   });
 
   it("needs two characters and caps the number of results", () => {
