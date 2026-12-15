@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Finds the release images CI built and tested for a commit, and checks that they really are.
+# Finds the release images already built for a commit's source, and checks that they really are.
+# ("Tested" below means built by the pipeline from that source: Deploy runs no tests.)
 #
 #   REGISTRY=ghcr.io/<owner> find-images.sh <commit> <tree id>     (after `docker login ghcr.io`)
 #
-# CI tags the images it tested (ci.yml, job `publish`) twice, as exact copies of the tested
-# manifests (so a tag's digest IS the tested digest):
-#   sha-<commit>  the commit CI ran on: says exactly which code an image is
+# Deploy tags the images it builds (deploy.yml) twice, as single manifests (so a tag's digest IS the
+# image's digest):
+#   sha-<commit>  the commit it was built from: says exactly which code an image is
 #   <tree id>     the hash of that commit's files: a merge commit, or a commit fast-forwarded onto
 #                 main, has the same files and therefore reuses the same tested images
 # This looks for sha-<commit> first, then <tree id>. For each image it reads the manifest the tag

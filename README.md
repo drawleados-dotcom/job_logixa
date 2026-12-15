@@ -71,7 +71,7 @@ npm test          # needs `npm run db:start`; uses TEST_DATABASE_URL (database n
 npm run smoke     # with the app running: renders every page of every portal as each demo role, checks access control and exports
 ```
 
-CI runs all of this on every pull request into `main` (see *CI/CD* below).
+Nothing runs these for you: a push to `main` is deployed without checks (see *Deploy* below).
 
 52 Vitest tests run against a real MongoDB replica set through the service layer (the same code the UI calls):
 
@@ -155,15 +155,14 @@ On a review/staging server without SMTP or an SMS gateway, `SHOW_UNSENT_MESSAGES
 
 **Any Node host:** `npm ci && npm run db:push && npm run build && npm start` with a MongoDB Atlas (or other replica-set) URL. For more than one instance, move the in-memory rate limiter (`src/lib/rate-limit.ts`) to Redis.
 
-### CI/CD (GitHub Actions)
+### Deploy (GitHub Actions)
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | Pull requests into `main` (opened or updated), pushes to `demo-old`, and *Run workflow* (Deploy starts it on `main` when nothing tested a commit; never deploys by itself) | Three jobs. In parallel: `Checks` (lint, type-check, every test against a MongoDB replica set in Docker) and the release images built once; then `Smoke test and publish`: those exact images are smoke-tested (`scripts/ci-smoke-image.sh`: every page with demo data). Only then are the digests tagged `sha-<commit>` and `<tree id>` |
-| `deploy.yml` | Every push to `main` (or *Run workflow*) | Finds the images CI tested for that commit, pins their digests and releases exactly those on logixa.drawlead.com (starts CI on `main` first if nothing tested it). One job. The server never builds; it checks the running image and puts the previous version back automatically if the new one doesn't report healthy |
+| `deploy.yml` | Every push to `main` (or *Run workflow*) | Builds the images and releases them on logixa.drawlead.com, in one job. A normal change takes about 2 minutes, a redeploy of source that was already built about 40 seconds, and a change to the dependencies or the Prisma schema longer. The server never builds; it puts the previous version back automatically if the new one doesn't report healthy |
 | `rollback.yml` | *Run workflow* | Puts the previous release back |
 
-So the normal flow is: work on a feature branch → open a pull request into `main` (CI runs on it and on every push to it; pushing a branch without a pull request runs nothing) → when `Smoke test and publish` is green, merge it → it goes live in about a minute. Server-side details and the one-time setup are in `deploy/README.md`.
+**There is no CI.** Lint, type-check, the tests and the page smoke test don't run on GitHub, on pull requests either: run `npm run lint`, `npm run typecheck` and `npm test` before pushing. Server-side details and the one-time setup are in `deploy/README.md`.
 
 ---
 

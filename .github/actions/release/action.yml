@@ -1,8 +1,8 @@
 name: Release on the server
 description: >
   Runs `logixa-deploy deploy <commit> <app digest> <tools digest>` on the VPS with the pipeline's SSH
-  key (which can run nothing else; see deploy/ci-deploy.sh): the server pulls exactly the images CI
-  tested, by digest. Then checks the live site. Expects DEPLOY_HOST and DEPLOY_HOST_KEY in the
+  key (which can run nothing else; see deploy/ci-deploy.sh): the server pulls exactly the images Deploy
+  built, by digest. Then checks the live site. Expects DEPLOY_HOST and DEPLOY_HOST_KEY in the
   environment.
 inputs:
   ssh-key:
@@ -12,10 +12,10 @@ inputs:
     description: Short-lived GitHub token the server uses to fetch the commit and pull its images (contents + packages read)
     required: true
   app:
-    description: Digest (sha256:…) of the tested logixa-app image
+    description: Digest (sha256:…) of the logixa-app image
     required: true
   tools:
-    description: Digest (sha256:…) of the tested logixa-tools image
+    description: Digest (sha256:…) of the logixa-tools image
     required: true
 runs:
   using: composite
@@ -41,7 +41,7 @@ runs:
         echo "$DEPLOY_HOST $DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
         # This key can only run /usr/local/sbin/logixa-deploy (deploy/ci-deploy.sh) on the server.
         printf '%s\n' "$FETCH_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-          -o ServerAliveInterval=30 "root@$DEPLOY_HOST" deploy "$GITHUB_SHA" "$APP" "$TOOLS"
+          -o ConnectTimeout=20 -o ConnectionAttempts=5 -o ServerAliveInterval=30 "root@$DEPLOY_HOST" deploy "$GITHUB_SHA" "$APP" "$TOOLS"
 
     - name: Check the live site
       shell: bash

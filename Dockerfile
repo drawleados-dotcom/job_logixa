@@ -1,9 +1,10 @@
 # Two images come out of this file:
 #   logixa-app    (default target)   the Next.js server
 #   logixa-tools  (--target tools)   source + full toolchain, for the one-off `migrate` and `seed` jobs
-# CI builds both once per source tree and pushes them to ghcr.io; the server only pulls them
-# (.github/workflows/ci.yml, deploy/ci-deploy.sh). Layers are ordered so that a release normally
-# changes only the small top ones: the ~1 GB of dependencies and Prisma's engines are re-downloaded
+# Deploy builds both once per source tree and pushes them to ghcr.io; the server only pulls them
+# (.github/workflows/deploy.yml, deploy/ci-deploy.sh). Deploy runs `next build` on the runner and
+# passes the result in place of the `build` stage below, so keep that stage's output paths in step.
+# Layers are ordered so that a release normally changes only the small top ones: the ~1 GB of dependencies and Prisma's engines are re-downloaded
 # only when package-lock.json (or, for the engines, the schema) changes.
 
 # ---------- base ----------
@@ -23,17 +24,15 @@ RUN npx prisma generate
 
 # ---------- tools (also the base of the build) ----------
 FROM deps AS tools
-COPY . .
+# --link: the source is a layer of its own, so the dependencies need not be downloaded to add it.
+COPY --link . .
 
 # ---------- build ----------
 FROM tools AS build
 # Next's build cache (.next/cache) lives in a BuildKit cache mount: it speeds up the next build of
-# this builder (CI carries it from run to run, see ci.yml) and never ends up in an image. The traced
-# node_modules are moved out of the standalone output so the runtime image can keep them in a layer
-# of their own, which stays the same from one release to the next.
-# CI passes SKIP_BUILD_CHECKS=1: its `Lint and type-check` job runs the same lint and type-check
-# (route types included) on the same source, and no image is published unless it passed. Any other
-# build of this file checks them here as usual.
+# this builder and never ends up in an image. The traced node_modules are moved out of the standalone
+# output so the runtime image can keep them in a layer of their own, which stays the same from one
+# release to the next. SKIP_BUILD_CHECKS=1 skips the lint and type-check (next.config.ts).
 ARG SKIP_BUILD_CHECKS=0
 RUN --mount=type=cache,id=logixa-next-cache,target=/app/.next/cache \
   npm run build && mv .next/standalone/node_modules .next/standalone-node_modules
