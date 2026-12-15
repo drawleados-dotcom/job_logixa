@@ -45,7 +45,7 @@ describe("Find Jobs filters", () => {
       // Searching (the header search uses the "all" view) shows it, marked not eligible.
       const searched = (await searchJobs(student, { view: "all", q: "Senior Software" })).items;
       expect(searched.map((j) => j.id)).toEqual([senior]);
-      expect(searched[0]!.eligibility.eligible).toBe(false);
+      expect(searched[0]!.eligibility).toEqual({ eligible: false, reasons: ["Minimum CGPA 9"], brief: ["Min CGPA 9"] });
     } finally {
       await db.job.delete({ where: { id: senior } });
     }

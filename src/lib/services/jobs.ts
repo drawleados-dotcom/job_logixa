@@ -197,20 +197,26 @@ export function marketplaceWhere(student: Pick<StudentProfile, "collegeId" | "co
 
 export type EligibilityStudent = Pick<StudentProfile, "cgpa" | "graduationYear" | "activeBacklogs" | "departmentId" | "collegeId" | "collegeLinkStatus" | "placementEligible" | "totalExperienceYears" | "degree" | "branch"> & { department?: { name: string; code: string } | null };
 
+/** "CSE, ECE +2": the first two names, so a long list stays short on a job tile. */
+const shortList = (names: string[]) => names.slice(0, 2).join(", ") + (names.length > 2 ? ` +${names.length - 2}` : "");
+
+/** `reasons`: why the student can't apply, in full; `brief`: the same reasons, in the same order, in a few words for job tiles. */
 export function checkEligibility(job: Pick<Job, "minCgpa" | "graduationYears" | "eligibleDepartments" | "maxBacklogs" | "experienceMin" | "eligibleDegrees">, s: EligibilityStudent) {
   const reasons: string[] = [];
-  if (job.eligibleDegrees?.length && (!s.degree || !job.eligibleDegrees.some((d) => d.toLowerCase() === s.degree!.toLowerCase()))) reasons.push(`Degree must be ${job.eligibleDegrees.join(" / ")}`);
-  if (job.minCgpa != null && (s.cgpa == null || Number(s.cgpa) < Number(job.minCgpa))) reasons.push(`Minimum CGPA ${job.minCgpa}`);
-  if (job.graduationYears.length && (!s.graduationYear || !job.graduationYears.includes(s.graduationYear))) reasons.push(`Graduation year must be ${job.graduationYears.join("/")}`);
-  if (job.maxBacklogs != null && s.activeBacklogs > job.maxBacklogs) reasons.push(`Max ${job.maxBacklogs} active backlogs`);
+  const brief: string[] = [];
+  const add = (reason: string, short: string) => { reasons.push(reason); brief.push(short); };
+  if (job.eligibleDegrees?.length && (!s.degree || !job.eligibleDegrees.some((d) => d.toLowerCase() === s.degree!.toLowerCase()))) add(`Degree must be ${job.eligibleDegrees.join(" / ")}`, `${shortList(job.eligibleDegrees)} only`);
+  if (job.minCgpa != null && (s.cgpa == null || Number(s.cgpa) < Number(job.minCgpa))) add(`Minimum CGPA ${job.minCgpa}`, `Min CGPA ${job.minCgpa}`);
+  if (job.graduationYears.length && (!s.graduationYear || !job.graduationYears.includes(s.graduationYear))) add(`Graduation year must be ${job.graduationYears.join("/")}`, `${shortList(job.graduationYears.map(String))} batch only`);
+  if (job.maxBacklogs != null && s.activeBacklogs > job.maxBacklogs) add(`Max ${job.maxBacklogs} active backlogs`, job.maxBacklogs === 0 ? "No backlogs allowed" : `Max ${job.maxBacklogs} backlogs`);
   if (job.eligibleDepartments.length) {
     const dept = s.department;
     const names = [dept?.name, dept?.code, s.branch].filter(Boolean).map((x) => x!.toLowerCase());
     const match = names.length > 0 && job.eligibleDepartments.some((d) => names.includes(d.toLowerCase()));
-    if (!match) reasons.push(`Open to ${job.eligibleDepartments.join(", ")} only`);
+    if (!match) add(`Open to ${job.eligibleDepartments.join(", ")} only`, `${shortList(job.eligibleDepartments)} only`);
   }
-  if (job.experienceMin > Number(s.totalExperienceYears ?? 0)) reasons.push(`Requires ${job.experienceMin}+ years experience`);
-  return { eligible: reasons.length === 0, reasons };
+  if (job.experienceMin > Number(s.totalExperienceYears ?? 0)) add(`Requires ${job.experienceMin}+ years experience`, `${job.experienceMin}+ yrs experience`);
+  return { eligible: reasons.length === 0, reasons, brief };
 }
 
 export async function searchJobs(actor: Actor | null, raw: Record<string, unknown>) {

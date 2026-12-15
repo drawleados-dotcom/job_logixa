@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Briefcase, Check, CircleCheck, Clock, MapPin, SlidersHorizontal, Smartphone, Sparkles, Undo2 } from "lucide-react";
+import { ArrowUpRight, Briefcase, Check, CircleAlert, CircleCheck, Clock, MapPin, SlidersHorizontal, Smartphone, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getActor } from "@/lib/auth/current";
 import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
@@ -26,7 +26,10 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // eligible for. Recommended leaves out the jobs the student has applied to or withdrawn from; those
   // are under Applied jobs and Withdrawn jobs.
   const filterKeys = ["location", "salaryMin", "stipendMin", "mode", "type", "experience"];
-  const searching = Object.entries(sp).some(([k, v]) => !["page", "sort", "view", ...filterKeys].includes(k) && v);
+  // The filters on this page always send the tab they were used on. A location or experience without
+  // one comes from the header search, which lists every job like a keyword does.
+  const headerSearch = !sp.view && filterKeys.some((k) => sp[k]);
+  const searching = headerSearch || Object.entries(sp).some(([k, v]) => !["page", "sort", "view", ...filterKeys].includes(k) && v);
   const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? (searching ? "all" : "recommended") }), listSavedSearches(actor)]);
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
   // Recommended without preferences falls back to all open jobs, but its tab stays picked.
@@ -109,13 +112,15 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         )
       ) : (
         <>
-          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-3">
             {res.items.map((j, i) => {
               const stage = j.application ? toStudentStage(j.application.stage, false) : null;
+              // Applied and withdrawn jobs show where the application stands instead.
+              const notEligible = !mine && !j.eligibility.eligible;
               return (
-              <li key={j.id} className="panel group relative flex animate-rise flex-col p-5 transition-shadow hover:shadow-xl sm:p-6" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
-                <div className="flex items-start gap-4">
-                  {logos[i] ? <Avatar name={j.org.name} src={logos[i]} className="h-14 w-14 rounded-2xl" /> : <span className={cn("flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-base font-bold", companyTile(j.org.name))}>{j.org.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>}
+              <li key={j.id} className="panel group relative flex animate-rise flex-col p-5 transition-shadow hover:shadow-xl" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+                <div className="flex items-start gap-3">
+                  {logos[i] ? <Avatar name={j.org.name} src={logos[i]} className="h-12 w-12 rounded-2xl" /> : <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-sm font-bold", companyTile(j.org.name))}>{j.org.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>}
                   <div className="min-w-0 flex-1">
                     {/* The title link covers the whole card; the save button sits above it. */}
                     <Link href={mine && j.application ? `/student/applications/${j.application.id}` : `/student/jobs/${j.id}`} className="font-display text-lg font-semibold leading-snug after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary">{j.title}</Link>
@@ -124,20 +129,26 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   <SaveJobButton jobId={j.id} saved={j.saved} iconOnly className="relative z-10" />
                 </div>
                 <div className="mt-4 flex flex-wrap gap-1.5 text-xs">
+                  {!mine && <span className={cn("rounded-full px-2.5 py-1 font-medium", notEligible ? "bg-destructive/10 text-destructive" : "bg-success/[0.12] text-success")}>{notEligible ? "Not eligible" : "Eligible"}</span>}
                   <span className="rounded-full bg-brand-teal/10 px-2.5 py-1 font-medium text-brand-teal">{humanize(j.employmentType)}</span>
                   <span className="rounded-full bg-muted px-2.5 py-1">{humanize(j.workMode)}</span>
                   {!(j.workMode === "REMOTE" && /^remote$/i.test(j.location)) && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1"><MapPin className="h-3 w-3" />{j.location}</span>}
                   <span className="rounded-full bg-muted px-2.5 py-1">{j.experienceMin === 0 ? "Freshers welcome" : `${j.experienceMin}+ yrs`}</span>
                   {stage && <span className={cn("rounded-full px-2.5 py-1 font-medium", stage === "WITHDRAWN" || stage === "REJECTED" ? "bg-destructive/10 text-destructive" : "bg-success/[0.12] text-success")}>{STUDENT_STAGE_LABEL[stage]}</span>}
-                  {!mine && !j.eligibility.eligible && <span className="rounded-full bg-destructive/10 px-2.5 py-1 font-medium text-destructive" title={j.eligibility.reasons.join("; ")}>Not eligible</span>}
                 </div>
-                {j.match && (
+                {/* A job the student can't apply to says why, in place of how well it matches. */}
+                {notEligible && (
+                  <div className="mt-4 flex items-start gap-1.5 text-xs text-destructive" title={j.eligibility.reasons.join("; ")}>
+                    <CircleAlert className="mt-px h-3.5 w-3.5 shrink-0" /><span className="line-clamp-2">{j.eligibility.brief.join(" · ")}</span>
+                  </div>
+                )}
+                {!notEligible && j.match && (
                   <div className="mt-4 flex items-center gap-3">
                     <HatchBar value={j.match.percent} tone={j.match.percent >= 70 ? "teal" : j.match.percent >= 40 ? "navy" : "rose"} className="flex-1" label={`${j.match.percent}% match`} />
                     <div className="w-20 text-right leading-tight"><div className="font-display text-xl font-semibold tabular-nums">{j.match.percent}%</div><div className="text-[11px] text-muted-foreground">Match rate</div></div>
                   </div>
                 )}
-                {!!j.match?.matched.length && <div className="mt-2 flex items-start gap-1.5 text-xs text-success"><Check className="mt-px h-3.5 w-3.5 shrink-0" /><span className="line-clamp-1">Matches {j.match.matched.join(", ")}</span></div>}
+                {!notEligible && !!j.match?.matched.length && <div className="mt-2 flex items-start gap-1.5 text-xs text-success"><Check className="mt-px h-3.5 w-3.5 shrink-0" /><span className="line-clamp-1">Matches {j.match.matched.join(", ")}</span></div>}
                 <div className="mb-5 mt-3 flex flex-wrap gap-1">{j.skills.slice(0, 6).map((s) => <span key={s} className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{s}</span>)}</div>
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <div>
