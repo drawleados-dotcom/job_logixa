@@ -6,8 +6,7 @@ import type { ResumeTemplateId } from "./resume-templates";
 
 /**
  * Resume Builder PDFs, set in Inter. Every template draws the same content through one writer; a
- * Theme holds what differs. Text is real text, and each column is written from top to bottom, so ATS
- * checks can parse it.
+ * Theme holds what differs. Text is real text in reading order, so ATS checks can parse it.
  */
 
 export type ResumeData = {
@@ -25,26 +24,14 @@ const WEIGHTS = { regular: "Regular", medium: "Medium", semibold: "SemiBold", bo
 type Colour = ReturnType<typeof rgb>;
 const BLACK = rgb(0, 0, 0);
 const WHITE = rgb(1, 1, 1);
-const GREY = rgb(0.36, 0.39, 0.45);
 const NAVY = rgb(0.004, 0.129, 0.435);
 
-type Theme = {
-  header: "split" | "band" | "centre" | "stacked";
-  margin: number;
-  /** Multiplies every text size and gap. */
-  scale: number;
-  /** Headings and their rule. */
-  accent: Colour;
-  rule: boolean;
-};
+/** `accent` colours the headings and their rule. */
+type Theme = { header: "split" | "band"; accent: Colour };
 const THEMES: Record<ResumeTemplateId, Theme> = {
-  classic: { header: "split", margin: 48, scale: 1, accent: BLACK, rule: true },
-  modern: { header: "band", margin: 48, scale: 1, accent: NAVY, rule: true },
-  minimal: { header: "centre", margin: 60, scale: 1, accent: GREY, rule: false },
-  compact: { header: "split", margin: 36, scale: 0.88, accent: BLACK, rule: true },
-  sidebar: { header: "stacked", margin: 36, scale: 0.95, accent: NAVY, rule: false },
+  classic: { header: "split", accent: BLACK },
+  modern: { header: "band", accent: NAVY },
 };
-const SIDEBAR_WIDTH = 190;
 
 // Inter is shipped in data/fonts (SIL Open Font License; see Inter-LICENSE.txt there).
 let fontFiles: Promise<Record<keyof Fonts, Uint8Array>> | null = null;
@@ -76,42 +63,20 @@ function hrefFor(text: string) {
 class ResumeWriter {
   page!: PDFPage;
   y = 0;
-  /** The column being written. */
-  left: number;
-  right: number;
-  colour = BLACK;
-  accent: Colour;
+  readonly margin = 48;
   readonly pageWidth = 595;
   readonly pageHeight = 842;
-  private pages: PDFPage[] = [];
   private readonly glyphs: Set<number>;
 
-  constructor(private doc: PDFDocument, readonly f: Fonts, readonly t: Theme, private paintPage?: (page: PDFPage) => void) {
+  constructor(private doc: PDFDocument, readonly f: Fonts, readonly t: Theme) {
     this.glyphs = new Set(f.regular.getCharacterSet());
-    this.left = t.margin;
-    this.right = this.pageWidth - t.margin;
-    this.accent = t.accent;
     this.newPage();
   }
+  get left() { return this.margin; }
+  get right() { return this.pageWidth - this.margin; }
   get width() { return this.right - this.left; }
-  /** Moves to the next page, which already exists when an earlier column ran onto it. */
-  newPage() {
-    const next = this.page ? this.pages.indexOf(this.page) + 1 : 0;
-    if (!this.pages[next]) {
-      const page = this.doc.addPage([this.pageWidth, this.pageHeight]);
-      this.paintPage?.(page);
-      this.pages.push(page);
-    }
-    this.page = this.pages[next]!;
-    this.y = this.pageHeight - this.t.margin;
-  }
-  /** Starts a column at the top of the first page. */
-  column(left: number, right: number, colour: Colour, accent: Colour) {
-    this.left = left; this.right = right; this.colour = colour; this.accent = accent;
-    this.page = this.pages[0]!;
-    this.y = this.pageHeight - this.t.margin;
-  }
-  ensure(h: number) { if (this.y - h < this.t.margin) this.newPage(); }
+  newPage() { this.page = this.doc.addPage([this.pageWidth, this.pageHeight]); this.y = this.pageHeight - this.margin; }
+  ensure(h: number) { if (this.y - h < this.margin) this.newPage(); }
 
   /** Keeps only characters Inter can draw, so nothing renders as an empty box. */
   clean(s: string) {
@@ -141,7 +106,7 @@ class ResumeWriter {
     }
     return lines;
   }
-  draw(s: string, x: number, baseline: number, font: PDFFont, size: number, { href, colour = this.colour }: { href?: string | null; colour?: Colour } = {}) {
+  draw(s: string, x: number, baseline: number, font: PDFFont, size: number, { href, colour = BLACK }: { href?: string | null; colour?: Colour } = {}) {
     this.page.drawText(s, { x, y: baseline, size, font, color: colour });
     if (href) this.link(x, baseline, font.widthOfTextAtSize(s, size), size, href);
   }
@@ -158,7 +123,6 @@ class ResumeWriter {
   }
 
   text(t: string, { font = this.f.regular, size = 10, gap = 4, indent = 0, href, colour }: { font?: PDFFont; size?: number; gap?: number; indent?: number; href?: string | null; colour?: Colour } = {}) {
-    size *= this.t.scale; gap *= this.t.scale;
     for (const line of this.wrap(t, font, size, this.width - indent)) {
       this.ensure(size + gap);
       this.y -= size;
@@ -167,7 +131,7 @@ class ResumeWriter {
     }
   }
   bullet(t: string) {
-    const size = 10 * this.t.scale, gap = 4 * this.t.scale, indent = 12;
+    const size = 10, gap = 4, indent = 12;
     this.wrap(t, this.f.regular, size, this.width - indent).forEach((line, i) => {
       this.ensure(size + gap);
       this.y -= size;
@@ -178,7 +142,7 @@ class ResumeWriter {
   }
   /** Bold title on the left, dates on the right of the same line. */
   row(left: string, right?: string | null) {
-    const size = 10.5 * this.t.scale, gap = 4 * this.t.scale, rightSize = 9.5 * this.t.scale;
+    const size = 10.5, gap = 4, rightSize = 9.5;
     const r = right ? this.clean(right) : "";
     const rw = r ? this.f.medium.widthOfTextAtSize(r, rightSize) : 0;
     const lines = this.wrap(left, this.f.semibold, size, this.width - (rw ? rw + 16 : 0));
@@ -192,8 +156,7 @@ class ResumeWriter {
     });
   }
   /** Contacts or links side by side, separated by bars, each one clickable; they wrap between items. */
-  inline(items: Contact[], { size = 9.5, centre = false, gap = 4, colour = this.colour } = {}) {
-    size *= this.t.scale;
+  inline(items: Contact[], { size = 9.5, gap = 4, colour = BLACK } = {}) {
     const font = this.f.regular, bar = "  |  ";
     const wide = (s: string) => font.widthOfTextAtSize(s, size);
     const lines: Contact[][] = [];
@@ -208,8 +171,7 @@ class ResumeWriter {
     for (const line of lines) {
       this.ensure(size + gap);
       this.y -= size;
-      const total = wide(line.map((c) => c.text).join(bar));
-      let x = centre ? this.left + (this.width - total) / 2 : this.left;
+      let x = this.left;
       line.forEach((c, i) => {
         if (i > 0) { this.draw(bar, x, this.y, font, size, { colour }); x += wide(bar); }
         this.draw(c.text, x, this.y, font, size, { href: c.href, colour });
@@ -218,18 +180,18 @@ class ResumeWriter {
       this.y -= gap;
     }
   }
-  divider(thickness = 0.75, colour = this.accent) {
-    this.page.drawLine({ start: { x: this.left, y: this.y }, end: { x: this.right, y: this.y }, thickness, color: colour });
+  divider(thickness = 0.75) {
+    this.page.drawLine({ start: { x: this.left, y: this.y }, end: { x: this.right, y: this.y }, thickness, color: this.t.accent });
   }
   heading(t: string) {
-    const k = this.t.scale;
-    this.y -= 12 * k;
+    this.y -= 12;
     this.ensure(48); // keep a heading with at least the first lines of its section
-    const size = 11 * k;
+    const size = 11;
     this.y -= size;
-    this.draw(t.toUpperCase(), this.left, this.y, this.f.bold, size, { colour: this.accent });
-    this.y -= 5 * k;
-    if (this.t.rule) { this.divider(); this.y -= 7 * k; } else this.y -= 2 * k;
+    this.draw(t.toUpperCase(), this.left, this.y, this.f.bold, size, { colour: this.t.accent });
+    this.y -= 5;
+    this.divider();
+    this.y -= 7;
   }
 
   /** Email, phone, address and links, without the https:// that only takes up room. */
@@ -239,18 +201,13 @@ class ResumeWriter {
   }
 
   header(d: ResumeData) {
-    if (this.t.header === "split") this.splitHeader(d);
-    else if (this.t.header === "band") this.bandHeader(d);
-    else if (this.t.header === "centre") this.centreHeader(d);
-    else {
-      this.text(d.fullName, { font: this.f.bold, size: 26, colour: this.accent });
-      if (d.headline) this.text(d.headline, { font: this.f.medium, size: 12 });
-    }
+    if (this.t.header === "band") this.bandHeader(d);
+    else this.splitHeader(d);
   }
   /** Name and designation on the left; email, phone, address and links stacked on the right. */
   private splitHeader(d: ResumeData) {
-    const k = this.t.scale, top = this.y, big = 26 * k, mid = 13 * k;
-    const contactSize = 9.5 * k, contactGap = 5 * k;
+    const top = this.y, big = 26, mid = 13;
+    const contactSize = 9.5, contactGap = 5;
     const font = this.f.regular;
     const contact = this.contacts(d).flatMap((c) => this.wrap(c.text, font, contactSize, this.width * 0.48).map((text) => ({ text, href: c.href })));
     const contactWidth = Math.max(0, ...contact.map((c) => font.widthOfTextAtSize(c.text, contactSize)));
@@ -270,7 +227,7 @@ class ResumeWriter {
       ry -= contactGap;
     }
 
-    this.y = Math.min(y, ry) - 10 * k;
+    this.y = Math.min(y, ry) - 10;
     this.divider(1.25);
     this.y -= 2;
   }
@@ -289,35 +246,17 @@ class ResumeWriter {
     write(WHITE);
     this.draw = draw;
     const bottom = this.y - 14;
-    real.drawRectangle({ x: 0, y: bottom, width: this.pageWidth, height: this.pageHeight - bottom, color: this.accent });
+    real.drawRectangle({ x: 0, y: bottom, width: this.pageWidth, height: this.pageHeight - bottom, color: this.t.accent });
     write(WHITE);
     this.y = bottom - 6;
   }
-  private centreHeader(d: ResumeData) {
-    const line = (t: string, font: PDFFont, size: number, colour: Colour) => {
-      for (const l of this.wrap(t, font, size, this.width)) {
-        this.y -= size;
-        this.draw(l, this.left + (this.width - font.widthOfTextAtSize(l, size)) / 2, this.y, font, size, { colour });
-        this.y -= 6;
-      }
-    };
-    line(d.fullName, this.f.semibold, 24, BLACK);
-    if (d.headline) line(d.headline, this.f.regular, 12, GREY);
-    this.y -= 4;
-    this.inline(this.contacts(d), { centre: true, gap: 5 });
-    this.y -= 6;
-    this.divider(0.5);
-    this.y -= 4;
-  }
 }
 
-/** One function per section; each writes nothing when the section is empty. */
-const SECTIONS = {
-  summary(w: ResumeWriter, d: ResumeData) { if (d.summary) { w.heading("Summary"); w.text(d.summary); } },
-  skills(w: ResumeWriter, d: ResumeData) { if (d.skills.length) { w.heading("Skills"); w.text(d.skills.join(", ")); } },
-  skillList(w: ResumeWriter, d: ResumeData) { if (d.skills.length) { w.heading("Skills"); for (const s of d.skills) w.bullet(s); } },
-  contact(w: ResumeWriter, d: ResumeData) { w.heading("Contact"); for (const c of w.contacts(d)) w.text(c.text, { size: 9.5, gap: 5, href: c.href }); },
-  experience(w: ResumeWriter, d: ResumeData) {
+/** The sections in order; each writes nothing when it is empty. */
+const SECTIONS: ((w: ResumeWriter, d: ResumeData) => void)[] = [
+  function summary(w, d) { if (d.summary) { w.heading("Summary"); w.text(d.summary); } },
+  function skills(w, d) { if (d.skills.length) { w.heading("Skills"); w.text(d.skills.join(", ")); } },
+  function experience(w, d) {
     if (!d.experience.length) return;
     w.heading("Experience");
     d.experience.forEach((e, i) => {
@@ -327,7 +266,7 @@ const SECTIONS = {
       if (e.description) w.text(e.description);
     });
   },
-  projects(w: ResumeWriter, d: ResumeData) {
+  function projects(w, d) {
     if (!d.projects.length) return;
     w.heading("Projects");
     d.projects.forEach((p, i) => {
@@ -338,7 +277,7 @@ const SECTIONS = {
       w.inline(splitLinks(p.links).map((l) => ({ text: w.clean(l), href: hrefFor(l) })));
     });
   },
-  education(w: ResumeWriter, d: ResumeData) {
+  function education(w, d) {
     if (!d.education.length) return;
     w.heading("Education");
     d.education.forEach((e, i) => {
@@ -347,17 +286,17 @@ const SECTIONS = {
       w.text([e.institution, e.grade ? `Grade: ${e.grade}` : null].filter(Boolean).join("  |  "), { size: 9.5 });
     });
   },
-  certifications(w: ResumeWriter, d: ResumeData) {
+  function certifications(w, d) {
     if (!d.certifications.length) return;
     w.heading("Certifications");
     for (const c of d.certifications) w.bullet(`${c.name}${c.issuer ? ` (${c.issuer}${c.year ? `, ${c.year}` : ""})` : ""}`);
   },
-  achievements(w: ResumeWriter, d: ResumeData) {
+  function achievements(w, d) {
     if (!d.achievements.length) return;
     w.heading("Achievements");
     for (const a of d.achievements) w.bullet(`${a.title}${a.description ? `: ${a.description}` : ""}`);
   },
-};
+];
 
 export async function generateResumePdf(d: ResumeData, template: ResumeTemplateId = "classic") {
   const doc = await PDFDocument.create();
@@ -369,22 +308,10 @@ export async function generateResumePdf(d: ResumeData, template: ResumeTemplateI
     semibold: await doc.embedFont(files.semibold, { subset: true }),
     bold: await doc.embedFont(files.bold, { subset: true }),
   };
-  const theme = THEMES[template];
-  const sidebar = template === "sidebar";
-  const w = new ResumeWriter(doc, f, theme, sidebar ? (page) => page.drawRectangle({ x: 0, y: 0, width: SIDEBAR_WIDTH, height: 842, color: NAVY }) : undefined);
+  const w = new ResumeWriter(doc, f, THEMES[template]);
   doc.setTitle(`${w.clean(d.fullName)} - Resume`);
 
-  const write = (...names: (keyof typeof SECTIONS)[]) => { for (const n of names) SECTIONS[n](w, d); };
-  if (sidebar) {
-    // The main column first, so the name comes first for anything reading the text.
-    w.column(SIDEBAR_WIDTH + 24, w.pageWidth - theme.margin, BLACK, NAVY);
-    w.header(d);
-    write("summary", "experience", "projects", "education", "achievements");
-    w.column(22, SIDEBAR_WIDTH - 16, WHITE, WHITE);
-    write("contact", "skillList", "certifications");
-  } else {
-    w.header(d);
-    write("summary", "skills", "experience", "projects", "education", "certifications", "achievements");
-  }
+  w.header(d);
+  for (const write of SECTIONS) write(w, d);
   return Buffer.from(await doc.save());
 }
