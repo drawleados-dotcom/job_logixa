@@ -7,6 +7,7 @@ import { Mail, Smartphone } from "lucide-react";
 import { forgotSchema, setPasswordSchema } from "@/lib/validation/auth";
 import { findAccountByPhoneAction, forgotPasswordAction, resetPasswordByPhoneAction } from "@/server/actions/auth";
 import { useActionForm, FInput } from "@/components/app/form";
+import { PasswordRules } from "@/components/auth/password-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -95,7 +96,8 @@ function PhoneReset({ config }: { config: FirebaseWebConfig }) {
     return (
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <p className="rounded-xl border bg-muted/40 p-3 text-sm">Choose a new password for <b>{verified.email}</b>. You&apos;ll be signed out on every device.</p>
-        <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" />
+        <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" checkOnBlur />
+        <PasswordRules form={form} />
         <FInput form={form} name="confirm" label="Confirm password" type="password" autoComplete="new-password" />
         <Button type="submit" className="w-full" loading={saving}>Update password</Button>
       </form>

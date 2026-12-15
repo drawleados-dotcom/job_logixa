@@ -36,6 +36,7 @@ describe("1. Student registration and login", () => {
   it("rejects duplicate emails and weak passwords", async () => {
     await expect(registerAccount(studentRegistration("Dup", "asha@example.com"))).rejects.toThrow(/already exists/);
     await expect(registerAccount(studentRegistration("Weak", "weak@example.com", { password: "short" }))).rejects.toThrow();
+    await expect(registerAccount(studentRegistration("Plain", "plain@example.com", { password: "Passw0rd" }))).rejects.toThrow(/special character/);
     // 5.1: mobile, course details and address are mandatory for students
     await expect(registerAccount(studentRegistration("No Phone", "nophone@example.com", { phone: undefined }))).rejects.toThrow(/Mobile number is required/);
     await expect(registerAccount(studentRegistration("No Degree", "nodegree@example.com", { degree: undefined }))).rejects.toThrow(/degree/i);

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { resetSchema } from "@/lib/validation/auth";
 import { resetPasswordAction } from "@/server/actions/auth";
 import { useActionForm, FInput } from "@/components/app/form";
+import { PasswordRules } from "@/components/auth/password-rules";
 import { Button } from "@/components/ui/button";
 
 function ResetForm() {
@@ -16,7 +17,8 @@ function ResetForm() {
   });
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
-      <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" />
+      <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" checkOnBlur />
+      <PasswordRules form={form} />
       <FInput form={form} name="confirm" label="Confirm password" type="password" autoComplete="new-password" />
       <Button type="submit" className="w-full" loading={pending}>Update password</Button>
     </form>

@@ -21,7 +21,7 @@ function prompt(q: string): Promise<string> {
 async function main() {
   const email = (arg("email") ?? (await prompt("Email: "))).trim().toLowerCase();
   const name = arg("name") ?? (await prompt("Full name: "));
-  const password = process.env.SUPER_ADMIN_PASSWORD ?? (await prompt("Password (min 8, letters+numbers): "));
+  const password = process.env.SUPER_ADMIN_PASSWORD ?? (await prompt("Password (8+ characters with a letter, a number and a special character): "));
   passwordSchema.parse(password);
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) throw new Error(`A user with ${email} already exists (role ${existing.role}).`);

@@ -18,6 +18,12 @@ export function isFakePhoneNumber(digits: string) {
   return steps.size === 1 && (steps.has(1) || steps.has(9));
 }
 
+/** Says how many digits were typed, so a missing or extra one is easy to spot. */
+function lengthMessage(digits: string) {
+  if (digits.length < 10) return `Enter a valid mobile number: it needs 10 digits, you typed ${digits.length}`;
+  return `Enter a valid mobile number: 10 digits, or + and the country code (you typed ${digits.length} digits)`;
+}
+
 /** Normalises an Indian or international mobile number to +<country><number>. Safe to use in the browser. */
 export function normalizePhone(raw: string) {
   let p = raw.trim().replace(/[\s\-().]/g, "");
@@ -25,6 +31,7 @@ export function normalizePhone(raw: string) {
   if (/^\d{10}$/.test(p) && !/^[6-9]/.test(p)) throw new AppError("Indian mobile numbers start with 6, 7, 8 or 9");
   if (/^[6-9]\d{9}$/.test(p)) p = `+91${p}`; // 10-digit Indian mobile
   if (/^91[6-9]\d{9}$/.test(p)) p = `+${p}`;
+  if (/^\d+$/.test(p)) throw new AppError(lengthMessage(p));
   if (!/^\+[1-9]\d{7,14}$/.test(p)) throw new AppError(INVALID_MESSAGE);
   // +91 numbers must be a real Indian mobile: 10 digits starting 6-9
   if (p.startsWith("+91") && !/^\+91[6-9]\d{9}$/.test(p)) throw new AppError(INVALID_MESSAGE);

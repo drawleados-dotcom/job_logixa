@@ -13,7 +13,8 @@ import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { EmailCodeInput, EmailCodePanel, useEmailCode } from "./email-code";
-import { SignUpChoice, SocialConnected } from "./social-connect";
+import { PasswordRules } from "@/components/auth/password-rules";
+import { SocialConnected } from "./social-connect";
 
 const TYPES = [
   { value: "STUDENT", label: "Student", icon: GraduationCap, desc: "Find jobs & internships" },
@@ -25,8 +26,9 @@ const LOGIN_AS = { STUDENT: "student", COMPANY: "company", COLLEGE: "college" } 
 
 /**
  * Sign-up runs in steps; each step's fields are checked before moving on. Students fill in personal,
- * academic and address details; employers and colleges one set of details. When social
- * sign-in is set up on this server, they first choose between one of those accounts and creating it manually.
+ * academic and address details; employers and colleges one set of details. The email is confirmed with a
+ * 6-digit code before the account is created. A social account is never asked for; one is only used when
+ * the sign-up started from its button on the sign-in page.
  */
 type Step = { id: "details" | "academic" | "address"; label: string; title: string; fields: readonly string[] };
 const STUDENT_STEPS: Step[] = [
@@ -45,12 +47,12 @@ type College = { id: string; name: string; city: string | null; state: string | 
 /** A social account with no Logixa account yet, from the sign-in page. */
 type ProviderAccount = { provider: ProviderId; email: string | null; emailVerified: boolean; name: string | null };
 
-export function RegisterForm({ initialType, locked, colleges, countries, degrees, branches, years, partnerOnly, providers, providerAccount: account, emailCode, error }: {
+export function RegisterForm({ initialType, locked, colleges, countries, degrees, branches, years, partnerOnly, providerAccount: account, emailCode, error }: {
   initialType: "STUDENT" | "COMPANY" | "COLLEGE";
   /** The visitor came for one kind of account (e.g. from the student sign-in): no choice of account type. */
   locked?: boolean;
   colleges: College[]; countries: string[]; degrees: string[]; branches: string[]; years: number[]; partnerOnly: boolean;
-  providers: ProviderId[]; providerAccount: ProviderAccount | null;
+  providerAccount: ProviderAccount | null;
   /** Confirm the email with a 6-digit code on the form (local sign-in; Supabase sends its own link). */
   emailCode: boolean; error?: string;
 }) {
@@ -58,7 +60,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   const [done, setDone] = React.useState<{ email: string; devVerifyUrl: string | null } | null>(null);
   const [step, setStep] = React.useState(0);
   const { form, onSubmit, pending } = useActionForm(registerSchema, registerAction, {
-    defaultValues: { accountType: initialType, name: account?.name ?? "", email: account?.email ?? "", password: "", orgName: "", country: "India" },
+    defaultValues: { accountType: initialType, name: account?.name ?? "", email: account?.email ?? "", password: "", orgName: "", country: "India", manual: !account },
     // The email was confirmed on the form (code, or a social account): straight in. Otherwise (Supabase): check your inbox.
     onSuccess: (d) => (d.redirectTo ? router.push(d.redirectTo) : setDone(d)),
     refresh: false,
@@ -73,20 +75,16 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   const current = steps[step]!;
   const last = step === steps.length - 1;
 
-  // The first question: continue with a social account, or create the account manually (no social account
-  // is then asked for). Already answered when the sign-up started from the buttons on the sign-in page.
-  const [method, setMethod] = React.useState<"social" | "manual" | null>(account ? "social" : null);
-  const choosing = providers.length > 0 && !method;
-  // The social account, connected in a popup. It is linked when the Logixa account is created.
+  // The social account they came with from the sign-in page. It is linked when the Logixa account is created.
   const [social, setSocial] = React.useState<ConnectedAccount | null>(account);
+  const droppedSocial = React.useRef(false);
   const [socialError, setSocialError] = React.useState<string | null>(null);
   // The social account that confirmed the email. Without one it's confirmed with a 6-digit code.
   const [confirmedBy, setConfirmedBy] = React.useState<ConnectedAccount | null>(account?.emailVerified ? account : null);
   const resetEmailCode = ec.reset;
   const connect = (a: ConnectedAccount) => {
-    if (method === "manual") return; // a late answer, after they chose to go on without it
-    setSocial(a); setSocialError(null); setMethod("social"); resetEmailCode();
-    form.setValue("manual", false);
+    if (droppedSocial.current) return; // a late answer, after they chose to go on without it
+    setSocial(a); setSocialError(null); resetEmailCode();
     if (a.name && !form.getValues("name")) form.setValue("name", a.name);
     if (a.email) form.setValue("email", a.email);
     setConfirmedBy(a.email && a.emailVerified ? a : null);
@@ -100,11 +98,11 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
     onBlocked: typed ? () => setSocialError("Your browser blocked the sign-in window. Allow pop-ups for this site, then try again.") : undefined,
   });
   const openProvider = (p: ProviderId) => { setSocialError(null); popup.open(p, `/auth/oauth/${p}?intent=register&type=${type}`); };
-  const chooseProvider = (p: ProviderId) => { if (social?.provider === p) setMethod("social"); else openProvider(p); };
-  const chooseManual = () => {
-    setMethod("manual"); setSocialError(null);
+  const dropSocial = () => {
+    droppedSocial.current = true;
     form.setValue("manual", true); // the server then ignores an account still waiting in the cookie
-    if (social) { setSocial(null); setConfirmedBy(null); void cancelProviderSignupAction(); }
+    setSocial(null); setSocialError(null); setConfirmedBy(null);
+    void cancelProviderSignupAction();
   };
 
   // Email confirmation by code, unless the social account already confirmed the address.
@@ -181,8 +179,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
       <div>
         <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{locked ? `Create your ${TITLE[type]} account` : "Create your account"}</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          {choosing ? (locked ? "Choose how you want to sign up" : "Choose how you'll use Logixa and how you want to sign up")
-            : steps.length > 1 ? `Step ${step + 1} of ${steps.length} · ${current.title}`
+          {steps.length > 1 ? `Step ${step + 1} of ${steps.length} · ${current.title}`
             : locked ? TYPES.find((t) => t.value === type)!.desc : "Choose how you'll use Logixa"}
         </p>
       </div>
@@ -190,7 +187,6 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
 
       <form
         onSubmit={(e) => {
-          if (choosing) { e.preventDefault(); return; }
           if (!last) { e.preventDefault(); void next(); return; }
           if (needCode && !ec.check({ focus: step === 0 })) { // on a later step, the error takes them back to the email
             e.preventDefault();
@@ -221,9 +217,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
           </div>
         )}
 
-        {choosing && <SignUpChoice providers={providers} connected={social?.provider} onProvider={chooseProvider} onManual={chooseManual} busy={popup.busy} error={socialError} />}
-
-        {!choosing && steps.length > 1 && (
+        {steps.length > 1 && (
           // Beside the photo panel (lg) the form is too narrow for every label, so only the current step has one.
           <ol className="flex items-center gap-2" aria-label="Sign-up steps">
             {steps.map((s, i) => (
@@ -250,9 +244,9 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
         )}
 
         {/* ── Step 1: personal details (employers and colleges: all of their details) ── */}
-        {!choosing && current.id === "details" && (
+        {current.id === "details" && (
           <div className="space-y-4">
-            {social && <SocialConnected account={social} confirmed={!!confirmedBy} onChange={() => openProvider(social.provider)} busy={!!popup.busy} />}
+            {social && <SocialConnected account={social} confirmed={!!confirmedBy} onChange={() => openProvider(social.provider)} onRemove={dropSocial} busy={!!popup.busy} />}
             {social && socialError && <p role="alert" className="-mt-2 text-xs text-destructive">{socialError}</p>}
             <FInput form={form} name="name" label="Full name" autoComplete="name" required />
             {!student && <FInput form={form} name="orgName" label={type === "COMPANY" ? "Registered company name" : "Institution name"} required />}
@@ -263,9 +257,12 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
                   readOnly={!!confirmedBy} hint={confirmedBy ? `Confirmed by ${PROVIDER_NAME[confirmedBy.provider]}` : undefined} />}
               {/* Under the email on phones; under the email + mobile row on wider screens */}
               {needCode && <EmailCodePanel ec={ec} className={cn(student && "sm:order-last sm:col-span-2")} />}
-              {student && <FInput form={form} name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="97412 35680" hint="Verified with a one-time code" required />}
+              {student && <FInput form={form} name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="97412 35680" maxLength={20} hint="10 digits, or + and the country code" checkOnBlur required />}
             </div>
-            <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" hint="8+ characters with a letter and a number" required />
+            <div className="space-y-2">
+              <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" checkOnBlur required />
+              <PasswordRules form={form} />
+            </div>
             {student && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <FInput form={form} name="dateOfBirth" label="Date of birth" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} />
@@ -324,9 +321,8 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
           </div>
         )}
 
-        <div className={cn("flex items-center gap-3 pt-1", choosing && "hidden")}>
-          {/* From the first step, back to the choice between a social account and manual. */}
-          {(step > 0 || method) && <Button type="button" variant="outline" size="lg" onClick={() => (step > 0 ? setStep(step - 1) : setMethod(null))}><ArrowLeft /> Back</Button>}
+        <div className="flex items-center gap-3 pt-1">
+          {step > 0 && <Button type="button" variant="outline" size="lg" onClick={() => setStep(step - 1)}><ArrowLeft /> Back</Button>}
           {/* Separate keys: reusing one <button> would turn it into type="submit" while the Continue
               click that reached the last step is still being handled, so that click submitted the form and
               flagged every empty address field at once. */}

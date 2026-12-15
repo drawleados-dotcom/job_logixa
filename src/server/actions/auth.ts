@@ -45,14 +45,14 @@ export async function registerAction(values: RegisterInput) {
     }
     const store = await cookies();
     // The social account the callback left in the signup cookie, connected on the form. Not used when
-    // they chose to create the account manually.
+    // they sign up with email and password.
     let pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
     if (pending && !isOAuthProvider(pending.provider)) pending = null;
     if (input.manual) pending = null;
     if (!input.password && !pending) throw new AppError("Choose a password");
     // They connected an account, but it's gone: say so instead of creating the account without it.
     if (!input.manual && !pending && enabledProviders().length) {
-      throw new AppError("Your connected account has expired. Go back and connect it again, or create your account manually.");
+      throw new AppError("Your connected account has expired. Connect it again, or sign up without it.");
     }
     // The email is confirmed before the account exists (the 6-digit code, or a social account), so they're signed straight in.
     const { user } = await registerAccount(input, { ip: meta.ip, identity: pending ?? undefined, requireConfirmedEmail: true });

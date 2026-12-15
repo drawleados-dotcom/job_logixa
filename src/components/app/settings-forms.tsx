@@ -7,6 +7,7 @@ import { requisitionSettingsSchema } from "@/lib/validation/requisition";
 import { updateRequisitionSettingsAction } from "@/server/actions/company";
 import { FSelect } from "./form";
 import { useActionForm, FInput, FCheckbox } from "./form";
+import { PasswordRules } from "@/components/auth/password-rules";
 import { Button } from "@/components/ui/button";
 
 export function AccountForm({ name }: { name: string }) {
@@ -22,7 +23,8 @@ function SetPasswordForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <p className="text-sm text-muted-foreground">You sign in with a connected account. Add a password to also sign in with your email.</p>
-      <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" hint="8+ characters with a letter and a number" />
+      <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" checkOnBlur />
+      <PasswordRules form={form} />
       <FInput form={form} name="confirm" label="Confirm password" type="password" autoComplete="new-password" />
       <Button type="submit" loading={pending}>Set password</Button>
     </form>
@@ -33,7 +35,8 @@ function ChangePasswordForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <FInput form={form} name="current" label="Current password" type="password" autoComplete="current-password" />
-      <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" />
+      <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" checkOnBlur />
+      <PasswordRules form={form} />
       <FInput form={form} name="confirm" label="Confirm new password" type="password" autoComplete="new-password" />
       <Button type="submit" loading={pending}>Update password</Button>
     </form>

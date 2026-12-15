@@ -49,6 +49,9 @@ describe("WF-01 Student registration with mobile OTP", () => {
     expect(normalizePhone("97412 35680")).toBe("+919741235680");
     expect(normalizePhone("+44 7700 900123")).toBe("+447700900123");
     expect(() => normalizePhone("12345")).toThrow(/valid mobile/);
+    expect(() => normalizePhone("97412 3568")).toThrow(/needs 10 digits, you typed 9/);
+    expect(() => normalizePhone("97412 356801")).toThrow(/you typed 11 digits/);
+    expect(() => normalizePhone("57412 35680")).toThrow(/start with 6, 7, 8 or 9/);
   });
 
   it("rejects made-up numbers", () => {

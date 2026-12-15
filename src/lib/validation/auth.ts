@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { optStr } from "./org";
 import { phoneError } from "../phone-format";
+import { PASSWORD_RULES } from "../password-rules";
 
 const optYear = z.preprocess((v) => (v === "" || v == null || Number.isNaN(v) ? undefined : Number(v)), z.number().int().min(1980).max(2100).optional());
 export const phoneSchema = z.string().trim().superRefine((v, ctx) => {
@@ -8,12 +9,9 @@ export const phoneSchema = z.string().trim().superRefine((v, ctx) => {
   if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message });
 });
 
-export const passwordSchema = z
-  .string()
-  .min(8, "At least 8 characters")
-  .max(128)
-  .regex(/[A-Za-z]/, "Must contain a letter")
-  .regex(/[0-9]/, "Must contain a number");
+export const passwordSchema = z.string().max(128).superRefine((v, ctx) => {
+  for (const r of PASSWORD_RULES) if (!r.test(v)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: r.message });
+});
 
 export const emailSchema = z.string().trim().toLowerCase().email("Enter a valid email");
 
@@ -24,7 +22,7 @@ export const registerSchema = z
     /** Optional only when signing up with a social account (withProvider; the server checks the provider account). */
     password: passwordSchema.optional(),
     withProvider: z.boolean().optional(),
-    /** Chose "Create manually" on the sign-up form: no social account is linked, even if one is waiting. */
+    /** Signing up with email and password: no social account is linked, even if one is waiting. */
     manual: z.boolean().optional(),
     /** Proof that the email was confirmed with the 6-digit code on the sign-up form (lib/auth/email-code). */
     emailProof: optStr(1000),

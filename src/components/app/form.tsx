@@ -59,8 +59,22 @@ const err = (form: UseFormReturn<any, any, any>, name: string) => {
   return e?.message as string | undefined;
 };
 
-export function FInput<T extends FieldValues>({ form, name, label, hint, className, required, ...rest }: FP<T> & Omit<React.InputHTMLAttributes<HTMLInputElement>, "form">) {
-  return <Field label={label} hint={hint} error={err(form, name)} className={className} required={required}><Input {...rest} {...form.register(name as string, rest.type === "number" ? { setValueAs: (v) => (v === "" || v == null ? undefined : Number(v)) } : undefined)} /></Field>;
+/** `checkOnBlur`: shows what's wrong as soon as they leave the field, then rechecks on every key until it's right. */
+export function FInput<T extends FieldValues>({ form, name, label, hint, className, required, checkOnBlur, ...rest }: FP<T> & { checkOnBlur?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "form">) {
+  const error = err(form, name);
+  const field = form.register(name as string, {
+    ...(rest.type === "number" ? { setValueAs: (v: unknown) => (v === "" || v == null ? undefined : Number(v)) } : {}),
+    ...(checkOnBlur ? {
+      onBlur: () => { if (form.getValues(name as string)) void form.trigger(name as string); },
+      onChange: () => { if (error) void form.trigger(name as string); },
+    } : {}),
+  });
+  const invalid = checkOnBlur && !!error;
+  return (
+    <Field label={label} hint={hint} error={error} className={className} required={required}>
+      <Input {...rest} {...field} {...(invalid ? { "aria-invalid": true, className: "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/15" } : {})} />
+    </Field>
+  );
 }
 export function FTextarea<T extends FieldValues>({ form, name, label, hint, className, required, ...rest }: FP<T> & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "form">) {
   return <Field label={label} hint={hint} error={err(form, name)} className={className} required={required}><Textarea {...rest} {...form.register(name as string)} /></Field>;

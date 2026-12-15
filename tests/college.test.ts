@@ -50,8 +50,8 @@ describe("11. College student import", () => {
     const t = await db.verificationToken.findFirstOrThrow({ where: { userId: divya.id, type: "ACCOUNT_INVITE" } });
     const raw = "known-raw-token-for-test-0001";
     await db.verificationToken.update({ where: { id: t.id }, data: { tokenHash: sha256(raw) } });
-    await acceptAccountInvite(raw, "Divya Krishnan", "Divya1234");
-    await expect(loginWithPassword("divya@atu.test", "Divya1234")).resolves.toBeTruthy();
+    await acceptAccountInvite(raw, "Divya Krishnan", "Divya@1234");
+    await expect(loginWithPassword("divya@atu.test", "Divya@1234")).resolves.toBeTruthy();
   });
 
   it("self-registered students linking to the college need verification", async () => {
