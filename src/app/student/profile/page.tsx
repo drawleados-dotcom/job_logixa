@@ -21,6 +21,7 @@ import { AcademicForm, LinksForm, PersonalForm } from "./forms";
 import { SkillsEditor } from "./skills";
 import { PhotoButton } from "./uploads";
 import { ProfileTabs } from "./profile-tabs";
+import { SetupButton, SetupDialog, type SetupStep } from "./setup-dialog";
 import { OptOutToggle } from "./opt-out";
 import { AchievementList, CertificationList, EducationList, ExperienceList, ProjectList } from "./sections";
 
@@ -110,9 +111,9 @@ function age(dob: Date) {
   return now.getFullYear() - dob.getFullYear() - (now < new Date(now.getFullYear(), dob.getMonth(), dob.getDate()) ? 1 : 0);
 }
 
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string; setup?: string }> }) {
   const actor = (await getActor())!;
-  const { tab } = await searchParams;
+  const { tab, setup } = await searchParams;
   if (tab === "preferences") redirect("/student/preferences");
   if (tab) redirect(`/student/profile#${TAB_SECTION[tab] ?? "top"}`);
   const studentId = actor.studentId!;
@@ -153,9 +154,28 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   // Each missing item of the counted sections links to where it's filled in (the mobile number lives in Settings).
   const todo = completion.sections.filter((s) => s.counted).flatMap((s) => s.missing.map((m) => ({ key: `${s.id}-${m}`, label: m, href: m === "Mobile number" ? "/student/settings#mobile" : `#${SECTION_ANCHOR[s.id]}`, open: m !== "Mobile number" })));
 
+  // The "Complete your profile" popup, opened for new students: the same forms, one section at a time.
+  const setupForms: Partial<Record<StrengthSectionId, Pick<SetupStep, "title" | "description" | "kind" | "node">>> = {
+    personal: { title: "Personal details", description: "A headline and a few lines about you are the first things recruiters read.", kind: "form", node: <PersonalForm p={plain} /> },
+    academic: { title: "Academic details", description: "Employers filter on your marks, so add them to be matched to jobs.", kind: "form", node: <AcademicForm p={plain} colleges={colleges} degrees={settings.masterDegrees} branches={degreeBranches(settings)} /> },
+    skills: { title: "Key skills", description: `Add at least ${MIN_SKILLS} skills and rate your proficiency honestly.`, kind: "form", node: <SkillsEditor skills={plain.skillDetails} legacy={plain.skills} /> },
+    experience: {
+      title: "Experience", description: "Add your internships and jobs, or tell us you're a fresher.", kind: "list",
+      node: <>{p.experiences.length === 0 && <div className="mb-3"><OptOutToggle field="fresher" checked={!!p.fresher} label="I'm a fresher" hint="No internships or jobs yet. You can still add them later." /></div>}<ExperienceList items={plain.experiences} /></>,
+    },
+    projects: { title: "Projects", description: `Add at least ${MIN_PROJECTS} projects, each with a title, a description and the skills used.`, kind: "list", node: <ProjectList items={plain.projects} /> },
+    links: { title: "Links", description: "Your LinkedIn profile is required; the others are optional.", kind: "form", node: <LinksForm p={plain} /> },
+  };
+  const setupSteps: SetupStep[] = completion.sections.flatMap((s) => {
+    const form = setupForms[s.id];
+    const missing = s.missing.filter((m) => m !== "Mobile number"); // added in Settings
+    return form ? [{ id: s.id, label: s.label, done: missing.length === 0, missing, ...form }] : [];
+  });
+
   return (
     <div id="top" className="grid scroll-mt-28 grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
       <h1 className="sr-only">My Profile</h1>
+      <SetupDialog steps={setupSteps} percent={completion.percent} auto={setup === "1"} />
 
       {/* ───── Left: identity, basic information, profile strength ───── */}
       <aside className="space-y-3 xl:sticky xl:top-24 xl:self-start">
@@ -247,6 +267,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 <div className="sm:w-56">
                   <div className="font-display text-lg font-semibold">Complete your profile</div>
                   <p className="text-sm text-muted-foreground">Complete profiles get noticed first by recruiters.</p>
+                  {setupSteps.some((s) => !s.done) && <SetupButton className="mt-3">Fill in what&apos;s missing</SetupButton>}
                 </div>
                 <ul className="flex flex-1 flex-wrap gap-2">
                   {todo.slice(0, 8).map((m) => (

@@ -7,12 +7,13 @@ import { updateSkillsAction } from "@/server/actions/student";
 import { useActionForm } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
-import { useCloseDialog } from "./edit-dialog";
+import { useCloseDialog, useGuided } from "./edit-dialog";
 
 type Skill = { name: string; level: string; category: string };
 
 /** Technical skills and tools, each with a proficiency level. */
 export function SkillsEditor({ skills, legacy }: { skills: Skill[]; legacy: string[] }) {
+  const guided = useGuided();
   const initial = skills.length ? skills : legacy.map((name) => ({ name, level: "INTERMEDIATE", category: "TECHNICAL" }));
   const close = useCloseDialog();
   const { form, onSubmit, pending } = useActionForm(skillsSchema, updateSkillsAction, { defaultValues: { skills: initial.length ? initial : [{ name: "", level: "INTERMEDIATE", category: "TECHNICAL" }] } as never, onSuccess: close });
@@ -31,7 +32,7 @@ export function SkillsEditor({ skills, legacy }: { skills: Skill[]; legacy: stri
       {(form.formState.errors as any).skills && <p className="text-xs text-destructive">Check the skill names</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => rows.append({ name: "", level: "INTERMEDIATE", category: "TECHNICAL" } as never)}><Plus /> Add skill</Button>
-        <Button type="submit" size="sm" loading={pending}>Save skills</Button>
+        <Button type="submit" size="sm" loading={pending}>{guided ? "Save & continue" : "Save skills"}</Button>
       </div>
     </form>
   );

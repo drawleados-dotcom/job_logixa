@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { degreeBranches, getAllSettings, graduationYearOptions } from "@/lib/services/settings";
-import { SIGNUP_COOKIE, unseal, type PendingSignup } from "@/lib/auth/oauth";
+import { SIGNUP_COOKIE, enabledProviders, unseal, type PendingSignup } from "@/lib/auth/oauth";
 import { listCountries } from "@/lib/places";
 import { providerErrorMessage } from "@/components/auth/provider-buttons";
 import { RegisterForm } from "./form";
@@ -33,6 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       branches={degreeBranches(settings)}
       years={graduationYearOptions()}
       partnerOnly={settings.studentRegistrationMode === "PARTNER_COLLEGES"}
+      googleFirst={enabledProviders().includes("google")}
       providerAccount={pending ? { provider: pending.provider, email: pending.email, emailVerified: pending.emailVerified, name: pending.name } : null}
       emailCode={env.authProvider === "local"}
       error={providerErrorMessage(oauth_error, provider) ?? undefined}
