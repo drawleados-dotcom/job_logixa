@@ -60,12 +60,12 @@ export function ResumeTemplates({ defaults }: { defaults: Defaults }) {
         <CardDescription>Choose a design. It is filled in from your profile and downloads as a PDF.</CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3">
           {RESUME_TEMPLATES.map((t) => (
             <li key={t.id}>
               <button type="button" onClick={() => { choose(t.id); setOpen(true); }} className="group block w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
                 <span className="block overflow-hidden rounded-xl border bg-white transition-colors group-hover:border-primary">
-                  <Image src={`/resume-templates/${t.id}.webp`} alt="" width={480} height={679} unoptimized className="h-auto w-full" />
+                  <Image src={`/resume-templates/${t.id}.webp`} alt="" width={800} height={1132} unoptimized className="h-auto w-full" />
                 </span>
                 <span className="mt-2.5 block text-sm font-semibold">{t.name}</span>
                 <span className="block text-xs text-muted-foreground">{t.description}</span>
@@ -90,7 +90,7 @@ export function ResumeTemplates({ defaults }: { defaults: Defaults }) {
                 {RESUME_TEMPLATES.map((t) => (
                   <label key={t.id} className={cn("cursor-pointer rounded-xl border p-2 text-center text-xs font-medium transition-colors focus-within:ring-2 focus-within:ring-ring", template === t.id ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted")}>
                     <input type="radio" name="template-choice" className="sr-only" checked={template === t.id} onChange={() => choose(t.id)} />
-                    <Image src={`/resume-templates/${t.id}.webp`} alt="" width={480} height={679} unoptimized className="mb-1.5 h-auto w-full rounded-md border bg-white" />
+                    <Image src={`/resume-templates/${t.id}.webp`} alt="" width={800} height={1132} unoptimized className="mb-1.5 h-auto w-full rounded-md border bg-white" />
                     {t.name}
                   </label>
                 ))}
