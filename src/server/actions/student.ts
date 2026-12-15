@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { run } from "@/lib/action";
 import { getActor } from "@/lib/auth/current";
-import { saveUpload } from "@/lib/storage";
+import { privateUrl, saveUpload } from "@/lib/storage";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import * as student from "@/lib/services/student";
@@ -14,6 +14,7 @@ import { registerForDrive, unregisterFromDrive } from "@/lib/services/drives";
 import { registerForEvent, unregisterFromEvent } from "@/lib/services/events";
 import { addInternshipUpdate } from "@/lib/services/internships";
 import type { ApplyInput, ResumeBuilderInput } from "@/lib/validation/student";
+import { resumeFileName } from "@/lib/utils";
 
 const rp = (p: string) => revalidatePath(p);
 
@@ -70,7 +71,15 @@ export async function deleteResumeAction(id: string) {
   return run(async () => { await student.deleteResume(await getActor(), id); rp("/student/resumes"); return true; }, "Resume deleted");
 }
 export async function buildResumeAction(values: ResumeBuilderInput) {
-  return run(async () => { const r = await student.buildResume(await getActor(), values); rp("/student/resumes"); return r.id; }, "Resume PDF generated");
+  return run(async () => {
+    const r = await student.buildResume(await getActor(), values);
+    rp("/student/resumes");
+    return { id: r.id, url: await privateUrl(r.fileKey, resumeFileName(r)) };
+  }, "Resume generated and saved");
+}
+/** The PDF as base64, to look at before saving it. */
+export async function previewResumeAction(values: ResumeBuilderInput) {
+  return run(async () => (await student.previewResume(await getActor(), values)).toString("base64"));
 }
 /** The resume and, if given, the job (a posted job by id, or pasted text) for an ATS check. */
 async function atsTarget(resumeId: string, jobText: string, jobId?: string) {

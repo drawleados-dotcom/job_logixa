@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { generateResumePdf } from "@/lib/pdf";
+import { generateResumePdf, type ResumeData } from "@/lib/pdf";
+import { RESUME_TEMPLATE_IDS, type ResumeTemplateId } from "@/lib/resume-templates";
 import { extractResume } from "@/lib/ats/extract";
 import { analyzeResume } from "@/lib/ats/analyze";
 
@@ -18,13 +19,13 @@ vi.mock("unpdf", async (load) => {
 });
 afterEach(() => { opened.docs = []; });
 
-const builderPdf = () => generateResumePdf({
+const builderPdf = (template?: ResumeTemplateId, over: Partial<ResumeData> = {}) => generateResumePdf({
   fullName: "Rahul Verma", email: "rahul@student.test", phone: "+91 98765 43210", location: "Chennai", summary: "Final-year CSE student who builds web apps.",
   skills: ["React", "TypeScript", "SQL"],
   education: [{ degree: "B.E.", institution: "Anna Tech University", fieldOfStudy: "Computer Science", startYear: 2022, endYear: 2026, grade: "8.4" }],
   experience: [{ title: "Web Intern", company: "Nimbus Labs", period: "Jun 2025 - Aug 2025", description: "Built a dashboard used by 40 recruiters." }],
-  projects: [], certifications: [], achievements: [],
-});
+  projects: [], certifications: [], achievements: [], ...over,
+}, template);
 
 describe("ATS check of a Resume Builder PDF", () => {
   it("reads the text and scores it", async () => {
@@ -41,5 +42,21 @@ describe("ATS check of a Resume Builder PDF", () => {
     await extractResume(Buffer.from(await builderPdf()), "application/pdf");
     expect(opened.docs).toHaveLength(1);
     expect(opened.docs[0]!.loadingTask.destroyed).toBe(true);
+  });
+
+  it.each(RESUME_TEMPLATE_IDS)("every template can be read by an ATS: %s", async (template) => {
+    const extracted = await extractResume(await builderPdf(template), "application/pdf");
+    expect(extracted.pages).toBe(1);
+    for (const text of ["Rahul Verma", "Nimbus Labs", "Anna Tech University", "TypeScript"]) expect(extracted.text).toContain(text);
+    expect(analyzeResume(extracted, { id: "r1", name: "Generated resume" }).contact).toMatchObject({ email: "rahul@student.test" });
+  });
+
+  it.each(RESUME_TEMPLATE_IDS)("separates the profile's links and continues long content on more pages: %s", async (template) => {
+    const experience = Array.from({ length: 25 }, (_, i) => ({ title: `Role ${i + 1}`, company: "Nimbus Labs", period: "2025", description: "Built a dashboard." }));
+    const extracted = await extractResume(await builderPdf(template, { experience, links: "https://www.linkedin.com/in/rahul · https://github.com/rahul" }), "application/pdf");
+    expect(extracted.pages).toBeGreaterThan(1);
+    expect(extracted.text).toContain("Role 25");
+    expect(extracted.text).toContain("linkedin.com/in/rahul");
+    expect(extracted.text).not.toContain("·");
   });
 });

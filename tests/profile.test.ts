@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { addStudentDocument, addUploadedResume, deleteResume, profileCompletion, updateCodingProfiles, updatePersonal, upsertSection } from "@/lib/services/student";
+import { addStudentDocument, addUploadedResume, buildResume, deleteResume, previewResume, profileCompletion, updateCodingProfiles, updatePersonal, upsertSection } from "@/lib/services/student";
 import { makeStudent, resetDb } from "./helpers";
 
 let student: Actor;
@@ -94,5 +94,17 @@ describe("Profile sections", () => {
     await upsertSection(student, "experience", { title: "Developer", company: "Drawlead", current: true });
     const kinds = (await profile()).experiences.map((e) => [e.title, e.kind]);
     expect(kinds).toEqual(expect.arrayContaining([["Web intern", "INTERNSHIP"], ["Developer", "EMPLOYMENT"]]));
+  });
+
+  it("previews a resume without saving it, and saves the generated one with its template", async () => {
+    const input = { template: "modern" as const, name: "Modern resume", fullName: "Priya N", email: "priya@student.test", phone: "9876543210", location: "Chennai", links: "https://github.com/priya", summary: "Student who builds web apps with React.", skills: "React, SQL", includeEducation: true, includeExperience: true, includeProjects: true, includeCertifications: true, includeAchievements: true, makeDefault: false };
+    const where = { studentId: student.studentId! };
+    const before = await db.resume.count({ where });
+    expect((await previewResume(student, input)).subarray(0, 5).toString()).toBe("%PDF-");
+    expect(await db.resume.count({ where })).toBe(before);
+    const saved = await buildResume(student, input);
+    expect(saved).toMatchObject({ name: "Modern resume", source: "BUILDER", mimeType: "application/pdf" });
+    expect(saved.builderData).toMatchObject({ template: "modern" });
+    await expect(buildResume(student, { ...input, template: "unknown" as never })).rejects.toThrow();
   });
 });

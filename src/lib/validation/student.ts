@@ -1,3 +1,4 @@
+import { RESUME_TEMPLATE_IDS } from "../resume-templates";
 import { z } from "zod";
 import { optStr, optUrl } from "./org";
 import { isFacebookUrl, isGitHubUrl, isHttpUrl, isLinkedInUrl } from "../profile-strength";
@@ -158,6 +159,7 @@ export const projectSchema = z.object({
 });
 
 export const resumeBuilderSchema = z.object({
+  template: z.enum(RESUME_TEMPLATE_IDS).default("classic"),
   name: z.string().trim().min(2, "Name your resume").max(100),
   fullName: z.string().trim().min(2).max(100),
   email: z.string().trim().email(),

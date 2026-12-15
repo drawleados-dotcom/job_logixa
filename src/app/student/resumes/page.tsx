@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ActionButton, UploadForm } from "@/components/app/action-button";
 import { deleteResumeAction, setDefaultResumeAction, uploadResumeAction } from "@/server/actions/student";
-import { formatDate } from "@/lib/utils";
+import { formatDate, resumeFileName } from "@/lib/utils";
 import { FileText, Download, Eye, Star, Trash2 } from "lucide-react";
-import { ResumeBuilder } from "./builder";
+import { ResumeTemplates } from "./builder";
 import { scoreLabel, scoreTone } from "@/lib/ats/score";
 
 export default async function ResumesPage() {
@@ -18,22 +18,23 @@ export default async function ResumesPage() {
   const resumes = await db.resume.findMany({ where: { studentId: actor!.studentId! }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], include: { _count: { select: { applications: true } } } });
   const p = await db.studentProfile.findUnique({
     where: { id: actor!.studentId! },
-    select: { phone: true, city: true, state: true, country: true, linkedinUrl: true, githubUrl: true, websiteUrl: true, bio: true, skills: true },
+    select: { user: { select: { phone: true } }, phone: true, city: true, state: true, country: true, linkedinUrl: true, githubUrl: true, websiteUrl: true, bio: true, skills: true },
   });
   // Pre-fill the builder's required fields from the profile.
   const builderDefaults = {
     fullName: actor!.name,
     email: actor!.email,
-    phone: p?.phone ?? "",
+    phone: p?.user.phone || p?.phone || "",
     location: [p?.city, p?.state, p?.country].filter(Boolean).join(", "),
     links: [p?.linkedinUrl, p?.githubUrl, p?.websiteUrl].filter(Boolean).join(" · "),
     summary: p?.bio ?? "",
     skills: (p?.skills ?? []).join(", "),
   };
-  const urls = await Promise.all(resumes.map(async (r) => ({ view: await privateUrl(r.fileKey), download: await privateUrl(r.fileKey, `${r.name.replace(/[^\w.-]+/g, "_")}${r.mimeType === "application/pdf" ? ".pdf" : ".docx"}`) })));
+  const urls = await Promise.all(resumes.map(async (r) => ({ view: await privateUrl(r.fileKey), download: await privateUrl(r.fileKey, resumeFileName(r)) })));
   return (
     <>
-      <PageHeader title="Resumes" description="Store multiple versions and choose which one to send with each application." actions={<ResumeBuilder defaults={builderDefaults} />} />
+      <PageHeader title="Resumes" description="Store multiple versions and choose which one to send with each application." />
+      <ResumeTemplates defaults={builderDefaults} />
       <Card className="mb-6">
         <CardHeader><CardTitle>Upload a resume</CardTitle></CardHeader>
         <CardContent>
@@ -44,7 +45,7 @@ export default async function ResumesPage() {
           </UploadForm>
         </CardContent>
       </Card>
-      {resumes.length === 0 ? <EmptyState icon={FileText} title="No resumes yet" description="Upload a PDF/DOCX or generate one from your profile with the builder." /> : (
+      {resumes.length === 0 ? <EmptyState icon={FileText} title="No resumes yet" description="Upload a PDF/DOCX or pick a template above to make one from your profile." /> : (
         <div className="grid gap-3 md:grid-cols-2">
           {resumes.map((r, i) => (
             <Card key={r.id} className="p-4">

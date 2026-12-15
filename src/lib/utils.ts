@@ -74,3 +74,6 @@ export function num(v: unknown) {
 export function formatInTz(d: Date, timeZone = "Asia/Kolkata") {
   return new Intl.DateTimeFormat("en-IN", { timeZone, day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(d);
 }
+
+/** The name a resume downloads as. */
+export const resumeFileName = (r: { name: string; mimeType: string }) => `${r.name.replace(/[^\w.-]+/g, "_")}${r.mimeType === "application/pdf" ? ".pdf" : ".docx"}`;

@@ -269,15 +269,14 @@ export async function deleteResume(actor: Actor | null, resumeId: string) {
   await storage().remove(r.fileKey).catch((e) => console.error("[storage] remove failed", e));
 }
 
-export async function buildResume(actor: Actor | null, input: ResumeBuilderInput) {
-  const { studentId } = requireStudent(actor);
-  const v = resumeBuilderSchema.parse(input);
+/** The PDF of the student's profile and the builder's fields, in the chosen template. Nothing is saved. */
+async function resumePdf(studentId: string, v: ResumeBuilderInput) {
   const p = await db.studentProfile.findUniqueOrThrow({
     where: { id: studentId },
     include: { educations: { orderBy: { endYear: "desc" } }, experiences: { orderBy: { startDate: "desc" } }, projects: { where: { published: true }, orderBy: { sortOrder: "asc" } }, certifications: true, achievements: true },
   });
   const period = (s?: Date | null, e?: Date | null, cur?: boolean) => [s ? formatDate(s, "MMM yyyy") : null, cur ? "Present" : e ? formatDate(e, "MMM yyyy") : null].filter(Boolean).join(" - ");
-  const pdf = await generateResumePdf({
+  return generateResumePdf({
     fullName: v.fullName, headline: p.headline, email: v.email, phone: v.phone, location: v.location, links: v.links, summary: v.summary,
     skills: v.skills.split(",").map((s) => s.trim()).filter(Boolean),
     education: v.includeEducation ? p.educations : [],
@@ -285,7 +284,18 @@ export async function buildResume(actor: Actor | null, input: ResumeBuilderInput
     projects: v.includeProjects ? p.projects.map((pr) => ({ title: pr.title, description: pr.description, skills: pr.skills, links: [pr.githubUrl, pr.liveUrl].filter(Boolean).join("  ") })) : [],
     certifications: v.includeCertifications ? p.certifications.map((c) => ({ name: c.name, issuer: c.issuer, year: c.issuedOn ? String(c.issuedOn.getFullYear()) : undefined })) : [],
     achievements: v.includeAchievements ? p.achievements : [],
-  });
+  }, v.template);
+}
+
+export async function previewResume(actor: Actor | null, input: ResumeBuilderInput) {
+  const { studentId } = requireStudent(actor);
+  return resumePdf(studentId, resumeBuilderSchema.parse(input));
+}
+
+export async function buildResume(actor: Actor | null, input: ResumeBuilderInput) {
+  const { studentId } = requireStudent(actor);
+  const v = resumeBuilderSchema.parse(input);
+  const pdf = await resumePdf(studentId, v);
   const key = `resumes/${studentId}/${Date.now()}-${randomToken(6)}-${slugify(v.name) || "resume"}.pdf`;
   await storage().put(key, pdf, "application/pdf");
   return db.$transaction(async (tx) => {
