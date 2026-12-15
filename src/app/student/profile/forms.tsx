@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Controller } from "react-hook-form";
 import { useActionForm, Field, FInput, FSelect, FTextarea } from "@/components/app/form";
+import { BranchSelect } from "@/components/app/branch-select";
 import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { personalSchema, academicSchema } from "@/lib/validation/student";
 import { updatePersonalAction, updateAcademicAction } from "@/server/actions/student";
@@ -85,7 +86,7 @@ export function LinksForm({ p }: { p: any }) {
  * percentage or a CGPA). University, college city, department, course and roll number are not
  * asked here: they are kept as saved (the college manages department and course).
  */
-export function AcademicForm({ p, colleges, degrees, branches }: { p: any; colleges: College[]; degrees: string[]; branches: string[] }) {
+export function AcademicForm({ p, colleges, degrees, branches }: { p: any; colleges: College[]; degrees: string[]; branches: Record<string, string[]> }) {
   const close = useCloseDialog();
   const { form, onSubmit, pending } = useActionForm(academicSchema, updateAcademicAction, {
     defaultValues: { collegeId: s(p.collegeId), collegeName: s(p.collegeName), collegeCity: s(p.collegeCity), university: s(p.university), degree: s(p.degree), branch: s(p.branch), departmentId: s(p.departmentId), courseId: s(p.courseId), rollNumber: s(p.rollNumber), enrollmentYear: s(p.enrollmentYear), graduationYear: s(p.graduationYear), cgpa: s(p.cgpa), percentage10: s(p.percentage10), percentage12: s(p.percentage12), activeBacklogs: s(p.activeBacklogs) } as never,
@@ -132,7 +133,7 @@ export function AcademicForm({ p, colleges, degrees, branches }: { p: any; colle
       </Field>
       {p.academicVerifiedAt && <div className="text-sm text-success sm:col-span-6">Academic record verified by your college on {formatDate(p.academicVerifiedAt)}.</div>}
       <FSelect form={form} name="degree" label="Degree" required placeholder="Select" disabled={locked} className="sm:col-span-3" options={[...new Set([...degrees, ...(p.degree ? [p.degree] : [])])].map((d) => ({ value: d, label: d }))} />
-      <FSelect form={form} name="branch" label="Branch / specialization" required placeholder="Select" disabled={locked} className="sm:col-span-3" options={[...new Set([...branches, ...(p.branch ? [p.branch] : [])])].map((b) => ({ value: b, label: b }))} />
+      <BranchSelect form={form} branches={branches} saved={p} disabled={locked} className="sm:col-span-3" />
       <FInput form={form} name="cgpa" label="CGPA (out of 10)" required type="number" step="0.01" min={0} max={10} disabled={locked} className="sm:col-span-2" />
       <FInput form={form} name="graduationYear" label="Graduation year" required type="number" disabled={locked} className="sm:col-span-2" />
       <FInput form={form} name="activeBacklogs" label="Active backlogs" type="number" min={0} disabled={locked} className="sm:col-span-2" />

@@ -9,6 +9,7 @@ import { cancelProviderSignupAction, registerAction } from "@/server/actions/aut
 import { PROVIDER_NAME, type ProviderId } from "@/components/auth/provider-buttons";
 import { useProviderPopup, type ConnectedAccount } from "@/components/auth/provider-popup";
 import { useActionForm, FInput, FCheckbox, FSelect, Field } from "@/components/app/form";
+import { BranchSelect } from "@/components/app/branch-select";
 import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -51,7 +52,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   initialType: "STUDENT" | "COMPANY" | "COLLEGE";
   /** The visitor came for one kind of account (e.g. from the student sign-in): no choice of account type. */
   locked?: boolean;
-  colleges: College[]; countries: string[]; degrees: string[]; branches: string[]; years: number[]; partnerOnly: boolean;
+  colleges: College[]; countries: string[]; degrees: string[]; branches: Record<string, string[]>; years: number[]; partnerOnly: boolean;
   providerAccount: ProviderAccount | null;
   /** Confirm the email with a 6-digit code on the form (local sign-in; Supabase sends its own link). */
   emailCode: boolean; error?: string;
@@ -295,7 +296,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <FSelect form={form} name="degree" label="Degree / course" placeholder="Select" options={degrees.map((d) => ({ value: d, label: d }))} required />
-              <FSelect form={form} name="branch" label="Branch / specialization" placeholder="Select" options={branches.map((b) => ({ value: b, label: b }))} required />
+              <BranchSelect form={form} branches={branches} />
               <FSelect form={form} name="graduationYear" label="Graduation year" placeholder="Select" options={years.map((y) => ({ value: String(y), label: String(y) }))} required />
               <FInput form={form} name="rollNumber" label="Student ID / roll number" required={!!collegeId} hint={collegeId ? undefined : "As issued by your institution"} />
             </div>

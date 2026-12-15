@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { getAllSettings, graduationYearOptions } from "@/lib/services/settings";
+import { degreeBranches, getAllSettings, graduationYearOptions } from "@/lib/services/settings";
 import { SIGNUP_COOKIE, unseal, type PendingSignup } from "@/lib/auth/oauth";
 import { listCountries } from "@/lib/places";
 import { providerErrorMessage } from "@/components/auth/provider-buttons";
@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       colleges={colleges}
       countries={listCountries().map((c) => c.name)}
       degrees={settings.masterDegrees}
-      branches={settings.masterBranches}
+      branches={degreeBranches(settings)}
       years={graduationYearOptions()}
       partnerOnly={settings.studentRegistrationMode === "PARTNER_COLLEGES"}
       providerAccount={pending ? { provider: pending.provider, email: pending.email, emailVerified: pending.emailVerified, name: pending.name } : null}

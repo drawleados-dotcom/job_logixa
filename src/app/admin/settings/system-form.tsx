@@ -56,7 +56,7 @@ export function SystemSettingsForm({ values, readOnly }: { values: Settings; rea
         <h3 className="text-sm font-semibold">Master data</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1"><Label>Degrees / courses (one per line)</Label><Textarea rows={8} value={v.masterDegreesText} onChange={(e) => set("masterDegreesText", e.target.value)} /></div>
-          <div className="space-y-1"><Label>Branches / specializations (one per line)</Label><Textarea rows={8} value={v.masterBranchesText} onChange={(e) => set("masterBranchesText", e.target.value)} /></div>
+          <div className="space-y-1"><Label>Branches / specializations (one per line)</Label><Textarea rows={8} value={v.masterBranchesText} onChange={(e) => set("masterBranchesText", e.target.value)} /><p className="text-xs text-muted-foreground">Students see the branches that belong to their degree. One you add here is offered for every degree; a default one you remove is no longer offered.</p></div>
         </div>
       </section>
       <div className="space-y-1"><Label>Maintenance banner (shown to all users; empty to hide)</Label><Input value={v.maintenanceBanner} onChange={(e) => set("maintenanceBanner", e.target.value)} /></div>

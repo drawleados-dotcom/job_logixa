@@ -1,4 +1,5 @@
 import { db } from "../db";
+import { branchesByDegree } from "../branches";
 
 /** Platform rules editable by a Super Admin (System settings). Defaults apply until changed. */
 export const SETTING_DEFAULTS = {
@@ -38,6 +39,10 @@ export async function getAllSettings(): Promise<Settings> {
   for (const r of rows) if (r.key in SETTING_DEFAULTS) out[r.key] = r.value;
   return out as Settings;
 }
+
+/** Branches / specializations to offer for each degree. */
+export const degreeBranches = (s: Pick<Settings, "masterDegrees" | "masterBranches">) =>
+  branchesByDegree(s.masterDegrees, s.masterBranches, SETTING_DEFAULTS.masterBranches);
 
 /** Coerces raw form input to the type of the setting's default value. */
 export function coerceSetting(key: SettingKey, value: unknown): unknown {
