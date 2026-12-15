@@ -36,20 +36,20 @@ export function PersonalForm({ p }: { p: any }) {
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
       <FInput form={form} name="name" label="Full name" autoComplete="name" required />
-      <FInput form={form} name="headline" label="Headline" placeholder="e.g. Final-year CSE student · Front-end developer" />
-      <FTextarea form={form} name="bio" label="About me" rows={4} className="sm:col-span-2" placeholder="A few lines about what you do and what you're looking for" />
+      <FInput form={form} name="headline" label="Headline" required placeholder="e.g. Final-year CSE student · Front-end developer" />
+      <FTextarea form={form} name="bio" label="About me" required rows={4} className="sm:col-span-2" placeholder="A few lines about what you do and what you're looking for" />
       <FInput form={form} name="dateOfBirth" label="Date of birth" type="date" required />
       <FSelect form={form} name="gender" label="Gender" required placeholder="Select" options={["Female", "Male", "Non-binary", "Other", "Prefer not to say"].map((v) => ({ value: v, label: v }))} />
-      <FInput form={form} name="addressLine" label="Address" className="sm:col-span-2" autoComplete="street-address" />
+      <FInput form={form} name="addressLine" label="Address" required className="sm:col-span-2" autoComplete="street-address" />
       <Field label="City" required>
         <Controller control={form.control} name={"city" as never} render={({ field }) => (
           <PlaceInput kind="city" value={(field.value as string) ?? ""} onChange={field.onChange} autoComplete="address-level2" aria-label="City" placeholder="Start typing your city"
             onPick={(c) => { field.onChange(c.name); if (c.state) form.setValue("state" as never, c.state as never); form.setValue("country" as never, c.country as never); }} />
         )} />
       </Field>
-      <FInput form={form} name="state" label="State" autoComplete="address-level1" />
-      <FInput form={form} name="pincode" label="PIN code" autoComplete="postal-code" inputMode="numeric" />
-      <FInput form={form} name="country" label="Country" autoComplete="country-name" />
+      <FInput form={form} name="state" label="State" required autoComplete="address-level1" />
+      <FInput form={form} name="pincode" label="PIN code" required autoComplete="postal-code" inputMode="numeric" />
+      <FInput form={form} name="country" label="Country" required autoComplete="country-name" />
       <p className="text-xs text-muted-foreground sm:col-span-2">Fields marked * are needed for a complete profile. Your mobile number and email are changed and verified in <Link href="/student/settings" className="text-primary hover:underline">Settings</Link>.</p>
       <Actions pending={pending} />
     </form>
@@ -136,8 +136,8 @@ export function AcademicForm({ p, colleges, degrees, branches }: { p: any; colle
       <FInput form={form} name="cgpa" label="CGPA (out of 10)" required type="number" step="0.01" min={0} max={10} disabled={locked} className="sm:col-span-2" />
       <FInput form={form} name="graduationYear" label="Graduation year" required type="number" disabled={locked} className="sm:col-span-2" />
       <FInput form={form} name="activeBacklogs" label="Active backlogs" type="number" min={0} disabled={locked} className="sm:col-span-2" />
-      <FInput form={form} name="percentage10" label="10th (% or CGPA)" type="number" step="0.01" min={0} max={100} placeholder="e.g. 92 or 9.2" className="sm:col-span-3" />
-      <FInput form={form} name="percentage12" label="12th / diploma (% or CGPA)" type="number" step="0.01" min={0} max={100} placeholder="e.g. 85 or 8.5" className="sm:col-span-3" />
+      <FInput form={form} name="percentage10" label="10th (% or CGPA)" required type="number" step="0.01" min={0} max={100} placeholder="e.g. 92 or 9.2" className="sm:col-span-3" />
+      <FInput form={form} name="percentage12" label="12th / diploma (% or CGPA)" required type="number" step="0.01" min={0} max={100} placeholder="e.g. 85 or 8.5" className="sm:col-span-3" />
       <Actions pending={pending} className="sm:col-span-6" />
     </form>
   );

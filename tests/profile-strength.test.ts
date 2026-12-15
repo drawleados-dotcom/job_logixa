@@ -8,7 +8,7 @@ const job = { kind: "INTERNSHIP", title: "Web intern", company: "Nimbus Labs", l
 const empty: StrengthInput = { skills: [], skillDetails: [], experiences: [], projects: [], codingProfiles: [], resumeTypes: [], documentCount: 0 };
 const full: StrengthInput = {
   name: "Asha Rao", phone: "+919741235680", headline: "Final-year CSE student", bio: "I build web apps.", dateOfBirth: "2004-05-17", gender: "Female",
-  city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "India",
+  addressLine: "12 Beach Road", city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "India",
   collegeName: "PSG College of Technology", degree: "B.E.", branch: "Computer Science", cgpa: 8.4, graduationYear: 2026, percentage10: 92, percentage12: 88,
   skills: [], skillDetails: ["React", "TypeScript", "SQL", "Python", "Git"].map((name) => ({ name })),
   experiences: [job], projects: [project("Campus app"), project("Chat bot")],
@@ -27,13 +27,16 @@ describe("Profile strength", () => {
   });
 
   it("each section is its required inputs filled / required inputs, Done only at 100%", () => {
-    // Academic needs 5: 3 of them is 60%
+    // Academic needs all 7 fields
     const academic = { ...empty, collegeName: "PSG", degree: "B.E.", branch: "CSE" };
-    expect(section(academic, "academic")).toMatchObject({ filled: 3, total: 5, percent: 60, done: false, status: "partial", missing: ["CGPA", "Graduation year"] });
-    expect(section({ ...academic, cgpa: 8.1, graduationYear: 2026 }, "academic")).toMatchObject({ percent: 100, done: true });
-    // Personal needs 5; optional fields (headline, 10th score, …) don't count either way
-    expect(section({ ...full, gender: null }, "personal")).toMatchObject({ filled: 4, total: 5, percent: 80, done: false, missing: ["Gender"] });
-    expect(strength({ ...full, headline: null, bio: null, state: null, percentage10: null, percentage12: null }).percent).toBe(100);
+    expect(section(academic, "academic")).toMatchObject({ filled: 3, total: 7, percent: 42, done: false, status: "incomplete", missing: ["CGPA", "Graduation year", "10th score", "12th / diploma score"] });
+    expect(section({ ...academic, cgpa: 8.1, graduationYear: 2026, percentage10: 90, percentage12: 85 }, "academic")).toMatchObject({ percent: 100, done: true, status: "done" });
+    // Personal needs every field: any one missing keeps it, and the overall figure, below 100%
+    for (const key of ["name", "phone", "headline", "bio", "dateOfBirth", "gender", "addressLine", "city", "state", "pincode", "country"]) {
+      const input = { ...full, [key]: null };
+      expect(section(input, "personal")).toMatchObject({ filled: 10, total: 11, percent: 90, done: false, status: "incomplete" });
+      expect(strength(input).percent).toBeLessThan(100);
+    }
   });
 
   it("the overall percentage matches the sections: all required inputs filled / all required inputs", () => {
@@ -45,7 +48,7 @@ describe("Profile strength", () => {
   });
 
   // Scenario 3
-  it("needs 3 skills: 2 is 67% and not Done", () => {
+  it("needs 3 skills: 2 is 66% and not Done", () => {
     expect(section({ ...full, skillDetails: full.skillDetails.slice(0, 2) }, "skills")).toMatchObject({ percent: 66, done: false, missing: ["1 more skill"] });
     expect(section({ ...full, skillDetails: full.skillDetails.slice(0, 3) }, "skills")).toMatchObject({ percent: 100, done: true });
   });
@@ -56,7 +59,7 @@ describe("Profile strength", () => {
     expect(section(fresher, "experience")).toMatchObject({ percent: 100, done: true, counted: false });
     expect(strength(fresher).percent).toBe(100);
     // Not a fresher and no experience: counted, empty
-    expect(section({ ...full, experiences: [] }, "experience")).toMatchObject({ percent: 0, done: false, counted: true, status: "empty" });
+    expect(section({ ...full, experiences: [] }, "experience")).toMatchObject({ percent: 0, done: false, counted: true, status: "incomplete" });
     expect(strength({ ...full, experiences: [] }).percent).toBeLessThan(100);
   });
 
@@ -75,21 +78,25 @@ describe("Profile strength", () => {
     expect(section(full, "projects")).toMatchObject({ percent: 100, done: true });
   });
 
-  // Scenarios 6 and 7
-  it("coding profiles and documents are optional and never lower the percentage", () => {
-    expect(strength({ ...full, codingProfiles: [], documentCount: 0 }).percent).toBe(100);
-    expect(section(full, "coding")).toMatchObject({ optional: true, counted: false, done: false, status: "empty" });
-    expect(section(full, "documents")).toMatchObject({ optional: true, counted: false, done: false, status: "reminder" });
-    expect(section({ ...full, documentCount: 2 }, "documents")).toMatchObject({ done: true, status: "done" });
-    expect(section({ ...full, codingProfiles: [{ handle: "asha" }] }, "coding").status).toBe("done");
+  // Scenarios 6 to 9
+  it("has no separate Resume section: the resume completes Documents and is required for 100%", () => {
+    expect(strength(full).sections.map((s) => s.id)).toEqual(["personal", "academic", "skills", "experience", "projects", "coding", "documents", "links"]);
+    expect(section(full, "documents")).toMatchObject({ done: true, percent: 100, status: "done", counted: true });
+    const without = { ...full, resumeTypes: [] };
+    expect(section(without, "documents")).toMatchObject({ done: false, percent: 0, status: "incomplete", missing: ["Resume"] });
+    expect(strength(without).percent).toBeLessThan(100);
+    expect(section({ ...full, resumeTypes: ["image/png"] }, "documents").done).toBe(false);
   });
 
-  // Scenarios 8 and 9
-  it("the resume is required and must be a PDF or Word file", () => {
-    expect(section(full, "resume")).toMatchObject({ done: true, percent: 100 });
-    expect(section({ ...full, resumeTypes: [] }, "resume")).toMatchObject({ done: false, status: "empty", missing: ["Resume"] });
-    expect(section({ ...full, resumeTypes: ["image/png"] }, "resume").done).toBe(false);
-    expect(strength({ ...full, resumeTypes: [] }).percent).toBeLessThan(100);
+  it("optional documents and coding profiles never change the percentage", () => {
+    // Resume uploaded, everything optional empty
+    expect(strength({ ...full, codingProfiles: [], documentCount: 0 }).percent).toBe(100);
+    // Certificates and ID proof don't stand in for the resume
+    const without = { ...full, resumeTypes: [] };
+    expect(strength({ ...without, documentCount: 3, codingProfiles: [{ handle: "asha" }] }).percent).toBe(strength(without).percent);
+    expect(section({ ...without, documentCount: 3 }, "documents").done).toBe(false);
+    expect(section(full, "coding")).toMatchObject({ optional: true, counted: false, status: "optional" });
+    expect(section({ ...full, codingProfiles: [{ handle: "asha" }] }, "coding").status).toBe("done");
   });
 
   it("links: LinkedIn is required; GitHub, Facebook and a portfolio are optional but must be valid", () => {

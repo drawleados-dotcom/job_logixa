@@ -33,17 +33,18 @@ const TAB_SECTION: Record<string, string> = { personal: "personal", academic: "a
 /** Which tab holds each section (for #section links). */
 const SECTION_TAB: Record<string, string> = {
   top: "overview", personal: "overview", academic: "academic", skills: "skills", coding: "skills",
-  experience: "experience", projects: "experience", documents: "documents", resume: "documents", "required-documents": "documents", links: "links",
+  experience: "experience", projects: "experience", documents: "documents", resume: "documents", links: "links",
 };
 
 /** Where a profile strength section is filled in (the element its link opens). */
 const SECTION_ANCHOR: Record<StrengthSectionId, string> = {
   personal: "personal", academic: "academic", skills: "skills", experience: "experience", projects: "projects",
-  coding: "coding", resume: "resume", documents: "required-documents", links: "links",
+  coding: "coding", documents: "resume", links: "links",
 };
 
-/** Progress bar colour: green done, navy partly filled, grey not started, red for missing optional documents (a reminder). */
-const BAR_TONE: Record<StrengthSection["status"], "teal" | "navy" | "grey" | "rose"> = { done: "teal", partial: "navy", empty: "grey", reminder: "rose" };
+/** Progress bar colour: green at 100%, red below it, grey for an optional section left empty. */
+const BAR_TONE: Record<StrengthSection["status"], "teal" | "rose" | "grey"> = { done: "teal", incomplete: "rose", optional: "grey" };
+const STATUS_TEXT: Record<StrengthSection["status"], string> = { done: "text-brand-teal", incomplete: "text-destructive", optional: "text-muted-foreground" };
 function sectionHint(s: StrengthSection) {
   if (s.note === "Fresher") return "Experience: fresher (not counted in your profile strength)";
   if (s.optional) return `${s.label}: optional, not counted in your profile strength${s.done ? "" : ". Add when you can"}`;
@@ -236,10 +237,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               className="group flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-muted">
               <span className="flex w-[7.5rem] shrink-0 items-center justify-between gap-1 rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm ring-1 ring-black/[0.05]">
                 {s.label}
-                <span className={cn("flex items-center gap-1 text-[11px]", s.done ? "text-brand-teal" : s.status === "reminder" ? "text-destructive" : "text-muted-foreground")}><span className="h-1.5 w-1.5 rounded-full bg-current" />{s.done ? "Done" : "Add"}</span>
+                <span className={cn("flex items-center gap-1 text-[11px]", STATUS_TEXT[s.status])}><span className="h-1.5 w-1.5 rounded-full bg-current" />{s.done ? "Done" : "Add"}</span>
               </span>
-              <HatchBar value={s.status === "reminder" ? 22 : s.done && !s.total ? 100 : s.percent} tone={BAR_TONE[s.status]} className="h-8 flex-1 bg-transparent" label={sectionHint(s)} />
-              <span className={cn("w-12 shrink-0 pr-1 text-right text-[11px] font-medium tabular-nums", s.done ? "text-brand-teal" : "text-muted-foreground")}>{s.optional ? "Optional" : `${s.percent}%`}</span>
+              <HatchBar value={s.percent} tone={BAR_TONE[s.status]} className="h-8 flex-1 bg-transparent" label={sectionHint(s)} />
+              <span className={cn("w-12 shrink-0 pr-1 text-right text-[11px] font-medium tabular-nums", STATUS_TEXT[s.status])}>{s.optional ? "Optional" : `${s.percent}%`}</span>
             </a>
           ))}
         </nav>
@@ -396,7 +397,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 )}
                 <ResumeUpload first={resumes.length === 0} />
               </Part>
-              <Part id="required-documents" title="Certificates & transcripts">
+              <Part title="Certificates & transcripts">
                 <p className="mb-3 text-sm text-muted-foreground">Optional: mark sheets, certificates and ID proof don&apos;t change your profile strength, but recruiters may ask for them.</p>
                 <DocumentsPanel docs={JSON.parse(JSON.stringify(documents))} />
               </Part>

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { profileCompletion, updateCodingProfiles, updatePersonal, upsertSection } from "@/lib/services/student";
+import { addStudentDocument, addUploadedResume, deleteResume, profileCompletion, updateCodingProfiles, updatePersonal, upsertSection } from "@/lib/services/student";
 import { makeStudent, resetDb } from "./helpers";
 
 let student: Actor;
@@ -31,6 +31,18 @@ describe("Profile completion", () => {
     expect(after.percent).toBeGreaterThan(before.percent);
     expect(after.percent).toBeLessThan(100);
     await updatePersonal(student, { fresher: false });
+  });
+
+  it("completes Documents with an uploaded resume, not with other documents, and reopens it when the resume is deleted", async () => {
+    const p = await profile();
+    const documents = async () => (await profileCompletion(p.id)).sections.find((s) => s.id === "documents");
+    const file = { key: "test/file.pdf", contentType: "application/pdf", size: 1000, name: "file.pdf" };
+    await addStudentDocument(student, "ID_PROOF", file);
+    expect(await documents()).toMatchObject({ done: false, percent: 0, missing: ["Resume"] });
+    const resume = await addUploadedResume(student, file);
+    expect(await documents()).toMatchObject({ done: true, percent: 100 });
+    await deleteResume(student, resume.id);
+    expect(await documents()).toMatchObject({ done: false, percent: 0 });
   });
 });
 
