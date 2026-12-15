@@ -99,9 +99,15 @@ export async function updatePersonal(actor: Actor | null, input: unknown) {
   });
 }
 
+/** Academic details: a field sent empty is cleared, one that isn't sent is kept. */
 export async function updateAcademic(actor: Actor | null, input: unknown) {
   const { actor: a, studentId } = requireStudent(actor);
-  const v = academicSchema.parse(input);
+  const parsed = academicSchema.parse(input);
+  // Prisma leaves an undefined field unchanged, so a field sent empty is saved as null (backlogs, always a number, as 0).
+  const cleared = Object.fromEntries((Object.keys(parsed) as (keyof typeof parsed)[])
+    .filter((k) => k in (input as object) && (parsed[k] === undefined || parsed[k] === ""))
+    .map((k) => [k, k === "activeBacklogs" ? 0 : null]));
+  const v = { ...parsed, ...cleared } as { [K in keyof typeof parsed]: (typeof parsed)[K] | null } & { activeBacklogs?: number };
   const profile = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId } });
   // Once a college has verified a student, academic records are owned by the college.
   const locked = profile.collegeLinkStatus === "VERIFIED" && (v.collegeId ?? null) === profile.collegeId;
@@ -179,7 +185,10 @@ export async function upsertSection(actor: Actor | null, kind: SectionKind, inpu
   const { studentId } = requireStudent(actor);
   const cfg = SECTIONS[kind];
   if (!cfg) throw new AppError("Unknown section");
-  const { id, ...data } = cfg.schema.parse(input) as { id?: string } & Record<string, unknown>;
+  const { id, ...parsed } = cfg.schema.parse(input) as { id?: string } & Record<string, unknown>;
+  // The form always holds the whole entry, so an optional field that is missing was emptied: clear it
+  // (undefined would keep the old value).
+  const data = Object.fromEntries(Object.keys(cfg.schema.shape).filter((k) => k !== "id").map((k) => [k, parsed[k] === "" ? null : parsed[k] ?? null]));
   const delegate = (db as any)[cfg.model];
   if (id) {
     const r = await delegate.updateMany({ where: { id, studentId }, data });

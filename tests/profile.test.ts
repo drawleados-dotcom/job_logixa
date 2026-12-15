@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { buildResume, previewResume, profileCompletion, updatePersonal, upsertSection } from "@/lib/services/student";
-import { makeStudent, resetDb } from "./helpers";
+import { buildResume, previewResume, profileCompletion, updateAcademic, updatePersonal, upsertSection } from "@/lib/services/student";
+import { withCleared } from "@/lib/form-values";
+import { academicSchema, personalSchema } from "@/lib/validation/student";
+import { makeAdmin, makeCollege, makeStudent, resetDb } from "./helpers";
 
 let student: Actor;
 
@@ -45,6 +47,46 @@ describe("Profile sections", () => {
     // Personal details sent with the bio emptied
     await updatePersonal(student, { name: "Priya Sharma", headline: "Front-end developer", bio: "" });
     expect((await profile()).bio).toBeNull();
+  });
+
+  it("clears every personal detail sent empty and reopens it in the profile strength", async () => {
+    const full = { headline: "Developer", bio: "About", dateOfBirth: "2004-11-04", gender: "Female", addressLine: "1 Main Road", city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "India" };
+    await updatePersonal(student, full);
+    const p = await profile();
+    const missing = async () => (await profileCompletion(p.id)).sections.find((s) => s.id === "personal")!.missing;
+    const labels = ["Headline", "About me", "Date of birth", "Gender", "Address", "City", "State", "PIN code", "Country"];
+    for (const l of labels) expect(await missing()).not.toContain(l);
+    await updatePersonal(student, withCleared(personalSchema.parse(Object.fromEntries(Object.keys(full).map((k) => [k, ""])))));
+    expect(await profile()).toMatchObject(Object.fromEntries(Object.keys(full).map((k) => [k, null])));
+    expect(await missing()).toEqual(expect.arrayContaining(labels));
+  });
+
+  it("saves edited academic details, clears the ones sent empty and reopens them in the profile strength", async () => {
+    const full = { collegeId: "", collegeName: "PSG College of Technology", degree: "B.E.", branch: "CSE", cgpa: 8.4, graduationYear: 2026, percentage10: 92, percentage12: 88, activeBacklogs: 2 };
+    await updateAcademic(student, full);
+    const p = await profile();
+    expect(p).toMatchObject({ collegeName: full.collegeName, degree: "B.E.", cgpa: 8.4, percentage10: 92, activeBacklogs: 2 });
+    const academic = async () => (await profileCompletion(p.id)).sections.find((s) => s.id === "academic")!;
+    expect(await academic()).toMatchObject({ done: true });
+    const emptied = { ...full, collegeName: "", degree: "", branch: "", cgpa: "", graduationYear: "", percentage10: 90, percentage12: "", activeBacklogs: "" };
+    await updateAcademic(student, withCleared(academicSchema.parse(emptied)));
+    expect(await profile()).toMatchObject({ collegeId: null, collegeName: null, degree: null, branch: null, cgpa: null, graduationYear: null, percentage10: 90, percentage12: null, activeBacklogs: 0 });
+    expect(await academic()).toMatchObject({ done: false, missing: ["Institution", "Degree", "Branch", "CGPA", "Graduation year", "12th / diploma score"] });
+  });
+
+  it("a verified student can clear school scores but not what the college manages", async () => {
+    const other = await makeStudent("Ravi", "ravi@student.test");
+    const college = await makeCollege(await makeAdmin(), "Test College", "tpo@college.test");
+    const where = { userId: other.id };
+    await db.studentProfile.update({ where, data: { collegeId: college.org!.id, collegeLinkStatus: "VERIFIED", cgpa: 8, degree: "B.E.", percentage10: 90 } });
+    await updateAcademic(other, { collegeId: college.org!.id, degree: "", cgpa: "", percentage10: "" });
+    expect(await db.studentProfile.findUniqueOrThrow({ where })).toMatchObject({ cgpa: 8, degree: "B.E.", percentage10: null, collegeLinkStatus: "VERIFIED" });
+  });
+
+  it("clears the optional fields emptied in an entry", async () => {
+    const id = await upsertSection(student, "education", { institution: "City School", degree: "Class 12", grade: "90%", endYear: 2022 });
+    await upsertSection(student, "education", { id, institution: "City School", degree: "Class XII", grade: "", endYear: "" });
+    expect(await db.education.findUniqueOrThrow({ where: { id } })).toMatchObject({ degree: "Class XII", grade: null, endYear: null });
   });
 
   it("rejects a blank name and bad links", async () => {

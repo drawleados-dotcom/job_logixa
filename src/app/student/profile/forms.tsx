@@ -10,12 +10,17 @@ import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { personalSchema, academicSchema } from "@/lib/validation/student";
 import { updatePersonalAction, updateAcademicAction } from "@/server/actions/student";
 import { codingLink } from "@/lib/profile-links";
+import { withCleared } from "@/lib/form-values";
 import { formatDate } from "@/lib/utils";
 import { useCloseDialog, useGuided } from "./edit-dialog";
 
 export type College = { id: string; name: string; city: string | null; state: string | null; country: string | null; universityAffiliation: string | null };
 const d10 = (v?: string | null) => (v ? v.slice(0, 10) : "");
 const s = (v: unknown) => (v == null ? "" : String(v));
+
+// Emptied fields are sent as "", so the server clears them.
+const savePersonal = (values: object) => updatePersonalAction(withCleared(values));
+const saveAcademic = (values: object) => updateAcademicAction(withCleared(values));
 
 function Actions({ pending, label = "Save", className = "sm:col-span-2" }: { pending: boolean; label?: string; className?: string }) {
   const close = useCloseDialog();
@@ -41,7 +46,7 @@ function useAsked(values: Record<string, unknown>, errors: Record<string, unknow
 /** Name, headline, about, date of birth, gender and address. Mobile and email change in Settings. */
 export function PersonalForm({ p }: { p: any }) {
   const close = useCloseDialog();
-  const { form, onSubmit, pending } = useActionForm(personalSchema, updatePersonalAction, {
+  const { form, onSubmit, pending } = useActionForm(personalSchema, savePersonal, {
     defaultValues: { name: s(p.name), headline: s(p.headline), bio: s(p.bio), dateOfBirth: d10(p.dateOfBirth), gender: s(p.gender), addressLine: s(p.addressLine), city: s(p.city), state: s(p.state), pincode: s(p.pincode), country: s(p.country) } as never,
     onSuccess: close,
   });
@@ -72,7 +77,7 @@ export function PersonalForm({ p }: { p: any }) {
 /** GitHub, HackerRank, LeetCode, LinkedIn, Facebook and a portfolio. */
 export function LinksForm({ p }: { p: any }) {
   const close = useCloseDialog();
-  const { form, onSubmit, pending } = useActionForm(personalSchema, updatePersonalAction, {
+  const { form, onSubmit, pending } = useActionForm(personalSchema, savePersonal, {
     defaultValues: {
       githubUrl: s(p.githubUrl), hackerrankUrl: s(codingLink(p.codingProfiles, "HackerRank")), leetcodeUrl: s(codingLink(p.codingProfiles, "LeetCode")),
       linkedinUrl: s(p.linkedinUrl), facebookUrl: s(p.facebookUrl), websiteUrl: s(p.websiteUrl),
@@ -100,7 +105,7 @@ export function LinksForm({ p }: { p: any }) {
  */
 export function AcademicForm({ p, colleges, degrees, branches }: { p: any; colleges: College[]; degrees: string[]; branches: Record<string, string[]> }) {
   const close = useCloseDialog();
-  const { form, onSubmit, pending } = useActionForm(academicSchema, updateAcademicAction, {
+  const { form, onSubmit, pending } = useActionForm(academicSchema, saveAcademic, {
     defaultValues: { collegeId: s(p.collegeId), collegeName: s(p.collegeName), collegeCity: s(p.collegeCity), university: s(p.university), degree: s(p.degree), branch: s(p.branch), departmentId: s(p.departmentId), courseId: s(p.courseId), rollNumber: s(p.rollNumber), enrollmentYear: s(p.enrollmentYear), graduationYear: s(p.graduationYear), cgpa: s(p.cgpa), percentage10: s(p.percentage10), percentage12: s(p.percentage12), activeBacklogs: s(p.activeBacklogs) } as never,
     onSuccess: close,
   });
