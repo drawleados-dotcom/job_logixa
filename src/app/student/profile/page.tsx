@@ -151,8 +151,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const addedLinks = links.filter((l) => l.url);
   const who = [p.gender, p.dateOfBirth && `${age(p.dateOfBirth)} years`].filter(Boolean).join(", ");
 
-  // Each missing item of the counted sections links to where it's filled in (the mobile number lives in Settings).
-  const todo = completion.sections.filter((s) => s.counted).flatMap((s) => s.missing.map((m) => ({ key: `${s.id}-${m}`, label: m, href: m === "Mobile number" ? "/student/settings#mobile" : `#${SECTION_ANCHOR[s.id]}`, open: m !== "Mobile number" })));
+  // What's still to add, by section. Each item links to where it's filled in (the mobile number lives in Settings).
+  const todo = completion.sections.filter((s) => s.counted && s.missing.length > 0);
 
   // The "Complete your profile" popup, opened for new students: the same forms, one section at a time.
   const setupForms: Partial<Record<StrengthSectionId, Pick<SetupStep, "title" | "description" | "kind" | "node">>> = {
@@ -177,7 +177,58 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <h1 className="sr-only">My Profile</h1>
       <SetupDialog steps={setupSteps} percent={completion.percent} auto={setup === "1"} />
 
-      {/* ───── Left: identity, basic information, profile strength ───── */}
+      {/* ───── Full width, above the profile card and the tabs: profile strength and what's still to add ───── */}
+      <section aria-labelledby="strength" className="panel space-y-5 p-5 sm:p-6 xl:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div className="flex items-center gap-4">
+            <div className="font-display text-4xl font-medium tabular-nums leading-none">{completion.percent}%</div>
+            <div>
+              <h2 id="strength" className="font-display text-lg font-semibold tracking-tight">Profile strength</h2>
+              <p className="text-sm text-muted-foreground">{todo.length ? `${completion.done} of ${completion.counted} sections complete. Complete profiles get noticed first by recruiters.` : "Every section is complete."}</p>
+            </div>
+          </div>
+          {setupSteps.some((s) => !s.done) && <SetupButton>Fill in what&apos;s missing</SetupButton>}
+        </div>
+
+        <nav aria-label="Profile sections">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
+            {completion.sections.map((s) => (
+              <li key={s.id} className="min-w-0">
+                <a href={`#${SECTION_ANCHOR[s.id]}`} data-open-form="" title={sectionHint(s)} className="block rounded-2xl p-1.5 transition-colors hover:bg-muted">
+                  <span className="mb-1.5 flex items-center justify-between gap-2 px-1 text-xs font-medium">
+                    <span className="truncate">{s.label}</span>
+                    <span className={cn("shrink-0 tabular-nums", STATUS_TEXT[s.status])}>{s.note ?? (s.done ? "Done" : `${s.percent}%`)}</span>
+                  </span>
+                  <HatchBar value={s.percent} tone={BAR_TONE[s.status]} label={sectionHint(s)} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {todo.length > 0 && (
+          <div className="border-t pt-4">
+            <h3 className="mb-3 text-sm font-semibold">What to update</h3>
+            <dl className="space-y-3">
+              {todo.map((s) => (
+                <div key={s.id} className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                  <dt className="w-28 shrink-0 text-sm text-muted-foreground sm:pt-1.5">{s.label}</dt>
+                  <dd>
+                    <ul className="flex flex-wrap gap-2">
+                      {s.missing.map((m) => {
+                        const mobile = m === "Mobile number";
+                        return <li key={m}><Link href={mobile ? "/student/settings#mobile" : `#${SECTION_ANCHOR[s.id]}`} data-open-form={mobile ? undefined : ""} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-destructive/[0.07] px-3 text-sm text-destructive transition-colors hover:bg-destructive hover:text-white"><span className="h-1.5 w-1.5 rounded-full bg-current" />{m}</Link></li>;
+                      })}
+                    </ul>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      </section>
+
+      {/* ───── Left: identity, basic information ───── */}
       <aside className="space-y-3 xl:sticky xl:top-24 xl:self-start">
         <div className="panel p-2">
           <div className="relative flex min-h-[13.5rem] overflow-hidden rounded-[1.4rem] bg-secondary/80">
@@ -232,28 +283,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <InfoRow icon={Briefcase}>{years > 0 ? `${years} year${years === 1 ? "" : "s"} experience` : "Fresher"}</InfoRow>
           </div>
         </details>
-
-        <div className="panel flex items-center justify-between px-5 py-4">
-          <div>
-            <div className="font-medium">Profile strength</div>
-            <div className="text-xs text-muted-foreground">{completion.done === completion.counted ? "Every section is complete" : `${completion.done} of ${completion.counted} sections complete`}</div>
-          </div>
-          <div className="text-right"><div className="font-display text-3xl font-medium tabular-nums leading-none">{completion.percent}%</div><div className="mt-1 text-[11px] text-muted-foreground">Complete</div></div>
-        </div>
-
-        <nav aria-label="Profile sections" className="panel space-y-1.5 p-2">
-          {completion.sections.map((s) => (
-            <a key={s.id} href={`#${SECTION_ANCHOR[s.id]}`} data-open-form="" title={sectionHint(s)}
-              className="group flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-muted">
-              <span className="flex w-[7.5rem] shrink-0 items-center justify-between gap-1 rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm ring-1 ring-black/[0.05]">
-                {s.label}
-                <span className={cn("flex items-center gap-1 text-[11px]", STATUS_TEXT[s.status])}><span className="h-1.5 w-1.5 rounded-full bg-current" />{s.done ? "Done" : "Add"}</span>
-              </span>
-              <HatchBar value={s.percent} tone={BAR_TONE[s.status]} className="h-8 flex-1 bg-transparent" label={sectionHint(s)} />
-              <span className={cn("w-12 shrink-0 pr-1 text-right text-[11px] font-medium tabular-nums", STATUS_TEXT[s.status])}>{`${s.percent}%`}</span>
-            </a>
-          ))}
-        </nav>
       </aside>
 
       {/* ───── Right: tabs ───── */}
@@ -263,20 +292,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           tabs={[{ value: "overview", label: "Overview" }, { value: "academic", label: "Academic" }, { value: "skills", label: "Skills" }, { value: "experience", label: "Experience" }, { value: "links", label: "Links" }]}
         >
           <TabsContent value="overview" className="space-y-5">
-            {todo.length > 0 && (
-              <div className="panel flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
-                <div className="sm:w-56">
-                  <div className="font-display text-lg font-semibold">Complete your profile</div>
-                  <p className="text-sm text-muted-foreground">Complete profiles get noticed first by recruiters.</p>
-                  {setupSteps.some((s) => !s.done) && <SetupButton className="mt-3">Fill in what&apos;s missing</SetupButton>}
-                </div>
-                <ul className="flex flex-1 flex-wrap gap-2">
-                  {todo.slice(0, 8).map((m) => (
-                    <li key={m.key}><Link href={m.href} data-open-form={m.open ? "" : undefined} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-muted px-3.5 text-sm transition-colors hover:bg-brand-teal hover:text-white"><span className="h-1.5 w-1.5 rounded-full bg-current" />{m.label}</Link></li>
-                  ))}
-                </ul>
-              </div>
-            )}
             <Section id="personal" title="Personal details" description="Your name, photo, location and contact details." action={<EditDialog title="Personal details" wide section="personal"><PersonalForm p={plain} /></EditDialog>}>
               <div>
                 <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">About me</div>

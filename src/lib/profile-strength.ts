@@ -47,7 +47,7 @@ export type StrengthSection = {
   filled: number; total: number; percent: number; done: boolean; status: StrengthStatus;
   /** Experience for a fresher is left out of the overall percentage. */
   counted: boolean;
-  /** What would raise this section (also the "Complete your profile" chips). */
+  /** What would raise this section (listed under "What to update" on the profile page). */
   missing: string[];
   /** Shown instead of a percentage, e.g. "Fresher". */
   note?: string;
