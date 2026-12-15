@@ -139,20 +139,17 @@ export async function deleteSavedSearchAction(id: string) {
 export async function updateSkillsAction(values: unknown) {
   return run(async () => { await student.updateSkills(await getActor(), values); rp("/student/profile"); return true; }, "Skills saved");
 }
-export async function updateCodingProfilesAction(values: unknown) {
-  return run(async () => { await student.updateCodingProfiles(await getActor(), values); rp("/student/profile"); return true; }, "Coding profiles saved");
-}
 export async function uploadDocumentAction(fd: FormData) {
   return run(async () => {
     const actor = await getActor();
     const f = await saveUpload(fd.get("file") as File, "document", `documents/${actor?.studentId}`);
     await student.addStudentDocument(actor, String(fd.get("kind") ?? "") as never, f, String(fd.get("name") ?? ""));
-    rp("/student/profile");
+    rp("/student/settings");
     return true;
   }, "Document uploaded");
 }
 export async function deleteDocumentAction(id: string) {
-  return run(async () => { await student.deleteStudentDocument(await getActor(), id); rp("/student/profile"); return true; }, "Document deleted");
+  return run(async () => { await student.deleteStudentDocument(await getActor(), id); rp("/student/settings"); return true; }, "Document deleted");
 }
 export async function offerClarificationAction(offerId: string, message: string) {
   return run(async () => { const { requestOfferClarification } = await import("@/lib/services/hiring"); await requestOfferClarification(await getActor(), offerId, message); revalidatePath("/student/offers"); return true; }, "Question sent to the employer");

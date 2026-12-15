@@ -10,7 +10,7 @@ import { randomToken } from "../crypto";
 import { generateResumePdf } from "../pdf";
 import { formatDate, slugify } from "../utils";
 import {
-  academicSchema, achievementSchema, certificationSchema, codingProfilesSchema, educationSchema, experienceSchema, personalFields, personalSchema, preferencesSchema,
+  academicSchema, achievementSchema, certificationSchema, educationSchema, experienceSchema, personalFields, personalSchema, preferencesSchema,
   privacySchema, projectSchema, resumeBuilderSchema, skillsSchema, studentOnboardingSchema, type ResumeBuilderInput,
 } from "../validation/student";
 import type { CodingProfile, DocumentKind } from "@prisma/client";
@@ -216,7 +216,7 @@ export async function profileCompletion(studentId: string) {
   const p = await db.studentProfile.findUniqueOrThrow({
     where: { id: studentId },
     include: {
-      user: true, _count: { select: { documents: true } }, resumes: { select: { mimeType: true } },
+      user: true,
       experiences: { select: { kind: true, title: true, company: true, location: true, startDate: true, endDate: true, current: true } },
       projects: { select: { title: true, description: true, skills: true } },
     },
@@ -226,8 +226,6 @@ export async function profileCompletion(studentId: string) {
     name: p.user.name,
     // Mobile verification saves the number on the account; older profiles kept one on the profile.
     phone: p.user.phone || p.phone,
-    resumeTypes: p.resumes.map((r) => r.mimeType),
-    documentCount: p._count.documents,
   });
 }
 
@@ -338,7 +336,7 @@ export async function getPublicPortfolio(slug: string) {
   return p;
 }
 
-// ───────── Skills (with proficiency) & coding profiles ─────────
+// ───────── Skills (with proficiency) ─────────
 
 export async function updateSkills(actor: Actor | null, input: unknown) {
   const { studentId } = requireStudent(actor);
@@ -346,12 +344,6 @@ export async function updateSkills(actor: Actor | null, input: unknown) {
   const seen = new Set<string>();
   const skills = v.skills.filter((x) => !seen.has(x.name.toLowerCase()) && seen.add(x.name.toLowerCase()));
   await db.studentProfile.update({ where: { id: studentId }, data: { skillDetails: { set: skills }, skills: skills.map((x) => x.name) } });
-}
-
-export async function updateCodingProfiles(actor: Actor | null, input: unknown) {
-  const { studentId } = requireStudent(actor);
-  const v = codingProfilesSchema.parse(input);
-  await db.studentProfile.update({ where: { id: studentId }, data: { codingProfiles: { set: v.profiles.map((p) => ({ platform: p.platform, handle: p.handle, url: p.url ?? null, rating: p.rating ?? null })) } } });
 }
 
 // ───────── Documents (transcripts, certificates, mark sheets, ID proof) ─────────

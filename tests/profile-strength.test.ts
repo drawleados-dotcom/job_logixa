@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { profileStrength, type StrengthInput } from "@/lib/profile-strength";
 
-const PDF = "application/pdf";
 const project = (title: string) => ({ title, description: `${title}, built end to end.`, skills: ["React"] });
 const job = { kind: "INTERNSHIP", title: "Web intern", company: "Nimbus Labs", location: "Chennai", startDate: "2025-05-01", endDate: "2025-07-31", current: false };
 
-const empty: StrengthInput = { skills: [], skillDetails: [], experiences: [], projects: [], codingProfiles: [], resumeTypes: [], documentCount: 0 };
+const empty: StrengthInput = { skills: [], skillDetails: [], experiences: [], projects: [] };
 const full: StrengthInput = {
   name: "Asha Rao", phone: "+919741235680", headline: "Final-year CSE student", bio: "I build web apps.", dateOfBirth: "2004-05-17", gender: "Female",
   addressLine: "12 Beach Road", city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "India",
   collegeName: "PSG College of Technology", degree: "B.E.", branch: "Computer Science", cgpa: 8.4, graduationYear: 2026, percentage10: 92, percentage12: 88,
   skills: [], skillDetails: ["React", "TypeScript", "SQL", "Python", "Git"].map((name) => ({ name })),
   experiences: [job], projects: [project("Campus app"), project("Chat bot")],
-  codingProfiles: [], resumeTypes: [PDF], documentCount: 0,
   linkedinUrl: "https://www.linkedin.com/in/asha-rao", githubUrl: null, websiteUrl: null,
 };
 const strength = (input: StrengthInput) => profileStrength(input);
@@ -78,25 +76,8 @@ describe("Profile strength", () => {
     expect(section(full, "projects")).toMatchObject({ percent: 100, done: true });
   });
 
-  // Scenarios 6 to 9
-  it("has no separate Resume section: the resume completes Documents and is required for 100%", () => {
-    expect(strength(full).sections.map((s) => s.id)).toEqual(["personal", "academic", "skills", "experience", "projects", "coding", "documents", "links"]);
-    expect(section(full, "documents")).toMatchObject({ done: true, percent: 100, status: "done", counted: true });
-    const without = { ...full, resumeTypes: [] };
-    expect(section(without, "documents")).toMatchObject({ done: false, percent: 0, status: "incomplete", missing: ["Resume"] });
-    expect(strength(without).percent).toBeLessThan(100);
-    expect(section({ ...full, resumeTypes: ["image/png"] }, "documents").done).toBe(false);
-  });
-
-  it("optional documents and coding profiles never change the percentage", () => {
-    // Resume uploaded, everything optional empty
-    expect(strength({ ...full, codingProfiles: [], documentCount: 0 }).percent).toBe(100);
-    // Certificates and ID proof don't stand in for the resume
-    const without = { ...full, resumeTypes: [] };
-    expect(strength({ ...without, documentCount: 3, codingProfiles: [{ handle: "asha" }] }).percent).toBe(strength(without).percent);
-    expect(section({ ...without, documentCount: 3 }, "documents").done).toBe(false);
-    expect(section(full, "coding")).toMatchObject({ optional: true, counted: false, status: "optional" });
-    expect(section({ ...full, codingProfiles: [{ handle: "asha" }] }, "coding").status).toBe("done");
+  it("has no Coding or Documents section", () => {
+    expect(strength(full).sections.map((s) => s.id)).toEqual(["personal", "academic", "skills", "experience", "projects", "links"]);
   });
 
   it("links: LinkedIn is required; GitHub, Facebook and a portfolio are optional but must be valid", () => {

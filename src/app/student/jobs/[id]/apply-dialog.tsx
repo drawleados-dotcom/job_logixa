@@ -3,9 +3,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { applySchema } from "@/lib/validation/student";
-import { applyAction } from "@/server/actions/student";
+import { applyAction, uploadDocumentAction } from "@/server/actions/student";
 import { useActionForm, FSelect, FTextarea, Field } from "@/components/app/form";
-import { Textarea } from "@/components/ui/input";
+import { UploadForm } from "@/components/app/action-button";
+import { Input, Textarea } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
@@ -22,6 +24,13 @@ export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpe
     defaultValues: { jobId: job.id, resumeId: resumes.find((r) => r.isDefault)?.id ?? resumes[0]?.id ?? "", coverLetter: "", answers: {}, documentIds: required.map((k) => documents.find((d) => d.kind === k)?.id).filter(Boolean) as string[] },
     onSuccess: (d) => { setOpen(false); router.push(`/student/applications/${d.id}`); },
   });
+  // A document uploaded here arrives with the page refresh: attach it to the application.
+  React.useEffect(() => {
+    const picked = form.getValues("documentIds") ?? [];
+    const add = (job.requiredDocuments ?? []).filter((k) => !documents.some((d) => d.kind === k && picked.includes(d.id))).map((k) => documents.find((d) => d.kind === k)?.id).filter((id): id is string => !!id);
+    if (add.length) form.setValue("documentIds", [...picked, ...add]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the documents change, so a box the student unticks stays unticked
+  }, [documents.map((d) => d.id).join()]);
   const submit = (e: React.FormEvent) => {
     // Client-side check for required screening answers (also enforced server-side)
     const answers = form.getValues("answers") ?? {};
@@ -38,7 +47,16 @@ export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpe
         {resumes.length === 0 ? (
           <div className="space-y-3 text-sm"><p>You need a resume to apply.</p><Button asChild><Link href="/student/resumes">Upload or build a resume</Link></Button></div>
         ) : missingKinds.length > 0 ? (
-          <div className="space-y-3 text-sm"><p>This employer asks for: <b>{missingKinds.map((k) => KIND_LABEL[k] ?? k).join(", ")}</b>. Upload {missingKinds.length > 1 ? "them" : "it"} to your profile first.</p><Button asChild><Link href="/student/profile#documents">Upload documents</Link></Button></div>
+          <div className="space-y-3 text-sm"><p>This employer asks for: <b>{missingKinds.map((k) => KIND_LABEL[k] ?? k).join(", ")}</b>. Upload {missingKinds.length > 1 ? "them" : "it"} to continue.</p>
+            {missingKinds.map((k) => (
+              <UploadForm key={k} action={uploadDocumentAction} success="Document uploaded" className="flex flex-wrap items-end gap-3 rounded-2xl border p-4">
+                <input type="hidden" name="kind" value={k} />
+                <div className="min-w-0 flex-1 space-y-1"><Label htmlFor={`doc-${k}`}>{KIND_LABEL[k] ?? k} (PDF, DOCX or image, max 10 MB)</Label><Input id={`doc-${k}`} type="file" name="file" accept=".pdf,.docx,.png,.jpg,.jpeg" required /></div>
+                <Button type="submit">Upload</Button>
+              </UploadForm>
+            ))}
+            <p className="text-xs text-muted-foreground">Documents are private. An employer only sees the ones you attach to an application; your college sees them if you share your profile with them.</p>
+          </div>
         ) : (
           <form onSubmit={submit} className="space-y-4" noValidate>
             <FSelect form={form} name="resumeId" label="Resume" required options={resumes.map((r) => ({ value: r.id, label: `${r.name}${r.isDefault ? " (default)" : ""}` }))} />

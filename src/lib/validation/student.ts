@@ -107,16 +107,6 @@ export const skillsSchema = z.object({
     category: z.enum(["TECHNICAL", "TOOL"]).default("TECHNICAL"),
   })).max(60),
 });
-export const CODING_PLATFORMS = ["LeetCode", "Codeforces", "CodeChef", "HackerRank", "HackerEarth", "GeeksforGeeks", "AtCoder", "Kaggle", "Other"] as const;
-export const codingProfilesSchema = z.object({
-  profiles: z.array(z.object({
-    platform: z.string().trim().min(2).max(40),
-    handle: z.string().trim().min(1, "Enter your username").max(60),
-    url: optUrl,
-    rating: z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().int().min(0).max(10000).optional()),
-  })).max(10),
-});
-
 export const privacySchema = z.object({ shareWithCollege: z.boolean(), openToRecruiters: z.boolean() });
 
 export const educationSchema = z.object({

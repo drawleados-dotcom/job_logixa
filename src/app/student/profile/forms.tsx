@@ -57,7 +57,7 @@ export function PersonalForm({ p }: { p: any }) {
   );
 }
 
-/** GitHub, HackerRank, LeetCode, LinkedIn, Facebook and a portfolio. HackerRank and LeetCode are also listed under Coding profiles. */
+/** GitHub, HackerRank, LeetCode, LinkedIn, Facebook and a portfolio. */
 export function LinksForm({ p }: { p: any }) {
   const close = useCloseDialog();
   const { form, onSubmit, pending } = useActionForm(personalSchema, updatePersonalAction, {

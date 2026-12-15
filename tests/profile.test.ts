@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { addStudentDocument, addUploadedResume, buildResume, deleteResume, previewResume, profileCompletion, updateCodingProfiles, updatePersonal, upsertSection } from "@/lib/services/student";
+import { buildResume, previewResume, profileCompletion, updatePersonal, upsertSection } from "@/lib/services/student";
 import { makeStudent, resetDb } from "./helpers";
 
 let student: Actor;
@@ -32,18 +32,6 @@ describe("Profile completion", () => {
     expect(after.percent).toBeLessThan(100);
     await updatePersonal(student, { fresher: false });
   });
-
-  it("completes Documents with an uploaded resume, not with other documents, and reopens it when the resume is deleted", async () => {
-    const p = await profile();
-    const documents = async () => (await profileCompletion(p.id)).sections.find((s) => s.id === "documents");
-    const file = { key: "test/file.pdf", contentType: "application/pdf", size: 1000, name: "file.pdf" };
-    await addStudentDocument(student, "ID_PROOF", file);
-    expect(await documents()).toMatchObject({ done: false, percent: 0, missing: ["Resume"] });
-    const resume = await addUploadedResume(student, file);
-    expect(await documents()).toMatchObject({ done: true, percent: 100 });
-    await deleteResume(student, resume.id);
-    expect(await documents()).toMatchObject({ done: false, percent: 0 });
-  });
 });
 
 describe("Profile sections", () => {
@@ -71,7 +59,7 @@ describe("Profile sections", () => {
   });
 
   it("keeps HackerRank and LeetCode links in the coding profiles", async () => {
-    await updateCodingProfiles(student, { profiles: [{ platform: "LeetCode", handle: "priya", rating: 1850 }, { platform: "Codeforces", handle: "priya_cf" }] });
+    await db.studentProfile.update({ where: { id: student.studentId! }, data: { codingProfiles: { set: [{ platform: "LeetCode", handle: "priya", url: null, rating: 1850 }, { platform: "Codeforces", handle: "priya_cf", url: null, rating: null }] } } });
     // The same username keeps its rating, other platforms are untouched, and a new one is added
     await updatePersonal(student, { leetcodeUrl: "https://leetcode.com/u/priya/", hackerrankUrl: "https://www.hackerrank.com/profile/priya_hr", facebookUrl: "https://facebook.com/priya" });
     let p = await profile();

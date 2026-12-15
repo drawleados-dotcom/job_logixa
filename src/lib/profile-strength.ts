@@ -5,8 +5,7 @@
  *   required inputs filled / required inputs × 100
  * and it is Done only at 100%. The overall percentage is the same over every counted section:
  *   all required inputs filled / all required inputs × 100
- * Documents is the resume only: certificates, transcripts and ID proof are optional. Coding is
- * optional, and so is Experience for a fresher; both are left out, so they never lower it.
+ * Experience is left out for a fresher, so it never lowers it.
  * Used by the profile page, the account menu ring and analytics.
  */
 
@@ -16,8 +15,6 @@ export const STRENGTH_SECTIONS = [
   { id: "skills", label: "Skills" },
   { id: "experience", label: "Experience" },
   { id: "projects", label: "Projects" },
-  { id: "coding", label: "Coding" },
-  { id: "documents", label: "Documents" },
   { id: "links", label: "Links" },
 ] as const;
 export type StrengthSectionId = (typeof STRENGTH_SECTIONS)[number]["id"];
@@ -26,8 +23,6 @@ export type StrengthSectionId = (typeof STRENGTH_SECTIONS)[number]["id"];
 export const MIN_SKILLS = 3;
 /** Projects: this many complete projects are Done (more are welcome but not needed). */
 export const MIN_PROJECTS = 2;
-/** Resume files that count (the upload accepts only these). */
-export const RESUME_TYPES = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword"];
 
 type Experience = { kind?: string | null; title?: string | null; company?: string | null; location?: string | null; startDate?: Date | string | null; endDate?: Date | string | null; current?: boolean | null };
 type Project = { title?: string | null; description?: string | null; skills?: string[] | null };
@@ -42,23 +37,19 @@ export type StrengthInput = {
   skills: string[]; skillDetails: { name: string }[];
   experiences: Experience[]; fresher?: boolean | null;
   projects: Project[];
-  codingProfiles: { handle: string; url?: string | null }[];
-  resumeTypes: string[];
-  /** Certificates, transcripts and ID proof: optional, so never counted. */
-  documentCount: number;
   linkedinUrl?: string | null; githubUrl?: string | null; facebookUrl?: string | null; websiteUrl?: string | null;
 };
 
-/** done: 100% (green). incomplete: below 100% (red). optional: an optional section left empty (neutral). */
-export type StrengthStatus = "done" | "incomplete" | "optional";
+/** done: 100% (green). incomplete: below 100% (red). */
+export type StrengthStatus = "done" | "incomplete";
 export type StrengthSection = {
   id: StrengthSectionId; label: string;
   filled: number; total: number; percent: number; done: boolean; status: StrengthStatus;
-  /** Optional sections, and Experience for a fresher, are left out of the overall percentage. */
-  counted: boolean; optional: boolean;
+  /** Experience for a fresher is left out of the overall percentage. */
+  counted: boolean;
   /** What would raise this section (also the "Complete your profile" chips). */
   missing: string[];
-  /** Shown instead of a percentage, e.g. "Fresher" or "Optional". */
+  /** Shown instead of a percentage, e.g. "Fresher". */
   note?: string;
 };
 
@@ -106,7 +97,7 @@ function section(id: StrengthSectionId, inputs: [string, boolean][]): StrengthSe
     id, label: STRENGTH_SECTIONS.find((s) => s.id === id)!.label,
     filled: f, total: inputs.length, percent: pct(f, inputs.length), done: isDone,
     status: isDone ? "done" : "incomplete",
-    counted: true, optional: false,
+    counted: true,
     missing: inputs.filter(([, ok]) => !ok).map(([label]) => label),
   };
 }
@@ -160,11 +151,8 @@ export function profileStrength(p: StrengthInput): { percent: number; sections: 
   const complete = best.filter((inputs) => inputs.every(([, ok]) => ok)).length;
   if (!projects.done) projects.missing = [complete === 0 && p.projects.length === 0 ? `${MIN_PROJECTS} projects` : `Complete ${MIN_PROJECTS - complete} more project${MIN_PROJECTS - complete === 1 ? "" : "s"}`];
 
-  // The resume uploaded at the top of the Documents tab is what completes Documents.
-  const documents = section("documents", [["Resume", p.resumeTypes.some((t) => RESUME_TYPES.includes(t))]]);
-
   // LinkedIn is the required link. GitHub, Facebook and a portfolio are optional: an invalid one counts as an
-  // input to fix. HackerRank and LeetCode links are coding profiles (the Coding section).
+  // input to fix. HackerRank and LeetCode links are optional and checked when they are saved.
   const links = section("links", [
     ["LinkedIn profile", !!p.linkedinUrl && isLinkedInUrl(p.linkedinUrl)],
     ...(p.githubUrl && !isGitHubUrl(p.githubUrl) ? [["A valid GitHub link", false] as [string, boolean]] : []),
@@ -172,12 +160,7 @@ export function profileStrength(p: StrengthInput): { percent: number; sections: 
     ...(p.websiteUrl && !isHttpUrl(p.websiteUrl) ? [["A valid portfolio link", false] as [string, boolean]] : []),
   ]);
 
-  // Optional: never counted. Green once a profile is added.
-  const codingCount = p.codingProfiles.filter((c) => c.handle.trim() && (!c.url || isHttpUrl(c.url))).length;
-  const coding: StrengthSection = { ...section("coding", [["Coding profile", codingCount > 0]]), counted: false, optional: true, missing: [], note: "Optional" };
-  if (!coding.done) coding.status = "optional";
-
-  const sections = [personal, academic, skills, experience, projects, coding, documents, links];
+  const sections = [personal, academic, skills, experience, projects, links];
   const counted = sections.filter((s) => s.counted);
   const f = counted.reduce((n, s) => n + s.filled, 0);
   const t = counted.reduce((n, s) => n + s.total, 0);

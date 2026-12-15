@@ -4,7 +4,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OPEN_SECTION_EVENT } from "@/components/app/open-section";
 
 /**
- * The profile's tab bar. Links to a section (#academic, #resume, … from the completion list,
+ * The profile's tab bar. Links to a section (#academic, #projects, … from the completion list,
  * notifications and emails) open the tab that holds it and scroll to it.
  *
  * In-page clicks are caught here rather than through `hashchange`: Next.js <Link href="#x">
@@ -51,7 +51,7 @@ export function ProfileTabs({ tabs, sectionTab, children }: { tabs: { value: str
       const el = document.getElementById(jump.id);
       el?.scrollIntoView({ behavior: "smooth", block: "start" });
       if (!jump.open || !el) return;
-      // Open the section's form; sections without one (resume, documents) are highlighted instead.
+      // Open the section's form; sections without one are highlighted instead.
       window.dispatchEvent(new CustomEvent(OPEN_SECTION_EVENT, { detail: jump.id }));
       el.classList.add("section-flash");
       window.setTimeout(() => el.classList.remove("section-flash"), 1600);

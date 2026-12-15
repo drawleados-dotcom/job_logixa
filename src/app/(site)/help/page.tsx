@@ -7,7 +7,7 @@ import { DEFAULT_FAQS } from "@/lib/site-content";
 export const metadata: Metadata = { title: "Help center", description: "Guides and answers for students, colleges and employers using Logixa." };
 
 const GUIDES = [
-  { icon: GraduationCap, t: "Students", items: ["Register and verify your email and mobile number", "Complete your profile: skills with proficiency, documents, coding profiles", "Search jobs, check eligibility and apply", "Respond to interviews and offers, or ask the employer a question"], h: "/for-students" },
+  { icon: GraduationCap, t: "Students", items: ["Register and verify your email and mobile number", "Complete your profile: skills with proficiency, experience, projects", "Search jobs, check eligibility and apply", "Respond to interviews and offers, or ask the employer a question"], h: "/for-students" },
   { icon: School, t: "Colleges", items: ["Set up departments, courses and batches", "Import students from CSV / Excel and verify academics", "Create placement drives and invite employers", "Set your placement policy and verify placements"], h: "/for-colleges" },
   { icon: Building2, t: "Employers", items: ["Complete company verification", "Post a job with eligibility, skills and hiring stages", "Screen candidates and schedule interviews", "Issue offers from approved templates and confirm joining"], h: "/for-employers" },
   { icon: ShieldCheck, t: "Account security", items: ["Reset a forgotten password from the sign-in page", "Turn on two-factor authentication in Settings", "Sign out other devices from Settings → Active sessions", "Report suspicious jobs through Contact us"], h: "/login" },

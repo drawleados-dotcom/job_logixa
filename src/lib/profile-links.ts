@@ -10,8 +10,8 @@ export const CODING_URL: Record<string, (h: string) => string> = {
 type Coding = { platform: string; handle: string; url: string | null; rating: number | null };
 
 /**
- * HackerRank and LeetCode links are the student's coding profiles, so the Links dialog and the
- * Coding profiles section always show the same thing. These are the Links dialog's field names.
+ * HackerRank and LeetCode links are stored in the student's coding profiles. These are the Links
+ * dialog's field names.
  */
 export const CODING_LINKS = { hackerrankUrl: "HackerRank", leetcodeUrl: "LeetCode" } as const;
 export type CodingLinkField = keyof typeof CODING_LINKS;

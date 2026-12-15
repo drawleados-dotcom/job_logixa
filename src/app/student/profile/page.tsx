@@ -1,53 +1,49 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  BadgeCheck, Briefcase, CalendarClock, CheckCircle2, ChevronDown, Code2, Download, Eye, FileText, Globe, Mail, MapPin, Phone, Star, Trash2, Wallet,
+  BadgeCheck, Briefcase, CalendarClock, CheckCircle2, ChevronDown, Globe, Mail, MapPin, Phone, Wallet,
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getActor } from "@/lib/auth/current";
 import { profileCompletion } from "@/lib/services/student";
 import { MIN_SKILLS, MIN_PROJECTS, type StrengthSection, type StrengthSectionId } from "@/lib/profile-strength";
-import { CODING_URL, profileLinks } from "@/lib/profile-links";
+import { profileLinks } from "@/lib/profile-links";
 import { degreeBranches, getAllSettings } from "@/lib/services/settings";
-import { assetUrl, privateUrl } from "@/lib/storage";
-import { deleteResumeAction, setDefaultResumeAction } from "@/server/actions/student";
+import { assetUrl } from "@/lib/storage";
 import { Badge } from "@/components/ui/badge";
 import { HatchBar } from "@/components/ui/misc";
 import { TabsContent } from "@/components/ui/tabs";
-import { ActionButton } from "@/components/app/action-button";
 import { LinkIcon } from "@/components/app/link-icon";
 import { cn, formatDate, humanize, initials, schoolScore } from "@/lib/utils";
 import { EditDialog } from "./edit-dialog";
 import { AcademicForm, LinksForm, PersonalForm } from "./forms";
-import { CodingProfilesEditor, SkillsEditor } from "./skills";
-import { DocumentsPanel } from "./documents";
-import { PhotoButton, ResumeUpload } from "./uploads";
+import { SkillsEditor } from "./skills";
+import { PhotoButton } from "./uploads";
 import { ProfileTabs } from "./profile-tabs";
 import { OptOutToggle } from "./opt-out";
 import { AchievementList, CertificationList, EducationList, ExperienceList, ProjectList } from "./sections";
 
 /** Old ?tab= links (notifications, emails) land on the matching section. */
-const TAB_SECTION: Record<string, string> = { personal: "personal", academic: "academic", education: "academic", skills: "skills", experience: "experience", certifications: "documents", achievements: "experience", documents: "documents" };
+const TAB_SECTION: Record<string, string> = { personal: "personal", academic: "academic", education: "academic", skills: "skills", experience: "experience", certifications: "experience", achievements: "experience" };
 
 /** Which tab holds each section (for #section links). */
 const SECTION_TAB: Record<string, string> = {
-  top: "overview", personal: "overview", academic: "academic", skills: "skills", coding: "skills",
-  experience: "experience", projects: "experience", documents: "documents", resume: "documents", links: "links",
+  top: "overview", personal: "overview", academic: "academic", skills: "skills",
+  experience: "experience", projects: "experience", certifications: "experience", links: "links",
 };
 
 /** Where a profile strength section is filled in (the element its link opens). */
 const SECTION_ANCHOR: Record<StrengthSectionId, string> = {
   personal: "personal", academic: "academic", skills: "skills", experience: "experience", projects: "projects",
-  coding: "coding", documents: "resume", links: "links",
+  links: "links",
 };
 
-/** Progress bar colour: green at 100%, red below it, grey for an optional section left empty. */
-const BAR_TONE: Record<StrengthSection["status"], "teal" | "rose" | "grey"> = { done: "teal", incomplete: "rose", optional: "grey" };
-const STATUS_TEXT: Record<StrengthSection["status"], string> = { done: "text-brand-teal", incomplete: "text-destructive", optional: "text-muted-foreground" };
+/** Progress bar colour: green at 100%, red below it. */
+const BAR_TONE: Record<StrengthSection["status"], "teal" | "rose"> = { done: "teal", incomplete: "rose" };
+const STATUS_TEXT: Record<StrengthSection["status"], string> = { done: "text-brand-teal", incomplete: "text-destructive" };
 function sectionHint(s: StrengthSection) {
   if (s.note === "Fresher") return "Experience: fresher (not counted in your profile strength)";
-  if (s.optional) return `${s.label}: optional, not counted in your profile strength${s.done ? "" : ". Add when you can"}`;
   return s.missing.length ? `${s.label} ${s.percent}% · still to add: ${s.missing.join(", ")}` : `${s.label}: complete`;
 }
 
@@ -123,7 +119,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   // A new student lands here straight after sign-up; once they have seen it, later sign-ins open Find Jobs.
   await db.user.updateMany({ where: { id: actor.id, onboardedAt: null }, data: { onboardedAt: new Date() } });
 
-  const [p, colleges, completion, settings, docs, resumes, avatar] = await Promise.all([
+  const [p, colleges, completion, settings, avatar] = await Promise.all([
     db.studentProfile.findUniqueOrThrow({
       where: { id: studentId },
       include: {
@@ -139,13 +135,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     }),
     profileCompletion(studentId),
     getAllSettings(),
-    db.studentDocument.findMany({ where: { studentId }, orderBy: { createdAt: "desc" } }),
-    db.resume.findMany({ where: { studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] }),
     assetUrl(actor.avatarKey),
-  ]);
-  const [documents, resumeUrls] = await Promise.all([
-    Promise.all(docs.map(async (d) => ({ ...d, url: await privateUrl(d.fileKey, d.name) }))),
-    Promise.all(resumes.map(async (r) => ({ view: await privateUrl(r.fileKey), download: await privateUrl(r.fileKey, `${r.name.replace(/[^\w.-]+/g, "_")}${r.mimeType === "application/pdf" ? ".pdf" : ".docx"}`) }))),
   ]);
   // Client forms get plain JSON (dates as strings).
   const plain = JSON.parse(JSON.stringify({ ...p, name: actor.name }));
@@ -162,7 +152,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
   // Each missing item of the counted sections links to where it's filled in (the mobile number lives in Settings).
   const todo = completion.sections.filter((s) => s.counted).flatMap((s) => s.missing.map((m) => ({ key: `${s.id}-${m}`, label: m, href: m === "Mobile number" ? "/student/settings#mobile" : `#${SECTION_ANCHOR[s.id]}`, open: m !== "Mobile number" })));
-  const defaultResume = resumes.length ? { r: resumes[0]!, urls: resumeUrls[0]! } : null;
 
   return (
     <div id="top" className="grid scroll-mt-28 grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
@@ -240,7 +229,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 <span className={cn("flex items-center gap-1 text-[11px]", STATUS_TEXT[s.status])}><span className="h-1.5 w-1.5 rounded-full bg-current" />{s.done ? "Done" : "Add"}</span>
               </span>
               <HatchBar value={s.percent} tone={BAR_TONE[s.status]} className="h-8 flex-1 bg-transparent" label={sectionHint(s)} />
-              <span className={cn("w-12 shrink-0 pr-1 text-right text-[11px] font-medium tabular-nums", STATUS_TEXT[s.status])}>{s.optional ? "Optional" : `${s.percent}%`}</span>
+              <span className={cn("w-12 shrink-0 pr-1 text-right text-[11px] font-medium tabular-nums", STATUS_TEXT[s.status])}>{`${s.percent}%`}</span>
             </a>
           ))}
         </nav>
@@ -250,7 +239,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <div className="min-w-0">
         <ProfileTabs
           sectionTab={SECTION_TAB}
-          tabs={[{ value: "overview", label: "Overview" }, { value: "academic", label: "Academic" }, { value: "skills", label: "Skills" }, { value: "experience", label: "Experience" }, { value: "documents", label: "Documents" }, { value: "links", label: "Links" }]}
+          tabs={[{ value: "overview", label: "Overview" }, { value: "academic", label: "Academic" }, { value: "skills", label: "Skills" }, { value: "experience", label: "Experience" }, { value: "links", label: "Links" }]}
         >
           <TabsContent value="overview" className="space-y-5">
             {todo.length > 0 && (
@@ -325,32 +314,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 })
               )}
             </Section>
-            <Section id="coding" title="Coding profiles" description="Optional. Your problem-solving record from LeetCode, Codeforces and others."
-              action={<EditDialog title="Coding profiles" description="LeetCode, Codeforces, CodeChef and more. Add a row for each." wide add={p.codingProfiles.length === 0} section="coding"><CodingProfilesEditor profiles={plain.codingProfiles} /></EditDialog>}>
-              {p.codingProfiles.length === 0 ? <p className="text-sm text-muted-foreground">No coding profiles yet. This section is optional.</p> : (
-                <ul className="grid gap-3 sm:grid-cols-2">
-                  {p.codingProfiles.map((c) => {
-                    const url = c.url ?? CODING_URL[c.platform]?.(c.handle);
-                    return (
-                      <li key={`${c.platform}-${c.handle}`} className="flex items-center justify-between gap-3 rounded-2xl bg-muted/70 px-4 py-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-primary"><Code2 className="h-4 w-4" /></span>
-                          <div className="min-w-0">
-                            <div className="text-sm font-semibold">{c.platform}</div>
-                            {url ? <a href={url} target="_blank" rel="noreferrer" className="block truncate text-sm text-brand-teal hover:underline">@{c.handle}</a> : <div className="truncate text-sm text-muted-foreground">@{c.handle}</div>}
-                          </div>
-                        </div>
-                        {c.rating != null && <div className="text-right"><div className="font-display text-xl font-semibold leading-none">{c.rating}</div><div className="text-[11px] text-muted-foreground">rating</div></div>}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </Section>
           </TabsContent>
 
           <TabsContent value="experience">
-            <Section id="experience" title="Experience" description="Internships, jobs, projects and achievements.">
+            <Section id="experience" title="Experience" description="Internships, jobs, projects, certifications and achievements.">
               <Part title="Internships & employment">
                 {p.experiences.length === 0 && <div className="mb-3"><OptOutToggle field="fresher" checked={!!p.fresher} label="I'm a fresher" hint="No internships or jobs yet. You can still add them later." /></div>}
                 <ExperienceList items={plain.experiences} />
@@ -359,50 +326,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 <p className="mb-3 text-sm text-muted-foreground">Add at least {MIN_PROJECTS} projects, each with a title, a description and the skills used.</p>
                 <ProjectList items={plain.projects} />
               </Part>
+              <Part id="certifications" title="Certifications">
+                <CertificationList items={plain.certifications} />
+              </Part>
               <Part title="Achievements">
                 <AchievementList items={plain.achievements} />
-              </Part>
-            </Section>
-          </TabsContent>
-
-          <TabsContent value="documents">
-            <Section id="documents" title="Documents" description="Employers see a document only when you attach it to an application."
-              action={defaultResume && (
-                <div className="flex gap-2">
-                  <a href={defaultResume.urls.view} target="_blank" rel="noreferrer" aria-label="View default resume" title="View default resume" className="icon-btn"><Eye /></a>
-                  <a href={defaultResume.urls.download} aria-label="Download default resume" title="Download default resume" className="icon-btn"><Download /></a>
-                </div>
-              )}>
-              <Part id="resume" title="Resume" action={<Link href="/student/resumes" className="text-sm font-semibold text-brand-teal hover:underline">Build from profile</Link>}>
-                {resumes.length > 0 && (
-                  <ul className="mb-4 divide-y">
-                    {resumes.map((r, i) => (
-                      <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-card text-primary"><FileText className="h-[18px] w-[18px]" /></span>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold"><span className="truncate">{r.name}</span>{r.isDefault && <Badge variant="teal">Default</Badge>}</div>
-                            <div className="text-xs text-muted-foreground">{r.source === "BUILDER" ? "Generated" : "Uploaded"} on {formatDate(r.createdAt)} · {r.mimeType === "application/pdf" ? "PDF" : "DOCX"} · {(r.size / 1024).toFixed(0)} KB</div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          {!r.isDefault && <ActionButton size="sm" variant="outline" className="h-9" action={setDefaultResumeAction.bind(null, r.id)}><Star /> Make default</ActionButton>}
-                          <a href={resumeUrls[i]!.view} target="_blank" rel="noreferrer" aria-label={`View ${r.name}`} className="icon-btn h-9 w-9"><Eye /></a>
-                          <a href={resumeUrls[i]!.download} aria-label={`Download ${r.name}`} className="icon-btn h-9 w-9"><Download /></a>
-                          <ActionButton size="icon" variant="outline" className="h-9 w-9 hover:border-destructive/40 hover:bg-destructive/5" aria-label={`Delete ${r.name}`} confirm="Delete this resume?" action={deleteResumeAction.bind(null, r.id)}><Trash2 className="text-destructive" /></ActionButton>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <ResumeUpload first={resumes.length === 0} />
-              </Part>
-              <Part title="Certificates & transcripts">
-                <p className="mb-3 text-sm text-muted-foreground">Optional: mark sheets, certificates and ID proof don&apos;t change your profile strength, but recruiters may ask for them.</p>
-                <DocumentsPanel docs={JSON.parse(JSON.stringify(documents))} />
-              </Part>
-              <Part title="Certifications">
-                <CertificationList items={plain.certifications} />
               </Part>
             </Section>
           </TabsContent>
