@@ -38,7 +38,7 @@ export async function SiteHeader() {
           ) : (
             <>
               <SignInMenu />
-              <Link href="/register?type=STUDENT" className="inline-flex h-12 items-center gap-2 rounded-full bg-primary pl-5 pr-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+              <Link href="/login?as=student" className="inline-flex h-12 items-center gap-2 rounded-full bg-primary pl-5 pr-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
                 Get started <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-teal"><ArrowUpRight className="h-4 w-4" /></span>
               </Link>
             </>
