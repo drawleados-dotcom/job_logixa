@@ -6,7 +6,7 @@ import { notify, orgMemberIds } from "../notify";
 import { requireOrg, PLACEMENT_ROLES, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { internshipManualSchema, internshipUpdateSchema } from "../validation/college";
-import { checkEligibility } from "./jobs";
+import { jobEligibility } from "./jobs";
 import { storage } from "../storage";
 import { generateCertificatePdf } from "../pdf";
 import { formatDate } from "../utils";
@@ -56,7 +56,7 @@ export async function shareInternship(actor: Actor | null, jobId: string, note?:
   if (!job) throw new NotFoundError("Internship opportunity");
   await db.internshipShare.upsert({ where: { jobId_collegeId: { jobId, collegeId: orgId } }, update: { note }, create: { jobId, collegeId: orgId, note, sharedById: actor!.id } });
   const students = await db.studentProfile.findMany({ where: { collegeId: orgId, collegeLinkStatus: "VERIFIED", placementEligible: true }, include: { department: true } });
-  const eligible = students.filter((s) => checkEligibility(job, s).eligible);
+  const eligible = students.filter((s) => jobEligibility(job, s).eligible);
   await notify({ userIds: eligible.map((s) => s.userId), type: "internship.shared", title: `Internship: ${job.title} at ${job.org.name}`, body: note || `${actor!.org!.name} recommends this internship.`, link: `/student/jobs/${job.id}` });
   await activity({ orgId, actorId: actor!.id, entityType: "Job", entityId: jobId, action: "internship.shared", summary: `Shared internship "${job.title}" with ${eligible.length} students` });
   return { notified: eligible.length };

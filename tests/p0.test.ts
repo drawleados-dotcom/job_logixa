@@ -29,7 +29,7 @@ let admin: Actor, company: Actor, college: Actor;
 let cse: string;
 
 async function collegeStudent(name: string, email: string, extra: Record<string, unknown> = {}) {
-  const s = await makeStudent(name, email, { collegeId: college.org!.id, departmentId: cse, graduationYear: 2026, cgpa: 8.5, ...extra });
+  const s = await makeStudent(name, email, { collegeId: college.org!.id, departmentId: cse, graduationYear: 2026, cgpa: 8.5, preferredRoles: "", ...extra });
   await reviewCollegeLink(college, s.studentId!, true);
   await db.studentProfile.update({ where: { id: s.studentId! }, data: { degree: "B.E.", branch: "Computer Science & Engineering" } });
   const r = await addUploadedResume(s, { key: `resumes/test/${email}.pdf`, contentType: "application/pdf", size: 10, name: "cv.pdf" });

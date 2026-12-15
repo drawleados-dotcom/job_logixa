@@ -13,7 +13,7 @@ import { getStageTemplates } from "./stage-messages";
 import { sendMessage } from "./inbox";
 import { saveUpload, storage } from "../storage";
 import { applySchema, type ApplyInput } from "../validation/student";
-import { checkEligibility, marketplaceWhere } from "./jobs";
+import { checkEligibility, jobEligibility, marketplaceWhere } from "./jobs";
 import { checkDriveEligibility } from "./drives";
 import { getSetting } from "./settings";
 import { assertPolicyAllowsApplication, policyFor } from "./placement-policy";
@@ -49,7 +49,7 @@ export async function applyToJob(actor: Actor | null, input: ApplyInput) {
     const de = checkDriveEligibility(job.drive, student, await policyFor(student));
     if (!de.eligible) throw new AppError(`Not eligible: ${de.reasons.join("; ")}`);
   }
-  const elig = checkEligibility(job, student);
+  const elig = job.drive ? checkEligibility(job, student) : jobEligibility(job, student);
   if (!elig.eligible) throw new AppError(`Not eligible: ${elig.reasons.join("; ")}`);
 
   const resume = await db.resume.findFirst({ where: { id: v.resumeId, studentId } });

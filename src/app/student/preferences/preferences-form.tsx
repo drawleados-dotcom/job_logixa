@@ -180,24 +180,24 @@ export function PreferencesForm({ prefs: p, suggestions, matching }: { prefs: Pr
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="space-y-6">
-        <Section title="What you're looking for" description="Jobs with one of these roles in the title rank highest.">
+        <Section title="What you're looking for" description="Find Jobs shows jobs in these roles; other roles count as not eligible. Add every role you'd take.">
           <Field label="Job roles" error={err("preferredRoles")}>{tags("preferredRoles", "Job roles", "e.g. Software Engineer, Data Analyst", suggestions.roles)}</Field>
-          <Field label="Job types" error={err("preferredJobTypes")} hint="Leave all off to see every type.">{choices("preferredJobTypes", "Job types", JOB_TYPES)}</Field>
-          <Field label="Work mode" error={err("preferredWorkModes")} hint="Leave all off to see every work mode.">{choices("preferredWorkModes", "Work mode", WORK_MODES)}</Field>
+          <Field label="Job types" error={err("preferredJobTypes")} hint="The types you pick rank higher. Leave all off if you have no preference.">{choices("preferredJobTypes", "Job types", JOB_TYPES)}</Field>
+          <Field label="Work mode" error={err("preferredWorkModes")} hint="The modes you pick rank higher. Leave all off if you have no preference.">{choices("preferredWorkModes", "Work mode", WORK_MODES)}</Field>
         </Section>
 
         <Section title="Where you want to work" description="A remote job counts as being in any location.">
           <Field label="Locations" error={err("preferredLocations")}>{tags("preferredLocations", "Locations", "Search any city in the world, or Remote", suggestions.locations)}</Field>
         </Section>
 
-        <Section title="Skills and experience" description="Jobs asking for your skills are recommended, ranked by how many of their skills you have.">
+        <Section title="Skills and experience" description="The more of a job's skills you have, the higher its match rate. You're eligible for jobs above a 50% match.">
           <Field label="Skills" error={err("skills")} hint="The same skills as in My Profile, where you can set how good you are at each.">
             {tags("skills", "Skills", "e.g. React, SQL, Python", suggestions.skills)}
           </Field>
           <FSelect form={form} name="totalExperienceYears" label="Years of experience" options={experienceOptions(p.totalExperienceYears)} className="max-w-xs" hint="Jobs that need more experience than this are left out." />
         </Section>
 
-        <Section title="Salary and availability" description="Jobs paying less than your minimum are left out; jobs that don't state a salary stay in.">
+        <Section title="Salary and availability" description="Jobs paying less than your minimum rank lower; jobs that don't state a salary aren't affected.">
           <div className="grid gap-4 sm:grid-cols-2">
             <FSelect form={form} name="expectedSalaryMin" label="Expected salary – minimum (per year)" placeholder="No minimum" options={salaryOptions(p.expectedSalaryMin)} />
             <FSelect form={form} name="expectedSalaryMax" label="Expected salary – maximum (per year)" placeholder="No maximum" options={salaryOptions(p.expectedSalaryMax)} />

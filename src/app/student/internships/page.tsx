@@ -1,17 +1,43 @@
 import Link from "next/link";
-import { ArrowUpRight, Award, CalendarDays, Download, Layers, MessageSquare, Search, Star, UserRound } from "lucide-react";
+import { ArrowUpRight, Award, CalendarDays, Download, Layers, MessageSquare, Search, Star, UserRound, X } from "lucide-react";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
-import { PageHeader, StatusBadge, EmptyState, KpiCard } from "@/components/app/page";
+import { JOB_PAGE_SIZE, searchJobs } from "@/lib/services/jobs";
+import type { Actor } from "@/lib/auth/actor";
+import { PageHeader, Pagination, StatusBadge, EmptyState, KpiCard } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { HatchBar } from "@/components/ui/misc";
 import { cn, formatDate, humanize, initials, timeAgo } from "@/lib/utils";
 import { companyTile } from "@/components/site/job-card";
 import { ProgressUpdate } from "@/components/forms/internship-update";
+import { JobFilters } from "../jobs/job-filters";
+import { JobTiles } from "../jobs/job-tiles";
 
-export default async function StudentInternships() {
+const FIND = "/student/internships?find=1";
+
+/** Like Find Jobs: opens on the internships the student is eligible for; a search lists them all. */
+async function FindInternships({ sp, actor }: { sp: Record<string, string | undefined>; actor: Actor | null }) {
+  const searching = !!(sp.q || sp.location);
+  const res = await searchJobs(actor, { ...sp, type: "INTERNSHIP", view: searching ? "all" : "recommended" });
+  const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
+  return (
+    <section aria-label="Find internships" className="mb-8">
+      <JobFilters internships current={current} view={res.view} />
+      <p className="mb-4 text-sm text-muted-foreground">{res.total} open internship{res.total === 1 ? "" : "s"} {searching ? "matching your search" : "you're eligible for"}</p>
+      {res.items.length === 0
+        ? <EmptyState icon={Search} title={searching ? "No internships match your search" : "No open internships you're eligible for right now"} description={searching ? "Try another keyword or city." : "Search by keyword or city to see every open internship."} />
+        : <JobTiles jobs={res.items} studentId={actor!.studentId!} />}
+      {res.total > JOB_PAGE_SIZE && <div className="panel mt-5 overflow-hidden"><Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={sp} basePath="/student/internships" /></div>}
+    </section>
+  );
+}
+
+export default async function StudentInternships({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const actor = await getActor();
+  // "Find internships" opens the search right here (?find=1), above the student's own internships.
+  const sp = await searchParams;
+  const finding = !!sp.find;
   const items = await db.internshipPlacement.findMany({
     where: { studentId: actor!.studentId! },
     include: { updates: { include: { author: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 10 }, college: { select: { name: true } } },
@@ -20,12 +46,13 @@ export default async function StudentInternships() {
   const certs = await Promise.all(items.map((i) => (i.certificateKey ? privateUrl(i.certificateKey, `internship-certificate-${i.id}.pdf`) : null)));
   const ongoing = items.filter((i) => ["APPROVED", "ONGOING"].includes(i.status)).length;
   const completed = items.filter((i) => i.status === "COMPLETED").length;
-  const browse = <Button asChild variant="accent"><Link href="/student/jobs?view=all&type=INTERNSHIP"><Search /> Find internships</Link></Button>;
+  const browse = <Button asChild variant="accent"><Link href={FIND}><Search /> Find internships</Link></Button>;
 
   return (
     <>
-      <PageHeader title="Internships" crumb="Progress" description="Internships you've been hired for or that your college recorded: progress, mentor feedback and your certificate." actions={browse} />
-      {items.length === 0 ? (
+      <PageHeader title="Internships" crumb="Progress" description="Internships you've been hired for or that your college recorded: progress, mentor feedback and your certificate." actions={finding ? <Button asChild variant="outline"><Link href="/student/internships"><X /> Close search</Link></Button> : browse} />
+      {finding && <FindInternships sp={sp} actor={actor} />}
+      {items.length === 0 ? !finding && (
         <EmptyState icon={Layers} title="No internships yet" description="When you're hired for an internship, it's tracked here with progress, mentor feedback and your certificate." action={browse} />
       ) : (
         <>
@@ -88,8 +115,8 @@ export default async function StudentInternships() {
             ))}
           </div>
           <div className="mt-6 flex items-center justify-between gap-4 rounded-3xl bg-primary px-5 py-5 sm:px-6 text-primary-foreground">
-            <div><div className="font-display text-lg font-semibold">Looking for your next internship?</div><p className="text-sm text-primary-foreground/75">Internships matching your preferences are on Find Jobs.</p></div>
-            <Link href="/student/jobs?view=all&type=INTERNSHIP" aria-label="Find internships" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-teal text-white transition-transform hover:scale-105"><ArrowUpRight className="h-5 w-5" /></Link>
+            <div><div className="font-display text-lg font-semibold">Looking for your next internship?</div><p className="text-sm text-primary-foreground/75">Search open internships and apply from here.</p></div>
+            <Link href={FIND} aria-label="Find internships" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-teal text-white transition-transform hover:scale-105"><ArrowUpRight className="h-5 w-5" /></Link>
           </div>
         </>
       )}

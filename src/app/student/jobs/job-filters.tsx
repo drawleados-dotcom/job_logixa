@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { MapPin, Search, X } from "lucide-react";
+import { Briefcase, MapPin, Search, X } from "lucide-react";
 import { Suggest } from "@/components/app/job-search";
 import { NativeSelect } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -21,22 +21,26 @@ const pill = "rounded-full bg-card shadow-sm ring-1 ring-black/[0.04]";
 const select = (on: boolean) => cn(pill, "h-11 w-full min-w-0 border-0 pl-4 sm:w-auto", on && "font-medium text-brand-teal ring-brand-teal/40");
 
 /**
- * The Find Jobs filters: location, salary, work mode, job type and years of experience. They keep
- * the list the student is on (Recommended, Applied, Withdrawn, or a search) and the rest of the search,
- * and apply at once: a picked option or place, or Enter.
+ * The Find Jobs search and filters: keyword, city, salary, work mode, job type and years of
+ * experience. They keep the rest of the search and apply at once: a picked option or suggestion, or
+ * Enter. A keyword or city searches all open jobs; clearing both goes back to Recommended. The
+ * dropdowns narrow the list the student is on, as everything does on Applied and Withdrawn jobs.
+ * `internships`: the same search on the Internships page, for internships only.
  */
-export function JobFilters({ current, view }: { current: Record<string, string>; view: string }) {
+export function JobFilters({ current, view, internships }: { current: Record<string, string>; view: string; internships?: boolean }) {
   const router = useRouter();
-  const internship = current.type === "INTERNSHIP";
+  const form = React.useRef<HTMLFormElement>(null);
+  const internship = internships || current.type === "INTERNSHIP";
   const payKey = internship ? "stipendMin" : "salaryMin";
   const pay = current[payKey] ?? "";
   const location = current.location ?? "";
+  const keyword = current.q ?? "";
   const options = internship ? STIPENDS : SALARIES;
   // A saved search or a link may hold an amount that isn't in the list.
   const payOptions = pay && !options.some((o) => o.value === pay) && Number(pay) > 0
     ? [...options, { value: pay, label: internship ? `${inr(Number(pay))} / month & above` : `${inr(Number(pay))} a year & above` }].sort((a, b) => Number(a.value) - Number(b.value))
     : options;
-  const filtered = !!(location || current.salaryMin || current.stipendMin || current.mode || current.type || current.experience);
+  const filtered = !!(keyword || location || current.salaryMin || current.stipendMin || current.mode || (!internships && current.type) || current.experience);
 
   function apply(changes: Record<string, string>) {
     const q = new URLSearchParams(current);
@@ -44,40 +48,43 @@ export function JobFilters({ current, view }: { current: Record<string, string>;
       if (v.trim()) q.set(k, v.trim());
       else q.delete(k);
     }
-    q.set("view", view);
+    if (internships) {
+      router.push(`/student/internships?${q.toString()}`, { scroll: false });
+      return;
+    }
+    const mine = view === "applied" || view === "withdrawn";
+    if (!mine && (q.get("q") || q.get("location"))) q.delete("view");
+    else q.set("view", !mine && ("q" in changes || "location" in changes) ? "recommended" : view);
     router.push(`/student/jobs?${q.toString()}`);
   }
+  /** Both bars at once, so a keyword typed before picking a city isn't lost. */
+  function search(picked: { q?: string; location?: string } = {}) {
+    const data = new FormData(form.current!);
+    apply({ q: String(data.get("q") ?? ""), location: String(data.get("location") ?? ""), ...picked });
+  }
+  const input = "h-11 w-full min-w-0 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground";
+  const clear = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground";
+  const go = "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90";
 
   return (
     <div className="mb-5 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
-      <form
-        role="search"
-        aria-label="Filter jobs by location"
-        onSubmit={(e) => { e.preventDefault(); apply({ location: String(new FormData(e.currentTarget).get("location") ?? "") }); }}
-        className={cn(pill, "col-span-2 flex h-11 w-full items-center gap-1 pl-4 pr-1 sm:w-80", location && "ring-brand-teal/40")}
-      >
-        <MapPin aria-hidden="true" className={cn("h-4 w-4 shrink-0", location ? "text-brand-teal" : "text-muted-foreground")} />
-        {/* Remounts when the filter changes, so it always shows the location in the URL. */}
-        <Suggest
-          key={location}
-          field="location"
-          name="location"
-          defaultValue={location}
-          aria-label="Location"
-          placeholder="City, or Remote"
-          inputClassName="h-11 w-full min-w-0 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
-          className="min-w-0 flex-1"
-          listClassName="-left-9 top-[calc(100%+0.5rem)] lg:w-80"
-          onPick={(v) => apply({ location: v })}
-        />
-        {location && (
-          <button type="button" aria-label="Clear location" onClick={() => apply({ location: "" })} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
-            <X className="h-4 w-4" />
-          </button>
-        )}
-        <button type="submit" aria-label="Filter by this location" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
-          <Search className="h-4 w-4" />
-        </button>
+      <form ref={form} role="search" aria-label={internships ? "Search internships" : "Search jobs"} onSubmit={(e) => { e.preventDefault(); search(); }}
+        className="contents">
+        {/* The inputs remount when the search changes, so they always show what's in the URL. */}
+        <div className={cn(pill, "col-span-2 flex h-11 w-full items-center gap-1 pl-4 pr-1 sm:w-80", keyword && "ring-brand-teal/40")}>
+          <Briefcase aria-hidden="true" className={cn("h-4 w-4 shrink-0", keyword ? "text-brand-teal" : "text-muted-foreground")} />
+          <Suggest key={`q:${keyword}`} field="keyword" name="q" defaultValue={keyword} aria-label="Job title, skill or company" placeholder="Job title, skill or company"
+            inputClassName={input} className="min-w-0 flex-1" listClassName="-left-9 top-[calc(100%+0.5rem)] lg:w-80" onPick={(v) => search({ q: v })} />
+          {keyword && <button type="button" aria-label="Clear keyword" onClick={() => apply({ q: "" })} className={clear}><X className="h-4 w-4" /></button>}
+          <button type="submit" aria-label="Search" className={go}><Search className="h-4 w-4" /></button>
+        </div>
+        <div className={cn(pill, "col-span-2 flex h-11 w-full items-center gap-1 pl-4 pr-1 sm:w-72", location && "ring-brand-teal/40")}>
+          <MapPin aria-hidden="true" className={cn("h-4 w-4 shrink-0", location ? "text-brand-teal" : "text-muted-foreground")} />
+          <Suggest key={`l:${location}`} field="location" name="location" defaultValue={location} aria-label="Location" placeholder="City, or Remote"
+            inputClassName={input} className="min-w-0 flex-1" listClassName="-left-9 top-[calc(100%+0.5rem)] lg:w-80" onPick={(v) => search({ location: v })} />
+          {location && <button type="button" aria-label="Clear location" onClick={() => apply({ location: "" })} className={clear}><X className="h-4 w-4" /></button>}
+          <button type="submit" aria-label="Search this location" className={go}><Search className="h-4 w-4" /></button>
+        </div>
       </form>
 
       <NativeSelect
@@ -96,10 +103,10 @@ export function JobFilters({ current, view }: { current: Record<string, string>;
       </NativeSelect>
 
       {/* Internships are filtered on a monthly stipend, other jobs on a yearly salary, so a new type drops the other one. */}
-      <NativeSelect value={current.type ?? ""} onChange={(e) => apply({ type: e.target.value, [e.target.value === "INTERNSHIP" ? "salaryMin" : "stipendMin"]: "" })} aria-label="Job type" className={cn(select(!!current.type), "sm:min-w-[10rem]")}>
+      {!internships && <NativeSelect value={current.type ?? ""} onChange={(e) => apply({ type: e.target.value, [e.target.value === "INTERNSHIP" ? "salaryMin" : "stipendMin"]: "" })} aria-label="Job type" className={cn(select(!!current.type), "sm:min-w-[10rem]")}>
         <option value="">Any job type</option>
         {TYPES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-      </NativeSelect>
+      </NativeSelect>}
 
       <NativeSelect value={current.experience ?? ""} onChange={(e) => apply({ experience: e.target.value })} aria-label="Years of experience" className={cn(select(!!current.experience), "sm:min-w-[11rem]")}>
         <option value="">Any experience</option>
@@ -108,7 +115,7 @@ export function JobFilters({ current, view }: { current: Record<string, string>;
       </NativeSelect>
 
       {filtered && (
-        <button type="button" onClick={() => apply({ location: "", salaryMin: "", stipendMin: "", mode: "", type: "", experience: "" })} className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 sm:justify-start text-sm text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={() => apply({ q: "", location: "", salaryMin: "", stipendMin: "", mode: "", type: "", experience: "" })} className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 sm:justify-start text-sm text-muted-foreground hover:text-foreground">
           <X className="h-4 w-4" /> Clear filters
         </button>
       )}

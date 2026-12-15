@@ -109,7 +109,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
 
           <div className="panel p-5">
             <div className="mb-3 flex items-center gap-2 font-medium">{eligibility.eligible ? <BadgeCheck className="h-4 w-4 text-brand-teal" /> : <CircleAlert className="h-4 w-4 text-destructive" />} Eligibility</div>
-            <p className="text-sm text-muted-foreground">{eligibility.eligible ? "You meet this job's degree, branch, batch, CGPA and backlog rules." : eligibility.reasons.join("; ")}</p>
+            <p className="text-sm text-muted-foreground">{eligibility.eligible ? "This job fits your role and skills, and you meet its degree, branch, batch, CGPA and backlog rules." : eligibility.reasons.join("; ")}</p>
             <Link href={`/student/resumes/ats?jobId=${job.id}`} className="mt-4 flex items-center gap-3 rounded-2xl bg-muted/70 p-3 text-sm transition-colors hover:bg-muted">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-primary"><FileSearch className="h-4 w-4" /></span>
               <span><span className="block font-medium">Check resume match</span><span className="text-xs text-muted-foreground">Compare a saved resume with this role</span></span>

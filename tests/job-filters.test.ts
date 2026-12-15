@@ -24,7 +24,7 @@ beforeAll(async () => {
     // ₹30,000 a month = ₹3.6 lakh a year
     intern: jobInput({ title: "Frontend Intern", location: "Pune", workMode: "REMOTE", employmentType: "INTERNSHIP", salaryMin: undefined, salaryMax: undefined, stipend: 30000, durationMonths: 6 }),
     undisclosed: jobInput({ title: "Sales Executive", location: "Bengaluru", salaryMin: undefined, salaryMax: undefined }),
-    remoteText: jobInput({ title: "Content Writer", location: "Remote", workMode: "REMOTE", salaryMin: undefined, salaryMax: undefined }),
+    remoteText: jobInput({ title: "Web Developer", location: "Remote", workMode: "REMOTE", salaryMin: undefined, salaryMax: undefined }),
     hybrid: jobInput({ title: "Backend Engineer", location: "Hyderabad", workMode: "HYBRID", experienceMin: 0, salaryMin: undefined, salaryMax: undefined }),
   };
   for (const [k, v] of Object.entries(jobs)) ids[k] = (await createJob(company, { ...v, questions: [] }, { publish: true })).id;

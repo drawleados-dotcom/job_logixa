@@ -1,4 +1,4 @@
-import type { Job, Prisma, StudentProfile } from "@prisma/client";
+import type { Job, StudentProfile } from "@prisma/client";
 
 /** The Job Preferences a student saves; Find Jobs recommends jobs from them. */
 export type JobPreferences = Pick<
@@ -6,7 +6,7 @@ export type JobPreferences = Pick<
   "preferredRoles" | "preferredLocations" | "skills" | "totalExperienceYears" | "expectedSalaryMin" | "preferredWorkModes" | "preferredJobTypes"
 >;
 
-type MatchJob = Pick<Job, "title" | "skills" | "location" | "workMode" | "employmentType" | "experienceMin" | "experienceMax" | "salaryMin" | "salaryMax" | "salaryPeriod">;
+export type MatchJob = Pick<Job, "title" | "skills" | "location" | "workMode" | "employmentType" | "experienceMin" | "experienceMax" | "salaryMin" | "salaryMax" | "salaryPeriod">;
 
 /** One criterion of the match and how far the job meets it (job detail page). */
 export type MatchPart = { label: string; percent: number };
@@ -18,46 +18,44 @@ export function hasPreferences(p: JobPreferences) {
   return [p.preferredRoles, p.preferredLocations, p.skills, p.preferredWorkModes, p.preferredJobTypes ?? []].some((l) => l.length > 0) || p.expectedSalaryMin != null;
 }
 
-/** Spellings to look for: MongoDB matches array items case-sensitively ("react" would miss "React"). */
-function spellings(names: string[]) {
-  return [...new Set(names.flatMap((n) => [n, n.toLowerCase(), n.toUpperCase(), n.charAt(0).toUpperCase() + n.slice(1).toLowerCase()]))];
+/** Says how senior or what kind of position, not which role. */
+const LEVEL = new Set(["senior", "sr", "junior", "jr", "lead", "principal", "associate", "intern", "internship", "trainee", "graduate", "fresher", "entry", "level", "summer", "winter", "program", "programme", "i", "ii", "iii"]);
+/** Work around software that isn't building it: only matches a role that names it too. */
+const OTHER_WORK = new Set(["test", "testing", "tester", "qa", "quality", "support", "sales", "business"]);
+/** Words that make an engineer a software engineer ("Design Engineer" is not one). */
+const SOFTWARE = new Set(["software", "frontend", "backend", "fullstack", "web", "mobile", "android", "ios", "app", "application", "applications", "mern", "mean", "react", "angular", "vue", "node", "java", "javascript", "python", "php", "net", "golang", "ruby", "cloud", "devops", "platform", "api"]);
+
+function roleWords(text: string) {
+  return text.toLowerCase()
+    .replace(/\bfront[\s-]?end\b/g, "frontend").replace(/\bback[\s-]?end\b/g, "backend").replace(/\bfull[\s-]?stack\b/g, "fullstack").replace(/\.js\b/g, "")
+    .split(/[^a-z0-9+#]+/).filter((w) => w && !LEVEL.has(w))
+    .map((w) => (/^(engineer|engineering|engineers|programmer|programming|developers|development)$/.test(w) ? (w.startsWith("eng") ? "engineer" : "developer") : w));
 }
 
 /**
- * Jobs that fit the preferences. A preference left empty matches every job.
- * - role or skills: the title names a preferred role, or the job asks for one of the student's skills
- * - location: the job is in a preferred location, or remote ("Remote" as a location means remote jobs)
- * - work mode and job type: one of the chosen ones
- * - experience: the student has the minimum, and not more than the maximum
- * - salary: a yearly salary that reaches the expected minimum; jobs that don't state one stay in
+ * True when a job title is the role a student wants: the words of one are all in the other, whatever
+ * the level ("Frontend Developer" and "Senior Front-end Engineer"). "Software Engineer / Developer"
+ * covers the software roles ("MERN Stack Developer"), but not "Software Tester" or "Design Engineer".
  */
-export function preferencesWhere(p: JobPreferences): Prisma.JobWhereInput[] {
-  const and: Prisma.JobWhereInput[] = [];
-  const years = Number(p.totalExperienceYears ?? 0);
-  const roleOrSkill: Prisma.JobWhereInput[] = [
-    ...p.preferredRoles.map((r) => ({ title: { contains: r, mode: "insensitive" as const } })),
-    ...(p.skills.length ? [{ skills: { hasSome: spellings(p.skills) } }] : []),
-  ];
-  if (roleOrSkill.length) and.push({ OR: roleOrSkill });
-  if (p.preferredLocations.length) {
-    const places = p.preferredLocations.filter((l) => !isRemote(l));
-    and.push({ OR: [{ workMode: "REMOTE" }, ...places.map((l) => ({ location: { contains: l, mode: "insensitive" as const } }))] });
-  }
-  if (p.preferredWorkModes.length) and.push({ workMode: { in: p.preferredWorkModes } });
-  if (p.preferredJobTypes?.length) and.push({ employmentType: { in: p.preferredJobTypes } });
-  and.push({ experienceMin: { lte: years } }, { OR: [{ experienceMax: null }, { experienceMax: { gte: Math.floor(years) } }] });
-  if (p.expectedSalaryMin != null) {
-    const min = p.expectedSalaryMin;
-    and.push({
-      OR: [
-        { salaryPeriod: { not: "YEAR" } },
-        { salaryMin: null, salaryMax: null },
-        { salaryMax: { gte: min } },
-        { salaryMax: null, salaryMin: { gte: min } },
-      ],
-    });
-  }
-  return and;
+export function roleMatches(role: string, title: string) {
+  if (role.trim() && title.toLowerCase().includes(role.trim().toLowerCase())) return true;
+  const r = roleWords(role), t = roleWords(title);
+  if (!r.length || !t.length) return !t.length; // "Graduate Trainee" and "Summer Intern" name no role to disagree with
+  const other = (w: string[]) => w.some((x) => OTHER_WORK.has(x));
+  if (other(r) !== other(t)) return false;
+  const builds = (w: string[]) => w.includes("engineer") || w.includes("developer");
+  const general = (w: string[]) => w.length === 2 && w.includes("software") && builds(w);
+  const isSoftware = (w: string[]) => w.includes("developer") || (w.includes("engineer") && w.some((x) => SOFTWARE.has(x)));
+  if ((general(r) && isSoftware(t)) || (general(t) && isSoftware(r))) return true;
+  const same = (w: string) => (w === "engineer" ? "developer" : w);
+  const a = new Set(r.map(same)), b = new Set(t.map(same));
+  return [...a].every((w) => b.has(w)) || [...b].every((w) => a.has(w));
+}
+
+/** One spelling per skill: "React", "react.js" and "ReactJS" are the same. */
+export function skillKey(skill: string) {
+  const s = skill.toLowerCase().replace(/[\s._-]+/g, "");
+  return s.length > 4 && s.endsWith("js") ? s.slice(0, -2) : s;
 }
 
 /**
@@ -77,12 +75,12 @@ export function preferenceMatch(job: MatchJob, p: JobPreferences): { percent: nu
     if (share > 0 && label) matched.push(...(Array.isArray(label) ? label : [label]));
   };
   if (p.preferredRoles.length) {
-    const role = p.preferredRoles.find((r) => job.title.toLowerCase().includes(r.toLowerCase()));
+    const role = p.preferredRoles.find((r) => roleMatches(r, job.title));
     add(3, role ? 1 : 0, role, "Role");
   }
   if (p.skills.length && job.skills.length) {
-    const mine = new Set(p.skills.map((s) => s.toLowerCase()));
-    const hits = job.skills.filter((s) => mine.has(s.toLowerCase()));
+    const mine = new Set(p.skills.map(skillKey));
+    const hits = job.skills.filter((s) => mine.has(skillKey(s)));
     add(3, hits.length / job.skills.length, hits, "Skills");
   }
   if (p.preferredLocations.length) {

@@ -15,7 +15,7 @@ type Q = { id: string; question: string; required: boolean };
 type Doc = { id: string; kind: string; name: string };
 const KIND_LABEL: Record<string, string> = { TRANSCRIPT: "Transcript", MARKSHEET: "Mark sheets", CERTIFICATE: "Certificates", ID_PROOF: "ID proof", OTHER: "Other document" };
 
-export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpen, triggerClassName }: { job: { id: string; title: string; questions: Q[]; requiredDocuments?: string[] }; resumes: { id: string; name: string; isDefault: boolean }[]; documents?: Doc[]; disabled?: boolean; defaultOpen?: boolean; triggerClassName?: string }) {
+export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpen, triggerClassName, triggerLabel = "Apply now" }: { job: { id: string; title: string; questions: Q[]; requiredDocuments?: string[] }; resumes: { id: string; name: string; isDefault: boolean }[]; documents?: Doc[]; disabled?: boolean; defaultOpen?: boolean; triggerClassName?: string; triggerLabel?: string }) {
   const required = job.requiredDocuments ?? [];
   const missingKinds = required.filter((k) => !documents.some((d) => d.kind === k));
   const router = useRouter();
@@ -41,7 +41,7 @@ export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpe
   };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="accent" disabled={disabled} className={triggerClassName}>Apply now</Button></DialogTrigger>
+      <DialogTrigger asChild><Button variant="accent" disabled={disabled} className={triggerClassName}>{triggerLabel}</Button></DialogTrigger>
       <DialogContent wide>
         <DialogHeader><DialogTitle>Apply: {job.title}</DialogTitle><DialogDescription>Your profile, selected resume and answers will be shared with the employer.</DialogDescription></DialogHeader>
         {resumes.length === 0 ? (

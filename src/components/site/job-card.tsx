@@ -6,9 +6,9 @@ type J = { id: string; title: string; location: string; workMode: string; employ
 
 const PERIOD: Record<string, string> = { YEAR: " / year", MONTH: " / month", HOUR: " / hour" };
 export function pay(j: Pick<J, "employmentType" | "stipend" | "salaryMin" | "salaryMax" | "currency"> & { salaryPeriod?: string | null }) {
-  if (j.employmentType === "INTERNSHIP") return j.stipend ? `${formatSalaryRange(j.stipend, null, j.currency)} / month` : "Stipend not disclosed";
+  if (j.employmentType === "INTERNSHIP") return j.stipend ? `${formatSalaryRange(j.stipend, null, j.currency)} / month` : "Stipend is not disclosed";
   const range = formatSalaryRange(j.salaryMin, j.salaryMax, j.currency);
-  return j.salaryMin == null && j.salaryMax == null ? range : `${range}${PERIOD[j.salaryPeriod ?? "YEAR"] ?? ""}`;
+  return j.salaryMin == null && j.salaryMax == null ? "Salary is not disclosed" : `${range}${PERIOD[j.salaryPeriod ?? "YEAR"] ?? ""}`;
 }
 
 /** Soft colour per company, so the initials tiles of different employers tell apart at a glance. */

@@ -9,12 +9,10 @@ import { jobSchema, jobSearchSchema, type JobInput, type JobSearch } from "../va
 import { getSetting } from "./settings";
 import { assertRequisitionAvailable, reserveRequisitionId } from "./requisition";
 import { findJobPage } from "./job-sort";
-import { hasPreferences, isRemote, preferenceMatch, preferencesWhere } from "./job-match";
+import { hasPreferences, isRemote, preferenceMatch, skillKey, type JobPreferences, type MatchJob } from "./job-match";
 import { PERIOD_FACTOR } from "./placement-policy";
 
 export const JOB_PAGE_SIZE = 12;
-/** "Best match" ranks this many of the newest matching jobs (scores are computed here, not in the database). */
-const MATCH_POOL = 500;
 
 async function assertDriveAccess(companyId: string, driveId?: string | null) {
   if (!driveId) return null;
@@ -200,7 +198,7 @@ export type EligibilityStudent = Pick<StudentProfile, "cgpa" | "graduationYear" 
 /** "CSE, ECE +2": the first two names, so a long list stays short on a job tile. */
 const shortList = (names: string[]) => names.slice(0, 2).join(", ") + (names.length > 2 ? ` +${names.length - 2}` : "");
 
-/** `reasons`: why the student can't apply, in full; `brief`: the same reasons, in the same order, in a few words for job tiles. */
+/** The employer's own rules. `reasons`: why the student can't apply, in full; `brief`: the same reasons, in the same order, in a few words for job tiles. */
 export function checkEligibility(job: Pick<Job, "minCgpa" | "graduationYears" | "eligibleDepartments" | "maxBacklogs" | "experienceMin" | "eligibleDegrees">, s: EligibilityStudent) {
   const reasons: string[] = [];
   const brief: string[] = [];
@@ -219,12 +217,50 @@ export function checkEligibility(job: Pick<Job, "minCgpa" | "graduationYears" | 
   return { eligible: reasons.length === 0, reasons, brief };
 }
 
+/** A job must match the student by more than this (percent) to be one they are eligible for. */
+export const MIN_MATCH = 50;
+
+/** What jobEligibility reads of a job. */
+const ELIGIBILITY_SELECT = {
+  id: true, minCgpa: true, graduationYears: true, eligibleDepartments: true, maxBacklogs: true, experienceMin: true, experienceMax: true, eligibleDegrees: true,
+  title: true, skills: true, location: true, workMode: true, employmentType: true, salaryMin: true, salaryMax: true, salaryPeriod: true,
+} satisfies Prisma.JobSelect;
+
+/**
+ * Whether a student can apply to a marketplace job: the role is one they want, they meet the
+ * employer's rules (checkEligibility), and the match rate is above MIN_MATCH. A student who hasn't
+ * said which roles or skills they have is held to the employer's rules only. Jobs of a campus drive
+ * use checkEligibility: there the college decides who takes part.
+ */
+export function jobEligibility(job: MatchJob & Parameters<typeof checkEligibility>[0], s: EligibilityStudent & JobPreferences) {
+  const rules = checkEligibility(job, s);
+  const match = hasPreferences(s) ? preferenceMatch(job, s) : null;
+  if (!match || (!s.preferredRoles.length && !s.skills.length)) return { ...rules, match };
+  const reasons = [...rules.reasons], brief = [...rules.brief];
+  const part = (label: string) => match.parts.find((p) => p.label === label)?.percent;
+  const wrongRole = part("Role") === 0;
+  if (wrongRole) { reasons.unshift(`This role isn't one of your preferred roles (${s.preferredRoles.join(", ")})`); brief.unshift("Role mismatch"); }
+  if (match.percent <= MIN_MATCH) {
+    const skills = part("Skills");
+    if (skills != null && skills <= 50) {
+      const mine = new Set(s.skills.map(skillKey));
+      const missing = job.skills.filter((k) => !mine.has(skillKey(k)));
+      reasons.push(`Skills you don't have yet: ${missing.join(", ")}`); brief.push(`Missing skills: ${shortList(missing)}`);
+    } else if (!wrongRole && rules.eligible) {
+      const off = match.parts.filter((p) => p.percent === 0).map((p) => p.label.toLowerCase());
+      const why = off.length ? `Outside your preferred ${off.join(", ")}` : "Too few matches with your profile";
+      reasons.push(why); brief.push(why);
+    }
+  }
+  return { eligible: reasons.length === 0, reasons, brief, match };
+}
+
 export async function searchJobs(actor: Actor | null, raw: Record<string, unknown>) {
   const { studentId } = requireStudent(actor);
   const f = jobSearchSchema.parse(raw);
   const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
   const prefs = hasPreferences(student);
-  // Without preferences there is nothing to recommend on, so "recommended" shows all jobs.
+  // Without preferences there is nothing to rank on, so "recommended" is every job they meet the rules of.
   const view = f.view === "recommended" && !prefs ? "all" : f.view ?? "all";
   const mine = view === "applied" || view === "withdrawn";
   const filters: Prisma.JobWhereInput[] = [];
@@ -237,16 +273,15 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   }
   filters.push(...commonJobFilters(f));
   if (f.saved) filters.push({ savedBy: { some: { studentId } } });
-  if (f.eligibleOnly) filters.push(...eligibilityWhere(student));
   const find = (a: { where: Prisma.JobWhereInput; orderBy: Prisma.JobOrderByWithRelationInput[]; skip: number; take: number }) => db.job.findMany({
     ...a,
-    include: { org: { select: { name: true, logoKey: true, slug: true } }, savedBy: { where: { studentId }, select: { studentId: true } }, applications: { where: { studentId }, select: { id: true, stage: true } } },
+    include: { org: { select: { name: true, logoKey: true, slug: true } }, savedBy: { where: { studentId }, select: { studentId: true } }, applications: { where: { studentId }, select: { id: true, stage: true } }, questions: { orderBy: { sortOrder: "asc" } } },
   });
   const skip = (f.page - 1) * JOB_PAGE_SIZE;
-  const shape = (jobs: Awaited<ReturnType<typeof find>>) => jobs.map((j) => ({
-    ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility: checkEligibility(j, student),
-    application: j.applications[0] ?? null, match: prefs ? preferenceMatch(j, student) : null,
-  }));
+  const shape = (jobs: Awaited<ReturnType<typeof find>>) => jobs.map((j) => {
+    const { match, ...eligibility } = jobEligibility(j, student);
+    return { ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility, application: j.applications[0] ?? null, match };
+  });
 
   if (mine) {
     // Applied / Withdrawn: the student's own applications, newest first, even once the job has closed.
@@ -256,7 +291,8 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
       select: { jobId: true },
     });
     const order = apps.map((a) => a.jobId);
-    const ids = new Set((await db.job.findMany({ where: { AND: [{ id: { in: order } }, ...filters] }, select: { id: true } })).map((j) => j.id));
+    const found = await db.job.findMany({ where: { AND: [{ id: { in: order } }, ...filters] }, select: ELIGIBILITY_SELECT });
+    const ids = new Set(found.filter((j) => !f.eligibleOnly || jobEligibility(j, student).eligible).map((j) => j.id));
     const pageIds = order.filter((id) => ids.has(id)).slice(skip, skip + JOB_PAGE_SIZE);
     const jobs = await find({ where: { id: { in: pageIds } }, orderBy: [], skip: 0, take: JOB_PAGE_SIZE });
     jobs.sort((a, b) => pageIds.indexOf(a.id) - pageIds.indexOf(b.id));
@@ -264,46 +300,36 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   }
 
   // All jobs and Recommended leave out jobs the student has applied to or withdrawn from: those have their own lists.
-  const and: Prisma.JobWhereInput[] = [marketplaceWhere(student), { applications: { none: { studentId } } }];
-  if (view === "recommended") and.push(...preferencesWhere(student));
-  let where: Prisma.JobWhereInput = { AND: [...and, ...filters] };
-  // Recommended for you (also its fallback to all jobs before preferences are set) lists only jobs the
-  // student is eligible for. A keyword search shows every job, the ineligible ones marked "Not eligible".
-  if (f.view === "recommended" && !f.q) {
-    const rows = await db.job.findMany({ where, select: { id: true, minCgpa: true, graduationYears: true, eligibleDepartments: true, maxBacklogs: true, experienceMin: true, eligibleDegrees: true } });
-    where = { AND: [where, { id: { in: rows.filter((r) => checkEligibility(r, student).eligible).map((r) => r.id) } }] };
-  }
+  const where: Prisma.JobWhereInput = { AND: [marketplaceWhere(student), { applications: { none: { studentId } } }, ...filters] };
+  const scored = (await db.job.findMany({ where, select: ELIGIBILITY_SELECT, orderBy: { publishedAt: "desc" } }))
+    .map((r) => { const e = jobEligibility(r, student); return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0 }; });
+  // Recommended for you lists every job the student is eligible for, and only those. The ones they are
+  // not eligible for come up in a search (all jobs), marked "Not eligible", after the eligible ones.
+  const rows = f.view === "recommended" || f.eligibleOnly ? scored.filter((r) => r.eligible) : scored;
+  const total = rows.length;
   // Recommended jobs open on "Best match"; it can also be picked on all jobs.
   const byMatch = prefs && (f.sort === "match" || (view === "recommended" && !f.sort));
-  // Jobs the student is eligible for come first, then the ones they are not, each part in the chosen order.
-  const eligibleFirst = async () => {
-    const rows = await db.job.findMany({ where, select: { id: true, minCgpa: true, graduationYears: true, eligibleDepartments: true, maxBacklogs: true, experienceMin: true, eligibleDegrees: true } });
-    const eligibleIds = rows.filter((r) => checkEligibility(r, student).eligible).map((r) => r.id);
-    const n = eligibleIds.length;
-    const first = skip < n ? await findJobPage({ AND: [where, { id: { in: eligibleIds } }] }, f.sort, skip, JOB_PAGE_SIZE, find) : [];
+  let page: Awaited<ReturnType<typeof find>>;
+  if (byMatch) {
+    const ids = rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.percent - a.percent).slice(skip, skip + JOB_PAGE_SIZE).map((r) => r.id);
+    page = (await find({ where: { id: { in: ids } }, orderBy: [], skip: 0, take: JOB_PAGE_SIZE })).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  } else {
+    const eligible = rows.filter((r) => r.eligible).map((r) => r.id), others = rows.filter((r) => !r.eligible).map((r) => r.id);
+    const first = skip < eligible.length ? await findJobPage({ id: { in: eligible } }, f.sort, skip, JOB_PAGE_SIZE, find) : [];
     const rest = JOB_PAGE_SIZE - first.length;
-    const second = rest > 0 ? await findJobPage({ AND: [where, { id: { notIn: eligibleIds } }] }, f.sort, Math.max(0, skip - n), rest, find) : [];
-    return [...first, ...second];
-  };
-  const [page, total] = await Promise.all([
-    byMatch
-      ? find({ where, orderBy: [{ publishedAt: "desc" }], skip: 0, take: MATCH_POOL }).then((jobs) =>
-        jobs.map((j) => ({ j, eligible: checkEligibility(j, student).eligible, score: preferenceMatch(j, student).percent }))
-          .sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score).slice(skip, skip + JOB_PAGE_SIZE).map((x) => x.j))
-      : eligibleFirst(),
-    db.job.count({ where }),
-  ]);
+    const second = rest > 0 && others.length ? await findJobPage({ id: { in: others } }, f.sort, Math.max(0, skip - eligible.length), rest, find) : [];
+    page = [...first, ...second];
+  }
   return { total, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
 }
 
 /** The Job Preferences page: saved preferences, suggestions taken from open jobs, and how many jobs match. */
 export async function getJobPreferences(actor: Actor | null) {
   const { studentId } = requireStudent(actor);
-  const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId } });
-  const [open, matching] = await Promise.all([
-    db.job.findMany({ where: marketplaceWhere(student), select: { title: true, location: true, skills: true }, orderBy: { publishedAt: "desc" }, take: 300 }),
-    hasPreferences(student) ? db.job.count({ where: { AND: [marketplaceWhere(student), ...preferencesWhere(student)] } }) : null,
-  ]);
+  const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
+  const all = await db.job.findMany({ where: marketplaceWhere(student), select: ELIGIBILITY_SELECT, orderBy: { publishedAt: "desc" } });
+  const open = all.slice(0, 300);
+  const matching = hasPreferences(student) ? all.filter((j) => jobEligibility(j, student).eligible).length : null;
   const top = (values: string[], n = 8) => {
     const counts = new Map<string, { name: string; n: number }>();
     for (const v of values.map((x) => x.trim()).filter(Boolean)) {
@@ -339,7 +365,7 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
     },
   });
   if (!job) throw new NotFoundError("Job");
-  return { job, eligibility: checkEligibility(job, student), student };
+  return { job, eligibility: job.driveId ? checkEligibility(job, student) : jobEligibility(job, student), student };
 }
 
 export async function toggleSaveJob(actor: Actor | null, jobId: string) {
@@ -372,9 +398,9 @@ export async function recommendedJobs(studentId: string, take = 5) {
     orderBy: { publishedAt: "desc" },
     take: 30,
   });
-  const lower = new Set(s.skills.map((k) => k.toLowerCase()));
+  const mine = new Set(s.skills.map(skillKey));
   return jobs
-    .map((j) => ({ ...j, match: j.skills.length ? Math.round((j.skills.filter((k) => lower.has(k.toLowerCase())).length / j.skills.length) * 100) : 0, eligibility: checkEligibility(j, s) }))
+    .map((j) => ({ ...j, match: j.skills.length ? Math.round((j.skills.filter((k) => mine.has(skillKey(k))).length / j.skills.length) * 100) : 0, eligibility: jobEligibility(j, s) }))
     // Eligible jobs first, then by skill match.
     .sort((a, b) => Number(b.eligibility.eligible) - Number(a.eligibility.eligible) || b.match - a.match)
     .slice(0, take);
@@ -411,18 +437,6 @@ function payAtLeastWhere(perYear: number): Prisma.JobWhereInput {
     return { employmentType: { not: "INTERNSHIP" }, salaryPeriod: period, OR: [{ salaryMax: { gte: min } }, { salaryMin: { gte: min } }] };
   });
   return { OR: [...salaries, { employmentType: "INTERNSHIP", stipend: { gte: Math.ceil(perYear / 12) } }] };
-}
-
-/** Database-side version of checkEligibility (department matching is still checked per job). */
-function eligibilityWhere(s: EligibilityStudent): Prisma.JobWhereInput[] {
-  const w: Prisma.JobWhereInput[] = [
-    { OR: [{ maxBacklogs: null }, { maxBacklogs: { gte: s.activeBacklogs } }] },
-    { experienceMin: { lte: Number(s.totalExperienceYears ?? 0) } },
-    { OR: [{ minCgpa: null }, ...(s.cgpa != null ? [{ minCgpa: { lte: s.cgpa } }] : [])] },
-    { OR: [{ graduationYears: { isEmpty: true } }, ...(s.graduationYear ? [{ graduationYears: { has: s.graduationYear } }] : [])] },
-    { OR: [{ eligibleDegrees: { isEmpty: true } }, ...(s.degree ? [{ eligibleDegrees: { has: s.degree } }] : [])] },
-  ];
-  return w;
 }
 
 export async function getJobStatus(jobId: string) {
