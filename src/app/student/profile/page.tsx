@@ -185,15 +185,16 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <h2 className="break-words font-display text-[1.9rem] font-medium leading-[1.1] tracking-tight">{actor.name}</h2>
               {who && <p className="mt-1 text-xs text-muted-foreground">{who}</p>}
               {p.degree && <span className="mt-3 w-fit max-w-full truncate rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm">{p.degree}{p.branch ? ` · ${p.branch}` : ""}</span>}
-              {addedLinks.length > 0 ? (
-                <ul aria-label="Links" className="mt-3 flex flex-wrap gap-2">
-                  {addedLinks.map(({ id, label, url }) => (
-                    <li key={id}>
-                      <a href={url!} target="_blank" rel="noreferrer" aria-label={label} title={label} className="flex h-8 w-8 items-center justify-center rounded-full bg-card shadow-sm transition-transform hover:scale-105"><LinkIcon id={id} className="h-4 w-4" /></a>
-                    </li>
-                  ))}
-                </ul>
-              ) : <a href="#links" data-open-form="" className="mt-3 w-fit text-xs font-medium text-brand-teal hover:underline">Add links</a>}
+              {/* All six sites: the student's links in colour, the others greyed out and opening the Links form. */}
+              <ul aria-label="Links" className="mt-3 flex flex-wrap gap-2">
+                {links.map(({ id, label, url }) => (
+                  <li key={id}>
+                    {url
+                      ? <a href={url} target="_blank" rel="noreferrer" aria-label={label} title={label} className="flex h-8 w-8 items-center justify-center rounded-full bg-card shadow-sm transition-transform hover:scale-105"><LinkIcon id={id} className="h-4 w-4" /></a>
+                      : <a href="#links" data-open-form="" aria-label={`Add your ${label} link`} title={`Add your ${label} link`} className="group/link flex h-8 w-8 items-center justify-center rounded-full bg-card/60"><LinkIcon id={id} className="h-4 w-4 opacity-30 grayscale transition-opacity group-hover/link:opacity-60" /></a>}
+                  </li>
+                ))}
+              </ul>
               {institution && <p className="mt-auto pt-3 text-xs text-muted-foreground">{institution}</p>}
             </div>
             <div aria-hidden="true" className="ml-5 w-[8.5rem] shrink-0" />
@@ -357,7 +358,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </TabsContent>
 
           <TabsContent value="links">
-            <Section id="links" title="Links" description="Your LinkedIn profile is required; the others are optional. Added links show on your profile card." action={<EditDialog title="Links" add={addedLinks.length === 0} section="links"><LinksForm p={plain} /></EditDialog>}>
+            <Section id="links" title="Links" description="Your LinkedIn profile is required; the others are optional. Added links show in colour on your profile card." action={<EditDialog title="Links" add={addedLinks.length === 0} section="links"><LinksForm p={plain} /></EditDialog>}>
               <ul className="grid gap-3 sm:grid-cols-2">
                 {links.map(({ id, label, url }) => (
                   <li key={id} className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3">
