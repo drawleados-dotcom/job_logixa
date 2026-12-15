@@ -7,15 +7,15 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getActor } from "@/lib/auth/current";
 import { profileCompletion } from "@/lib/services/student";
-import { MIN_SKILLS, MIN_PROJECTS, type StrengthSection, type StrengthSectionId } from "@/lib/profile-strength";
+import { MIN_SKILLS, MIN_PROJECTS, type StrengthSectionId } from "@/lib/profile-strength";
 import { profileLinks } from "@/lib/profile-links";
 import { degreeBranches, getAllSettings } from "@/lib/services/settings";
 import { assetUrl } from "@/lib/storage";
 import { Badge } from "@/components/ui/badge";
-import { HatchBar } from "@/components/ui/misc";
+import { Button } from "@/components/ui/button";
 import { TabsContent } from "@/components/ui/tabs";
 import { LinkIcon } from "@/components/app/link-icon";
-import { cn, formatDate, humanize, initials, schoolScore } from "@/lib/utils";
+import { formatDate, humanize, initials, schoolScore } from "@/lib/utils";
 import { EditDialog } from "./edit-dialog";
 import { AcademicForm, LinksForm, PersonalForm } from "./forms";
 import { SkillsEditor } from "./skills";
@@ -33,20 +33,6 @@ const SECTION_TAB: Record<string, string> = {
   top: "overview", personal: "overview", academic: "academic", skills: "skills",
   experience: "experience", projects: "experience", certifications: "experience", links: "links",
 };
-
-/** Where a profile strength section is filled in (the element its link opens). */
-const SECTION_ANCHOR: Record<StrengthSectionId, string> = {
-  personal: "personal", academic: "academic", skills: "skills", experience: "experience", projects: "projects",
-  links: "links",
-};
-
-/** Progress bar colour: green at 100%, red below it. */
-const BAR_TONE: Record<StrengthSection["status"], "teal" | "rose"> = { done: "teal", incomplete: "rose" };
-const STATUS_TEXT: Record<StrengthSection["status"], string> = { done: "text-brand-teal", incomplete: "text-destructive" };
-function sectionHint(s: StrengthSection) {
-  if (s.note === "Fresher") return "Experience: fresher (not counted in your profile strength)";
-  return s.missing.length ? `${s.label} ${s.percent}% · still to add: ${s.missing.join(", ")}` : `${s.label}: complete`;
-}
 
 const JOINING: Record<string, string> = { IMMEDIATE: "Can join immediately", AFTER_GRADUATION: "Joins after graduation", NOTICE_PERIOD: "Joins after notice period" };
 const lakhs = (rupees: number) => +(rupees / 100_000).toFixed(2);
@@ -151,9 +137,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const addedLinks = links.filter((l) => l.url);
   const who = [p.gender, p.dateOfBirth && `${age(p.dateOfBirth)} years`].filter(Boolean).join(", ");
 
-  // What's still to add, by section. Each item links to where it's filled in (the mobile number lives in Settings).
-  const todo = completion.sections.filter((s) => s.counted && s.missing.length > 0);
-
   // The "Complete your profile" popup, opened for new students: the same forms, one section at a time.
   const setupForms: Partial<Record<StrengthSectionId, Pick<SetupStep, "title" | "description" | "kind" | "node">>> = {
     personal: { title: "Personal details", description: "A headline and a few lines about you are the first things recruiters read.", kind: "form", node: <PersonalForm p={plain} /> },
@@ -177,55 +160,20 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <h1 className="sr-only">My Profile</h1>
       <SetupDialog steps={setupSteps} percent={completion.percent} auto={setup === "1"} />
 
-      {/* ───── Full width, above the profile card and the tabs: profile strength and what's still to add ───── */}
-      <section aria-labelledby="strength" className="panel space-y-5 p-5 sm:p-6 xl:col-span-2">
+      {/* ───── Full width, above the profile card and the tabs: profile strength, with the popup for what's missing ───── */}
+      <section aria-labelledby="strength" className="panel p-5 sm:p-6 xl:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <div className="flex items-center gap-4">
             <div className="font-display text-4xl font-medium tabular-nums leading-none">{completion.percent}%</div>
             <div>
               <h2 id="strength" className="font-display text-lg font-semibold tracking-tight">Profile strength</h2>
-              <p className="text-sm text-muted-foreground">{todo.length ? `${completion.done} of ${completion.counted} sections complete. Complete profiles get noticed first by recruiters.` : "Every section is complete."}</p>
+              <p className="text-sm text-muted-foreground">{completion.percent < 100 ? "Complete profiles get noticed first by recruiters." : "Your profile is complete."}</p>
             </div>
           </div>
-          {setupSteps.some((s) => !s.done) && <SetupButton>Fill in what&apos;s missing</SetupButton>}
+          {/* The popup covers everything except the mobile number, which is verified in Settings. */}
+          {setupSteps.some((s) => !s.done) ? <SetupButton>Fill in what&apos;s missing</SetupButton>
+            : completion.percent < 100 && <Button asChild size="sm"><Link href="/student/settings#mobile">Add your mobile number</Link></Button>}
         </div>
-
-        <nav aria-label="Profile sections">
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
-            {completion.sections.map((s) => (
-              <li key={s.id} className="min-w-0">
-                <a href={`#${SECTION_ANCHOR[s.id]}`} data-open-form="" title={sectionHint(s)} className="block rounded-2xl p-1.5 transition-colors hover:bg-muted">
-                  <span className="mb-1.5 flex items-center justify-between gap-2 px-1 text-xs font-medium">
-                    <span className="truncate">{s.label}</span>
-                    <span className={cn("shrink-0 tabular-nums", STATUS_TEXT[s.status])}>{s.note ?? (s.done ? "Done" : `${s.percent}%`)}</span>
-                  </span>
-                  <HatchBar value={s.percent} tone={BAR_TONE[s.status]} label={sectionHint(s)} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        {todo.length > 0 && (
-          <div className="border-t pt-4">
-            <h3 className="mb-3 text-sm font-semibold">What to update</h3>
-            <dl className="space-y-3">
-              {todo.map((s) => (
-                <div key={s.id} className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                  <dt className="w-28 shrink-0 text-sm text-muted-foreground sm:pt-1.5">{s.label}</dt>
-                  <dd>
-                    <ul className="flex flex-wrap gap-2">
-                      {s.missing.map((m) => {
-                        const mobile = m === "Mobile number";
-                        return <li key={m}><Link href={mobile ? "/student/settings#mobile" : `#${SECTION_ANCHOR[s.id]}`} data-open-form={mobile ? undefined : ""} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-destructive/[0.07] px-3 text-sm text-destructive transition-colors hover:bg-destructive hover:text-white"><span className="h-1.5 w-1.5 rounded-full bg-current" />{m}</Link></li>;
-                      })}
-                    </ul>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
       </section>
 
       {/* ───── Left: identity, basic information ───── */}

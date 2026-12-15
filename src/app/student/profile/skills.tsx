@@ -24,8 +24,8 @@ export function SkillsEditor({ skills, legacy }: { skills: Skill[]; legacy: stri
       {rows.fields.map((f, i) => (
         <div key={f.id} className="grid grid-cols-2 gap-2 md:grid-cols-[1fr_150px_130px_40px]">
           <Input placeholder="e.g. React" aria-label="Skill name" className="col-span-2 md:col-span-1" {...form.register(`skills.${i}.name` as never)} />
-          <NativeSelect aria-label="Proficiency" {...form.register(`skills.${i}.level` as never)}>{SKILL_LEVELS.map((l) => <option key={l} value={l}>{l.charAt(0) + l.slice(1).toLowerCase()}</option>)}</NativeSelect>
-          <NativeSelect aria-label="Type" {...form.register(`skills.${i}.category` as never)}><option value="TECHNICAL">Technical skill</option><option value="TOOL">Tool</option></NativeSelect>
+          <NativeSelect aria-label="Proficiency" {...form.register(`skills.${i}.level` as never)} value={form.watch(`skills.${i}.level` as `skills.${number}.level`)}>{SKILL_LEVELS.map((l) => <option key={l} value={l}>{l.charAt(0) + l.slice(1).toLowerCase()}</option>)}</NativeSelect>
+          <NativeSelect aria-label="Type" {...form.register(`skills.${i}.category` as never)} value={form.watch(`skills.${i}.category` as `skills.${number}.category`)}><option value="TECHNICAL">Technical skill</option><option value="TOOL">Tool</option></NativeSelect>
           <Button type="button" size="icon" variant="ghost" aria-label="Remove skill" onClick={() => rows.remove(i)}><Trash2 /></Button>
         </div>
       ))}
