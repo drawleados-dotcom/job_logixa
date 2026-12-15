@@ -32,7 +32,7 @@ const indexes: Partial<Record<PlaceKind, Index>> = {};
 
 function loadCountries() {
   countries ??= new Map(
-    fs.readFileSync(path.join(DIR, "countries.tsv"), "utf8").split("\n").filter(Boolean).map((l) => l.split("\t") as [string, string]),
+    fs.readFileSync(path.join(DIR, "countries.tsv"), "utf8").split(/\r?\n/).filter(Boolean).map((l) => l.split("\t") as [string, string]),
   );
   return countries;
 }
@@ -48,7 +48,7 @@ function load(kind: PlaceKind): Index {
   if (kind === "university") rows = universitiesOnly(load("college").rows, normalizePlace);
   else {
     const text = zlib.gunzipSync(fs.readFileSync(path.join(DIR, kind === "city" ? "cities.tsv.gz" : "colleges.tsv.gz"))).toString("utf8");
-    rows = text.split("\n").filter(Boolean).map((l) => l.split("\t"));
+    rows = text.split(/\r?\n/).filter(Boolean).map((l) => l.split("\t"));
   }
   const starts = new Int32Array(rows.length);
   let keys = "";
