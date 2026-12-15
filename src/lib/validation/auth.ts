@@ -34,7 +34,7 @@ export const registerSchema = z
     collegeName: optStr(200),
     collegeCity: optStr(200),
     university: optStr(200),
-    dateOfBirth: optStr(10),
+    dateOfBirth: optStr(20), // longer than a date, so a half-typed one (UNFINISHED_DATE) gets the message below
     gender: optStr(30),
     degree: optStr(60),
     branch: optStr(120),

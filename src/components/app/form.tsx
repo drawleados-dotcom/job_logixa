@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
+import { Controller, useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -8,6 +8,7 @@ import type { z } from "zod";
 import type { ActionResult } from "@/lib/action";
 import { Label } from "@/components/ui/label";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { DatePicker } from "@/components/app/date-picker";
 import { cn } from "@/lib/utils";
 
 /**
@@ -59,9 +60,21 @@ const err = (form: UseFormReturn<any, any, any>, name: string) => {
   return e?.message as string | undefined;
 };
 
-/** `checkOnBlur`: shows what's wrong as soon as they leave the field, then rechecks on every key until it's right. */
+/**
+ * `type="date"` is the themed date field and calendar, not the browser's.
+ * `checkOnBlur`: shows what's wrong as soon as they leave the field, then rechecks on every key until it's right.
+ */
 export function FInput<T extends FieldValues>({ form, name, label, hint, className, required, checkOnBlur, ...rest }: FP<T> & { checkOnBlur?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "form">) {
   const error = err(form, name);
+  if (rest.type === "date")
+    return (
+      <Field label={label} hint={hint} error={error} className={className} required={required}>
+        <Controller control={form.control} name={name as string} render={({ field }) => (
+          <DatePicker value={(field.value as string) ?? ""} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref} label={label}
+            min={rest.min as string | undefined} max={rest.max as string | undefined} disabled={rest.disabled} invalid={!!error} />
+        )} />
+      </Field>
+    );
   const field = form.register(name as string, {
     ...(rest.type === "number" ? { setValueAs: (v: unknown) => (v === "" || v == null ? undefined : Number(v)) } : {}),
     ...(checkOnBlur ? {
