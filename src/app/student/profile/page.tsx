@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  BadgeCheck, Briefcase, CalendarClock, CheckCircle2, ChevronDown, Code2, Download, Eye, FileText, Globe, Link2, Mail, MapPin, Phone, Star, Trash2, Wallet,
+  BadgeCheck, Briefcase, CalendarClock, CheckCircle2, ChevronDown, Code2, Download, Eye, FileText, Globe, Mail, MapPin, Phone, Star, Trash2, Wallet,
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getActor } from "@/lib/auth/current";
 import { profileCompletion } from "@/lib/services/student";
 import { MIN_SKILLS, MIN_PROJECTS, type StrengthSection, type StrengthSectionId } from "@/lib/profile-strength";
+import { CODING_URL, profileLinks } from "@/lib/profile-links";
 import { getAllSettings } from "@/lib/services/settings";
 import { assetUrl, privateUrl } from "@/lib/storage";
 import { deleteResumeAction, setDefaultResumeAction } from "@/server/actions/student";
@@ -15,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { HatchBar } from "@/components/ui/misc";
 import { TabsContent } from "@/components/ui/tabs";
 import { ActionButton } from "@/components/app/action-button";
+import { LinkIcon } from "@/components/app/link-icon";
 import { cn, formatDate, humanize, initials, schoolScore } from "@/lib/utils";
 import { EditDialog } from "./edit-dialog";
 import { AcademicForm, LinksForm, PersonalForm } from "./forms";
@@ -47,12 +49,6 @@ function sectionHint(s: StrengthSection) {
   if (s.optional) return `${s.label}: optional, not counted in your profile strength${s.done ? "" : ". Add when you can"}`;
   return s.missing.length ? `${s.label} ${s.percent}% · still to add: ${s.missing.join(", ")}` : `${s.label}: complete`;
 }
-
-const CODING_URL: Record<string, (h: string) => string> = {
-  LeetCode: (h) => `https://leetcode.com/u/${h}`, Codeforces: (h) => `https://codeforces.com/profile/${h}`, CodeChef: (h) => `https://www.codechef.com/users/${h}`,
-  HackerRank: (h) => `https://www.hackerrank.com/profile/${h}`, HackerEarth: (h) => `https://www.hackerearth.com/@${h}`, GeeksforGeeks: (h) => `https://www.geeksforgeeks.org/user/${h}`,
-  AtCoder: (h) => `https://atcoder.jp/users/${h}`, Kaggle: (h) => `https://www.kaggle.com/${h}`,
-};
 
 const JOINING: Record<string, string> = { IMMEDIATE: "Can join immediately", AFTER_GRADUATION: "Joins after graduation", NOTICE_PERIOD: "Joins after notice period" };
 const lakhs = (rupees: number) => +(rupees / 100_000).toFixed(2);
@@ -159,7 +155,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     : p.expectedSalaryMax != null && p.expectedSalaryMax !== p.expectedSalaryMin ? `₹${lakhs(p.expectedSalaryMin)} – ${lakhs(p.expectedSalaryMax)} LPA` : `₹${lakhs(p.expectedSalaryMin)} LPA`;
   const availability = p.availability === "FROM_DATE" ? (p.availableFrom ? `Available from ${formatDate(p.availableFrom)}` : "Available from a set date")
     : p.availability ? JOINING[p.availability] ?? humanize(p.availability) : null;
-  const linkCount = [p.linkedinUrl, p.githubUrl, p.websiteUrl].filter(Boolean).length;
+  const links = profileLinks(p);
+  const addedLinks = links.filter((l) => l.url);
   const who = [p.gender, p.dateOfBirth && `${age(p.dateOfBirth)} years`].filter(Boolean).join(", ");
 
   // Each missing item of the counted sections links to where it's filled in (the mobile number lives in Settings).
@@ -178,6 +175,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <h2 className="break-words font-display text-[1.9rem] font-medium leading-[1.1] tracking-tight">{actor.name}</h2>
               {who && <p className="mt-1 text-xs text-muted-foreground">{who}</p>}
               {p.degree && <span className="mt-3 w-fit max-w-full truncate rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm">{p.degree}{p.branch ? ` · ${p.branch}` : ""}</span>}
+              {addedLinks.length > 0 ? (
+                <ul aria-label="Links" className="mt-3 flex flex-wrap gap-2">
+                  {addedLinks.map(({ id, label, url }) => (
+                    <li key={id}>
+                      <a href={url!} target="_blank" rel="noreferrer" aria-label={label} title={label} className="flex h-8 w-8 items-center justify-center rounded-full bg-card shadow-sm transition-transform hover:scale-105"><LinkIcon id={id} className="h-4 w-4" /></a>
+                    </li>
+                  ))}
+                </ul>
+              ) : <a href="#links" data-open-form="" className="mt-3 w-fit text-xs font-medium text-brand-teal hover:underline">Add links</a>}
               {institution && <p className="mt-auto pt-3 text-xs text-muted-foreground">{institution}</p>}
             </div>
             <div aria-hidden="true" className="ml-5 w-[8.5rem] shrink-0" />
@@ -401,27 +407,18 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </TabsContent>
 
           <TabsContent value="links">
-            <Section id="links" title="Links" description="Your LinkedIn profile is required; GitHub and a website are optional but must be valid." action={<EditDialog title="Links" add={linkCount === 0} section="links"><LinksForm p={plain} /></EditDialog>}>
+            <Section id="links" title="Links" description="Your LinkedIn profile is required; the others are optional. Added links show on your profile card." action={<EditDialog title="Links" add={addedLinks.length === 0} section="links"><LinksForm p={plain} /></EditDialog>}>
               <ul className="grid gap-3 sm:grid-cols-2">
-                {([["LinkedIn", p.linkedinUrl, Link2], ["GitHub", p.githubUrl, Code2], ["Website / portfolio", p.websiteUrl, Globe]] as const).map(([label, url, Icon]) => (
-                  <li key={label} className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-primary"><Icon className="h-4 w-4" /></span>
-                    <div className="min-w-0">
+                {links.map(({ id, label, url }) => (
+                  <li key={id} className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card"><LinkIcon id={id} className="h-[18px] w-[18px]" /></span>
+                    <div className="min-w-0 flex-1">
                       <div className="text-xs text-muted-foreground">{label}</div>
-                      {url ? <a href={url} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-brand-teal hover:underline">{url.replace(/^https?:\/\/(www\.)?/, "")}</a> : <div className="text-sm text-muted-foreground">Not added</div>}
+                      {url ? <a href={url} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-brand-teal hover:underline">{(url.startsWith("/") ? env.appUrl + url : url).replace(/^https?:\/\/(www\.)?/, "")}</a> : <div className="text-sm text-muted-foreground">Not added</div>}
                     </div>
+                    {id === "portfolio" && <Link href="/student/portfolio" className="shrink-0 text-xs font-semibold text-primary hover:underline">Logixa portfolio</Link>}
                   </li>
                 ))}
-                <li className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal text-white"><Globe className="h-4 w-4" /></span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs text-muted-foreground">Logixa portfolio</div>
-                    {p.portfolioPublished && p.portfolioSlug
-                      ? <a href={`/p/${p.portfolioSlug}`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-brand-teal hover:underline">{`${env.appUrl.replace(/^https?:\/\//, "")}/p/${p.portfolioSlug}`}</a>
-                      : <div className="text-sm text-muted-foreground">Not published</div>}
-                  </div>
-                  <Link href="/student/portfolio" className="shrink-0 text-xs font-semibold text-primary hover:underline">Manage</Link>
-                </li>
               </ul>
             </Section>
           </TabsContent>

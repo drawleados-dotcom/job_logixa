@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { profileCompletion, updatePersonal, upsertSection } from "@/lib/services/student";
+import { profileCompletion, updateCodingProfiles, updatePersonal, upsertSection } from "@/lib/services/student";
 import { makeStudent, resetDb } from "./helpers";
 
 let student: Actor;
@@ -52,6 +52,29 @@ describe("Profile sections", () => {
     await expect(updatePersonal(student, { githubUrl: "github.com/priya" })).rejects.toThrow();
     await expect(updatePersonal(student, { githubUrl: "https://gitlab.com/priya" })).rejects.toThrow(/GitHub/);
     await expect(updatePersonal(student, { linkedinUrl: "https://example.com/in/priya" })).rejects.toThrow(/LinkedIn/);
+    await expect(updatePersonal(student, { facebookUrl: "https://example.com/priya" })).rejects.toThrow(/Facebook/);
+    await expect(updatePersonal(student, { hackerrankUrl: "https://leetcode.com/u/priya" })).rejects.toThrow(/HackerRank/);
+    await expect(updatePersonal(student, { leetcodeUrl: "https://leetcode.com/problems/two-sum" })).rejects.toThrow(/LeetCode/);
+    await expect(updatePersonal(student, { websiteUrl: "javascript:alert(1)" })).rejects.toThrow();
+  });
+
+  it("keeps HackerRank and LeetCode links in the coding profiles", async () => {
+    await updateCodingProfiles(student, { profiles: [{ platform: "LeetCode", handle: "priya", rating: 1850 }, { platform: "Codeforces", handle: "priya_cf" }] });
+    // The same username keeps its rating, other platforms are untouched, and a new one is added
+    await updatePersonal(student, { leetcodeUrl: "https://leetcode.com/u/priya/", hackerrankUrl: "https://www.hackerrank.com/profile/priya_hr", facebookUrl: "https://facebook.com/priya" });
+    let p = await profile();
+    expect(p.facebookUrl).toBe("https://facebook.com/priya");
+    expect(p.codingProfiles).toEqual([
+      { platform: "LeetCode", handle: "priya", url: "https://leetcode.com/u/priya/", rating: 1850 },
+      { platform: "Codeforces", handle: "priya_cf", url: null, rating: null },
+      { platform: "HackerRank", handle: "priya_hr", url: "https://www.hackerrank.com/profile/priya_hr", rating: null },
+    ]);
+    // A dialog that doesn't send them leaves them alone; sent empty, they are removed
+    await updatePersonal(student, { city: "Chennai" });
+    expect((await profile()).codingProfiles).toHaveLength(3);
+    await updatePersonal(student, { leetcodeUrl: "", hackerrankUrl: "" });
+    p = await profile();
+    expect(p.codingProfiles.map((c) => c.platform)).toEqual(["Codeforces"]);
   });
 
   it("records internships separately from jobs", async () => {

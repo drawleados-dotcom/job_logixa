@@ -8,6 +8,7 @@ import { useActionForm, Field, FInput, FSelect, FTextarea } from "@/components/a
 import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { personalSchema, academicSchema } from "@/lib/validation/student";
 import { updatePersonalAction, updateAcademicAction } from "@/server/actions/student";
+import { codingLink } from "@/lib/profile-links";
 import { formatDate } from "@/lib/utils";
 import { useCloseDialog } from "./edit-dialog";
 
@@ -55,18 +56,24 @@ export function PersonalForm({ p }: { p: any }) {
   );
 }
 
-/** LinkedIn, GitHub and a personal website or portfolio. */
+/** GitHub, HackerRank, LeetCode, LinkedIn, Facebook and a portfolio. HackerRank and LeetCode are also listed under Coding profiles. */
 export function LinksForm({ p }: { p: any }) {
   const close = useCloseDialog();
   const { form, onSubmit, pending } = useActionForm(personalSchema, updatePersonalAction, {
-    defaultValues: { linkedinUrl: s(p.linkedinUrl), githubUrl: s(p.githubUrl), websiteUrl: s(p.websiteUrl) } as never,
+    defaultValues: {
+      githubUrl: s(p.githubUrl), hackerrankUrl: s(codingLink(p.codingProfiles, "HackerRank")), leetcodeUrl: s(codingLink(p.codingProfiles, "LeetCode")),
+      linkedinUrl: s(p.linkedinUrl), facebookUrl: s(p.facebookUrl), websiteUrl: s(p.websiteUrl),
+    } as never,
     onSuccess: close,
   });
   return (
-    <form onSubmit={onSubmit} className="grid gap-4" noValidate>
-      <FInput form={form} name="linkedinUrl" label="LinkedIn" required type="url" placeholder="https://linkedin.com/in/your-name" />
+    <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
       <FInput form={form} name="githubUrl" label="GitHub" type="url" placeholder="https://github.com/your-name" />
-      <FInput form={form} name="websiteUrl" label="Website or portfolio" type="url" placeholder="https://" />
+      <FInput form={form} name="hackerrankUrl" label="HackerRank" type="url" placeholder="https://www.hackerrank.com/profile/your-name" />
+      <FInput form={form} name="leetcodeUrl" label="LeetCode" type="url" placeholder="https://leetcode.com/u/your-name" />
+      <FInput form={form} name="linkedinUrl" label="LinkedIn" required type="url" placeholder="https://linkedin.com/in/your-name" />
+      <FInput form={form} name="facebookUrl" label="Facebook" type="url" placeholder="https://facebook.com/your-name" />
+      <FInput form={form} name="websiteUrl" label="Portfolio" type="url" placeholder="https://your-site.com" />
       <Actions pending={pending} />
     </form>
   );

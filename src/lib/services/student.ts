@@ -13,10 +13,11 @@ import {
   academicSchema, achievementSchema, certificationSchema, codingProfilesSchema, educationSchema, experienceSchema, personalFields, personalSchema, preferencesSchema,
   privacySchema, projectSchema, resumeBuilderSchema, skillsSchema, studentOnboardingSchema, type ResumeBuilderInput,
 } from "../validation/student";
-import type { DocumentKind } from "@prisma/client";
+import type { CodingProfile, DocumentKind } from "@prisma/client";
 import { PLACEMENT_ROLES } from "../auth/guards";
 import { getSetting } from "./settings";
 import { profileStrength } from "../profile-strength";
+import { CODING_LINKS, withCodingLink, type CodingLinkField } from "../profile-links";
 
 /** Validates that a department/course belongs to the given college (prevents cross-tenant references). */
 async function validateAcademicRefs(tx: Tx, collegeId?: string | null, departmentId?: string | null, courseId?: string | null) {
@@ -78,14 +79,21 @@ export async function completeStudentOnboarding(actor: Actor | null, input: unkn
 
 /**
  * Personal details and links, edited in separate dialogs: only the fields a form sends are saved,
- * and a field sent empty is cleared. The name is the account's.
+ * and a field sent empty is cleared. The name is the account's. HackerRank and LeetCode links are
+ * saved in the coding profiles.
  */
 export async function updatePersonal(actor: Actor | null, input: unknown) {
   const { actor: a, studentId } = requireStudent(actor);
   const v = personalSchema.parse(input) as Record<string, unknown>;
   const sent = Object.keys(input && typeof input === "object" ? input : {}).filter((k) => k in personalFields.shape);
-  const { name, ...profile } = Object.fromEntries(sent.map((k) => [k, v[k] === "" ? null : v[k] ?? null])) as Record<string, unknown>;
+  const { name, hackerrankUrl, leetcodeUrl, ...profile } = Object.fromEntries(sent.map((k) => [k, v[k] === "" ? null : v[k] ?? null])) as Record<string, unknown>;
+  const codingLinks = Object.entries({ hackerrankUrl, leetcodeUrl }).filter(([, url]) => url !== undefined) as [CodingLinkField, string | null][];
   await db.$transaction(async (tx) => {
+    if (codingLinks.length) {
+      const { codingProfiles } = await tx.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { codingProfiles: true } });
+      const next = codingLinks.reduce<CodingProfile[]>((list, [field, url]) => withCodingLink(list, CODING_LINKS[field], url), codingProfiles);
+      profile.codingProfiles = { set: next };
+    }
     if (Object.keys(profile).length) await tx.studentProfile.update({ where: { id: studentId }, data: profile });
     if (typeof name === "string") await tx.user.update({ where: { id: a.id }, data: { name } });
   });

@@ -46,7 +46,7 @@ export type StrengthInput = {
   codingProfiles: { handle: string; url?: string | null }[];
   resumeTypes: string[];
   documentCount: number;
-  linkedinUrl?: string | null; githubUrl?: string | null; websiteUrl?: string | null;
+  linkedinUrl?: string | null; githubUrl?: string | null; facebookUrl?: string | null; websiteUrl?: string | null;
 };
 
 /**
@@ -74,13 +74,16 @@ export function isHttpUrl(v: string) {
     return (u.protocol === "https:" || u.protocol === "http:") && u.hostname.includes(".");
   } catch { return false; }
 }
-const onHost = (v: string, host: string) => {
+export const onHost = (v: string, host: string) => {
   try { const h = new URL(v).hostname.toLowerCase(); return h === host || h.endsWith(`.${host}`); } catch { return false; }
 };
 /** A LinkedIn profile URL (linkedin.com/in/…). */
 export const isLinkedInUrl = (v: string) => isHttpUrl(v) && onHost(v, "linkedin.com") && /^\/in\/[^/]+/i.test(new URL(v).pathname);
 /** A GitHub profile or repository URL. */
 export const isGitHubUrl = (v: string) => isHttpUrl(v) && onHost(v, "github.com") && new URL(v).pathname.replace(/\//g, "").length > 0;
+
+/** A Facebook profile or page URL. */
+export const isFacebookUrl = (v: string) => isHttpUrl(v) && (onHost(v, "facebook.com") || onHost(v, "fb.com")) && new URL(v).pathname.replace(/\//g, "").length > 0;
 
 /** The inputs of one experience entry that count: End date doesn't apply while working there; "What you did" is optional. */
 export function experienceInputs(e: Experience): [string, boolean][] {
@@ -155,10 +158,13 @@ export function profileStrength(p: StrengthInput): { percent: number; sections: 
 
   const resume = section("resume", [["Resume", p.resumeTypes.some((t) => RESUME_TYPES.includes(t))]]);
 
-  // LinkedIn is the required link. GitHub and a website are optional: not counted, but a filled one must be valid.
-  const badOptional = (p.githubUrl && !isGitHubUrl(p.githubUrl)) || (p.websiteUrl && !isHttpUrl(p.websiteUrl));
+  // LinkedIn is the required link. GitHub, Facebook and a portfolio are optional: not counted, but a filled
+  // one must be valid. HackerRank and LeetCode links are coding profiles (the Coding section).
+  const badOptional = p.githubUrl && !isGitHubUrl(p.githubUrl) ? "A valid GitHub link"
+    : p.facebookUrl && !isFacebookUrl(p.facebookUrl) ? "A valid Facebook link"
+    : p.websiteUrl && !isHttpUrl(p.websiteUrl) ? "A valid portfolio link" : null;
   const links = section("links", [["LinkedIn profile", !!p.linkedinUrl && isLinkedInUrl(p.linkedinUrl)]], !badOptional);
-  if (badOptional) { links.missing.push(p.githubUrl && !isGitHubUrl(p.githubUrl) ? "A valid GitHub link" : "A valid website link"); if (links.status === "done") links.status = "partial"; }
+  if (badOptional) { links.missing.push(badOptional); if (links.status === "done") links.status = "partial"; }
 
   // Optional: never counted. Coding is green once added; Documents are red as a reminder until one is uploaded.
   const codingCount = p.codingProfiles.filter((c) => c.handle.trim() && (!c.url || isHttpUrl(c.url))).length;

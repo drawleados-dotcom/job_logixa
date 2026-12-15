@@ -587,7 +587,8 @@ model StudentProfile {
   country              String?
   linkedinUrl          String?
   githubUrl            String?
-  websiteUrl           String?
+  facebookUrl          String?
+  websiteUrl           String? // own website or portfolio. HackerRank and LeetCode links are in codingProfiles
   // college link
   collegeId            String?
   collegeLinkStatus    CollegeLinkStatus @default(NONE)

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { optStr, optUrl } from "./org";
-import { isGitHubUrl, isLinkedInUrl } from "../profile-strength";
+import { isFacebookUrl, isGitHubUrl, isHttpUrl, isLinkedInUrl } from "../profile-strength";
+import { codingHandle } from "../profile-links";
 
 const list = z
   .union([z.string(), z.array(z.string())])
@@ -49,12 +50,20 @@ export const personalFields = z.object({
   country: optStr(100),
   linkedinUrl: optUrl,
   githubUrl: optUrl,
+  facebookUrl: optUrl,
   websiteUrl: optUrl,
+  // Saved as the student's coding profiles (CODING_LINKS)
+  hackerrankUrl: optUrl,
+  leetcodeUrl: optUrl,
   fresher: z.boolean().optional(),
 });
 export const personalSchema = personalFields.superRefine((v, ctx) => {
   if (v.linkedinUrl && !isLinkedInUrl(v.linkedinUrl)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["linkedinUrl"], message: "Enter your LinkedIn profile URL (linkedin.com/in/…)" });
   if (v.githubUrl && !isGitHubUrl(v.githubUrl)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["githubUrl"], message: "Enter your GitHub URL (github.com/…)" });
+  if (v.facebookUrl && !isFacebookUrl(v.facebookUrl)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["facebookUrl"], message: "Enter your Facebook URL (facebook.com/…)" });
+  if (v.websiteUrl && !isHttpUrl(v.websiteUrl)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["websiteUrl"], message: "Enter a valid URL (https://…)" });
+  if (v.hackerrankUrl && !codingHandle("HackerRank", v.hackerrankUrl)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["hackerrankUrl"], message: "Enter your HackerRank profile URL (hackerrank.com/profile/…)" });
+  if (v.leetcodeUrl && !codingHandle("LeetCode", v.leetcodeUrl)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["leetcodeUrl"], message: "Enter your LeetCode profile URL (leetcode.com/u/…)" });
 });
 
 export const academicSchema = z.object({
