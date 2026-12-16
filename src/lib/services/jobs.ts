@@ -333,7 +333,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   return { total, counts, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
 }
 
-/** The Job Preferences page: saved preferences, suggestions taken from open jobs, and how many jobs match. */
+/** My Profile → Job preferences: saved preferences, suggestions taken from open jobs, and how many jobs match. */
 export async function getJobPreferences(actor: Actor | null) {
   const { studentId } = requireStudent(actor);
   const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });

@@ -93,7 +93,7 @@ export default async function StudentDashboard() {
 
         <Tile title="Eligible jobs" icon={Sparkles} count={d.jobs.total} href="/student/jobs" linkLabel="See all eligible jobs" className="md:col-span-2 xl:col-span-7 2xl:col-span-8">
           {jobs.length === 0 ? (
-            <Empty href="/student/preferences" action="Edit job preferences">No open jobs you&apos;re eligible for right now. Adding roles and skills to your preferences can bring up more.</Empty>
+            <Empty href="/student/profile#preferences" action="Edit job preferences">No open jobs you&apos;re eligible for right now. Adding roles and skills to your preferences can bring up more.</Empty>
           ) : (
             <ul className="space-y-1">
               {jobs.map((j, i) => (

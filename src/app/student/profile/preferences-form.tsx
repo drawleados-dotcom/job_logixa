@@ -7,7 +7,6 @@ import { preferencesSchema } from "@/lib/validation/student";
 import { updatePreferencesAction } from "@/server/actions/student";
 import { useActionForm, Field, FInput, FSelect } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { inputClass } from "@/components/ui/input";
 import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { cn } from "@/lib/utils";
@@ -143,15 +142,13 @@ function Choices({ value, onChange, options, label }: { value: string[]; onChang
 
 function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <Card>
-      <CardContent className="space-y-5 p-6">
-        <div>
-          <h2 className="font-semibold">{title}</h2>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
-        {children}
-      </CardContent>
-    </Card>
+    <div className="space-y-5 border-t pt-6">
+      <div>
+        <h3 className="font-semibold">{title}</h3>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      {children}
+    </div>
   );
 }
 
@@ -178,56 +175,52 @@ export function PreferencesForm({ prefs: p, suggestions, matching }: { prefs: Pr
   const availability: unknown = form.watch("availability" as never);
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className="space-y-6">
-        <Section title="What you're looking for" description="Find Jobs shows jobs in these roles; other roles count as not eligible. Add every role you'd take.">
-          <Field label="Job roles" error={err("preferredRoles")}>{tags("preferredRoles", "Job roles", "e.g. Software Engineer, Data Analyst", suggestions.roles)}</Field>
-          <Field label="Job types" error={err("preferredJobTypes")} hint="The types you pick rank higher. Leave all off if you have no preference.">{choices("preferredJobTypes", "Job types", JOB_TYPES)}</Field>
-          <Field label="Work mode" error={err("preferredWorkModes")} hint="The modes you pick rank higher. Leave all off if you have no preference.">{choices("preferredWorkModes", "Work mode", WORK_MODES)}</Field>
-        </Section>
-
-        <Section title="Where you want to work" description="A remote job counts as being in any location.">
-          <Field label="Locations" error={err("preferredLocations")}>{tags("preferredLocations", "Locations", "Search any city in the world, or Remote", suggestions.locations)}</Field>
-        </Section>
-
-        <Section title="Skills and experience" description="The more of a job's skills you have, the higher its match rate. You're eligible for jobs above a 50% match.">
-          <Field label="Skills" error={err("skills")} hint="The same skills as in My Profile, where you can set how good you are at each.">
-            {tags("skills", "Skills", "e.g. React, SQL, Python", suggestions.skills)}
-          </Field>
-          <FSelect form={form} name="totalExperienceYears" label="Years of experience" options={experienceOptions(p.totalExperienceYears)} className="max-w-xs" hint="Jobs that need more experience than this are left out." />
-        </Section>
-
-        <Section title="Salary and availability" description="Jobs paying less than your minimum rank lower; jobs that don't state a salary aren't affected.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FSelect form={form} name="expectedSalaryMin" label="Expected salary – minimum (per year)" placeholder="No minimum" options={salaryOptions(p.expectedSalaryMin)} />
-            <FSelect form={form} name="expectedSalaryMax" label="Expected salary – maximum (per year)" placeholder="No maximum" options={salaryOptions(p.expectedSalaryMax)} />
-            <FSelect form={form} name="availability" label="Available to join" placeholder="Select" options={[{ value: "IMMEDIATE", label: "Immediately" }, { value: "AFTER_GRADUATION", label: "After graduation" }, { value: "NOTICE_PERIOD", label: "After notice period" }, { value: "FROM_DATE", label: "From a date" }]} />
-            {availability === "FROM_DATE" && <FInput form={form} name="availableFrom" label="Available from" type="date" />}
+    <form onSubmit={onSubmit} noValidate className="space-y-6">
+      <div className="flex flex-col gap-4 rounded-2xl bg-muted/70 px-4 py-4 sm:flex-row sm:items-center">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-primary"><Sparkles className="h-4 w-4" /></span>
+        {matching == null ? (
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold">Get jobs picked for you</div>
+            <p className="text-sm text-muted-foreground">Add a role, location or a few skills and save. Find Jobs will then show the jobs that fit you first.</p>
           </div>
-        </Section>
-
-        <Button type="submit" loading={pending}>Save preferences</Button>
+        ) : (
+          <>
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold">{matching} open job{matching === 1 ? " matches" : "s match"} your preferences</div>
+              <p className="text-sm text-muted-foreground">Save after changing anything to update this.</p>
+            </div>
+            <Button asChild variant="outline" size="sm" className="shrink-0"><Link href="/student/jobs?view=recommended">See recommended jobs <ArrowRight /></Link></Button>
+          </>
+        )}
       </div>
 
-      <aside className="lg:sticky lg:top-20 lg:self-start">
-        <Card>
-          <CardContent className="space-y-3 p-6">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary"><Sparkles className="h-4 w-4" /></div>
-            {matching == null ? (
-              <>
-                <h2 className="font-semibold">Get jobs picked for you</h2>
-                <p className="text-sm text-muted-foreground">Add a role, location or a few skills and save. Find Jobs will then show the jobs that fit you first.</p>
-              </>
-            ) : (
-              <>
-                <h2 className="font-semibold"><span className="text-2xl">{matching}</span> open job{matching === 1 ? "" : "s"} match your preferences</h2>
-                <p className="text-sm text-muted-foreground">Recommended for you on Find Jobs, best matches first. Save after changing anything to update it.</p>
-                <Button asChild variant="outline" className="w-full"><Link href="/student/jobs?view=recommended">See recommended jobs <ArrowRight /></Link></Button>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </aside>
+      <Section title="What you're looking for" description="Find Jobs shows jobs in these roles; other roles count as not eligible. Add every role you'd take.">
+        <Field label="Job roles" error={err("preferredRoles")}>{tags("preferredRoles", "Job roles", "e.g. Software Engineer, Data Analyst", suggestions.roles)}</Field>
+        <Field label="Job types" error={err("preferredJobTypes")} hint="The types you pick rank higher. Leave all off if you have no preference.">{choices("preferredJobTypes", "Job types", JOB_TYPES)}</Field>
+        <Field label="Work mode" error={err("preferredWorkModes")} hint="The modes you pick rank higher. Leave all off if you have no preference.">{choices("preferredWorkModes", "Work mode", WORK_MODES)}</Field>
+      </Section>
+
+      <Section title="Where you want to work" description="A remote job counts as being in any location.">
+        <Field label="Locations" error={err("preferredLocations")}>{tags("preferredLocations", "Locations", "Search any city in the world, or Remote", suggestions.locations)}</Field>
+      </Section>
+
+      <Section title="Skills and experience" description="The more of a job's skills you have, the higher its match rate. You're eligible for jobs above a 50% match.">
+        <Field label="Skills" error={err("skills")} hint="The same skills as in the Skills tab, where you can set how good you are at each.">
+          {tags("skills", "Skills", "e.g. React, SQL, Python", suggestions.skills)}
+        </Field>
+        <FSelect form={form} name="totalExperienceYears" label="Years of experience" options={experienceOptions(p.totalExperienceYears)} className="max-w-xs" hint="Jobs that need more experience than this are left out." />
+      </Section>
+
+      <Section title="Salary and availability" description="Jobs paying less than your minimum rank lower; jobs that don't state a salary aren't affected.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FSelect form={form} name="expectedSalaryMin" label="Expected salary – minimum (per year)" placeholder="No minimum" options={salaryOptions(p.expectedSalaryMin)} />
+          <FSelect form={form} name="expectedSalaryMax" label="Expected salary – maximum (per year)" placeholder="No maximum" options={salaryOptions(p.expectedSalaryMax)} />
+          <FSelect form={form} name="availability" label="Available to join" placeholder="Select" options={[{ value: "IMMEDIATE", label: "Immediately" }, { value: "AFTER_GRADUATION", label: "After graduation" }, { value: "NOTICE_PERIOD", label: "After notice period" }, { value: "FROM_DATE", label: "From a date" }]} />
+          {availability === "FROM_DATE" && <FInput form={form} name="availableFrom" label="Available from" type="date" />}
+        </div>
+      </Section>
+
+      <Button type="submit" loading={pending}>Save preferences</Button>
     </form>
   );
 }

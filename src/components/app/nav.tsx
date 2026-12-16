@@ -3,7 +3,7 @@ import {
   LayoutDashboard, User, FileText, FolderKanban, Search, KanbanSquare, CalendarClock, BadgeCheck, GraduationCap, Briefcase,
   Users, BarChart3, Building2, Settings, Handshake, CalendarDays, Layers, ScrollText, LifeBuoy, CreditCard,
   ClipboardList, Mail, School, UserCog, Megaphone, BadgeCheckIcon, Scale, FileText as FileTextIcon, KeyRound, Inbox, Newspaper, FileSpreadsheet,
-  SlidersHorizontal, Bookmark,
+  Bookmark,
 } from "lucide-react";
 
 /** `superOnly` items are hidden from Platform Admins (pages and actions are also guarded server-side). */
@@ -28,7 +28,6 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     ] },
     { section: "My career", items: [
       { href: "/student/profile", label: "My Profile", icon: User },
-      { href: "/student/preferences", label: "Job Preferences", icon: SlidersHorizontal },
       { href: "/student/resumes", label: "Resumes", icon: FileText },
       { href: "/student/portfolio", label: "Portfolio", icon: FolderKanban },
     ] },
@@ -123,7 +122,7 @@ function pick(portal: Portal, hrefs: string[]): NavItem[] {
 
 /** The account menu (avatar, top right), in groups separated by a divider. */
 export const ACCOUNT_MENU: Record<Portal, NavItem[][]> = {
-  student: [pick("student", ["/student/support", "/student/settings"])], // applications, preferences and resumes are in the sidebar
+  student: [pick("student", ["/student/support", "/student/settings"])], // applications, profile and resumes are in the sidebar
   company: [pick("company", ["/company/profile", "/company/team"]), pick("company", ["/company/support", "/company/settings"])],
   college: [pick("college", ["/college/profile", "/college/team"]), pick("college", ["/college/support", "/college/settings"])],
   admin: [], // keeps the single "Account settings" link

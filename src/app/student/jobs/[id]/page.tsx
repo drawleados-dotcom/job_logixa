@@ -92,7 +92,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
                   </li>
                 ))}
               </ul>
-              <Link href="/student/preferences" className="mt-3 inline-block text-xs font-semibold text-brand-teal hover:underline">Based on your job preferences</Link>
+              <Link href="/student/profile#preferences" className="mt-3 inline-block text-xs font-semibold text-brand-teal hover:underline">Based on your job preferences</Link>
             </div>
           )}
 

@@ -85,7 +85,7 @@ export const academicSchema = z.object({
   activeBacklogs: optInt(0, 50),
 });
 
-/** Job Preferences page; Find Jobs recommends jobs from these (see services/job-match). */
+/** My Profile → Job preferences; Find Jobs recommends jobs from these (see services/job-match). */
 export const preferencesSchema = z.object({
   skills: list,
   preferredRoles: list,

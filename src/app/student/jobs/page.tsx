@@ -46,13 +46,13 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         title="Find Jobs"
         crumb={CRUMB[tab]}
         description={recommended ? `${roles} you're eligible for${filtered ? ", matching your filters" : ""}` : searching || filtered ? `${roles} matching your ${searching ? "search" : "filters"}` : roles}
-        actions={<Button asChild variant="outline"><Link href="/student/preferences"><SlidersHorizontal /> Job preferences</Link></Button>}
+        actions={<Button asChild variant="outline"><Link href="/student/profile#preferences"><SlidersHorizontal /> Job preferences</Link></Button>}
       />
       {!actor!.phoneVerified && <VerifyMobile />}
       {!res.hasPreferences && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-primary px-6 py-5 text-sm text-primary-foreground">
           <span className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal"><Sparkles className="h-5 w-5" /></span> Tell us the role, location, skills and salary you want, and Find Jobs will show the jobs that fit you first.</span>
-          <Button asChild variant="accent"><Link href="/student/preferences">Set job preferences</Link></Button>
+          <Button asChild variant="accent"><Link href="/student/profile#preferences">Set job preferences</Link></Button>
         </div>
       )}
 
@@ -95,7 +95,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <EmptyState icon={Undo2} title="No withdrawn applications" description="Applications you withdraw are listed here." />
         ) : recommended ? (
           <EmptyState icon={Sparkles} title="No open jobs you're eligible for right now" description="Add more roles or skills to your job preferences, or search to see every job, including ones you aren't eligible for."
-            action={<Button asChild><Link href="/student/preferences">Edit job preferences</Link></Button>} />
+            action={<Button asChild><Link href="/student/profile#preferences">Edit job preferences</Link></Button>} />
         ) : tab === "recommended" && !searching ? (
           <EmptyState icon={Sparkles} title="No open jobs you're eligible for right now" description="Search to see every open job, including ones you aren't eligible for." />
         ) : (

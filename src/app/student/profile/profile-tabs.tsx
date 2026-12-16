@@ -62,7 +62,8 @@ export function ProfileTabs({ tabs, sectionTab, children }: { tabs: { value: str
   return (
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList variant="boxes" aria-label="Profile sections">
-        {tabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
+        {/* Tighter just above xl, where the side column leaves too little room for every tab. */}
+        {tabs.map((t) => <TabsTrigger key={t.value} value={t.value} className="xl:max-[1365px]:px-2.5">{t.label}</TabsTrigger>)}
       </TabsList>
       {children}
     </Tabs>

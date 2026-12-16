@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getActor } from "@/lib/auth/current";
 import { profileCompletion } from "@/lib/services/student";
+import { getJobPreferences } from "@/lib/services/jobs";
 import { MIN_SKILLS, MIN_PROJECTS, type StrengthSectionId } from "@/lib/profile-strength";
 import { profileLinks } from "@/lib/profile-links";
 import { degreeBranches, getAllSettings } from "@/lib/services/settings";
@@ -19,6 +20,7 @@ import { formatDate, humanize, schoolScore } from "@/lib/utils";
 import { EditDialog } from "./edit-dialog";
 import { AcademicForm, LinksForm, PersonalForm } from "./forms";
 import { SkillsEditor } from "./skills";
+import { PreferencesForm } from "./preferences-form";
 import { ProfileCard } from "./profile-card";
 import { ProfileTabs } from "./profile-tabs";
 import { ShareCard } from "./share-card";
@@ -27,12 +29,12 @@ import { OptOutToggle } from "./opt-out";
 import { AchievementList, CertificationList, EducationList, ExperienceList, ProjectList } from "./sections";
 
 /** Old ?tab= links (notifications, emails) land on the matching section. */
-const TAB_SECTION: Record<string, string> = { personal: "personal", academic: "academic", education: "academic", skills: "skills", experience: "experience", certifications: "experience", achievements: "experience" };
+const TAB_SECTION: Record<string, string> = { personal: "personal", academic: "academic", education: "academic", skills: "skills", experience: "experience", certifications: "experience", achievements: "experience", preferences: "preferences" };
 
 /** Which tab holds each section (for #section links). */
 const SECTION_TAB: Record<string, string> = {
   top: "overview", personal: "overview", academic: "academic", skills: "skills",
-  experience: "experience", projects: "experience", certifications: "experience", links: "links",
+  experience: "experience", projects: "experience", certifications: "experience", links: "links", preferences: "preferences",
 };
 
 const JOINING: Record<string, string> = { IMMEDIATE: "Can join immediately", AFTER_GRADUATION: "Joins after graduation", NOTICE_PERIOD: "Joins after notice period" };
@@ -96,13 +98,12 @@ const AddLink = ({ href, children }: { href: string; children: React.ReactNode }
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string; setup?: string }> }) {
   const actor = (await getActor())!;
   const { tab, setup } = await searchParams;
-  if (tab === "preferences") redirect("/student/preferences");
   if (tab) redirect(`/student/profile#${TAB_SECTION[tab] ?? "top"}`);
   const studentId = actor.studentId!;
   // A new student lands here straight after sign-up; once they have seen it, later sign-ins open the dashboard.
   await db.user.updateMany({ where: { id: actor.id, onboardedAt: null }, data: { onboardedAt: new Date() } });
 
-  const [p, colleges, completion, settings, avatar] = await Promise.all([
+  const [p, colleges, completion, settings, avatar, jobPrefs] = await Promise.all([
     db.studentProfile.findUniqueOrThrow({
       where: { id: studentId },
       include: {
@@ -119,6 +120,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     profileCompletion(studentId),
     getAllSettings(),
     assetUrl(actor.avatarKey),
+    getJobPreferences(actor),
   ]);
   // Client forms get plain JSON (dates as strings).
   const plain = JSON.parse(JSON.stringify({ ...p, name: actor.name }));
@@ -186,8 +188,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <InfoRow icon={MapPin}>{place || <AddLink href="#personal">Add location</AddLink>}</InfoRow>
             <InfoRow icon={Phone}>{actor.phone ? <>{actor.phone}<Verified ok={actor.phoneVerified} fix="/student/settings#mobile" /></> : <AddLink href="/student/settings#mobile">Add mobile number</AddLink>}</InfoRow>
             <InfoRow icon={Mail}>{actor.email}<Verified ok={actor.emailVerified} fix="/student/settings" /></InfoRow>
-            <InfoRow icon={CalendarClock}>{availability ?? <AddLink href="/student/preferences">Add when you can join</AddLink>}</InfoRow>
-            <InfoRow icon={Wallet}>{salary ? `${salary} expected` : <AddLink href="/student/preferences">Add expected salary</AddLink>}</InfoRow>
+            <InfoRow icon={CalendarClock}>{availability ?? <AddLink href="#preferences">Add when you can join</AddLink>}</InfoRow>
+            <InfoRow icon={Wallet}>{salary ? `${salary} expected` : <AddLink href="#preferences">Add expected salary</AddLink>}</InfoRow>
             <InfoRow icon={Briefcase}>{years > 0 ? `${years} year${years === 1 ? "" : "s"} experience` : "Fresher"}</InfoRow>
           </div>
         </details>
@@ -197,7 +199,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <div className="min-w-0">
         <ProfileTabs
           sectionTab={SECTION_TAB}
-          tabs={[{ value: "overview", label: "Overview" }, { value: "academic", label: "Academic" }, { value: "skills", label: "Skills" }, { value: "experience", label: "Experience" }, { value: "links", label: "Links" }]}
+          tabs={[{ value: "overview", label: "Overview" }, { value: "academic", label: "Academic" }, { value: "skills", label: "Skills" }, { value: "experience", label: "Experience" }, { value: "links", label: "Links" }, { value: "preferences", label: "Job preferences" }]}
         >
           <TabsContent value="overview" className="space-y-5">
             <Section id="personal" title="Personal details" description="Your name, photo, location and contact details." action={<EditDialog title="Personal details" wide section="personal"><PersonalForm p={plain} /></EditDialog>}>
@@ -294,6 +296,21 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                   </li>
                 ))}
               </ul>
+            </Section>
+          </TabsContent>
+
+          <TabsContent value="preferences">
+            <Section id="preferences" title="Job preferences" description="Tell us what you're looking for. Find Jobs uses this to recommend the jobs that fit you.">
+              <PreferencesForm
+                matching={jobPrefs.matching}
+                suggestions={jobPrefs.suggestions}
+                prefs={{
+                  preferredRoles: p.preferredRoles, preferredLocations: p.preferredLocations, skills: p.skills,
+                  preferredWorkModes: p.preferredWorkModes, preferredJobTypes: p.preferredJobTypes ?? [],
+                  totalExperienceYears: p.totalExperienceYears, expectedSalaryMin: p.expectedSalaryMin, expectedSalaryMax: p.expectedSalaryMax,
+                  availability: p.availability, availableFrom: p.availableFrom?.toISOString() ?? null,
+                }}
+              />
             </Section>
           </TabsContent>
         </ProfileTabs>
