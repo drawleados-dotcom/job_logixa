@@ -173,8 +173,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </div>
       </section>
 
-      <ShareCard published={p.portfolioPublished} slug={p.portfolioSlug} baseUrl={`${env.appUrl}/p/`} />
-
       {/* ───── Left: identity, basic information ───── */}
       <aside className="space-y-3 xl:sticky xl:top-24 xl:self-start">
         <ProfileCard p={p} name={actor.name} avatar={avatar} plain={plain} linksHref="#links" />
@@ -218,6 +216,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 ["Country", p.country],
               ]} />
             </Section>
+            <ShareCard published={p.portfolioPublished} slug={p.portfolioSlug} baseUrl={`${env.appUrl}/p/`} />
           </TabsContent>
 
           <TabsContent value="academic">

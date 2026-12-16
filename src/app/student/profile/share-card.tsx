@@ -22,7 +22,7 @@ export function ShareCard({ published, slug, baseUrl }: { published: boolean; sl
     catch { toast.error("Couldn't copy the link. Select it and copy it yourself."); }
   };
   return (
-    <section aria-labelledby="share" className="panel p-5 sm:p-6 xl:col-span-2">
+    <section aria-labelledby="share" className="panel p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/[0.07] text-primary"><Link2 aria-hidden="true" className="h-5 w-5" /></span>
