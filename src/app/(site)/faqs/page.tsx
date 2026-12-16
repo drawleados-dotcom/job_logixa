@@ -3,13 +3,13 @@ import Link from "next/link";
 import { publicContent } from "@/lib/services/platform";
 import { DEFAULT_FAQS } from "@/lib/site-content";
 
-export const metadata: Metadata = { title: "FAQs", description: "Frequently asked questions about Logixa." };
+export const metadata: Metadata = { title: "FAQs", description: "Frequently asked questions about Grad2Prof." };
 
 const GROUPS = [
   { key: "GENERAL", label: "General" },
   { key: "STUDENT", label: "Students" },
   { key: "COLLEGE", label: "Colleges" },
-  { key: "EMPLOYER", label: "Employers" },
+  { key: "EMPLOYER", label: "Corporates" },
 ] as const;
 
 export default async function Faqs() {

@@ -5,7 +5,7 @@ import { Menu, X } from "lucide-react";
 
 export function MobileNav({ links, dashboard }: { links: { href: string; label: string }[]; dashboard: string | null }) {
   const [open, setOpen] = React.useState(false);
-  const signIns: [string, string][] = dashboard ? [[dashboard, "My dashboard"]] : [["/login?as=student", "Student sign in"], ["/login?as=company", "Employer sign in"], ["/login?as=college", "College sign in"], ["/register?type=STUDENT", "Create an account"]];
+  const signIns: [string, string][] = dashboard ? [[dashboard, "My dashboard"]] : [["/login?as=student", "Student sign in"], ["/login?as=company", "Corporate sign in"], ["/login?as=college", "College sign in"], ["/register?type=STUDENT", "Create an account"]];
   return (
     <div className="ml-auto sm:ml-0 lg:hidden">
       <button onClick={() => setOpen(!open)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} className="icon-btn h-12 w-12">{open ? <X /> : <Menu />}</button>

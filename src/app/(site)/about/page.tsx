@@ -6,7 +6,7 @@ import { ArrowLink, CtaBand, Eyebrow, PageHero } from "@/components/site/marketi
 import { Button } from "@/components/ui/button";
 import { SITE_IMAGES } from "@/lib/site-images";
 
-export const metadata: Metadata = { title: "About us", description: "About Logixa: campus recruitment, employment and career readiness." };
+export const metadata: Metadata = { title: "About us", description: "Grad2Prof is a subsidiary of Logixa Technologies, established with a vision to bridge the gap between education and employment." };
 
 const OBJECTIVES = [
   "Simplify and digitize campus recruitment",
@@ -21,14 +21,14 @@ export default function About() {
   const credits = [...new Set(Object.values(SITE_IMAGES).map((i) => i.credit))];
   return (
     <>
-      <PageHero eyebrow="About Logixa" title="One ecosystem for students, colleges and employers." image={SITE_IMAGES.friends}
-        intro="Logixa is a campus recruitment, employment and career-readiness platform. We bring recruitment, internships and placement management together so talented students reach the right opportunities, and colleges and employers can see every step."
+      <PageHero eyebrow="About Grad2Prof" title="One ecosystem for students, colleges and corporates." image={SITE_IMAGES.friends}
+        intro="Grad2Prof is a subsidiary of Logixa Technologies, established with a vision to bridge the gap between education and employment. We connect students, educational institutions, training providers and corporates through an integrated platform focused on skill development, practical learning, internships and recruitment opportunities."
         actions={<><ArrowLink href="/register?type=STUDENT">Create an account</ArrowLink><Button asChild size="lg" variant="outline"><Link href="/contact">Contact us</Link></Button></>} />
 
       <section className="mx-auto max-w-[1320px] px-3 py-20 sm:px-4">
         <div className="grid gap-3 lg:grid-cols-2">
           <div className="panel p-7 md:p-10">
-            <Eyebrow>Our goals</Eyebrow>
+            <Eyebrow>Our Mission</Eyebrow>
             <h2 className="mt-4 font-display text-3xl font-medium tracking-tight md:text-4xl">What we set out to do</h2>
             <ul className="mt-6 space-y-2.5">
               {OBJECTIVES.map((o) => <li key={o} className="flex items-center gap-3 rounded-full bg-muted px-4 py-2.5 text-sm"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-teal text-white"><Check className="h-3.5 w-3.5" /></span>{o}</li>)}
@@ -38,7 +38,7 @@ export default function About() {
             {[
               { icon: GraduationCap, t: "Students", d: "Build verified profiles, discover jobs and internships, and track progress to employment." },
               { icon: School, t: "Colleges", d: "Manage student records, placement drives, policies and outcomes." },
-              { icon: Building2, t: "Employers", d: "Post roles, screen and interview applicants, and issue offers." },
+              { icon: Building2, t: "Corporates", d: "Post roles, screen and interview applicants, and issue offers." },
             ].map((c, i) => (
               <div key={c.t} className={`flex items-start gap-5 rounded-[2rem] p-7 ${i === 0 ? "bg-primary text-primary-foreground" : "panel"}`}>
                 <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${i === 0 ? "bg-brand-teal text-white" : "bg-brand-teal/10 text-brand-teal"}`}><c.icon className="h-5 w-5" /></span>
@@ -59,12 +59,12 @@ export default function About() {
             <h2 className="font-display text-3xl font-medium tracking-tight md:text-4xl">Trust, by design.</h2>
             <p>Every employer and college is verified before it can post jobs or run drives. Students verify their email and mobile number, and their college confirms their enrolment and academic record. Role-based access means each person sees only what their organization and role allow.</p>
             <p>Live projects, industry training and career-readiness programs are coming next. Taking part in them will always be optional: buying training is never a condition for applying to ordinary jobs.</p>
-            <p className="text-muted-foreground">Logixa is built by the Logixa team (IT services · staffing · lead generation).</p>
+            <p className="text-muted-foreground">Backed by Logixa Technologies, Grad2Prof aims to build meaningful industry connections and create pathways for students to transition successfully from classrooms to professional careers.</p>
           </div>
         </div>
       </section>
 
-      <CtaBand title="Join students, colleges and employers on Logixa." href="/register?type=STUDENT" label="Create an account" />
+      <CtaBand title="Join students, colleges and corporates on Grad2Prof." href="/register?type=STUDENT" label="Create an account" />
       <p className="mx-auto mt-6 max-w-[1320px] px-6 text-xs text-muted-foreground">Photos on this site are from Unsplash, by {credits.join(", ")}.</p>
     </>
   );

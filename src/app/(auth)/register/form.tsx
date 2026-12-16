@@ -20,7 +20,7 @@ import { ConnectGoogle, SocialConnected } from "./social-connect";
 
 const INTRO = {
   STUDENT: { title: "Create your student account", desc: "Find jobs & internships" },
-  COMPANY: { title: "Create your employer account", desc: "Hire talent" },
+  COMPANY: { title: "Create your corporate account", desc: "Hire talent" },
   COLLEGE: { title: "Create your college account", desc: "Manage placements" },
 } as const;
 
@@ -124,7 +124,7 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
 
   // College: Logixa partner colleges first, then colleges worldwide, or a name typed by hand.
   const partners: PlaceOption[] = React.useMemo(
-    () => colleges.map((c) => ({ id: c.id, name: c.name, city: c.city, state: c.state, country: c.country ?? "India", cc: "", label: c.name, badge: "On Logixa" })),
+    () => colleges.map((c) => ({ id: c.id, name: c.name, city: c.city, state: c.state, country: c.country ?? "India", cc: "", label: c.name, badge: "On Grad2Prof" })),
     [colleges],
   );
   const [collegeText, setCollegeText] = React.useState("");
@@ -268,7 +268,7 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
               <PlaceInput kind="college" value={collegeText || form.getValues("collegeName") || colleges.find((c) => c.id === collegeId)?.name || ""} onChange={typeCollege} onPick={pickCollege}
                 extra={partners} remote={!partnerOnly} placeholder="e.g. PSG College of Technology" aria-label="College or institution" invalid={!!errors.collegeId} />
             </Field>
-            {collegeId && <p className="-mt-2 flex items-center gap-1.5 text-xs font-medium text-brand-teal"><Check className="h-3.5 w-3.5" /> On Logixa: your college verifies you before you can join its campus drives.</p>}
+            {collegeId && <p className="-mt-2 flex items-center gap-1.5 text-xs font-medium text-brand-teal"><Check className="h-3.5 w-3.5" /> On Grad2Prof: your college verifies you before you can join its campus drives.</p>}
             {/* Full width like the college field: university and place names are long. */}
             <Field label="University" hint="The university your college is affiliated to" error={errors.university?.message}>
               <Controller control={form.control} name="university" render={({ field }) => (

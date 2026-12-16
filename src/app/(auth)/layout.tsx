@@ -1,12 +1,19 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { BadgeCheck, CalendarClock, Sparkles } from "lucide-react";
 import { getActor } from "@/lib/auth/current";
 import { PORTAL_HOME } from "@/lib/auth/actor";
 import { isAdminRole } from "@/lib/permissions";
-import { BRAND } from "@/lib/brand";
+import { SITE_BRAND } from "@/lib/brand";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { Logo } from "@/components/brand/logo";
+
+export const metadata: Metadata = {
+  title: { absolute: `${SITE_BRAND.name} — ${SITE_BRAND.tagline}`, template: `%s · ${SITE_BRAND.name}` },
+  description: SITE_BRAND.description,
+  openGraph: { siteName: SITE_BRAND.name, type: "website", title: SITE_BRAND.name, description: SITE_BRAND.description },
+};
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const actor = await getActor();
@@ -15,11 +22,11 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   return (
     <div className="grid min-h-screen grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
       <div className="flex flex-col rounded-[2rem] bg-card px-6 py-6 shadow-sm ring-1 ring-black/[0.04] sm:px-10">
-        <Logo />
+        <Logo brand="site" />
         <div className="flex flex-1 items-center justify-center py-10">
           <main id="main" className="w-full max-w-xl">{children}</main>
         </div>
-        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} {BRAND.name} · {BRAND.tagline}</p>
+        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} {SITE_BRAND.name} · {SITE_BRAND.tagline}</p>
       </div>
 
       {/* Photo panel with a few floating product cards. It is pinned to the viewport height so a long
@@ -43,8 +50,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
               </span>
             ))}
           </div>
-          <h2 className="max-w-md font-display text-4xl font-medium leading-tight tracking-tight">From campus to career, on one platform.</h2>
-          <p className="mt-3 max-w-md text-white/80">Students, colleges and employers: jobs, internships, placement drives and verified outcomes.</p>
+          <h2 className="max-w-md font-display text-4xl font-medium leading-tight tracking-tight">From Classroom to Career.</h2>
+          <p className="mt-3 max-w-md text-white/80">A connected ecosystem for education, skill development and employment.</p>
         </div>
       </aside>
     </div>

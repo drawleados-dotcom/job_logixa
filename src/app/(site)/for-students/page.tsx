@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BadgeCheck, Bell, FileText, KanbanSquare, Search, ShieldCheck } from "lucide-react";
 import { AudiencePage } from "@/components/site/marketing";
 
-export const metadata: Metadata = { title: "For students", description: "Find jobs and internships, apply in one click and track every application on Logixa." };
+export const metadata: Metadata = { title: "For students", description: "Find jobs and internships, apply in one click and track every application on Grad2Prof." };
 
 export default function ForStudents() {
   return (

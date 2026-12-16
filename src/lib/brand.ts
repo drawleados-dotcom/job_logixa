@@ -1,3 +1,13 @@
+/** Public website brand: Grad2Prof is a subsidiary of Logixa Technologies (website and sign-in pages). */
+export const SITE_BRAND = {
+  name: "Grad2Prof",
+  tagline: "From Classroom to Career.",
+  message: "Learn. Build. Connect. Get Hired.",
+  parent: "Logixa Technologies",
+  description:
+    "Empowering students with industry-ready skills, connecting colleges with career opportunities, and helping corporates discover the right talent.",
+} as const;
+
 /** Product branding in one place (UI, emails, PDFs, metadata). */
 export const BRAND = {
   name: "Logixa",

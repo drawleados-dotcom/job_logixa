@@ -5,7 +5,7 @@ import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo";
 import { DemoAccountGrid } from "@/components/app/demo-login";
 import { Logo } from "@/components/brand/logo";
 
-export const metadata: Metadata = { title: "Demo access" };
+export const metadata: Metadata = { title: { absolute: "Demo access · Grad2Prof" } };
 export const dynamic = "force-dynamic";
 
 export default function DemoPage() {
@@ -13,7 +13,7 @@ export default function DemoPage() {
     <div className="min-h-screen bg-muted/30">
       <header className="border-b bg-background">
         <div className="container flex h-16 items-center justify-between">
-          <Logo />
+          <Logo brand="site" />
           <Link href="/login" className="text-sm text-primary hover:underline">Regular sign in</Link>
         </div>
       </header>

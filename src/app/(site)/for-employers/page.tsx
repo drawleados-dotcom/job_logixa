@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { BarChart3, CalendarClock, FileSignature, KanbanSquare, School, Users } from "lucide-react";
 import { AudiencePage } from "@/components/site/marketing";
 
-export const metadata: Metadata = { title: "For employers", description: "Hire students and graduates on Logixa: job posting, ATS, interviews, offers and campus drives." };
+export const metadata: Metadata = { title: "For corporates", description: "Hire students and graduates on Grad2Prof: job posting, ATS, interviews, offers and campus drives." };
 
 export default function ForEmployers() {
   return (
     <AudiencePage
       audience="EMPLOYER"
-      eyebrow="For employers & recruiters"
+      eyebrow="For corporates & recruiters"
       title="Hire early talent faster, from verified campuses."
       intro="Post jobs and internships, screen eligible applicants on a visual pipeline, run interviews without clashes and issue offers from approved templates."
       cta={{ href: "/register?type=COMPANY", label: "Start hiring" }}

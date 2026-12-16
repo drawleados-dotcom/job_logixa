@@ -120,7 +120,7 @@ export async function AudiencePage({ audience, eyebrow, title, intro, cta, featu
         </section>
       )}
 
-      <CtaBand title={`${cta.label} on Logixa. It takes a few minutes.`} href={cta.href} label={cta.label} />
+      <CtaBand title={`${cta.label} on Grad2Prof. It takes a few minutes.`} href={cta.href} label={cta.label} />
     </>
   );
 }
@@ -150,7 +150,7 @@ export function ProsePage({ title, updated, children }: { title: string; updated
   return (
     <div className="mx-auto max-w-[1320px] px-3 pt-6 sm:px-4">
       <div className="panel mx-auto max-w-4xl px-7 py-12 md:px-14">
-        <Eyebrow>Logixa</Eyebrow>
+        <Eyebrow>Grad2Prof</Eyebrow>
         <h1 className="mt-4 font-display text-4xl font-medium tracking-tight md:text-5xl">{title}</h1>
         {updated && <p className="mt-2 text-sm text-muted-foreground">Last updated {updated}</p>}
         <div className="mt-10 space-y-4 text-[15px] leading-relaxed [&_a]:text-brand-teal [&_a]:underline [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc">{children}</div>

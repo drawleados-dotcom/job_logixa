@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BarChart3, BadgeCheck, FileSpreadsheet, Megaphone, Scale, Users } from "lucide-react";
 import { AudiencePage } from "@/components/site/marketing";
 
-export const metadata: Metadata = { title: "For colleges", description: "Run campus placements on Logixa: student records, drives, policies, offers and analytics." };
+export const metadata: Metadata = { title: "For colleges", description: "Run campus placements on Grad2Prof: student records, drives, policies, offers and analytics." };
 
 export default function ForColleges() {
   return (

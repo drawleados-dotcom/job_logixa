@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import type { ProviderId } from "@/components/auth/provider-buttons";
 import { ProviderButtons } from "@/components/auth/provider-popup";
 
-const TITLE = { STUDENT: "Student sign in", COMPANY: "Employer sign in", COLLEGE: "College sign in" } as const;
+const TITLE = { STUDENT: "Student sign in", COMPANY: "Corporate sign in", COLLEGE: "College sign in" } as const;
 
 /** `type`: whose sign-in this is. `admin`: the administrators' sign-in at /admin instead (email and password only, no sign-up). */
 export function LoginForm({ notice, error, type = "STUDENT", next, providers, initialChallenge, admin }: {
@@ -34,7 +34,7 @@ export function LoginForm({ notice, error, type = "STUDENT", next, providers, in
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">{admin ? "Admin sign in" : TITLE[type]}</h1>
-        <p className="text-sm text-muted-foreground">{admin ? "For Logixa Super Admins and Platform Admins" : "Or sign in with your email and password"}</p>
+        <p className="text-sm text-muted-foreground">{admin ? "For Grad2Prof Super Admins and Platform Admins" : "Or sign in with your email and password"}</p>
       </div>
       {notice && <div className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
@@ -54,7 +54,7 @@ export function LoginForm({ notice, error, type = "STUDENT", next, providers, in
         </div>
       )}
       {!admin && <ProviderButtons providers={providers} placement="after" href={(p) => `/auth/oauth/${p}?type=${type}${next ? `&next=${encodeURIComponent(next)}` : ""}`} />}
-      {!admin && <p className="text-center text-sm text-muted-foreground">New to Logixa? <Link href={signUpPath(type)} className="font-medium text-primary hover:underline">Create an account</Link></p>}
+      {!admin && <p className="text-center text-sm text-muted-foreground">New to Grad2Prof? <Link href={signUpPath(type)} className="font-medium text-primary hover:underline">Create an account</Link></p>}
     </div>
   );
 }

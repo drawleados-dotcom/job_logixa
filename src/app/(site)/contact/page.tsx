@@ -4,13 +4,13 @@ import { ArrowUpRight, Building2, GraduationCap, LifeBuoy, School } from "lucide
 import { Eyebrow } from "@/components/site/marketing";
 import { ContactForm } from "./form";
 
-export const metadata: Metadata = { title: "Contact us", description: "Get in touch with the Logixa team." };
+export const metadata: Metadata = { title: "Contact us", description: "Get in touch with the Grad2Prof team." };
 
 /** Where each kind of visitor can often find an answer without writing to us. */
 const ROUTES = [
   { icon: GraduationCap, title: "Students", body: "Most answers are in the FAQs and Help center.", href: "/faqs", label: "Read the FAQs" },
   { icon: School, title: "Colleges", body: "We help you import students and set up your first placement drive.", href: "/for-colleges", label: "For colleges" },
-  { icon: Building2, title: "Employers", body: "Verification usually takes a few working days.", href: "/for-employers", label: "For employers" },
+  { icon: Building2, title: "Corporates", body: "Verification usually takes a few working days.", href: "/for-employers", label: "For corporates" },
   { icon: LifeBuoy, title: "Already have an account?", body: "Sign in and raise a ticket under Help & Support for account-specific help.", href: "/login", label: "Sign in" },
 ];
 
@@ -24,7 +24,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
           <div className="relative animate-rise"><Eyebrow light>Contact us</Eyebrow></div>
           <h1 className="relative mt-5 animate-rise text-balance font-display text-4xl font-medium leading-[1.05] tracking-tight [animation-delay:80ms] md:text-6xl">Let&apos;s talk.</h1>
           <p className="relative mt-5 max-w-md animate-rise text-lg text-primary-foreground/75 [animation-delay:160ms]">
-            Questions about onboarding your college, hiring on Logixa, partnerships or your account? Send us a message and the team will get back to you.
+            Questions about onboarding your college, hiring on Grad2Prof, partnerships or your account? Send us a message and the team will get back to you.
           </p>
           <ul className="relative mt-10 space-y-2.5">
             {ROUTES.map((r) => (
