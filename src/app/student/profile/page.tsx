@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  BadgeCheck, Briefcase, CalendarClock, CheckCircle2, ChevronDown, Globe, Mail, MapPin, Phone, Wallet,
+  BadgeCheck, Briefcase, CalendarClock, CheckCircle2, ChevronDown, Mail, MapPin, Phone, Wallet,
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -15,11 +15,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TabsContent } from "@/components/ui/tabs";
 import { LinkIcon } from "@/components/app/link-icon";
-import { formatDate, humanize, initials, schoolScore } from "@/lib/utils";
+import { formatDate, humanize, schoolScore } from "@/lib/utils";
 import { EditDialog } from "./edit-dialog";
 import { AcademicForm, LinksForm, PersonalForm } from "./forms";
 import { SkillsEditor } from "./skills";
-import { PhotoButton } from "./uploads";
+import { ProfileCard } from "./profile-card";
 import { ProfileTabs } from "./profile-tabs";
 import { SetupButton, SetupDialog, type SetupStep } from "./setup-dialog";
 import { OptOutToggle } from "./opt-out";
@@ -92,18 +92,13 @@ const Verified = ({ ok, fix }: { ok: boolean; fix: string }) =>
   ok ? <CheckCircle2 aria-label="verified" className="ml-1.5 inline h-4 w-4 shrink-0 fill-success text-card" /> : <Link href={fix} className="ml-2 text-xs font-semibold text-brand-teal hover:underline">Verify</Link>;
 const AddLink = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className="font-medium text-brand-teal hover:underline">{children}</Link>;
 
-function age(dob: Date) {
-  const now = new Date();
-  return now.getFullYear() - dob.getFullYear() - (now < new Date(now.getFullYear(), dob.getMonth(), dob.getDate()) ? 1 : 0);
-}
-
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string; setup?: string }> }) {
   const actor = (await getActor())!;
   const { tab, setup } = await searchParams;
   if (tab === "preferences") redirect("/student/preferences");
   if (tab) redirect(`/student/profile#${TAB_SECTION[tab] ?? "top"}`);
   const studentId = actor.studentId!;
-  // A new student lands here straight after sign-up; once they have seen it, later sign-ins open Find Jobs.
+  // A new student lands here straight after sign-up; once they have seen it, later sign-ins open the dashboard.
   await db.user.updateMany({ where: { id: actor.id, onboardedAt: null }, data: { onboardedAt: new Date() } });
 
   const [p, colleges, completion, settings, avatar] = await Promise.all([
@@ -135,7 +130,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     : p.availability ? JOINING[p.availability] ?? humanize(p.availability) : null;
   const links = profileLinks(p);
   const addedLinks = links.filter((l) => l.url);
-  const who = [p.gender, p.dateOfBirth && `${age(p.dateOfBirth)} years`].filter(Boolean).join(", ");
 
   // The "Complete your profile" popup, opened for new students: the same forms, one section at a time.
   const setupForms: Partial<Record<StrengthSectionId, Pick<SetupStep, "title" | "description" | "kind" | "node">>> = {
@@ -178,44 +172,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
       {/* ───── Left: identity, basic information ───── */}
       <aside className="space-y-3 xl:sticky xl:top-24 xl:self-start">
-        <div className="panel p-2">
-          <div className="relative flex min-h-[13.5rem] overflow-hidden rounded-[1.4rem] bg-secondary/80">
-            <div className="relative z-10 flex min-w-0 flex-1 flex-col p-5">
-              <h2 className="break-words font-display text-[1.9rem] font-medium leading-[1.1] tracking-tight">{actor.name}</h2>
-              {who && <p className="mt-1 text-xs text-muted-foreground">{who}</p>}
-              {p.degree && <span className="mt-3 w-fit max-w-full truncate rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm">{p.degree}{p.branch ? ` · ${p.branch}` : ""}</span>}
-              {/* All six sites: the student's links in colour, the others greyed out and opening the Links form. */}
-              <ul aria-label="Links" className="mt-3 flex flex-wrap gap-2">
-                {links.map(({ id, label, url }) => (
-                  <li key={id}>
-                    {url
-                      ? <a href={url} target="_blank" rel="noreferrer" aria-label={label} title={label} className="flex h-8 w-8 items-center justify-center rounded-full bg-card shadow-sm transition-transform hover:scale-105"><LinkIcon id={id} className="h-4 w-4" /></a>
-                      : <a href="#links" data-open-form="" aria-label={`Add your ${label} link`} title={`Add your ${label} link`} className="group/link flex h-8 w-8 items-center justify-center rounded-full bg-card/60"><LinkIcon id={id} className="h-4 w-4 opacity-30 grayscale transition-opacity group-hover/link:opacity-60" /></a>}
-                  </li>
-                ))}
-              </ul>
-              {institution && <p className="mt-auto pt-3 text-xs text-muted-foreground">{institution}</p>}
-            </div>
-            <div aria-hidden="true" className="ml-5 w-[8.5rem] shrink-0" />
-            <div className="absolute bottom-[10px] right-[10px] top-[10px] w-[8.5rem] overflow-hidden rounded-[1.4rem] bg-primary/10">
-              {avatar
-                // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={avatar} alt={actor.name} className="h-full w-full object-cover" />
-                : <span className="flex h-full w-full items-center justify-center font-display text-4xl font-semibold text-primary">{initials(actor.name)}</span>}
-              <PhotoButton hasPhoto={!!avatar} avatarUrl={avatar} />
-            </div>
-          </div>
-          <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-4">
-            <div className="min-w-0">
-              <div className="truncate font-medium">{p.headline || <span className="text-muted-foreground">Add a headline</span>}</div>
-              <div className="text-xs text-muted-foreground">{years > 0 ? `${years} year${years === 1 ? "" : "s"} of experience` : "Fresher"} · updated {formatDate(p.updatedAt)}</div>
-            </div>
-            <div className="flex shrink-0 gap-2">
-              <EditDialog title="Personal details" iconOnly wide><PersonalForm p={plain} /></EditDialog>
-              <Link href="/student/portfolio" aria-label="Public portfolio" title="Public portfolio" className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-teal text-white shadow-sm transition-transform hover:scale-105"><Globe className="h-4 w-4" /></Link>
-            </div>
-          </div>
-        </div>
+        <ProfileCard p={p} name={actor.name} avatar={avatar} plain={plain} linksHref="#links" />
 
         <details className="panel group" open>
           <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">

@@ -69,11 +69,11 @@ async function main() {
     public: { email: null, paths: ["/", "/jobs", "/jobs?type=INTERNSHIP&closingWithin=30&degree=B.E.", `/jobs/${pub.id}`, "/internships", "/about", "/for-students", "/for-colleges", "/for-employers", "/faqs", "/contact", "/help", "/privacy", "/terms", "/login", "/login?as=company", "/register", "/register?type=COLLEGE", "/forgot-password", "/demo", ...(priya.studentProfile!.portfolioSlug ? [`/p/${priya.studentProfile!.portfolioSlug}`] : [])] },
     student: {
       email: "priya@student.dev",
-      paths: ["/student/jobs", `/student/applications`, `/student/applications/${priyaApp.id}`, "/student/saved-jobs", "/student/interviews", "/student/offers", "/student/drives", "/student/internships", "/student/events", "/student/profile", "/student/resumes", "/student/resumes/ats", "/student/portfolio", "/student/settings", "/student/support", "/student/jobs?eligibleOnly=1&closingWithin=30", "/student/jobs?view=all&sort=match", "/student/jobs?view=recommended&sort=salary&type=FULL_TIME", "/student/preferences", "/account/security"],
+      paths: ["/student", "/student/jobs", `/student/applications`, `/student/applications/${priyaApp.id}`, "/student/saved-jobs", "/student/interviews", "/student/offers", "/student/drives", "/student/internships", "/student/events", "/student/profile", "/student/resumes", "/student/resumes/ats", "/student/portfolio", "/student/settings", "/student/support", "/student/jobs?eligibleOnly=1&closingWithin=30", "/student/jobs?view=all&sort=match", "/student/jobs?view=recommended&sort=salary&type=FULL_TIME", "/student/preferences", "/account/security"],
     },
     studentDrive: { email: "divya@student.dev", paths: [`/student/drives/${drive.id}`, `/student/jobs/${job.id}`] },
-    studentOffer: { email: "ananya@student.dev", paths: ["/student/jobs", "/student/drives", "/student/offers", "/student/preferences"] },
-    studentPending: { email: "pending@student.dev", paths: ["/student/jobs", "/student/drives", "/student/settings"] },
+    studentOffer: { email: "ananya@student.dev", paths: ["/student", "/student/jobs", "/student/drives", "/student/offers", "/student/preferences"] },
+    studentPending: { email: "pending@student.dev", paths: ["/student", "/student/jobs", "/student/drives", "/student/settings"] },
     company: {
       email: "hr@nimbus.dev",
       paths: ["/company", "/company/jobs", "/company/jobs/new", `/company/jobs/${job.id}`, `/company/jobs/${job.id}/edit`, `/company/jobs/${job.id}/analytics`, "/company/candidates", "/company/candidates?view=table", `/company/candidates/${app.id}`, "/company/interviews", "/company/offers", "/company/drives", "/company/internships", "/company/events", "/company/analytics", "/company/profile", "/company/team", "/company/settings", "/company/support", "/company/offers/templates", `/company/jobs/${job.id}/preview`],
@@ -90,9 +90,8 @@ async function main() {
     platformAdmin: { email: "ops@logixa.dev", paths: ["/admin", "/admin/companies", "/admin/colleges", "/admin/jobs", "/admin/content", "/admin/messages", "/admin/reports", "/admin/permissions", "/admin/settings"] },
   };
   // Redirects. Access control: Platform Admins are redirected away from Super-Admin-only pages;
-  // students can't open other portals. Students have no dashboard: /student opens Find Jobs.
+  // students can't open other portals.
   const deny: { email: string; path: string; to: string }[] = [
-    { email: "priya@student.dev", path: "/student", to: "/student/jobs" },
     { email: "priya@student.dev", path: "/student/profile?tab=preferences", to: "/student/preferences" },
     { email: "priya@student.dev", path: "/student/profile?tab=certifications", to: "/student/profile#experience" },
     { email: "ops@logixa.dev", path: "/admin/subscriptions", to: "/admin?denied=1" },

@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Briefcase, CircleCheck, MapPin, SlidersHorizontal, Smartphone, Sparkles, Undo2 } from "lucide-react";
+import { Briefcase, CircleCheck, MapPin, SlidersHorizontal, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getActor } from "@/lib/auth/current";
 import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
 import { PageHeader, Pagination, EmptyState } from "@/components/app/page";
 import { cn } from "@/lib/utils";
 import { JobTiles } from "./job-tiles";
+import { VerifyMobile } from "../verify-mobile";
 import { SavedSearches } from "./saved-searches";
 import { JobFilters } from "./job-filters";
 import { listSavedSearches } from "@/lib/services/saved-searches";
@@ -47,13 +48,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         description={recommended ? `${roles} you're eligible for${filtered ? ", matching your filters" : ""}` : searching || filtered ? `${roles} matching your ${searching ? "search" : "filters"}` : roles}
         actions={<Button asChild variant="outline"><Link href="/student/preferences"><SlidersHorizontal /> Job preferences</Link></Button>}
       />
-      {/* Find Jobs is where the student portal opens, so the reminder lives here. */}
-      {!actor!.phoneVerified && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-warning/[0.08] px-5 py-4 text-sm ring-1 ring-warning/20">
-          <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-warning/15 text-warning"><Smartphone className="h-4 w-4" /></span> Verify your mobile number so employers and your college can reach you.</span>
-          <Button asChild size="sm" variant="outline"><Link href="/student/settings#mobile">Verify now</Link></Button>
-        </div>
-      )}
+      {!actor!.phoneVerified && <VerifyMobile />}
       {!res.hasPreferences && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-primary px-6 py-5 text-sm text-primary-foreground">
           <span className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal"><Sparkles className="h-5 w-5" /></span> Tell us the role, location, skills and salary you want, and Find Jobs will show the jobs that fit you first.</span>

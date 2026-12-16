@@ -8,7 +8,9 @@ import { NotFoundError } from "../errors";
 import { pct } from "../utils";
 import { format, subDays, startOfDay, startOfWeek, startOfMonth, eachDayOfInterval, eachWeekOfInterval, eachMonthOfInterval, differenceInCalendarDays } from "date-fns";
 import { profileCompletion } from "./student";
-import { recommendedJobs } from "./jobs";
+import { searchJobs } from "./jobs";
+import { listSavedJobs } from "./saved-jobs";
+import { studentAnnouncements } from "./announcements";
 
 export type Range = { from?: Date; to?: Date };
 export function parseRange(sp: { from?: string; to?: string }, defaultDays = 30): Required<Range> {
@@ -68,33 +70,52 @@ function bucketSeries(seriesRows: Record<string, Date[]>, from: Date, to: Date) 
 
 // ───────── Student ─────────
 
+/** Everything on the student dashboard. Each tile shows the first few; the page behind it has the rest. */
 export async function studentDashboard(actor: Actor | null) {
   const { actor: a, studentId } = requireStudent(actor);
   const now = new Date();
-  const [apps, upcoming, offers, completion, recommended, recent, student] = await Promise.all([
-    db.application.findMany({ where: { studentId }, select: { stage: true, interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: now } }, select: { id: true } } } }),
-    db.interview.findMany({ where: { application: { studentId }, status: "SCHEDULED", scheduledAt: { gte: now } }, include: { application: { include: { job: { select: { title: true, org: { select: { name: true } } } } } } }, orderBy: { scheduledAt: "asc" }, take: 5 }),
+  const [apps, upcoming, offers, completion, jobs, saved, resumes, recent, announcements, student] = await Promise.all([
+    db.application.findMany({
+      where: { studentId },
+      orderBy: { stageChangedAt: "desc" },
+      select: {
+        id: true, stage: true, stageChangedAt: true,
+        job: { select: { title: true, org: { select: { name: true, logoKey: true } } } },
+        interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: now } }, select: { id: true, scheduledAt: true, timezone: true }, orderBy: { scheduledAt: "asc" } },
+        history: { select: { toStage: true } },
+      },
+    }),
+    db.interview.findMany({ where: { application: { studentId }, status: "SCHEDULED", scheduledAt: { gte: now } }, include: { application: { include: { job: { select: { title: true, org: { select: { name: true } } } } } } }, orderBy: { scheduledAt: "asc" } }),
     db.offer.count({ where: { application: { studentId }, status: { in: ["SENT", "ACCEPTED", "DECLINED"] } } }),
     profileCompletion(studentId),
-    recommendedJobs(studentId, 5),
-    db.notification.findMany({ where: { userId: a.id }, orderBy: { createdAt: "desc" }, take: 8 }),
-    db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { placementStatus: true, collegeLinkStatus: true, college: { select: { name: true } } } }),
+    // The same list as Find Jobs → Recommended for you, so the count and the order match it.
+    searchJobs(actor, { view: "recommended" }),
+    listSavedJobs(actor),
+    db.resume.findMany({ where: { studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, fileKey: true, isDefault: true, atsScore: true, createdAt: true } }),
+    // Announcements have their own list, so the notification about one isn't shown next to it.
+    db.notification.findMany({ where: { userId: a.id, type: { not: "announcement" } }, orderBy: { createdAt: "desc" }, take: 4, select: { id: true, title: true, body: true, link: true, readAt: true, createdAt: true } }),
+    studentAnnouncements(actor, 3),
+    db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { placementStatus: true, skills: true, skillDetails: true } }),
   ]);
-  const studentStages = apps.map((x) => toStudentStage(x.stage, x.interviews.length > 0));
+  const applications = apps.map(({ history: _, ...x }) => ({ ...x, studentStage: toStudentStage(x.stage, x.interviews.length > 0) }));
+  // From the stage history, so an application rejected or withdrawn later still counts for the steps it reached.
+  const reached = (step: string) => apps.filter((x) => [x.stage, ...x.history.map((h) => h.toStage)].some((s) => REACHED[step]!.includes(s))).length;
   return {
     completion,
     total: apps.length,
     active: apps.filter((x) => ACTIVE_STAGES.includes(x.stage)).length,
-    shortlisted: studentStages.filter((s) => ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"].includes(s)).length,
+    shortlisted: applications.filter((x) => ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"].includes(x.studentStage)).length,
+    applications,
+    /** Applications waiting on an assessment; the employer's link is in the Inbox conversation. */
+    assessments: applications.filter((x) => x.stage === "ASSESSMENT"),
     upcomingInterviews: upcoming,
-    offers,
-    hired: apps.some((x) => x.stage === "HIRED"),
-    placementStatus: student.placementStatus,
-    college: student.college?.name ?? null,
-    collegeLinkStatus: student.collegeLinkStatus,
-    byStage: Object.entries(studentStages.reduce<Record<string, number>>((m, s) => ((m[s] = (m[s] ?? 0) + 1), m), {})).map(([name, value]) => ({ name, value })),
-    recommended,
+    journey: { applied: apps.length, shortlisted: reached("shortlisted"), interviewed: reached("interviewed"), offers, hired: Math.max(reached("hired"), student.placementStatus === "PLACED" ? 1 : 0) },
+    jobs,
+    saved,
+    resumes,
+    skills: student.skillDetails.length ? student.skillDetails : student.skills.map((name) => ({ name, level: null })),
     recent,
+    announcements,
   };
 }
 

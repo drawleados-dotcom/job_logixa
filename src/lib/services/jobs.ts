@@ -382,30 +382,6 @@ export async function toggleSaveJob(actor: Actor | null, jobId: string) {
   return { saved: true };
 }
 
-export async function recommendedJobs(studentId: string, take = 5) {
-  const s = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
-  const skillTerms = s.skills.slice(0, 10);
-  const roleTerms = s.preferredRoles.slice(0, 5);
-  const jobs = await db.job.findMany({
-    where: {
-      AND: [
-        marketplaceWhere(s),
-        { applications: { none: { studentId } } },
-        ...(skillTerms.length || roleTerms.length ? [{ OR: [...skillTerms.map((k) => ({ skills: { has: k } })), ...roleTerms.map((r) => ({ title: { contains: r, mode: "insensitive" as const } }))] }] : []),
-      ],
-    },
-    include: { org: { select: { name: true, logoKey: true } } },
-    orderBy: { publishedAt: "desc" },
-    take: 30,
-  });
-  const mine = new Set(s.skills.map(skillKey));
-  return jobs
-    .map((j) => ({ ...j, match: j.skills.length ? Math.round((j.skills.filter((k) => mine.has(skillKey(k))).length / j.skills.length) * 100) : 0, eligibility: jobEligibility(j, s) }))
-    // Eligible jobs first, then by skill match.
-    .sort((a, b) => Number(b.eligibility.eligible) - Number(a.eligibility.eligible) || b.match - a.match)
-    .slice(0, take);
-}
-
 /** Filters shared by the student marketplace and the public job board. */
 export function commonJobFilters(f: JobSearch): Prisma.JobWhereInput[] {
   const and: Prisma.JobWhereInput[] = [];

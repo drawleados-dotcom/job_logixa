@@ -1,0 +1,61 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import type { Actor } from "@/lib/auth/actor";
+import { studentDashboard } from "@/lib/services/analytics";
+import { applyToJob, moveStage } from "@/lib/services/applications";
+import { createJob, searchJobs, toggleSaveJob } from "@/lib/services/jobs";
+import { addUploadedResume } from "@/lib/services/student";
+import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
+
+let company: Actor, priya: Actor, rahul: Actor;
+const jobs: Record<string, string> = {}, apps: Record<string, string> = {};
+
+beforeAll(async () => {
+  await resetDb();
+  const admin = await makeAdmin();
+  company = await makeCompany(admin, "Nimbus Labs", "hr@nimbus.test");
+  priya = await makeStudent("Priya Sharma", "priya@student.test");
+  rahul = await makeStudent("Rahul Verma", "rahul@student.test");
+  const add = async (key: string, over: Record<string, unknown> = {}) => { jobs[key] = (await createJob(company, { ...jobInput({ title: "Software Engineer", ...over }), questions: [] }, { publish: true })).id; };
+  for (const key of ["assessed", "rejected", "open"]) await add(key);
+  await add("notEligible", { minCgpa: 9.9 });
+  const resume = await addUploadedResume(priya, { key: "resumes/p.pdf", contentType: "application/pdf", size: 1, name: "p.pdf" });
+  for (const key of ["assessed", "rejected"]) apps[key] = (await applyToJob(priya, { jobId: jobs[key]!, resumeId: resume.id, answers: {} })).id;
+  await moveStage(company, apps.assessed!, "ASSESSMENT");
+  await moveStage(company, apps.rejected!, "INTERVIEW_1");
+  await moveStage(company, apps.rejected!, "REJECTED");
+});
+
+describe("Student dashboard", () => {
+  it("shows only jobs the student is eligible for, the same as Find Jobs", async () => {
+    const d = await studentDashboard(priya);
+    expect(d.jobs.items.map((j) => j.id)).toEqual([jobs.open]);
+    expect(d.jobs.total).toBe((await searchJobs(priya, { view: "recommended" })).total);
+  });
+
+  it("lists applications waiting on an assessment", async () => {
+    const d = await studentDashboard(priya);
+    expect(d.assessments.map((a) => a.id)).toEqual([apps.assessed]);
+    expect(d.active).toBe(1);
+  });
+
+  it("career progress counts the steps an application reached before it was rejected", async () => {
+    const d = await studentDashboard(priya);
+    expect(d.journey).toEqual({ applied: 2, shortlisted: 2, interviewed: 1, offers: 0, hired: 0 });
+  });
+
+  it("shows an announcement once, not also as its notification", async () => {
+    await db.notification.create({ data: { userId: priya.id, type: "announcement", title: "Duplicate of an announcement" } });
+    await db.announcement.create({ data: { title: "Welcome", body: "Hello" } });
+    const d = await studentDashboard(priya);
+    expect(d.recent.some((n) => n.title.startsWith("Duplicate"))).toBe(false);
+    expect(d.announcements.map((a) => a.title)).toEqual(["Welcome"]);
+  });
+
+  it("never shows another student's data", async () => {
+    await toggleSaveJob(priya, jobs.open!);
+    const d = await studentDashboard(rahul);
+    expect({ total: d.total, saved: d.saved.total, resumes: d.resumes.length, interviews: d.upcomingInterviews.length }).toEqual({ total: 0, saved: 0, resumes: 0, interviews: 0 });
+    await expect(studentDashboard(company)).rejects.toThrow();
+  });
+});
