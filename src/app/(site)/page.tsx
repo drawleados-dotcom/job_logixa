@@ -2,15 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ArrowUpRight, BadgeCheck, BarChart3, Briefcase, Building2, CalendarClock, Check, Code2, Cog, Compass, Factory, GraduationCap, Handshake, HeartPulse, Landmark,
-  Laptop, Megaphone, MessageSquare, Network, Quote, School, Search, Sparkles, Users,
+  ArrowUpRight, BarChart3, Briefcase, Building2, CalendarClock, Check, Code2, Cog, Compass, Factory, GraduationCap, Handshake, HeartPulse, Landmark, Laptop, Megaphone, MessageSquare, Network, Quote, School, Sparkles, Users,
 } from "lucide-react";
 import { publicHomeStats } from "@/lib/services/public-jobs";
 import { publicContent } from "@/lib/services/platform";
 import { SITE_BRAND } from "@/lib/brand";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { JobCard } from "@/components/site/job-card";
-import { HomeLocationInput } from "@/components/site/home-location-input";
 import { ArrowLink, CtaBand, Eyebrow } from "@/components/site/marketing";
 
 export const metadata: Metadata = {
@@ -18,6 +16,13 @@ export const metadata: Metadata = {
   description: SITE_BRAND.description,
   openGraph: { siteName: SITE_BRAND.name, type: "website", title: `${SITE_BRAND.name} — ${SITE_BRAND.tagline}`, description: SITE_BRAND.description },
 };
+
+/** Hero: each audience goes straight to its own sign-in. */
+const PORTALS = [
+  { photo: SITE_IMAGES.student, focus: "object-[50%_20%]", t: "I'm a Student", d: "Learn & get hired", cta: "Student Login", login: "/login?as=student", register: "/register?type=STUDENT" },
+  { photo: SITE_IMAGES.campus, focus: "object-center", t: "I'm a College", d: "Develop & place talent", cta: "College Login", login: "/login?as=college", register: "/register?type=COLLEGE" },
+  { photo: SITE_IMAGES.interview, focus: "object-center", t: "I'm an Employer", d: "Find & recruit talent", cta: "Employer Login", login: "/login?as=company", register: "/register?type=COMPANY" },
+];
 
 const INDUSTRIES = [
   { icon: Code2, t: "IT & Software" }, { icon: HeartPulse, t: "Pharma & Healthcare" }, { icon: Factory, t: "Manufacturing" },
@@ -86,72 +91,38 @@ export default async function Home() {
         </div>
       )}
 
-      {/* ───── Hero ───── */}
-      <section className="mx-auto max-w-[1320px] px-3 pt-6 sm:px-4">
-        <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr]">
-          <div className="dot-grid relative flex flex-col overflow-hidden rounded-[2.5rem] bg-card px-7 py-12 shadow-sm ring-1 ring-black/[0.04] md:px-14 md:py-16">
-            <div className="animate-rise"><Eyebrow>For Students · For Colleges · For Corporates</Eyebrow></div>
-            <h1 className="mt-6 animate-rise font-display text-[2.75rem] font-medium leading-[1.02] tracking-tight [animation-delay:80ms] sm:text-6xl xl:text-[4.6rem]">
-              Bridging{" "}
-              <span className="whitespace-nowrap">the<span className="relative mx-3 inline-block h-[0.82em] w-[1.7em] overflow-hidden rounded-full align-[-0.08em] ring-4 ring-card">
-                <Image src={img.graduate.src} alt="" fill sizes="160px" className="object-cover object-top" />
-              </span></span>{" "}
-              Gap Between Education and <span className="inline-block whitespace-nowrap rounded-full bg-brand-teal px-4 pb-[0.1em] text-white">Employment</span>
-            </h1>
-            <p className="mt-6 max-w-xl animate-rise text-lg text-muted-foreground [animation-delay:160ms]">Empowering students with industry-ready skills, connecting colleges with career opportunities, and helping corporates discover the right talent. A single platform where learning meets opportunity and talent meets industry.</p>
+      {/* ───── Hero: intro, one sign-in card per audience, closing line ───── */}
+      <section className="mx-auto max-w-[1320px] space-y-3 px-3 pt-6 sm:px-4">
+        <div className="dot-grid flex flex-col items-center rounded-[2.5rem] bg-card px-7 py-10 text-center shadow-sm ring-1 ring-black/[0.04] md:px-14">
+          <h1 className="max-w-4xl animate-rise text-balance font-display text-4xl font-medium leading-[1.2] tracking-tight md:text-5xl md:leading-[1.2]">
+            Bridging the Gap Between Education and <span className="inline-block whitespace-nowrap rounded-full bg-brand-teal px-4 pb-[0.1em] text-white">Employment</span>
+          </h1>
+          <p className="mt-4 max-w-3xl animate-rise text-balance text-lg text-muted-foreground [animation-delay:80ms]">Empowering students with industry-ready skills, connecting colleges with career opportunities, and helping corporates discover the right talent.</p>
+        </div>
 
-            <form action="/jobs" role="search" className="mt-8 flex max-w-2xl animate-rise flex-col gap-1 rounded-[1.75rem] bg-card p-2 shadow-[0_16px_40px_-20px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.06] [animation-delay:240ms] sm:flex-row sm:items-center sm:rounded-full">
-              <label className="flex flex-1 items-center gap-2.5 px-4"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="sr-only">Keyword</span><input name="q" placeholder="Job title, skill or company" className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" /></label>
-              <span aria-hidden="true" className="hidden h-7 w-px bg-border sm:block" />
-              <div className="flex flex-1 items-center px-4"><HomeLocationInput /></div>
-              <button type="submit" className="flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"><Search className="h-4 w-4" /> Search jobs</button>
-            </form>
-
-            <div className="mt-5 flex animate-rise flex-wrap gap-2 [animation-delay:320ms]">
-              {([["/jobs", "Explore Opportunities", Briefcase], ["/register?type=STUDENT", "Register as a Student", GraduationCap], ["/contact?topic=PARTNERSHIP", "Partner with Us", Handshake]] as const).map(([href, label, Icon]) => (
-                <Link key={href} href={href} className="inline-flex h-10 items-center gap-2 rounded-full bg-muted px-4 text-sm font-medium transition-colors hover:bg-primary hover:text-primary-foreground"><Icon className="h-4 w-4" />{label}</Link>
-              ))}
-            </div>
-
-            <div className="mt-auto flex flex-wrap items-center gap-x-8 gap-y-4 pt-12">
-              {[[s.jobs, "Job opportunities"], [s.companies, "Verified corporates"], [s.colleges, "Partner colleges"]].map(([n, l]) => (
-                <div key={l as string}><div className="font-display text-3xl font-medium tabular-nums">{n}</div><div className="text-xs text-muted-foreground">{l}</div></div>
-              ))}
-            </div>
-          </div>
-
-          {/* Photo with floating product cards */}
-          <div className="relative min-h-[36rem] overflow-hidden rounded-[2.5rem] bg-primary">
-            <Image src={img.hero.src} alt={img.hero.alt} fill priority sizes="(min-width: 1024px) 42vw, 100vw" className="object-cover object-[50%_65%]" />
-            <div className="absolute inset-0 bg-gradient-to-b from-primary/30 via-transparent to-primary/70" />
-            <div className="absolute left-5 top-5 w-[15.5rem] animate-float rounded-3xl bg-card/95 p-4 shadow-2xl backdrop-blur">
-              <div className="flex items-center justify-between">
-                <div className="text-sm font-medium">Job match</div>
-                <div className="text-right"><div className="font-display text-2xl font-semibold leading-none">96%</div><div className="text-[10px] text-muted-foreground">Match rate</div></div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {PORTALS.map((p, i) => (
+            <article key={p.t} className="flex animate-rise pt-3 flex-col items-center text-center" style={{ animationDelay: `${160 + i * 80}ms` }}>
+              <div className="relative z-10 h-36 w-36 overflow-hidden rounded-full bg-primary shadow-lg ring-8 ring-card">
+                <Image src={p.photo.src} alt={p.photo.alt} fill priority sizes="144px" className={`object-cover ${p.focus}`} />
               </div>
-              <div className="mt-3 space-y-1.5">
-                {[["Skills", 92, "teal"], ["Location", 100, "teal"], ["Salary", 34, "rose"]].map(([k, v, tone]) => (
-                  <div key={k as string} className="flex items-center gap-2">
-                    <span className="w-16 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium">{k}</span>
-                    <div className="h-4 flex-1 rounded-full bg-foreground/[0.05] p-px"><div className={`hatch h-full rounded-full border ${tone === "teal" ? "border-brand-teal/50 bg-brand-teal/10 text-brand-teal/45" : "border-destructive/40 bg-destructive/5 text-destructive/35"}`} style={{ width: `${v}%` }} /></div>
-                  </div>
-                ))}
+              <div className="panel -mt-16 flex w-full flex-1 flex-col items-center px-6 pb-6 pt-20">
+                <h2 className="font-display text-2xl font-semibold">{p.t}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{p.d}</p>
+                <div className="mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-4">
+                  <ArrowLink href={p.login}>{p.cta}</ArrowLink>
+                  <Link href={p.register} aria-label={`Register: ${p.t}`} className="py-2 text-sm font-semibold text-brand-teal hover:underline">Register</Link>
+                </div>
               </div>
-            </div>
-            <div className="absolute right-5 top-40 flex animate-float items-center gap-3 rounded-2xl bg-card/95 p-3 pr-5 shadow-2xl backdrop-blur [animation-delay:-2s]">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground"><CalendarClock className="h-5 w-5" /></span>
-              <div><div className="text-sm font-semibold">Interview scheduled</div><div className="text-xs text-muted-foreground">Round 1 · Tomorrow, 10:30</div></div>
-            </div>
-            <div className="absolute inset-x-5 bottom-5 rounded-3xl bg-card/95 p-4 shadow-2xl backdrop-blur">
-              <div className="flex items-center justify-between text-xs text-muted-foreground"><span>Frontend Engineer · Bengaluru</span><span className="font-medium text-brand-teal">Updated just now</span></div>
-              <div className="mt-3 flex items-center gap-1 rounded-full bg-primary p-1">
-                {PIPELINE.map((p, i) => (
-                  <span key={p} className={`flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-medium ${i === 3 ? "bg-brand-teal text-white" : i < 3 ? "text-primary-foreground/80" : ""}`}>
-                    {i === 3 ? <BadgeCheck className="h-3.5 w-3.5" /> : <Check className="h-3 w-3" />}{p}
-                  </span>
-                ))}
-              </div>
-            </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="flex animate-rise flex-col items-center justify-between gap-5 rounded-[2.5rem] bg-primary px-7 py-7 text-center text-primary-foreground [animation-delay:400ms] md:px-12 lg:flex-row lg:text-left">
+          <p className="max-w-2xl text-lg">A single platform where learning meets opportunity and talent meets industry.</p>
+          <div className="flex flex-wrap items-center justify-center gap-3 lg:shrink-0 lg:flex-nowrap">
+            <ArrowLink href="/jobs" tone="teal">Explore Opportunities</ArrowLink>
+            <ArrowLink href="/contact?topic=PARTNERSHIP" tone="light">Partner with Us</ArrowLink>
           </div>
         </div>
       </section>
@@ -165,7 +136,7 @@ export default async function Home() {
         <div className="grid gap-3 md:grid-cols-3">
           {[
             { photo: img.studying, icon: GraduationCap, t: "Students", d: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", tag: "Learn. Build. Apply. Get Hired.", h: "/for-students", c: "/jobs", cl: "Explore Student Opportunities" },
-            { photo: img.campus, icon: School, t: "Colleges", d: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", tag: "Empower Students. Enhance Placements.", h: "/for-colleges", c: "/register?type=COLLEGE", cl: "Register Your Institution" },
+            { photo: img.lecture, icon: School, t: "Colleges", d: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", tag: "Empower Students. Enhance Placements.", h: "/for-colleges", c: "/register?type=COLLEGE", cl: "Register Your Institution" },
             { photo: img.handshake, icon: Building2, t: "Corporates", d: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", tag: "Discover Talent. Hire Smarter.", h: "/for-employers", c: "/register?type=COMPANY", cl: "Hire Talent" },
           ].map((c) => (
             <article key={c.t} className="group relative flex min-h-[30rem] flex-col justify-end overflow-hidden rounded-[2.5rem] bg-primary text-white">
