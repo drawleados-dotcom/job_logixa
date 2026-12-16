@@ -50,7 +50,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // One straight row at every width: full labels from xl, where they fit beside the title, short ones below.
   // Each tab shows how many jobs it lists with the current search and filters; narrow phones drop the icon to fit it.
   const tabs = (
-    <nav aria-label="Job lists" className="flex items-center gap-1 rounded-full bg-card/50 p-1 sm:gap-2">
+    <nav aria-label="Job lists" className="flex items-center gap-1 rounded-full bg-card/50 p-1 ring-2 ring-primary sm:gap-2">
       {VIEWS.map(([view, label, Icon, tone], i) => {
         const params = new URLSearchParams(Object.entries({ ...current, view }));
         const picked = tab === view;
