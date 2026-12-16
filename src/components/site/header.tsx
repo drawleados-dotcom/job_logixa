@@ -64,7 +64,7 @@ export function SiteFooter() {
           <div className="space-y-4">
             <Logo tone="dark" />
             <p className="max-w-xs text-sm text-primary-foreground/70">{BRAND.tagline}. Jobs, internships and campus placements on one platform.</p>
-            <Link href="/register" className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-teal pl-5 pr-1.5 text-sm font-medium text-white hover:bg-brand-teal/90">
+            <Link href="/register?type=STUDENT" className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-teal pl-5 pr-1.5 text-sm font-medium text-white hover:bg-brand-teal/90">
               Join Logixa free <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20"><ArrowUpRight className="h-4 w-4" /></span>
             </Link>
           </div>

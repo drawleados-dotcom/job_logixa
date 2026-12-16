@@ -12,7 +12,7 @@ function ResetForm() {
   const token = useSearchParams().get("token") ?? "supabase-session";
   const { form, onSubmit, pending } = useActionForm(resetSchema, resetPasswordAction, {
     defaultValues: { token, password: "", confirm: "" },
-    onSuccess: () => router.push("/login?reset=1"),
+    onSuccess: (d) => router.push(d.signIn),
     refresh: false,
   });
   return (

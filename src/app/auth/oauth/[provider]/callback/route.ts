@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { env } from "@/lib/env";
 import { requestMeta, setSessionCookie } from "@/lib/auth/current";
+import { signInPath, signUpPath } from "@/lib/auth/portal-paths";
 import { landingPath } from "@/lib/redirects";
 import {
   FLOW_COOKIE, MFA_COOKIE, OAuthError, SIGNUP_COOKIE, SIGNUP_TTL_S, finishOAuth, isOAuthProvider, oauthSignIn, resolveOAuthAccount, seal,
@@ -16,7 +17,7 @@ const secure = process.env.NODE_ENV === "production";
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
-  if (!isOAuthProvider(provider)) return NextResponse.redirect(new URL("/login", env.appUrl));
+  if (!isOAuthProvider(provider)) return NextResponse.redirect(new URL(signInPath(), env.appUrl));
   const store = await cookies();
   const flowCookie = store.get(FLOW_COOKIE)?.value;
   store.set(FLOW_COOKIE, "", { path: "/auth/oauth", maxAge: 0 }); // single use
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
       const { subject, email, emailVerified, name } = result.profile;
       const pending: PendingSignup = { provider, subject, email, emailVerified, name };
       store.set(SIGNUP_COOKIE, seal(pending, SIGNUP_TTL_S), { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: SIGNUP_TTL_S });
-      const page = withParams("/register", { with: provider, ...(flow.type ? { type: flow.type } : {}) });
+      const page = signUpPath(flow.type, { with: provider });
       // From the sign-up form: it stays open with the account connected.
       return done(page, flow.intent === "register" ? { connected: { provider, email, emailVerified, name } } : { to: page });
     }
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
     const { token, mfaChallenge } = await oauthSignIn(outcome.user, provider, await requestMeta());
     if (mfaChallenge) {
       store.set(MFA_COOKIE, mfaChallenge, { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 5 * 60 });
-      return done(withParams("/login", { mfa: "1", ...(flow.next ? { next: flow.next } : {}) }));
+      return done(signInPath(flow.type, { mfa: "1", next: flow.next }));
     }
     await setSessionCookie(token!);
     return done(landingPath(outcome.user, flow.next));
@@ -53,7 +54,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
     const code = e instanceof OAuthError ? e.code : "failed";
     if (!(e instanceof OAuthError)) console.error(`[oauth] ${provider} callback failed`, e);
     flow ??= e instanceof OAuthError ? e.flow : undefined;
-    const page = withParams(flow?.intent === "link" ? flow.next ?? "/" : flow?.intent === "register" ? "/register" : "/login", { oauth_error: code, provider });
+    const told = { oauth_error: code, provider };
+    const page = flow?.intent === "link" ? withParams(flow.next ?? "/", told) : flow?.intent === "register" ? signUpPath(flow.type, told) : signInPath(flow?.type, told);
     // The sign-up form shows the message without reloading, so nothing typed is lost.
     return done(page, flow?.intent === "register" ? { error: { code, provider } } : { to: page });
   }

@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Mail, Smartphone } from "lucide-react";
+import { signInPath } from "@/lib/auth/portal-paths";
 import { forgotSchema, setPasswordSchema } from "@/lib/validation/auth";
 import { findAccountByPhoneAction, forgotPasswordAction, resetPasswordByPhoneAction } from "@/server/actions/auth";
 import { useActionForm, FInput } from "@/components/app/form";
@@ -14,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFirebasePhoneOtp, type FirebaseWebConfig } from "@/components/auth/firebase-phone";
 
-export function ForgotPasswordForm({ firebase }: { firebase: FirebaseWebConfig | null }) {
+export function ForgotPasswordForm({ firebase, as }: { firebase: FirebaseWebConfig | null; as?: string }) {
   return (
     <div className="space-y-6">
       <div>
@@ -35,7 +36,7 @@ export function ForgotPasswordForm({ firebase }: { firebase: FirebaseWebConfig |
       ) : (
         <EmailReset />
       )}
-      <p className="text-center text-sm"><Link href="/login" className="text-primary hover:underline">Back to sign in</Link></p>
+      <p className="text-center text-sm"><Link href={signInPath(as)} className="text-primary hover:underline">Back to sign in</Link></p>
     </div>
   );
 }
@@ -89,7 +90,7 @@ function PhoneReset({ config }: { config: FirebaseWebConfig }) {
   const { form, onSubmit, pending: saving } = useActionForm(
     setPasswordSchema,
     (v) => resetPasswordByPhoneAction(verified!.idToken, v),
-    { defaultValues: { password: "", confirm: "" }, onSuccess: () => router.push("/login?reset=1"), refresh: false },
+    { defaultValues: { password: "", confirm: "" }, onSuccess: (d) => router.push(d.signIn), refresh: false },
   );
 
   if (verified)

@@ -23,7 +23,7 @@ export default function About() {
     <>
       <PageHero eyebrow="About Logixa" title="One ecosystem for students, colleges and employers." image={SITE_IMAGES.friends}
         intro="Logixa is a campus recruitment, employment and career-readiness platform. We bring recruitment, internships and placement management together so talented students reach the right opportunities, and colleges and employers can see every step."
-        actions={<><ArrowLink href="/register">Create an account</ArrowLink><Button asChild size="lg" variant="outline"><Link href="/contact">Contact us</Link></Button></>} />
+        actions={<><ArrowLink href="/register?type=STUDENT">Create an account</ArrowLink><Button asChild size="lg" variant="outline"><Link href="/contact">Contact us</Link></Button></>} />
 
       <section className="mx-auto max-w-[1320px] px-3 py-20 sm:px-4">
         <div className="grid gap-3 lg:grid-cols-2">
@@ -64,7 +64,7 @@ export default function About() {
         </div>
       </section>
 
-      <CtaBand title="Join students, colleges and employers on Logixa." href="/register" label="Create an account" />
+      <CtaBand title="Join students, colleges and employers on Logixa." href="/register?type=STUDENT" label="Create an account" />
       <p className="mx-auto mt-6 max-w-[1320px] px-6 text-xs text-muted-foreground">Photos on this site are from Unsplash, by {credits.join(", ")}.</p>
     </>
   );

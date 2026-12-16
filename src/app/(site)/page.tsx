@@ -223,7 +223,7 @@ export default async function Home() {
         <div className="panel overflow-hidden p-7 md:p-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div><Eyebrow>How it works</Eyebrow><h2 id="how" className="mt-4 font-display text-3xl font-medium tracking-tight md:text-5xl">Four steps to the offer.</h2></div>
-            <ArrowLink href="/register">Create an account</ArrowLink>
+            <ArrowLink href="/register?type=STUDENT">Create an account</ArrowLink>
           </div>
           <ol className="mt-12 grid gap-8 md:grid-cols-4">
             {STEPS.map((st, i) => (
@@ -263,7 +263,7 @@ export default async function Home() {
         </section>
       )}
 
-      <CtaBand title="Ready to get started?" body="Create a free account in minutes. Employers and colleges are verified within a few working days." href="/register" label="Create an account" />
+      <CtaBand title="Ready to get started?" body="Create a free account in minutes. Employers and colleges are verified within a few working days." href="/register?type=STUDENT" label="Create an account" />
     </>
   );
 }

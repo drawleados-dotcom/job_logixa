@@ -3,7 +3,8 @@ import Link from "next/link";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Controller } from "react-hook-form";
-import { ArrowLeft, ArrowRight, Building2, Check, GraduationCap, MailCheck, School } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, MailCheck } from "lucide-react";
+import { signInPath, type AccountType } from "@/lib/auth/portal-paths";
 import { registerSchema } from "@/lib/validation/auth";
 import { cancelProviderSignupAction, registerAction } from "@/server/actions/auth";
 import { PROVIDER_NAME, type ProviderId } from "@/components/auth/provider-buttons";
@@ -17,13 +18,11 @@ import { EmailCodeInput, EmailCodePanel, useEmailCode } from "./email-code";
 import { PasswordRules } from "@/components/auth/password-rules";
 import { ConnectGoogle, SocialConnected } from "./social-connect";
 
-const TYPES = [
-  { value: "STUDENT", label: "Student", icon: GraduationCap, desc: "Find jobs & internships" },
-  { value: "COMPANY", label: "Employer", icon: Building2, desc: "Hire talent" },
-  { value: "COLLEGE", label: "College", icon: School, desc: "Manage placements" },
-] as const;
-const TITLE = { STUDENT: "student", COMPANY: "employer", COLLEGE: "college" } as const;
-const LOGIN_AS = { STUDENT: "student", COMPANY: "company", COLLEGE: "college" } as const;
+const INTRO = {
+  STUDENT: { title: "Create your student account", desc: "Find jobs & internships" },
+  COMPANY: { title: "Create your employer account", desc: "Hire talent" },
+  COLLEGE: { title: "Create your college account", desc: "Manage placements" },
+} as const;
 
 /**
  * Sign-up runs in steps; each step's fields are checked before moving on. Students fill in personal,
@@ -48,10 +47,9 @@ type College = { id: string; name: string; city: string | null; state: string | 
 /** A social account with no Logixa account yet, from the sign-in page. */
 type ProviderAccount = { provider: ProviderId; email: string | null; emailVerified: boolean; name: string | null };
 
-export function RegisterForm({ initialType, locked, colleges, countries, degrees, branches, years, partnerOnly, googleFirst, providerAccount: account, emailCode, error }: {
-  initialType: "STUDENT" | "COMPANY" | "COLLEGE";
-  /** The visitor came for one kind of account (e.g. from the student sign-in): no choice of account type. */
-  locked?: boolean;
+export function RegisterForm({ type, colleges, countries, degrees, branches, years, partnerOnly, googleFirst, providerAccount: account, emailCode, error }: {
+  /** Which sign-up this is: the visitor chose it before coming here, so the form has no choice of account type. */
+  type: AccountType;
   colleges: College[]; countries: string[]; degrees: string[]; branches: Record<string, string[]>; years: number[]; partnerOnly: boolean;
   /** Students connect their Google account before the form (Google sign-in is set up on this server). */
   googleFirst: boolean;
@@ -63,12 +61,11 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   const [done, setDone] = React.useState<{ email: string; devVerifyUrl: string | null } | null>(null);
   const [step, setStep] = React.useState(0);
   const { form, onSubmit, pending } = useActionForm(registerSchema, registerAction, {
-    defaultValues: { accountType: initialType, name: account?.name ?? "", email: account?.email ?? "", password: "", orgName: "", country: "India", manual: !account },
+    defaultValues: { accountType: type, name: account?.name ?? "", email: account?.email ?? "", password: "", orgName: "", country: "India", manual: !account },
     // The email was confirmed on the form (code, or a social account): straight in. Otherwise (Supabase): check your inbox.
     onSuccess: (d) => (d.redirectTo ? router.push(d.redirectTo) : setDone(d)),
     refresh: false,
   });
-  const type = form.watch("accountType");
   const collegeId = form.watch("collegeId");
   const student = type === "STUDENT";
   const errors = form.formState.errors as Record<string, { message?: string } | undefined>;
@@ -170,7 +167,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
             <a className="font-medium text-primary underline" href={done.devVerifyUrl}>Open the verification link</a>
           </div>
         )}
-        <Button asChild variant="outline" className="w-full"><Link href="/login">Back to sign in</Link></Button>
+        <Button asChild variant="outline" className="w-full"><Link href={signInPath(type)}>Back to sign in</Link></Button>
       </div>
     );
 
@@ -184,10 +181,9 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
   return (
     <div className="space-y-7">
       <div>
-        <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{locked ? `Create your ${TITLE[type]} account` : "Create your account"}</h1>
+        <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{INTRO[type].title}</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          {connectFirst ? "First, connect your Google account" : steps.length > 1 ? `Step ${step + 1} of ${steps.length} · ${current.title}`
-            : locked ? TYPES.find((t) => t.value === type)!.desc : "Choose how you'll use Logixa"}
+          {connectFirst ? "First, connect your Google account" : steps.length > 1 ? `Step ${step + 1} of ${steps.length} · ${current.title}` : INTRO[type].desc}
         </p>
       </div>
       {error && <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/[0.06] p-3.5 text-sm text-destructive">{error}</div>}
@@ -206,25 +202,6 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
         className="space-y-5"
         noValidate
       >
-        {!locked && step === 0 && (
-          <div className="grid grid-cols-3 gap-2 rounded-[1.4rem] bg-muted p-1.5" role="radiogroup" aria-label="Account type">
-            {TYPES.map((t) => (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={type === t.value}
-                key={t.value}
-                onClick={() => { form.setValue("accountType", t.value, { shouldValidate: false }); setStep(0); }}
-                className={cn("flex flex-col items-center gap-1 rounded-2xl px-2 py-3 text-center transition-all", type === t.value ? "bg-card shadow-sm ring-1 ring-black/5" : "text-muted-foreground hover:text-foreground")}
-              >
-                <t.icon className={cn("h-5 w-5", type === t.value ? "text-brand-teal" : "")} />
-                <span className="text-sm font-semibold">{t.label}</span>
-                <span className="hidden text-[11px] text-muted-foreground sm:block">{t.desc}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
         {connectFirst && <ConnectGoogle onConnect={() => openProvider("google")} busy={!!popup.busy} error={socialError} />}
 
         {!connectFirst && steps.length > 1 && (
@@ -341,7 +318,7 @@ export function RegisterForm({ initialType, locked, colleges, countries, degrees
             : <Button key="submit" type="submit" size="lg" className="flex-1" loading={pending}>Create account</Button>}
         </div>}
       </form>
-      <p className="text-center text-sm text-muted-foreground">Already have an account? <Link href={locked ? `/login?as=${LOGIN_AS[type]}` : "/login"} className="font-semibold text-primary hover:underline">Sign in</Link></p>
+      <p className="text-center text-sm text-muted-foreground">Already have an account? <Link href={signInPath(type)} className="font-semibold text-primary hover:underline">Sign in</Link></p>
     </div>
   );
 }

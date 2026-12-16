@@ -6,11 +6,10 @@ import { run } from "@/lib/action";
 import { getActor, clearSessionCookie, readSessionCookie } from "@/lib/auth/current";
 import { destroySession } from "@/lib/auth/service";
 import { requireActor } from "@/lib/auth/guards";
-import { isAdminRole } from "@/lib/permissions";
+import { signInPath } from "@/lib/auth/portal-paths";
 
 export async function logoutAction() {
-  // Administrators go back to their own sign-in page.
-  const to = isAdminRole((await getActor())?.role) ? "/admin" : "/login";
+  const to = signInPath((await getActor())?.role); // back to their own portal's sign-in
   if (env.authProvider === "supabase") {
     const { supabaseServer } = await import("@/lib/auth/supabase");
     await (await supabaseServer()).auth.signOut();

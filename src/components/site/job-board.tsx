@@ -65,7 +65,7 @@ export async function JobBoard({ sp, basePath, title, internshipsOnly }: { sp: R
                     <p className="mx-auto mt-2 max-w-md text-muted-foreground">Sign up or log in to Logixa to see every {internshipsOnly ? "internship" : "job"}, filter by what matters to you and apply in one click.</p>
                   </div>
                   <div className="flex flex-wrap justify-center gap-2">
-                    <Button asChild size="lg"><Link href="/register">Sign up free</Link></Button>
+                    <Button asChild size="lg"><Link href="/register?type=STUDENT">Sign up free</Link></Button>
                     <Button asChild size="lg" variant="outline"><Link href={`/login?as=student&next=${encodeURIComponent(portalPath)}`}>Log in</Link></Button>
                   </div>
                 </div>

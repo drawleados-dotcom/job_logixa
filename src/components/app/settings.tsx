@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import type { Actor } from "@/lib/auth/actor";
+import { signInPath } from "@/lib/auth/portal-paths";
 import { assetUrl } from "@/lib/storage";
 import { PageHeader } from "./page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,7 +57,7 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
       )}
       <div className="flex flex-wrap gap-2">
         <ActionButton variant="outline" action={signOutOtherSessionsAction}>Sign out other devices</ActionButton>
-        <ActionButton variant="outline" confirm="Sign out of all devices (including this one)?" action={signOutEverywhereAction} redirectTo="/login">Sign out everywhere</ActionButton>
+        <ActionButton variant="outline" confirm="Sign out of all devices (including this one)?" action={signOutEverywhereAction} redirectTo={signInPath(actor.role)}>Sign out everywhere</ActionButton>
       </div>
     </CardContent></Card>
   );

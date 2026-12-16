@@ -5,6 +5,7 @@ import { run } from "@/lib/action";
 import { AppError, ForbiddenError } from "@/lib/errors";
 import { getActor, requestMeta, setSessionCookie } from "@/lib/auth/current";
 import { requireActor } from "@/lib/auth/guards";
+import { signInPath } from "@/lib/auth/portal-paths";
 import {
   acceptAccountInvite, changePassword, checkLoginPortal, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount, showUnsentVerification,
   requestPasswordReset, resendVerification, resetPassword, startSession, findAccountByPhone, resetPasswordWithPhone,
@@ -233,13 +234,18 @@ export async function findAccountByPhoneAction(idToken: string) {
   });
 }
 
+/** The sign-in page of the account whose password was just reset. */
+async function signInAfterReset(userId: string) {
+  const { role } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { role: true } });
+  return signInPath(role, { reset: "1" });
+}
+
 /** Forgot password by mobile number, step 2: the new password. */
 export async function resetPasswordByPhoneAction(idToken: string, values: { password: string; confirm: string }) {
   return run(async () => {
     if (!firebasePasswordResetConfig()) throw new AppError("Resetting by mobile number isn't available. Use your email instead.");
     const v = setPasswordSchema.parse(values);
-    await resetPasswordWithPhone(String(idToken), v.password);
-    return true;
+    return { signIn: await signInAfterReset(await resetPasswordWithPhone(String(idToken), v.password)) };
   }, "Password updated. Please sign in.");
 }
 
@@ -249,11 +255,10 @@ export async function resetPasswordAction(values: { token: string; password: str
       const { supabaseServer } = await import("@/lib/auth/supabase");
       const { error } = await (await supabaseServer()).auth.updateUser({ password: values.password });
       if (error) throw new AppError(error.message);
-      return true;
+      return { signIn: signInPath((await getActor())?.role, { reset: "1" }) };
     }
     const v = resetSchema.parse(values);
-    await resetPassword(v.token, v.password);
-    return true;
+    return { signIn: await signInAfterReset(await resetPassword(v.token, v.password)) };
   }, "Password updated. Please sign in.");
 }
 

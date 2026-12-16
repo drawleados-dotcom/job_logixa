@@ -6,6 +6,7 @@ import type { UserRole } from "@prisma/client";
 import { db } from "../db";
 import { env } from "../env";
 import { loadActor, PORTAL_HOME, type Actor } from "./actor";
+import { signInPath } from "./portal-paths";
 import { isAdminRole } from "../permissions";
 import { getSetting } from "../services/settings";
 import { userIdFromSession } from "./service";
@@ -58,7 +59,7 @@ export async function requestMeta() {
 export async function requirePortal(role: UserRole): Promise<Actor> {
   const actor = await getActor();
   // A session that has ended: back to the sign-in of this portal (administrators have their own).
-  if (!actor) redirect(isAdminRole(role) ? "/admin-login" : "/login");
+  if (!actor) redirect(isAdminRole(role) ? "/admin-login" : signInPath(role));
   if (actor.status === "SUSPENDED") redirect("/suspended");
   // The admin portal serves both Super Admins and Platform Admins
   const allowed = isAdminRole(role) ? isAdminRole(actor.role) : actor.role === role;
