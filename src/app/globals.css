@@ -8,6 +8,8 @@
     --background: 220 26% 95%;
     --foreground: 224 45% 12%;
     --card: 0 0% 100%;
+    /* Light blue bands between the white sections of the website. */
+    --tint: 214 90% 97%;
     --card-foreground: 224 45% 12%;
     --popover: 0 0% 100%;
     --popover-foreground: 224 45% 12%;

@@ -1,6 +1,6 @@
 /**
  * Photos used on the public website and the sign-in pages, self-hosted in public/images/site.
- * All are free to use under the Unsplash License (https://unsplash.com/license); photographers are
+ * The credited ones are free to use under the Unsplash License (https://unsplash.com/license); photographers are
  * credited here and on the About page.
  */
 export const SITE_IMAGES = {
@@ -16,4 +16,17 @@ export const SITE_IMAGES = {
   student: { src: "/images/site/student-portrait.jpg", alt: "A smiling student with headphones and a notebook", credit: "Oluwaseyi Akinlolu", width: 1000, height: 1500 },
   friends: { src: "/images/site/friends-walking.jpg", alt: "A group of young graduates walking together down a street", credit: "Eliott Reyna", width: 1400, height: 786 },
   lecture: { src: "/images/site/lecture.jpg", alt: "Students talking in a lecture hall", credit: "Vitaly Gariev", width: 1200, height: 675 },
+  // From the client's landing page content document (no photographer given).
+  offerJobs: { src: "/images/site/offer-jobs.jpg", alt: "A candidate in a job interview", credit: null, width: 644, height: 352 },
+  offerTraining: { src: "/images/site/offer-training.jpg", alt: "Students learning on workshop equipment with a trainer", credit: null, width: 642, height: 352 },
+  offerProjects: { src: "/images/site/offer-projects.jpg", alt: "Three students working on a project at a laptop", credit: null, width: 644, height: 354 },
+  offerRecruitment: { src: "/images/site/offer-recruitment.jpg", alt: "A hiring team comparing resumes on a screen", credit: null, width: 642, height: 354 },
+  offerReadiness: { src: "/images/site/offer-readiness.jpg", alt: "A mentor talking with a young professional", credit: null, width: 642, height: 354 },
+  corporateTeam: { src: "/images/site/corporate-team.jpg", alt: "Recruiters meeting around a table", credit: null, width: 1296, height: 708 },
+  sectorIt: { src: "/images/site/sector-it.jpg", alt: "Developers working together at their desks", credit: null, width: 420, height: 332 },
+  sectorPharma: { src: "/images/site/sector-pharma.jpg", alt: "Two scientists working in a laboratory", credit: null, width: 398, height: 316 },
+  sectorManufacturing: { src: "/images/site/sector-manufacturing.jpg", alt: "Engineers in safety vests on a factory floor", credit: null, width: 420, height: 332 },
+  sectorBanking: { src: "/images/site/sector-banking.jpg", alt: "Staff serving customers at a bank counter", credit: null, width: 378, height: 302 },
+  sectorBusiness: { src: "/images/site/sector-business.jpg", alt: "A team in a meeting room presentation", credit: null, width: 420, height: 332 },
+  sectorEngineering: { src: "/images/site/sector-engineering.jpg", alt: "Engineers reading plans at a construction site", credit: null, width: 420, height: 332 },
 } as const;

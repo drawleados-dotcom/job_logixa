@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, CheckCircle2, Plus, Quote } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { publicContent } from "@/lib/services/platform";
 import { DEFAULT_FAQS } from "@/lib/site-content";
@@ -21,38 +20,98 @@ export function ArrowLink({ href, children, tone = "navy", className = "" }: { h
   );
 }
 
-/** Small label above a section heading. */
-export function Eyebrow({ children, light }: { children: React.ReactNode; light?: boolean }) {
-  return (
-    <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] ${light ? "bg-white/10 text-white/85" : "bg-card text-muted-foreground shadow-sm ring-1 ring-black/[0.04]"}`}>
-      <span className="h-1.5 w-1.5 rounded-full bg-brand-teal" />{children}
-    </span>
-  );
-}
+/** Page width shared by the header, the sections and the footer. */
+export const WRAP = "mx-auto w-full max-w-[1320px] px-4";
 
-/** Page hero for the About and audience pages: big type on the left, a photo panel on the right. */
-export function PageHero({ eyebrow, title, intro, actions, image }: { eyebrow: string; title: string; intro: string; actions?: React.ReactNode; image?: Photo }) {
+/** Full-width band of the page. Bands alternate between white and a light blue tint. The first band of a page runs on behind the floating header. */
+export function Section({ tone = "white", first, id, labelledBy, className = "", children }: { tone?: "white" | "tint"; first?: boolean; id?: string; labelledBy?: string; className?: string; children: React.ReactNode }) {
   return (
-    <section className="mx-auto max-w-[1320px] px-3 pt-6 sm:px-4">
-      <div className="grid items-stretch gap-3 lg:grid-cols-[1.15fr_1fr]">
-        <div className="dot-grid relative flex flex-col justify-center overflow-hidden rounded-[2.5rem] bg-card px-8 py-14 shadow-sm ring-1 ring-black/[0.04] md:px-14 md:py-20">
-          <div className="animate-rise"><Eyebrow>{eyebrow}</Eyebrow></div>
-          <h1 className="mt-5 max-w-2xl animate-rise text-balance font-display text-4xl font-medium leading-[1.05] tracking-tight [animation-delay:80ms] md:text-6xl">{title}</h1>
-          <p className="mt-5 max-w-xl animate-rise text-lg text-muted-foreground [animation-delay:160ms]">{intro}</p>
-          {actions && <div className="mt-8 flex animate-rise flex-wrap items-center gap-3 [animation-delay:240ms]">{actions}</div>}
-        </div>
-        {image && (
-          <div className="relative min-h-[18rem] overflow-hidden rounded-[2.5rem] bg-primary">
-            <Image src={image.src} alt={image.alt} fill priority sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-primary/60 via-transparent to-transparent" />
-          </div>
-        )}
-      </div>
+    <section id={id} aria-labelledby={labelledBy} className={`scroll-mt-20 ${first ? "-mt-[4.75rem] pb-16 pt-[8.5rem] md:pb-20 md:pt-[9.5rem]" : "py-16 md:py-20"} ${tone === "tint" ? "bg-tint" : "bg-card"}`}>
+      <div className={`${WRAP} ${className}`}>{children}</div>
     </section>
   );
 }
 
-type Feature = { icon: LucideIcon; title: string; body: string };
+/** Small label above a section heading. */
+export function Eyebrow({ children }: { children: React.ReactNode }) {
+  return <p className="text-sm font-semibold text-brand-teal">{children}</p>;
+}
+
+/** Label, heading and optional introduction, with an optional link on the right. */
+export function SectionHeading({ id, eyebrow, title, intro, action }: { id?: string; eyebrow?: string; title: string; intro?: string; action?: React.ReactNode }) {
+  return (
+    <div className="mb-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+      <div className="max-w-3xl">
+        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+        <h2 id={id} className="mt-2 scroll-mt-28 text-balance text-3xl font-semibold leading-tight tracking-tight md:text-4xl md:leading-tight">{title}</h2>
+        {intro && <p className="mt-3 max-w-2xl text-muted-foreground md:text-lg">{intro}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Plain text link with an arrow, for secondary actions. */
+export function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return <Link href={href} className="group inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-primary hover:underline">{children}<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></Link>;
+}
+
+export function CheckList({ items, className = "sm:grid-cols-2" }: { items: string[]; className?: string }) {
+  return (
+    <ul className={`grid gap-x-8 gap-y-3.5 ${className}`}>
+      {items.map((o) => <li key={o} className="flex gap-3 text-[15px]"><Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-brand-teal" strokeWidth={3} />{o}</li>)}
+    </ul>
+  );
+}
+
+/** Questions that open in place, separated by lines. */
+export function FaqList({ items }: { items: { q: string; a: string }[] }) {
+  return (
+    <div className="divide-y border-y">
+      {items.map((f) => (
+        <details key={f.q} className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium hover:text-primary [&::-webkit-details-marker]:hidden">
+            {f.q}<Plus aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-45" />
+          </summary>
+          <p className="pb-5 pr-9 text-[15px] leading-relaxed text-muted-foreground">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+type Quoted = { id: string; body: string; title: string; author: string | null; authorRole: string | null };
+export function Testimonials({ items }: { items: Quoted[] }) {
+  return (
+    <div className="grid gap-10 md:grid-cols-3">
+      {items.map((t) => (
+        <figure key={t.id} className="border-l-2 border-brand-teal pl-5">
+          <blockquote className="text-[17px] leading-relaxed">{t.body}</blockquote>
+          <figcaption className="mt-4 text-sm"><div className="font-semibold">{t.author ?? t.title}</div>{t.authorRole && <div className="text-muted-foreground">{t.authorRole}</div>}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+/** Page hero for the About and audience pages: big type on the left, a photo panel on the right. */
+export function PageHero({ eyebrow, title, intro, actions, image }: { eyebrow: string; title: string; intro: string; actions?: React.ReactNode; image: Photo }) {
+  return (
+    <Section first tone="tint" className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      <div>
+        <div className="animate-rise"><Eyebrow>{eyebrow}</Eyebrow></div>
+        <h1 className="mt-3 max-w-2xl animate-rise text-balance text-4xl font-semibold leading-[1.1] tracking-tight [animation-delay:80ms] md:text-5xl md:leading-[1.1]">{title}</h1>
+        <p className="mt-5 max-w-xl animate-rise text-lg leading-relaxed text-muted-foreground [animation-delay:160ms]">{intro}</p>
+        {actions && <div className="mt-8 flex animate-rise flex-wrap items-center gap-3 [animation-delay:240ms]">{actions}</div>}
+      </div>
+      <div className="relative aspect-[3/2] overflow-hidden rounded-2xl">
+        <Image src={image.src} alt={image.alt} fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover object-[50%_30%]" />
+      </div>
+    </Section>
+  );
+}
+
+type Feature = { title: string; body: string };
 
 const AUDIENCE_IMAGE = { STUDENT: SITE_IMAGES.graduate, COLLEGE: SITE_IMAGES.campus, EMPLOYER: SITE_IMAGES.handshake } as const;
 const AUDIENCE_SIDE = { STUDENT: SITE_IMAGES.studying, COLLEGE: SITE_IMAGES.lecture, EMPLOYER: SITE_IMAGES.teamCafe } as const;
@@ -69,92 +128,72 @@ export async function AudiencePage({ audience, eyebrow, title, intro, cta, featu
       <PageHero eyebrow={eyebrow} title={title} intro={intro} image={AUDIENCE_IMAGE[audience]}
         actions={<><ArrowLink href={cta.href}>{cta.label}</ArrowLink><Button asChild size="lg" variant="outline"><Link href="/contact">Talk to us</Link></Button></>} />
 
-      <section className="mx-auto max-w-[1320px] px-3 py-20 sm:px-4">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-4 px-2">
-          <div><Eyebrow>What you can do</Eyebrow><h2 className="mt-4 max-w-xl text-balance font-display text-3xl font-medium tracking-tight md:text-5xl">Everything in one place.</h2></div>
-          <p className="max-w-sm text-muted-foreground">{intro}</p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {features.map((f, i) => (
-            <div key={f.title} className={`group rounded-[2rem] p-7 transition-colors ${i === 0 ? "bg-primary text-primary-foreground" : "panel hover:bg-card"}`}>
-              <span className={`flex h-12 w-12 items-center justify-center rounded-full ${i === 0 ? "bg-brand-teal text-white" : "bg-brand-teal/10 text-brand-teal"}`}><f.icon className="h-5 w-5" /></span>
-              <h3 className="mt-6 text-lg font-semibold">{f.title}</h3>
-              <p className={`mt-2 text-sm leading-relaxed ${i === 0 ? "text-primary-foreground/75" : "text-muted-foreground"}`}>{f.body}</p>
+      <Section>
+        <SectionHeading eyebrow="What you can do" title="Everything in one place." />
+        <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((f) => (
+            <div key={f.title} className="border-t-2 border-primary/15 pt-5">
+              <h3 className="text-lg font-semibold">{f.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{f.body}</p>
             </div>
           ))}
         </div>
-      </section>
+      </Section>
 
-      <section className="mx-auto max-w-[1320px] px-3 sm:px-4">
-        <div className="grid gap-3 lg:grid-cols-2">
-          <div className="relative min-h-[22rem] overflow-hidden rounded-[2.5rem]">
-            <Image src={side.src} alt={side.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
-            <div className="absolute inset-x-5 bottom-5 rounded-3xl bg-card/95 p-6 shadow-xl backdrop-blur">
-              <h2 className="font-display text-xl font-semibold">What you get</h2>
-              <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">{checklist.map((c) => <li key={c} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-teal" />{c}</li>)}</ul>
-            </div>
-          </div>
-          <div className="panel p-7 md:p-10">
-            <Eyebrow>FAQ</Eyebrow>
-            <h2 className="mt-4 font-display text-3xl font-medium tracking-tight">Common questions</h2>
-            <div className="mt-6 divide-y">
-              {faqs.slice(0, 6).map((f) => (
-                <details key={f.q} className="group py-4">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
-                    {f.q}<span className="icon-btn h-8 w-8 shrink-0 transition-transform group-open:rotate-45"><Plus /></span>
-                  </summary>
-                  <p className="mt-2 pr-12 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
-                </details>
-              ))}
-            </div>
-            <Link href="/faqs" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-teal hover:underline">All FAQs <ArrowUpRight className="h-4 w-4" /></Link>
-          </div>
+      <Section tone="tint" className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+          <Image src={side.src} alt={side.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
         </div>
-      </section>
+        <div>
+          <h2 className="mb-7 text-3xl font-semibold tracking-tight md:text-4xl">What you get</h2>
+          <CheckList items={checklist} className="" />
+        </div>
+      </Section>
 
-      {testimonials.length > 0 && (
-        <section className="mx-auto max-w-[1320px] px-3 pt-20 sm:px-4">
-          <div className="grid gap-3 md:grid-cols-3">
-            {testimonials.slice(0, 3).map((t) => <figure key={t.id} className="panel p-7"><Quote className="h-6 w-6 text-brand-teal" /><blockquote className="mt-3 text-[15px] leading-relaxed">{t.body}</blockquote><figcaption className="mt-5 text-sm font-semibold">{t.author ?? t.title}{t.authorRole && <span className="block font-normal text-muted-foreground">{t.authorRole}</span>}</figcaption></figure>)}
-          </div>
-        </section>
-      )}
+      <Section className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
+        <div>
+          <Eyebrow>FAQ</Eyebrow>
+          <h2 className="mb-4 mt-2 text-3xl font-semibold tracking-tight md:text-4xl">Common questions</h2>
+          <TextLink href="/faqs">All FAQs</TextLink>
+        </div>
+        <FaqList items={faqs.slice(0, 6)} />
+      </Section>
+
+      {testimonials.length > 0 && <Section tone="tint"><Testimonials items={testimonials.slice(0, 3)} /></Section>}
 
       <CtaBand title={`${cta.label} on Grad2Prof. It takes a few minutes.`} href={cta.href} label={cta.label} />
     </>
   );
 }
 
-/** Closing call to action: navy panel with a photo. */
-export function CtaBand({ title, body, href, label }: { title: string; body?: string; href: string; label: string }) {
-  const photo = SITE_IMAGES.friends;
+/** Closing call to action: light panel with a photo. */
+export function CtaBand({ title, body, href, label, photo = SITE_IMAGES.friends }: { title: string; body?: string; href: string; label: string; photo?: Photo }) {
   return (
-    <section className="mx-auto max-w-[1320px] px-3 pt-20 sm:px-4">
-      <div className="relative grid overflow-hidden rounded-[2.5rem] bg-primary text-primary-foreground lg:grid-cols-[1.1fr_1fr]">
-        <div className="relative z-10 flex flex-col items-start justify-center gap-6 p-8 md:p-14">
-          <h2 className="max-w-lg text-balance font-display text-3xl font-medium leading-tight tracking-tight md:text-5xl">{title}</h2>
-          {body && <p className="max-w-md text-primary-foreground/75">{body}</p>}
-          <ArrowLink href={href} tone="teal">{label}</ArrowLink>
+    <Section>
+      <div className="grid overflow-hidden rounded-2xl bg-brand-teal/10 lg:grid-cols-2">
+        <div className="flex flex-col items-start justify-center gap-5 p-8 md:p-14">
+          <h2 className="max-w-lg text-balance text-3xl font-semibold leading-tight tracking-tight md:text-4xl md:leading-tight">{title}</h2>
+          {body && <p className="max-w-lg leading-relaxed text-foreground/75">{body}</p>}
+          <ArrowLink href={href} className="mt-2">{label}</ArrowLink>
         </div>
-        <div className="relative min-h-[16rem]">
-          <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/20 to-transparent" />
+        <div className="relative min-h-[15rem] md:min-h-[20rem]">
+          <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
         </div>
       </div>
-    </section>
+    </Section>
   );
 }
 
-/** Long-form text pages (privacy, terms, help). */
+/** Long-form text pages (privacy, terms). */
 export function ProsePage({ title, updated, children }: { title: string; updated?: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-[1320px] px-3 pt-6 sm:px-4">
-      <div className="panel mx-auto max-w-4xl px-7 py-12 md:px-14">
+    <Section>
+      <div className="max-w-3xl">
         <Eyebrow>Grad2Prof</Eyebrow>
-        <h1 className="mt-4 font-display text-4xl font-medium tracking-tight md:text-5xl">{title}</h1>
-        {updated && <p className="mt-2 text-sm text-muted-foreground">Last updated {updated}</p>}
-        <div className="mt-10 space-y-4 text-[15px] leading-relaxed [&_a]:text-brand-teal [&_a]:underline [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc">{children}</div>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight md:text-5xl">{title}</h1>
+        {updated && <p className="mt-3 text-sm text-muted-foreground">Last updated {updated}</p>}
+        <div className="mt-10 space-y-4 leading-relaxed [&_a]:text-brand-teal [&_a]:underline [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc">{children}</div>
       </div>
-    </div>
+    </Section>
   );
 }

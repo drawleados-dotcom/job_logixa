@@ -24,6 +24,7 @@ export default {
         popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },
         card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
         brand: { navy: "hsl(var(--brand-navy))", blue: "hsl(var(--brand-blue))", teal: "hsl(var(--brand-teal))" },
+        tint: "hsl(var(--tint))",
         sidebar: { DEFAULT: "hsl(var(--sidebar))", foreground: "hsl(var(--sidebar-foreground))", muted: "hsl(var(--sidebar-muted))", accent: "hsl(var(--sidebar-accent))" },
       },
       borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 4px)", sm: "calc(var(--radius) - 8px)", "4xl": "2rem" },

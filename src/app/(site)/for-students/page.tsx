@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { BadgeCheck, Bell, FileText, KanbanSquare, Search, ShieldCheck } from "lucide-react";
 import { AudiencePage } from "@/components/site/marketing";
 
 export const metadata: Metadata = { title: "For students", description: "Find jobs and internships, apply in one click and track every application on Grad2Prof." };
@@ -13,12 +12,12 @@ export default function ForStudents() {
       intro="Build one verified profile, discover jobs and internships you're eligible for, and follow every application from Applied to Joined."
       cta={{ href: "/register?type=STUDENT", label: "Create your free profile" }}
       features={[
-        { icon: Search, title: "Jobs & internships that fit", body: "Filter by skills, location, stipend, salary and deadline. Recommendations match your skills and preferred roles." },
-        { icon: BadgeCheck, title: "Know your eligibility up front", body: "Every job shows whether you meet its degree, branch, batch, CGPA and backlog rules — and why not if you don't." },
-        { icon: KanbanSquare, title: "Track every application", body: "See each stage — under review, shortlisted, interview, offer, joined — without exposing recruiters' private notes." },
-        { icon: FileText, title: "Resumes & documents", body: "Upload resumes or build one, keep versions, and store transcripts and certificates to attach when employers ask." },
-        { icon: Bell, title: "Never miss an update", body: "Interview invitations, reminders, offers and campus-drive announcements arrive in-app and by email." },
-        { icon: ShieldCheck, title: "You control your data", body: "Choose whether your college sees your applications and whether recruiters can find your profile." },
+        { title: "Jobs & internships that fit", body: "Filter by skills, location, stipend, salary and deadline. Recommendations match your skills and preferred roles." },
+        { title: "Know your eligibility up front", body: "Every job shows whether you meet its degree, branch, batch, CGPA and backlog rules — and why not if you don't." },
+        { title: "Track every application", body: "See each stage — under review, shortlisted, interview, offer, joined — without exposing recruiters' private notes." },
+        { title: "Resumes & documents", body: "Upload resumes or build one, keep versions, and store transcripts and certificates to attach when employers ask." },
+        { title: "Never miss an update", body: "Interview invitations, reminders, offers and campus-drive announcements arrive in-app and by email." },
+        { title: "You control your data", body: "Choose whether your college sees your applications and whether recruiters can find your profile." },
       ]}
       checklist={[
         "Free for students — no payment needed to apply for jobs",
