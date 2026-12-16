@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Bell, Bookmark, CalendarClock, Check, ClipboardCheck, ClipboardList, Eye, FileText, MapPin, Megaphone, Plus, Search, Sparkles, TrendingUp, Video } from "lucide-react";
+import { ArrowUpRight, Bell, Bookmark, CalendarClock, Check, ClipboardCheck, ClipboardList, FileText, MapPin, Megaphone, Search, Sparkles, TrendingUp, Video } from "lucide-react";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { studentDashboard } from "@/lib/services/analytics";
-import { assetUrl, privateUrl } from "@/lib/storage";
+import { assetUrl } from "@/lib/storage";
+import { completionMessage } from "@/lib/profile-strength";
 import { scoreLabel, scoreTone } from "@/lib/ats/score";
 import { ROUND_LABEL, STUDENT_STAGE_LABEL } from "@/lib/constants";
 import { confirmInterviewAction } from "@/server/actions/student";
@@ -18,11 +19,12 @@ import { cn, formatDate, formatInTz, humanize, initials, timeAgo } from "@/lib/u
 import { ProfileCard } from "./profile/profile-card";
 import { ApplicationsPie } from "./applications-pie";
 import { NotificationList } from "./notification-list";
+import { BuildResumeButton, PreviewResumeButton, UploadResumeButton } from "./resumes/popups";
 import { VerifyMobile } from "./verify-mobile";
 
-/** One tile of the bento grid: icon, title, optional count, a link to the full page, then its content. */
-function Tile({ title, icon: Icon, count, href, linkLabel, dark, className, children }: {
-  title: string; icon: LucideIcon; count?: number; href: string; linkLabel: string; dark?: boolean; className?: string; children: React.ReactNode;
+/** One tile of the bento grid: icon, title, optional count and tagline, a link to the full page, then its content. */
+function Tile({ title, tagline, icon: Icon, count, href, linkLabel, dark, className, children }: {
+  title: string; tagline?: string; icon: LucideIcon; count?: number; href: string; linkLabel: string; dark?: boolean; className?: string; children: React.ReactNode;
 }) {
   return (
     <section aria-label={title} className={cn("flex min-w-0 flex-col p-5", dark ? "rounded-3xl bg-primary text-primary-foreground" : "panel", className)}>
@@ -32,16 +34,20 @@ function Tile({ title, icon: Icon, count, href, linkLabel, dark, className, chil
         {!!count && <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", dark ? "bg-white/10" : "bg-muted")}>{count}</span>}
         <Link href={href} aria-label={linkLabel} title={linkLabel} className={cn("icon-btn ml-auto h-9 w-9", dark && "border-transparent bg-brand-teal text-white hover:bg-brand-teal/85")}><ArrowUpRight /></Link>
       </div>
+      {tagline && <p className="-mt-1 mb-4 text-sm text-muted-foreground">{tagline}</p>}
       <div className="flex flex-1 flex-col">{children}</div>
     </section>
   );
 }
 
 /** What a tile says when there is nothing in it yet, and what to do about it. */
-function Empty({ children, href, action, dark }: { children: React.ReactNode; href?: string; action?: string; dark?: boolean }) {
+function Empty({ title, children, href, action, dark }: { title?: string; children: React.ReactNode; href?: string; action?: string; dark?: boolean }) {
   return (
     <div className={cn("flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl px-4 py-6 text-center text-sm", dark ? "bg-white/[0.06] text-primary-foreground/75" : "bg-muted/60 text-muted-foreground")}>
-      <p className="max-w-xs">{children}</p>
+      <div className="max-w-xs">
+        {title && <p className={cn("mb-1 font-medium", dark ? "text-primary-foreground" : "text-foreground")}>{title}</p>}
+        <p>{children}</p>
+      </div>
       {href && action && <Button asChild size="sm" variant={dark ? "accent" : "outline"}><Link href={href}>{action}</Link></Button>}
     </div>
   );
@@ -69,11 +75,8 @@ export default async function StudentDashboard() {
     assetUrl(actor.avatarKey),
   ]);
   const jobs = d.jobs.items.slice(0, 4);
-  const resumes = d.resumes.slice(0, 3);
-  const [jobLogos, resumeUrls] = await Promise.all([
-    Promise.all(jobs.map((j) => assetUrl(j.org.logoKey))),
-    Promise.all(resumes.map((r) => privateUrl(r.fileKey))),
-  ]);
+  const resumes = d.resumes.slice(0, 2); // the third place is "Add New Resume"
+  const jobLogos = await Promise.all(jobs.map((j) => assetUrl(j.org.logoKey)));
   const skills = [...d.skills].sort((a, b) => (LEVEL[b.level ?? ""] ?? 0) - (LEVEL[a.level ?? ""] ?? 0)).slice(0, 5);
   const steps = [
     { label: "Application Submitted", value: d.journey.applied, href: "/student/applications" },
@@ -181,11 +184,11 @@ export default async function StudentDashboard() {
         <Tile title="Career Journey" icon={TrendingUp} href="/student/profile" linkLabel="Open my profile" className="md:col-span-2 xl:col-span-12">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div className="min-w-0">
-              <h3 className={SUBHEAD}>Where your applications are now</h3>
+              <h3 className={SUBHEAD}>Application Overview</h3>
               <ApplicationsPie split={d.split} />
             </div>
             <div className="min-w-0 border-t pt-5 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
-              <h3 className={SUBHEAD}>Steps you&apos;ve reached</h3>
+              <h3 className={SUBHEAD}>Recruitment Milestones</h3>
               <ol className="space-y-0.5">
                 {steps.map((s) => (
                   <li key={s.label}>
@@ -202,13 +205,13 @@ export default async function StudentDashboard() {
               <h3 className={SUBHEAD}>Profile Completion</h3>
               <div className="font-display text-4xl font-medium leading-none tabular-nums">{d.completion.percent}%</div>
               <HatchBar value={d.completion.percent} tone={d.completion.percent === 100 ? "teal" : "navy"} className="mt-3" label={`Profile Completion ${d.completion.percent}%`} />
-              <p className="mt-3 text-sm text-muted-foreground">{d.completion.missing.length > 0 ? <>Still to add: {d.completion.missing.join(", ")}</> : "Your profile is complete."}</p>
+              <p className="mt-3 text-sm text-muted-foreground">{completionMessage(d.completion)}</p>
               {d.completion.missing.length > 0 && <Button asChild size="sm" variant="outline" className="mt-3"><Link href="/student/profile">Complete my profile</Link></Button>}
             </div>
           </div>
         </Tile>
 
-        <Tile title="Skills & Expertise" icon={ClipboardCheck} href="/student/profile#skills" linkLabel="Edit my skills" className="xl:col-span-3">
+        <Tile title="Skills & Expertise" tagline="Showcase the skills that define your professional potential." icon={ClipboardCheck} href="/student/profile#skills" linkLabel="Edit my skills" className="xl:col-span-3">
           {skills.length === 0 ? (
             <Empty href="/student/profile#skills" action="Add skills">Add your skills to be matched to jobs.</Empty>
           ) : (
@@ -226,43 +229,38 @@ export default async function StudentDashboard() {
           )}
         </Tile>
 
-        <Tile title="Resume Manager" icon={FileText} count={d.resumes.length} href="/student/resumes" linkLabel="Manage resumes" className="xl:col-span-9">
-          {resumes.length === 0 ? (
-            <Empty href="/student/resumes" action="Add a resume">Upload a resume or build one from your profile. You need one to apply.</Empty>
-          ) : (
-            <ul className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-3">
-              {resumes.map((r, i) => (
-                <li key={r.id} className="flex min-w-0 flex-col rounded-2xl bg-muted/60 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary"><FileText className="h-4 w-4" /></span>
-                    <a href={resumeUrls[i]} target="_blank" rel="noreferrer" aria-label={`View ${r.name}`} title="View" className="icon-btn h-9 w-9 bg-card"><Eye /></a>
-                  </div>
-                  <div className="mt-3 line-clamp-2 break-words text-sm font-medium" title={r.name}>{r.name}</div>
-                  <div className="mt-0.5 text-xs text-muted-foreground">Added {formatDate(r.createdAt)}</div>
-                  <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs">
-                    {r.isDefault && <Badge variant="success">Default</Badge>}
-                    <Link href={`/student/resumes/ats?resumeId=${r.id}`} className="rounded-full font-medium text-primary hover:underline">
-                      {r.atsScore === null ? "Check ATS score" : <Badge variant={scoreTone(r.atsScore)}>ATS {r.atsScore} · {scoreLabel(r.atsScore)}</Badge>}
-                    </Link>
-                  </div>
-                </li>
-              ))}
-              {resumes.length < 3 && (
-                <li className={cn("min-w-0", resumes.length === 1 && "xl:col-span-2")}>
-                  <Link href="/student/resumes" className="flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-4 text-center text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/60">
-                    <span className="flex items-center gap-1.5 font-medium text-primary"><Plus className="h-4 w-4" /> Upload Another Resume</span>
-                    <span className="text-xs">Upload one, or build it from a template</span>
+        <Tile title="Resume Manager" tagline="Manage your resumes and present your experience with confidence." icon={FileText} count={d.resumes.length} href="/student/resumes" linkLabel="Manage resumes" className="xl:col-span-9">
+          <ul className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-3">
+            {resumes.map((r) => (
+              <li key={r.id} className="flex min-w-0 flex-col rounded-2xl bg-muted/60 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary"><FileText className="h-4 w-4" /></span>
+                  <PreviewResumeButton resumeId={r.id} name={r.name} size="sm" variant="outline" />
+                </div>
+                <div className="mt-3 line-clamp-2 break-words text-sm font-medium" title={r.name}>{r.name}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">Added {formatDate(r.createdAt)}</div>
+                <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs">
+                  {r.isDefault && <Badge variant="success">Default</Badge>}
+                  <Link href={`/student/resumes/ats?resumeId=${r.id}`} className="rounded-full font-medium text-primary hover:underline">
+                    {r.atsScore === null ? "Check ATS score" : <Badge variant={scoreTone(r.atsScore)}>ATS {r.atsScore} · {scoreLabel(r.atsScore)}</Badge>}
                   </Link>
-                </li>
-              )}
-            </ul>
-          )}
+                </div>
+              </li>
+            ))}
+            <li className={cn("flex min-h-32 min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-4 text-center", resumes.length === 0 && "xl:col-span-3", resumes.length === 1 && "xl:col-span-2")}>
+              <h3 className="text-sm font-medium">Add New Resume</h3>
+              <div className="flex flex-wrap justify-center gap-2">
+                <UploadResumeButton size="sm" />
+                <BuildResumeButton size="sm" variant="outline" />
+              </div>
+            </li>
+          </ul>
         </Tile>
 
         <Tile title="Activity & Assessments" icon={Bell} href="/student/inbox" linkLabel="Open my inbox" className="md:col-span-2 xl:col-span-7">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2">
             <div className="min-w-0">
-              <h3 className={SUBHEAD}>Notifications</h3>
+              <h3 className={SUBHEAD}>Recent Activity</h3>
               {d.recent.length === 0 ? <p className="text-sm text-muted-foreground">You&apos;re all caught up.</p> : <NotificationList items={d.recent} />}
             </div>
             <div className="min-w-0 border-t pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
@@ -271,12 +269,12 @@ export default async function StudentDashboard() {
                 <ul className="space-y-1">
                   {d.assessments.slice(0, 3).map((a) => (
                     <li key={a.id}>
-                      <Link href={`/student/inbox/${a.id}`} className={cn(ROW, "bg-warning/10 hover:bg-warning/[0.16]")}>
-                        <span className="min-w-0 flex-1">
+                      <Link href={`/student/inbox/${a.id}`} className={cn(ROW, "flex-col items-start gap-2 bg-warning/10 p-3 hover:bg-warning/[0.16]")}>
+                        <span className="w-full min-w-0">
                           <span className="block truncate text-sm font-medium">{a.job.title}</span>
                           <span className="block truncate text-xs text-muted-foreground">{a.job.org.name} · {a.interviews[0] ? formatInTz(a.interviews[0].scheduledAt, a.interviews[0].timezone) : `sent ${timeAgo(a.stageChangedAt)}`}</span>
                         </span>
-                        <Badge variant="warning">Open</Badge>
+                        <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground">Start Assessment</span>
                       </Link>
                     </li>
                   ))}
@@ -305,7 +303,7 @@ export default async function StudentDashboard() {
 
         <Tile title="Saved jobs" icon={Bookmark} count={d.saved.total} href="/student/saved-jobs" linkLabel="See all saved jobs" className="md:col-span-2 xl:col-span-5">
           {d.saved.items.length === 0 ? (
-            <Empty href="/student/jobs" action="Find jobs">Tap the bookmark on any job to keep it here for later.</Empty>
+            <Empty title="No Saved Opportunities Yet" href="/student/jobs" action="Find jobs">Save interesting opportunities to revisit and apply when you&apos;re ready.</Empty>
           ) : (
             <ul className="space-y-1">
               {d.saved.items.slice(0, 3).map((j) => (

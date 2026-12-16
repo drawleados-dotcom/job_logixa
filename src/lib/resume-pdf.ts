@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFArray, PDFDocument, PDFName, PDFString, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { RESUME_PAGE, RESUME_TEMPLATE_IDS, type ResumeFontWeight, type ResumeLayout, type ResumeOp, type ResumePreviews, type ResumeTemplateId } from "./resume-templates";
+import { RESUME_KIND_IDS, RESUME_PAGE, RESUME_TEMPLATE_IDS, type ResumeFontWeight, type ResumeKind, type ResumeLayout, type ResumeOp, type ResumePreviews, type ResumeTemplateId } from "./resume-templates";
 
 /**
  * Resume Builder PDFs, set in Inter. Every template lays out the same content through one writer; a
@@ -254,14 +254,19 @@ class ResumeWriter {
   }
 }
 
-/** Where every piece of text goes, page by page, for a template. */
-export async function layoutResume(d: ResumeData, template: ResumeTemplateId = "classic"): Promise<ResumeLayout> {
-  const w = new ResumeWriter(await measuringFonts(), THEMES[template]);
+type SectionName = "skills" | "experience" | "projects" | "education" | "certifications" | "achievements";
+const SECTION_ORDER: Record<ResumeKind, SectionName[]> = {
+  cv: ["education", "skills", "projects", "experience", "certifications", "achievements"],
+  resume: ["skills", "experience", "projects", "education", "certifications", "achievements"],
+};
 
-  w.header(d);
-  if (d.summary) { w.heading("Summary"); w.text(d.summary); }
-  if (d.skills.length) { w.heading("Skills"); w.text(d.skills.join(", ")); }
-  if (d.experience.length) {
+/** Each writes its section, or nothing when it is empty. */
+const SECTIONS: Record<SectionName, (w: ResumeWriter, d: ResumeData) => void> = {
+  skills(w, d) {
+    if (d.skills.length) { w.heading("Skills"); w.text(d.skills.join(", ")); }
+  },
+  experience(w, d) {
+    if (!d.experience.length) return;
     w.heading("Experience");
     d.experience.forEach((e, i) => {
       if (i > 0) w.y -= 6;
@@ -269,8 +274,9 @@ export async function layoutResume(d: ResumeData, template: ResumeTemplateId = "
       if (e.location) w.text(e.location, { size: SMALL, font: "medium" });
       if (e.description) w.text(e.description);
     });
-  }
-  if (d.projects.length) {
+  },
+  projects(w, d) {
+    if (!d.projects.length) return;
     w.heading("Projects");
     d.projects.forEach((p, i) => {
       if (i > 0) w.y -= 6;
@@ -279,23 +285,41 @@ export async function layoutResume(d: ResumeData, template: ResumeTemplateId = "
       if (p.skills.length) w.text(`Tech: ${p.skills.join(", ")}`, { size: SMALL, font: "medium" });
       w.inline(splitLinks(p.links).map((l) => ({ text: l, href: hrefFor(l) })));
     });
-  }
-  if (d.education.length) {
+  },
+  education(w, d) {
+    if (!d.education.length) return;
     w.heading("Education");
     d.education.forEach((e, i) => {
       if (i > 0) w.y -= 6;
       w.row(`${e.degree}${e.fieldOfStudy ? `, ${e.fieldOfStudy}` : ""}`, [e.startYear, e.endYear].filter(Boolean).join(" - "));
       w.text([e.institution, e.grade ? `Grade: ${e.grade}` : null].filter(Boolean).join("  |  "), { size: SMALL });
     });
-  }
-  if (d.certifications.length) { w.heading("Certifications"); for (const c of d.certifications) w.bullet(`${c.name}${c.issuer ? ` (${c.issuer}${c.year ? `, ${c.year}` : ""})` : ""}`); }
-  if (d.achievements.length) { w.heading("Achievements"); for (const a of d.achievements) w.bullet(`${a.title}${a.description ? `: ${a.description}` : ""}`); }
+  },
+  certifications(w, d) {
+    if (!d.certifications.length) return;
+    w.heading("Certifications");
+    for (const c of d.certifications) w.bullet(`${c.name}${c.issuer ? ` (${c.issuer}${c.year ? `, ${c.year}` : ""})` : ""}`);
+  },
+  achievements(w, d) {
+    if (!d.achievements.length) return;
+    w.heading("Achievements");
+    for (const a of d.achievements) w.bullet(`${a.title}${a.description ? `: ${a.description}` : ""}`);
+  },
+};
+
+/** Where every piece of text goes, page by page, for a template. */
+export async function layoutResume(d: ResumeData, template: ResumeTemplateId = "classic", kind: ResumeKind = "resume"): Promise<ResumeLayout> {
+  const w = new ResumeWriter(await measuringFonts(), THEMES[template]);
+  w.header(d);
+  if (d.summary) { w.heading("Summary"); w.text(d.summary); }
+  for (const name of SECTION_ORDER[kind]) SECTIONS[name](w, d);
   return w.pages;
 }
 
-/** The same resume laid out in every template. */
+/** The same details laid out as a CV and as a resume, in every template. */
 export async function layoutAllTemplates(d: ResumeData): Promise<ResumePreviews> {
-  return Object.fromEntries(await Promise.all(RESUME_TEMPLATE_IDS.map(async (id) => [id, await layoutResume(d, id)] as const))) as ResumePreviews;
+  const byTemplate = async (kind: ResumeKind) => Object.fromEntries(await Promise.all(RESUME_TEMPLATE_IDS.map(async (id) => [id, await layoutResume(d, id, kind)] as const)));
+  return Object.fromEntries(await Promise.all(RESUME_KIND_IDS.map(async (kind) => [kind, await byTemplate(kind)] as const))) as ResumePreviews;
 }
 
 // ───────── PDF ─────────
@@ -314,11 +338,11 @@ function addLink(doc: PDFDocument, page: PDFPage, op: Extract<ResumeOp, { kind: 
   else page.node.set(PDFName.of("Annots"), context.obj([ref]));
 }
 
-export async function generateResumePdf(d: ResumeData, template: ResumeTemplateId = "classic") {
-  const layout = await layoutResume(d, template);
+export async function generateResumePdf(d: ResumeData, template: ResumeTemplateId = "classic", kind: ResumeKind = "resume") {
+  const layout = await layoutResume(d, template, kind);
   const doc = await PDFDocument.create();
   const fonts = await embedFonts(doc);
-  doc.setTitle(`${d.fullName} - Resume`);
+  doc.setTitle(`${d.fullName} - ${kind === "cv" ? "CV" : "Resume"}`);
   for (const ops of layout) {
     const page = doc.addPage([RESUME_PAGE.width, RESUME_PAGE.height]);
     for (const op of ops) {

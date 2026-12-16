@@ -28,7 +28,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     ] },
     { section: "My career", items: [
       { href: "/student/profile", label: "My Profile", icon: User },
-      { href: "/student/resumes", label: "Resumes", icon: FileText },
+      { href: "/student/resumes", label: "Resume Manager", icon: FileText },
       { href: "/student/portfolio", label: "Portfolio", icon: FolderKanban },
     ] },
     { items: [{ href: "/student/support", label: "Help & Support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },

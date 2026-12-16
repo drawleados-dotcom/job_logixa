@@ -15,7 +15,7 @@ export default async function SavedJobsPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="Saved Jobs" description={total ? `${total} saved job${total === 1 ? "" : "s"}, most recently saved first` : "Jobs you bookmark show up here."} />
       {items.length === 0 ? (
-        <EmptyState icon={Bookmark} title="No saved jobs yet" description="Tap the bookmark on any job to keep it here for later."
+        <EmptyState icon={Bookmark} title="No Saved Opportunities Yet" description="Save interesting opportunities to revisit and apply when you're ready."
           action={<Button asChild><Link href="/student/jobs">Find jobs</Link></Button>} />
       ) : (
         <div className="panel overflow-hidden">

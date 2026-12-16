@@ -1,8 +1,7 @@
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
-import { previewResume } from "@/lib/services/student";
-import type { ResumeDetails } from "@/lib/validation/student";
+import { resumeBuilderStart } from "@/lib/services/student";
 import { EmptyState } from "@/components/app/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,33 +9,19 @@ import { Input } from "@/components/ui/input";
 import { ActionButton, UploadForm } from "@/components/app/action-button";
 import { deleteResumeAction, setDefaultResumeAction, uploadResumeAction } from "@/server/actions/student";
 import { formatDate, resumeFileName } from "@/lib/utils";
-import { FileText, Download, Eye, Star, Trash2 } from "lucide-react";
+import { FileText, Download, Star, Trash2 } from "lucide-react";
 import { ResumeStudio } from "./studio";
+import { PreviewResumeButton } from "./popups";
 import { scoreLabel, scoreTone } from "@/lib/ats/score";
 
 /** `?open=resumes` opens the list of saved resumes straight away. */
 export default async function ResumesPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
   const actor = await getActor();
   const resumes = await db.resume.findMany({ where: { studentId: actor!.studentId! }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], include: { _count: { select: { applications: true } } } });
-  const p = await db.studentProfile.findUnique({
-    where: { id: actor!.studentId! },
-    select: { phone: true, city: true, state: true, country: true, linkedinUrl: true, githubUrl: true, websiteUrl: true, bio: true, skills: true, user: { select: { phone: true } } },
-  });
-  // The templates start from what the profile already has.
-  const details: ResumeDetails = {
-    fullName: actor!.name,
-    email: actor!.email,
-    phone: p?.user.phone || p?.phone || "",
-    location: [p?.city, p?.state, p?.country].filter(Boolean).join(", "),
-    links: [p?.linkedinUrl, p?.githubUrl, p?.websiteUrl].filter(Boolean).join(" · "),
-    summary: p?.bio ?? "",
-    skills: (p?.skills ?? []).join(", "),
-    includeEducation: true, includeExperience: true, includeProjects: true, includeCertifications: true, includeAchievements: true,
-  };
-  const [{ open }, previews] = await Promise.all([searchParams, previewResume(actor, details)]);
-  const urls = await Promise.all(resumes.map(async (r) => ({ view: await privateUrl(r.fileKey), download: await privateUrl(r.fileKey, resumeFileName(r)) })));
+  const [{ open }, start] = await Promise.all([searchParams, resumeBuilderStart(actor)]);
+  const urls = await Promise.all(resumes.map((r) => privateUrl(r.fileKey, resumeFileName(r))));
   return (
-    <ResumeStudio details={details} previews={previews} resumeCount={resumes.length} openResumes={open === "resumes"}>
+    <ResumeStudio start={start} resumeCount={resumes.length} openResumes={open === "resumes"}>
       {resumes.length === 0 ? <EmptyState icon={FileText} title="No resumes yet" description="Upload a PDF or DOCX, or pick a template and save it here." /> : (
         <ul className="grid gap-3">
           {resumes.map((r, i) => (
@@ -52,8 +37,8 @@ export default async function ResumesPage({ searchParams }: { searchParams: Prom
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button asChild size="sm"><a href={`/student/resumes/ats?resumeId=${r.id}`}>{r.atsScore === null ? "Check ATS score" : "View ATS score"}</a></Button>
-                <Button asChild size="sm" variant="outline"><a href={urls[i]!.view} target="_blank" rel="noreferrer"><Eye /> View</a></Button>
-                <Button asChild size="sm" variant="outline"><a href={urls[i]!.download}><Download /> Download</a></Button>
+                <PreviewResumeButton resumeId={r.id} name={r.name} size="sm" variant="outline" />
+                <Button asChild size="sm" variant="outline"><a href={urls[i]}><Download /> Download</a></Button>
                 {!r.isDefault && <ActionButton size="sm" variant="outline" action={setDefaultResumeAction.bind(null, r.id)}><Star /> Make default</ActionButton>}
                 <ActionButton size="sm" variant="ghost" className="text-destructive" confirm="Delete this resume?" action={deleteResumeAction.bind(null, r.id)}><Trash2 /> Delete</ActionButton>
               </div>

@@ -10,6 +10,15 @@ export const RESUME_TEMPLATES: { id: ResumeTemplateId; name: string; description
   { id: "modern", name: "Modern", description: "Navy header with coloured headings" },
 ];
 
+/** A CV puts education and projects first, for students without work experience; a resume leads with the experience. */
+export const RESUME_KIND_IDS = ["cv", "resume"] as const;
+export type ResumeKind = (typeof RESUME_KIND_IDS)[number];
+
+export const RESUME_KINDS: { id: ResumeKind; name: string; audience: string; description: string }[] = [
+  { id: "cv", name: "CV", audience: "For freshers", description: "Education, skills and projects come first." },
+  { id: "resume", name: "Resume", audience: "For experienced", description: "Skills and work experience come first." },
+];
+
 /** A4 in PDF points. */
 export const RESUME_PAGE = { width: 595, height: 842 } as const;
 
@@ -20,4 +29,4 @@ export type ResumeOp =
   | { kind: "rect"; x: number; y: number; width: number; height: number; color: string };
 /** What to draw on each page. */
 export type ResumeLayout = ResumeOp[][];
-export type ResumePreviews = Record<ResumeTemplateId, ResumeLayout>;
+export type ResumePreviews = Record<ResumeKind, Record<ResumeTemplateId, ResumeLayout>>;

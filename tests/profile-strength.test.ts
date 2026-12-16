@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { profileStrength, type StrengthInput } from "@/lib/profile-strength";
+import { completionMessage, profileStrength, type StrengthInput } from "@/lib/profile-strength";
 
 const project = (title: string) => ({ title, description: `${title}, built end to end.`, skills: ["React"] });
 const job = { kind: "INTERNSHIP", title: "Web intern", company: "Nimbus Labs", location: "Chennai", startDate: "2025-05-01", endDate: "2025-07-31", current: false };
@@ -96,5 +96,15 @@ describe("Profile strength", () => {
     const after = strength({ ...full, projects: full.projects.slice(0, 1), skillDetails: full.skillDetails.slice(0, 2), gender: null });
     expect(after.percent).toBeLessThan(before);
     expect(after.sections.filter((s) => s.counted && !s.done).map((s) => s.id)).toEqual(["personal", "skills", "projects"]);
+  });
+
+  it("says what is left in one sentence", () => {
+    const say = (over: Partial<StrengthInput>) => completionMessage(strength({ ...full, ...over }));
+    expect(say({})).toBe("Your profile is complete.");
+    expect(say({ headline: null })).toMatch(/^You're \d+% there! Complete your headline to strengthen your profile\.$/);
+    // Several missing inputs of one kind are named once.
+    expect(say({ headline: null, bio: null, percentage10: null, percentage12: null })).toContain("Complete your headline, professional summary, and education details to");
+    expect(say({ city: null, state: null, gender: null })).toContain("Complete your personal details and address to");
+    expect(completionMessage(strength(empty))).toContain(", and other details to");
   });
 });

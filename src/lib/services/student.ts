@@ -7,14 +7,15 @@ import { notify, orgMemberIds } from "../notify";
 import { requireStudent } from "../auth/guards";
 import { portfolioSlug } from "../auth/service";
 import type { Actor } from "../auth/actor";
-import { storage } from "../storage";
+import { privateUrl, storage } from "../storage";
 import { randomToken } from "../crypto";
 import { generateResumePdf, layoutAllTemplates, type ResumeData } from "../pdf";
-import { formatDate, slugify } from "../utils";
+import { formatDate, resumeFileName, slugify } from "../utils";
+import type { ResumeKind } from "../resume-templates";
 import {
   academicSchema, achievementSchema, certificationSchema, educationSchema, experienceSchema, personalFields, personalSchema, preferencesSchema,
   privacySchema, projectSchema, resumeBuilderSchema, resumeDownloadSchema, resumeDraftSchema, skillsSchema, studentOnboardingSchema,
-  type ResumeBuilderInput, type ResumeDownloadInput,
+  type ResumeBuilderInput, type ResumeDetails, type ResumeDownloadInput,
 } from "../validation/student";
 import type { CodingProfile, DocumentKind } from "@prisma/client";
 import { PLACEMENT_ROLES } from "../auth/guards";
@@ -297,6 +298,38 @@ async function resumeContent(studentId: string, v: z.output<typeof resumeDraftSc
   };
 }
 
+/** What the resume builder starts from: the student's profile, laid out in every template. Freshers start on the CV. */
+export async function resumeBuilderStart(actor: Actor | null) {
+  const { actor: a, studentId } = requireStudent(actor);
+  const p = await db.studentProfile.findUniqueOrThrow({
+    where: { id: studentId },
+    select: { phone: true, city: true, state: true, country: true, linkedinUrl: true, githubUrl: true, websiteUrl: true, bio: true, skills: true, fresher: true, experiences: { select: { kind: true } }, user: { select: { phone: true } } },
+  });
+  const details: ResumeDetails = {
+    fullName: a.name,
+    email: a.email,
+    phone: p.user.phone || p.phone || "",
+    location: [p.city, p.state, p.country].filter(Boolean).join(", "),
+    links: [p.linkedinUrl, p.githubUrl, p.websiteUrl].filter(Boolean).join(" · "),
+    summary: p.bio ?? "",
+    skills: p.skills.join(", "),
+    includeEducation: true, includeExperience: true, includeProjects: true, includeCertifications: true, includeAchievements: true,
+  };
+  const worked = !p.fresher && p.experiences.some((e) => e.kind !== "INTERNSHIP");
+  const kind: ResumeKind = worked ? "resume" : "cv";
+  return { details, kind, previews: await previewResume(a, details) };
+}
+export type ResumeBuilderStart = Awaited<ReturnType<typeof resumeBuilderStart>>;
+
+/** Fresh links to one of the student's own resumes. */
+export async function resumeLinks(actor: Actor | null, resumeId: string) {
+  const { studentId } = requireStudent(actor);
+  const r = await db.resume.findFirst({ where: { id: resumeId, studentId } });
+  if (!r) throw new NotFoundError("Resume");
+  const [view, download] = await Promise.all([privateUrl(r.fileKey), privateUrl(r.fileKey, resumeFileName(r))]);
+  return { view, download, pdf: r.mimeType === "application/pdf" };
+}
+
 /** The resume laid out in every template. Details may still be missing. */
 export async function previewResume(actor: Actor | null, input: z.input<typeof resumeDraftSchema>) {
   const { studentId } = requireStudent(actor);
@@ -307,14 +340,14 @@ export async function previewResume(actor: Actor | null, input: z.input<typeof r
 export async function downloadResume(actor: Actor | null, input: ResumeDownloadInput) {
   const { studentId } = requireStudent(actor);
   const v = resumeDownloadSchema.parse(input);
-  return generateResumePdf(await resumeContent(studentId, v), v.template);
+  return generateResumePdf(await resumeContent(studentId, v), v.template, v.kind);
 }
 
 /** Generates the PDF of a template and saves it as one of the student's resumes. */
 export async function buildResume(actor: Actor | null, input: ResumeBuilderInput) {
   const { studentId } = requireStudent(actor);
   const v = resumeBuilderSchema.parse(input);
-  const pdf = await generateResumePdf(await resumeContent(studentId, v), v.template);
+  const pdf = await generateResumePdf(await resumeContent(studentId, v), v.template, v.kind);
   const key = `resumes/${studentId}/${Date.now()}-${randomToken(6)}-${slugify(v.name) || "resume"}.pdf`;
   await storage().put(key, pdf, "application/pdf");
   return db.$transaction(async (tx) => {

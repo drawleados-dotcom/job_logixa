@@ -171,3 +171,22 @@ export function profileStrength(p: StrengthInput): { percent: number; sections: 
     counted: counted.length,
   };
 }
+
+/** Personal inputs that aren't simply "personal details" in completionMessage. */
+const PERSONAL_GROUP: Record<string, string> = {
+  "Mobile number": "mobile number", "Headline": "headline", "About me": "professional summary",
+  "Address": "address", "City": "address", "State": "address", "PIN code": "address", "Country": "address",
+};
+const SECTION_GROUP: Record<StrengthSectionId, string> = {
+  personal: "personal details", academic: "education details", skills: "skills", experience: "experience", projects: "projects", links: "profile links",
+};
+
+/** "You're 91% there! Complete your headline, professional summary, and education details to strengthen your profile." */
+export function completionMessage({ percent, sections }: Pick<ReturnType<typeof profileStrength>, "percent" | "sections">) {
+  const groups = [...new Set(sections.filter((s) => s.counted).flatMap((s) => s.missing.map((m) => (s.id === "personal" && PERSONAL_GROUP[m]) || SECTION_GROUP[s.id])))];
+  if (!groups.length) return "Your profile is complete.";
+  // More than four would be a list, not a sentence. My Profile shows everything that is missing.
+  const named = groups.length > 4 ? [...groups.slice(0, 3), "other details"] : groups;
+  const list = named.length < 3 ? named.join(" and ") : `${named.slice(0, -1).join(", ")}, and ${named.at(-1)}`;
+  return `You're ${percent}% there! Complete your ${list} to strengthen your profile.`;
+}
