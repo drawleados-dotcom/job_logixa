@@ -48,25 +48,28 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   };
 
   // One straight row at every width: full labels from xl, where they fit beside the title, short ones below.
+  // Each tab shows how many jobs it lists with the current search and filters; narrow phones drop the icon to fit it.
   const tabs = (
     <nav aria-label="Job lists" className="flex items-center gap-1 rounded-full bg-card/50 p-1 sm:gap-2">
       {VIEWS.map(([view, label, Icon, tone], i) => {
         const params = new URLSearchParams(Object.entries({ ...current, view }));
         const picked = tab === view;
+        const count = res.counts[view];
         return (
           <Fragment key={view}>
             {i > 0 && <span aria-hidden="true" className="h-4 w-px shrink-0 bg-primary/40" />}
             <Link
               href={`/student/jobs?${params.toString()}`}
-              aria-label={label}
+              aria-label={`${label}, ${count} job${count === 1 ? "" : "s"}`}
               aria-current={picked ? "page" : undefined}
               className={cn(
                 "flex h-10 min-w-0 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 text-[13px] font-medium shadow-sm transition-colors max-[359px]:text-[11px] sm:flex-none sm:gap-2 sm:px-3 sm:text-sm xl:px-5",
                 picked ? "bg-primary text-primary-foreground" : "bg-card text-primary hover:bg-muted",
               )}
             >
-              <Icon className={cn("h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4", tone, picked && "text-primary-foreground")} />
+              <Icon className={cn("h-3.5 w-3.5 shrink-0 max-[429px]:hidden sm:h-4 sm:w-4", tone, picked && "text-primary-foreground")} />
               <span className="truncate xl:hidden">{SHORT[view]}</span><span className="hidden xl:inline">{label}</span>
+              <span className={cn("shrink-0 rounded-full px-1.5 text-[11px] font-semibold leading-5 tabular-nums sm:min-w-5 sm:text-center sm:text-xs sm:leading-5", picked ? "bg-primary-foreground/20" : "bg-primary/10")}>{count}</span>
             </Link>
           </Fragment>
         );
