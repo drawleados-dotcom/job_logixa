@@ -1,7 +1,7 @@
 import { AppError } from "./errors";
 
-export const PHONE_EXAMPLE = "97412 35680";
-const INVALID_MESSAGE = `Enter a valid mobile number (e.g. ${PHONE_EXAMPLE} or +44 7700 900123)`;
+/** Shown for every rejected number, whatever is wrong with it. */
+const INVALID_MESSAGE = "Enter a valid mobile number";
 
 /**
  * True for numbers that are obviously made up: all one digit (9999999999), a straight run up or
@@ -18,28 +18,21 @@ export function isFakePhoneNumber(digits: string) {
   return steps.size === 1 && (steps.has(1) || steps.has(9));
 }
 
-/** Says how many digits were typed, so a missing or extra one is easy to spot. */
-function lengthMessage(digits: string) {
-  if (digits.length < 10) return `Enter a valid mobile number: it needs 10 digits, you typed ${digits.length}`;
-  return `Enter a valid mobile number: 10 digits, or + and the country code (you typed ${digits.length} digits)`;
-}
-
 /** Normalises an Indian or international mobile number to +<country><number>. Safe to use in the browser. */
 export function normalizePhone(raw: string) {
   let p = raw.trim().replace(/[\s\-().]/g, "");
   if (/^0\d{10}$/.test(p)) p = p.slice(1);
-  if (/^\d{10}$/.test(p) && !/^[6-9]/.test(p)) throw new AppError("Indian mobile numbers start with 6, 7, 8 or 9");
   if (/^[6-9]\d{9}$/.test(p)) p = `+91${p}`; // 10-digit Indian mobile
   if (/^91[6-9]\d{9}$/.test(p)) p = `+${p}`;
-  if (/^\d+$/.test(p)) throw new AppError(lengthMessage(p));
+  if (/^\d+$/.test(p)) throw new AppError(INVALID_MESSAGE);
   if (!/^\+[1-9]\d{7,14}$/.test(p)) throw new AppError(INVALID_MESSAGE);
   // +91 numbers must be a real Indian mobile: 10 digits starting 6-9
   if (p.startsWith("+91") && !/^\+91[6-9]\d{9}$/.test(p)) throw new AppError(INVALID_MESSAGE);
-  if (isFakePhoneNumber(p)) throw new AppError("This doesn't look like a real mobile number. Enter your own number.");
+  if (isFakePhoneNumber(p)) throw new AppError(INVALID_MESSAGE);
   return p;
 }
 
-/** The reason a mobile number is rejected, or null when it is accepted. */
+/** The message for a rejected mobile number, or null when it is accepted. */
 export function phoneError(raw: string): string | null {
   try {
     normalizePhone(raw);

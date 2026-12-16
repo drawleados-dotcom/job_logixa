@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { completeMfaLogin, loginWithPassword, registerAccount, verifyEmail } from "@/lib/auth/service";
 import { requestPhoneOtp, verifyPhoneOtp, normalizePhone } from "@/lib/auth/phone";
+import { phoneError } from "@/lib/phone-format";
 import { beginMfaEnrollment, confirmMfaEnrollment, totp } from "@/lib/auth/mfa";
 import { createJob, searchJobs, setJobStatus } from "@/lib/services/jobs";
 import { searchPublicJobs } from "@/lib/services/public-jobs";
@@ -48,16 +49,13 @@ describe("WF-01 Student registration with mobile OTP", () => {
   it("normalises Indian mobile numbers and rejects invalid ones", () => {
     expect(normalizePhone("97412 35680")).toBe("+919741235680");
     expect(normalizePhone("+44 7700 900123")).toBe("+447700900123");
-    expect(() => normalizePhone("12345")).toThrow(/valid mobile/);
-    expect(() => normalizePhone("97412 3568")).toThrow(/needs 10 digits, you typed 9/);
-    expect(() => normalizePhone("97412 356801")).toThrow(/you typed 11 digits/);
-    expect(() => normalizePhone("57412 35680")).toThrow(/start with 6, 7, 8 or 9/);
   });
 
-  it("rejects made-up numbers", () => {
-    for (const fake of ["1234567890", "9876543210", "+91 98765 43210", "0123456789", "9999999999", "9898989898", "+91 12345 67890"]) {
-      expect(() => normalizePhone(fake), fake).toThrow();
-    }
+  it("rejects wrong and made-up numbers with one short message, without the reason", () => {
+    const wrong = ["33", "12345", "97412 3568", "97412 356801", "57412 35680", "+91 57412 35680", "abc"];
+    const fake = ["1234567890", "9876543210", "+91 98765 43210", "0123456789", "9999999999", "9898989898", "+91 12345 67890"];
+    for (const n of [...wrong, ...fake]) expect(phoneError(n), n).toBe("Enter a valid mobile number");
+    expect(phoneError("97412 35680")).toBeNull();
   });
 
   it("requires a verified mobile number before onboarding; wrong codes count towards a limit", async () => {
