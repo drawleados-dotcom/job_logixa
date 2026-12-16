@@ -23,7 +23,7 @@ export function formatMoney(v?: number | null, currency = "INR") {
 }
 
 export function formatSalaryRange(min?: number | null, max?: number | null, currency = "INR") {
-  if (min == null && max == null) return "Not disclosed";
+  if (!min && !max) return "Not Disclosed"; // left blank or 0
   if (min != null && max != null) return `${formatMoney(min, currency)} – ${formatMoney(max, currency)}`;
   return formatMoney(min ?? max, currency);
 }

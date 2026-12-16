@@ -8,7 +8,7 @@ const PERIOD: Record<string, string> = { YEAR: " / year", MONTH: " / month", HOU
 export function pay(j: Pick<J, "employmentType" | "stipend" | "salaryMin" | "salaryMax" | "currency"> & { salaryPeriod?: string | null }) {
   if (j.employmentType === "INTERNSHIP") return j.stipend ? `${formatSalaryRange(j.stipend, null, j.currency)} / month` : "Stipend is not disclosed";
   const range = formatSalaryRange(j.salaryMin, j.salaryMax, j.currency);
-  return j.salaryMin == null && j.salaryMax == null ? "Salary is not disclosed" : `${range}${PERIOD[j.salaryPeriod ?? "YEAR"] ?? ""}`;
+  return !j.salaryMin && !j.salaryMax ? range : `${range}${PERIOD[j.salaryPeriod ?? "YEAR"] ?? ""}`;
 }
 
 /** Soft colour per company, so the initials tiles of different employers tell apart at a glance. */
