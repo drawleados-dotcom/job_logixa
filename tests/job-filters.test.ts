@@ -99,6 +99,12 @@ describe("Find Jobs filters", () => {
     expect(applied.items.map((j) => [j.id, j.application?.id, j.application?.stage])).toEqual([[ids.hybrid, kept.id, "NEW"]]);
     const withdrawn = await searchJobs(student, { view: "withdrawn" });
     expect(withdrawn.items.map((j) => [j.id, j.application?.stage])).toEqual([[ids.remoteText, "WITHDRAWN"]]);
+    // Each tab's count is the number of jobs it lists, whichever tab is open
+    const recommended = await searchJobs(student, { view: "recommended" });
+    const counts = { recommended: recommended.total, applied: 1, withdrawn: 1 };
+    expect([recommended.counts, applied.counts, withdrawn.counts]).toEqual([counts, counts, counts]);
+    const hybrid = await searchJobs(student, { view: "recommended", mode: "HYBRID" });
+    expect(hybrid.counts).toEqual({ recommended: hybrid.total, applied: 1, withdrawn: 0 });
     // The filters apply to these lists too
     expect((await searchJobs(student, { view: "withdrawn", mode: "HYBRID" })).total).toBe(0);
   });

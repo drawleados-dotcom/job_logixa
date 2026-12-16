@@ -283,26 +283,36 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     return { ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility, application: j.applications[0] ?? null, match };
   });
 
-  if (mine) {
-    // Applied / Withdrawn: the student's own applications, newest first, even once the job has closed.
+  // Applied / Withdrawn: the student's own applications, newest first, even once the job has closed.
+  const applicationJobs = async (list: "applied" | "withdrawn") => {
     const apps = await db.application.findMany({
-      where: { studentId, stage: view === "withdrawn" ? "WITHDRAWN" : { not: "WITHDRAWN" } },
-      orderBy: view === "withdrawn" ? [{ withdrawnAt: "desc" }, { appliedAt: "desc" }] : [{ appliedAt: "desc" }],
+      where: { studentId, stage: list === "withdrawn" ? "WITHDRAWN" : { not: "WITHDRAWN" } },
+      orderBy: list === "withdrawn" ? [{ withdrawnAt: "desc" }, { appliedAt: "desc" }] : [{ appliedAt: "desc" }],
       select: { jobId: true },
     });
-    const order = apps.map((a) => a.jobId);
+    const order = [...new Set(apps.map((a) => a.jobId))];
     const found = await db.job.findMany({ where: { AND: [{ id: { in: order } }, ...filters] }, select: ELIGIBILITY_SELECT });
     const ids = new Set(found.filter((j) => !f.eligibleOnly || jobEligibility(j, student).eligible).map((j) => j.id));
-    const pageIds = order.filter((id) => ids.has(id)).slice(skip, skip + JOB_PAGE_SIZE);
+    return order.filter((id) => ids.has(id));
+  };
+  // All jobs and Recommended leave out jobs the student has applied to or withdrawn from: those have their own lists.
+  const openJobs = async () => {
+    const where: Prisma.JobWhereInput = { AND: [marketplaceWhere(student), { applications: { none: { studentId } } }, ...filters] };
+    return (await db.job.findMany({ where, select: ELIGIBILITY_SELECT, orderBy: { publishedAt: "desc" } }))
+      .map((r) => { const e = jobEligibility(r, student); return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0 }; });
+  };
+  const [scored, applied, withdrawn] = await Promise.all([openJobs(), applicationJobs("applied"), applicationJobs("withdrawn")]);
+  /** How many jobs each Find Jobs tab lists with the current search and filters. */
+  const counts = { recommended: scored.filter((r) => r.eligible).length, applied: applied.length, withdrawn: withdrawn.length };
+
+  if (mine) {
+    const ids = view === "withdrawn" ? withdrawn : applied;
+    const pageIds = ids.slice(skip, skip + JOB_PAGE_SIZE);
     const jobs = await find({ where: { id: { in: pageIds } }, orderBy: [], skip: 0, take: JOB_PAGE_SIZE });
     jobs.sort((a, b) => pageIds.indexOf(a.id) - pageIds.indexOf(b.id));
-    return { total: ids.size, page: f.page, filters: f, view, hasPreferences: prefs, sort: f.sort, items: shape(jobs) };
+    return { total: ids.length, counts, page: f.page, filters: f, view, hasPreferences: prefs, sort: f.sort, items: shape(jobs) };
   }
 
-  // All jobs and Recommended leave out jobs the student has applied to or withdrawn from: those have their own lists.
-  const where: Prisma.JobWhereInput = { AND: [marketplaceWhere(student), { applications: { none: { studentId } } }, ...filters] };
-  const scored = (await db.job.findMany({ where, select: ELIGIBILITY_SELECT, orderBy: { publishedAt: "desc" } }))
-    .map((r) => { const e = jobEligibility(r, student); return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0 }; });
   // Recommended for you lists every job the student is eligible for, and only those. The ones they are
   // not eligible for come up in a search (all jobs), marked "Not eligible", after the eligible ones.
   const rows = f.view === "recommended" || f.eligibleOnly ? scored.filter((r) => r.eligible) : scored;
@@ -320,7 +330,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     const second = rest > 0 && others.length ? await findJobPage({ id: { in: others } }, f.sort, Math.max(0, skip - eligible.length), rest, find) : [];
     page = [...first, ...second];
   }
-  return { total, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
+  return { total, counts, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
 }
 
 /** The Job Preferences page: saved preferences, suggestions taken from open jobs, and how many jobs match. */

@@ -56,7 +56,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <nav aria-label="Job lists" className="mb-5 grid grid-cols-2 gap-2 sm:flex sm:w-fit sm:max-w-full sm:items-center sm:gap-1 sm:overflow-x-auto sm:rounded-full sm:bg-primary sm:p-1">
+      <nav aria-label="Job lists" className="mb-5 grid grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-fit sm:max-w-full sm:items-center sm:gap-1 sm:overflow-x-auto sm:rounded-full sm:bg-primary sm:p-1">
         {VIEWS.map(([view, label, Icon]) => {
           const params = new URLSearchParams(Object.entries({ ...current, view }));
           return (
@@ -72,6 +72,10 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               )}
             >
               <Icon className="h-4 w-4 shrink-0" /><span className="truncate sm:hidden">{CRUMB[view]}</span><span className="hidden sm:inline">{label}</span>
+              <span className={cn(
+                "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums",
+                tab === view ? "bg-primary-foreground/20 sm:bg-primary sm:text-primary-foreground" : "bg-muted sm:bg-primary-foreground/15 sm:text-primary-foreground",
+              )}>{res.counts[view]}</span>
             </Link>
           );
         })}
