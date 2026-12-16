@@ -247,11 +247,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                   return (
                     <div key={cat}>
                       <div className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{cat === "TECHNICAL" ? "Technical skills" : "Tools"}</div>
-                      <ul className="divide-y rounded-2xl border">
+                      <ul className="flex flex-wrap gap-2">
                         {list.map((s) => (
-                          <li key={s.name} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium">
-                            <span className="min-w-0 break-words">{s.name}</span>
-                            {s.level && <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-brand-teal">{humanize(s.level)}</span>}
+                          <li key={s.name} className="inline-flex h-9 items-center gap-2 rounded-full bg-muted pl-4 pr-1.5 text-sm font-medium">
+                            {s.name}
+                            {s.level ? <span className="rounded-full bg-card px-2.5 py-1 text-[11px] font-medium text-brand-teal">{humanize(s.level)}</span> : <span className="w-1.5" />}
                           </li>
                         ))}
                       </ul>
