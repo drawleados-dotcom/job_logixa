@@ -24,6 +24,7 @@ import { PreferencesForm } from "./preferences-form";
 import { ProfileCard } from "./profile-card";
 import { ProfileTabs } from "./profile-tabs";
 import { ShareCard } from "./share-card";
+import { StrengthRing } from "./strength-ring";
 import { SetupButton, SetupDialog, type SetupStep } from "./setup-dialog";
 import { OptOutToggle } from "./opt-out";
 import { AchievementList, CertificationList, EducationList, ExperienceList, ProjectList } from "./sections";
@@ -161,7 +162,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <section aria-labelledby="strength" className="panel p-5 sm:p-6 xl:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <div className="flex items-center gap-4">
-            <div className="font-display text-4xl font-medium tabular-nums leading-none">{completion.percent}%</div>
+            <StrengthRing percent={completion.percent} />
             <div>
               <h2 id="strength" className="font-display text-lg font-semibold tracking-tight">Profile strength</h2>
               <p className="text-sm text-muted-foreground">{completion.percent < 100 ? "Complete profiles get noticed first by recruiters." : "Your profile is complete."}</p>
