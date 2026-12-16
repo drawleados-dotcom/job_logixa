@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Briefcase, CircleCheck, MapPin, SlidersHorizontal, Sparkles, Undo2 } from "lucide-react";
+import { Briefcase, CircleCheck, MapPin, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getActor } from "@/lib/auth/current";
 import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
@@ -46,7 +46,6 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         title="Find Jobs"
         crumb={CRUMB[tab]}
         description={recommended ? `${roles} you're eligible for${filtered ? ", matching your filters" : ""}` : searching || filtered ? `${roles} matching your ${searching ? "search" : "filters"}` : roles}
-        actions={<Button asChild variant="outline"><Link href="/student/profile#preferences"><SlidersHorizontal /> Job preferences</Link></Button>}
       />
       {!actor!.phoneVerified && <VerifyMobile />}
       {!res.hasPreferences && (
