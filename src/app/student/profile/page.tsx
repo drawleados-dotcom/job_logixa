@@ -144,7 +144,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       node: <>{p.experiences.length === 0 && <div className="mb-3"><OptOutToggle field="fresher" checked={!!p.fresher} label="I'm a fresher" hint="No internships or jobs yet. You can still add them later." /></div>}<ExperienceList items={plain.experiences} /></>,
     },
     projects: { title: "Projects", description: `Add at least ${MIN_PROJECTS} projects, each with a title, a description and the skills used.`, kind: "list", node: <ProjectList items={plain.projects} /> },
-    links: { title: "Links", description: "Your LinkedIn profile is required; the others are optional.", kind: "form", node: <LinksForm p={plain} /> },
+    links: { title: "Links", description: "All optional. Add the ones you want recruiters to see.", kind: "form", node: <LinksForm p={plain} /> },
   };
   const setupSteps: SetupStep[] = completion.sections.flatMap((s) => {
     const form = setupForms[s.id];
@@ -282,7 +282,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </TabsContent>
 
           <TabsContent value="links">
-            <Section id="links" title="Links" description="Your LinkedIn profile is required; the others are optional. Added links show in colour on your profile card." action={<EditDialog title="Links" add={addedLinks.length === 0} section="links"><LinksForm p={plain} /></EditDialog>}>
+            <Section id="links" title="Links" description="All optional. Added links show in colour on your profile card." action={<EditDialog title="Links" add={addedLinks.length === 0} section="links"><LinksForm p={plain} /></EditDialog>}>
               <ul className="grid gap-3 sm:grid-cols-2">
                 {links.map(({ id, label, url }) => (
                   <li key={id} className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3 sm:last:odd:col-span-2">

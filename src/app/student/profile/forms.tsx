@@ -89,7 +89,7 @@ export function LinksForm({ p }: { p: any }) {
       <FInput form={form} name="githubUrl" label="GitHub" type="url" placeholder="https://github.com/your-name" />
       <FInput form={form} name="hackerrankUrl" label="HackerRank" type="url" placeholder="https://www.hackerrank.com/profile/your-name" />
       <FInput form={form} name="leetcodeUrl" label="LeetCode" type="url" placeholder="https://leetcode.com/u/your-name" />
-      <FInput form={form} name="linkedinUrl" label="LinkedIn" required type="url" placeholder="https://linkedin.com/in/your-name" />
+      <FInput form={form} name="linkedinUrl" label="LinkedIn" type="url" placeholder="https://linkedin.com/in/your-name" />
       <FInput form={form} name="websiteUrl" label="Portfolio" type="url" placeholder="https://your-site.com" className="sm:col-span-2" />
       <Actions pending={pending} />
     </form>

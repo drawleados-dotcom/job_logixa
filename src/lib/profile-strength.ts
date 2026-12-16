@@ -5,7 +5,8 @@
  *   required inputs filled / required inputs × 100
  * and it is Done only at 100%. The overall percentage is the same over every counted section:
  *   all required inputs filled / all required inputs × 100
- * Experience is left out for a fresher, so it never lowers it.
+ * Experience is left out for a fresher, so it never lowers it. Links are all optional: without any, the
+ * section is left out too.
  * Used by the profile page, the account menu ring and analytics.
  */
 
@@ -45,7 +46,7 @@ export type StrengthStatus = "done" | "incomplete";
 export type StrengthSection = {
   id: StrengthSectionId; label: string;
   filled: number; total: number; percent: number; done: boolean; status: StrengthStatus;
-  /** Experience for a fresher is left out of the overall percentage. */
+  /** Experience for a fresher, and Links with nothing to fix, are left out of the overall percentage. */
   counted: boolean;
   /** What would raise this section (listed under "What to update" on the profile page). */
   missing: string[];
@@ -148,13 +149,14 @@ export function profileStrength(p: StrengthInput): { percent: number; sections: 
   const complete = best.filter((inputs) => inputs.every(([, ok]) => ok)).length;
   if (!projects.done) projects.missing = [complete === 0 && p.projects.length === 0 ? `${MIN_PROJECTS} projects` : `Complete ${MIN_PROJECTS - complete} more project${MIN_PROJECTS - complete === 1 ? "" : "s"}`];
 
-  // LinkedIn is the required link. GitHub and a portfolio are optional: an invalid one counts as an
-  // input to fix. HackerRank and LeetCode links are optional and checked when they are saved.
-  const links = section("links", [
-    ["LinkedIn profile", !!p.linkedinUrl && isLinkedInUrl(p.linkedinUrl)],
+  // Every link is optional, so none is ever missing. An invalid one saved earlier counts as an input to
+  // fix. HackerRank and LeetCode links are checked when they are saved.
+  const wrongLinks: [string, boolean][] = [
+    ...(p.linkedinUrl && !isLinkedInUrl(p.linkedinUrl) ? [["A valid LinkedIn profile link", false] as [string, boolean]] : []),
     ...(p.githubUrl && !isGitHubUrl(p.githubUrl) ? [["A valid GitHub link", false] as [string, boolean]] : []),
     ...(p.websiteUrl && !isHttpUrl(p.websiteUrl) ? [["A valid portfolio link", false] as [string, boolean]] : []),
-  ]);
+  ];
+  const links = { ...section("links", wrongLinks), counted: wrongLinks.length > 0 };
 
   const sections = [personal, academic, skills, experience, projects, links];
   const counted = sections.filter((s) => s.counted);
