@@ -37,7 +37,7 @@ export function ContactForm({ topic }: { topic?: string }) {
       {/* Honeypot: hidden from people, filled in by bots */}
       <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" {...form.register("website")} />
       <div className="mt-2 flex flex-col gap-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-xs text-xs text-muted-foreground">We use your details only to answer your message. See our <a href="/privacy" className="underline">Privacy Policy</a>.</p>
+        <p className="max-w-xs text-xs text-muted-foreground">We use your details only to answer your message. See our <a href="/privacy" target="_blank" className="underline">Privacy Policy</a>.</p>
         <Button type="submit" size="lg" loading={pending} className="sm:min-w-44">Send message</Button>
       </div>
     </form>

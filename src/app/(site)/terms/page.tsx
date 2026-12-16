@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ProsePage } from "@/components/site/marketing";
 
 export const metadata: Metadata = { title: "Terms of service" };
@@ -31,7 +32,7 @@ export default function Terms() {
       <h2>Liability</h2>
       <p>Logixa provides the platform to connect users and does not guarantee employment, hiring outcomes or the accuracy of information provided by other users.</p>
       <h2>Changes and contact</h2>
-      <p>We may update these terms and will post changes here. Questions: <a href="/contact">Contact us</a>.</p>
+      <p>We may update these terms and will post changes here. Questions: <Link href="/#contact">Contact us</Link>.</p>
     </ProsePage>
   );
 }

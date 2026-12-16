@@ -1,27 +1,41 @@
 "use client";
+import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-export type SiteLink = { href: string; label: string; children?: { href: string; label: string }[] };
+/** The sections of the landing page in the menu, in page order (the ids are in app/(site)/page.tsx). */
+const SECTIONS = [
+  ["home", "Home"], ["jobs", "Jobs"], ["who", "Who We Serve"], ["offer", "What We Offer"], ["how", "How It Works"],
+  ["training", "Training"], ["about", "About"], ["faq", "FAQs"], ["contact", "Contact"],
+] as const;
 
-/** Main navigation on large screens. The current page is highlighted. */
-export function SiteNav({ links }: { links: SiteLink[] }) {
+/** The section in view on the landing page, or "" between menu sections and on other pages. */
+function useCurrentSection(path: string) {
+  const [current, setCurrent] = React.useState("");
+  React.useEffect(() => {
+    setCurrent("");
+    // A section is current while it crosses a line a little above the middle of the window.
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) setCurrent((c) => (e.isIntersecting ? e.target.id : c === e.target.id ? "" : c));
+    }, { rootMargin: "-40% 0px -60% 0px" });
+    document.querySelectorAll("#main > [id]").forEach((s) => seen.observe(s));
+    return () => seen.disconnect();
+  }, [path]);
+  return current;
+}
+
+/** Links that scroll to the sections of the landing page. */
+export function SiteNav({ label, className, linkClassName, onNavigate }: { label: string; className: string; linkClassName: string; onNavigate?: () => void }) {
   const path = usePathname();
-  const here = (href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
-  const item = (on: boolean) => cn("whitespace-nowrap rounded-full px-1.5 py-2 transition-colors hover:bg-muted hover:text-foreground xl:px-3.5", on ? "font-semibold text-primary" : "text-foreground/75");
+  const current = useCurrentSection(path);
   return (
-    <nav aria-label="Main" className="mx-auto hidden items-center gap-0.5 text-sm lg:flex">
-      {links.map((n) => n.children ? (
-        <DropdownMenu key={n.label}>
-          <DropdownMenuTrigger className={cn(item(n.children.some((c) => here(c.href))), "inline-flex items-center gap-0.5")}>{n.label}<ChevronDown aria-hidden="true" className="h-3.5 w-3.5" /></DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {n.children.map((c) => <DropdownMenuItem key={c.href} asChild><Link href={c.href} aria-current={here(c.href) ? "page" : undefined}>{c.label}</Link></DropdownMenuItem>)}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : <Link key={n.href} href={n.href} aria-current={here(n.href) ? "page" : undefined} className={item(here(n.href))}>{n.label}</Link>)}
+    <nav aria-label={label} className={className}>
+      {SECTIONS.map(([id, name]) => (
+        // On the landing page only the hash changes, so a job search in the address is kept.
+        <Link key={id} href={path === "/" ? `#${id}` : `/#${id}`} onClick={onNavigate} aria-current={current === id ? "location" : undefined}
+          className={cn("whitespace-nowrap rounded-full transition-colors hover:bg-muted hover:text-foreground", linkClassName, current === id ? "font-semibold text-primary" : "text-foreground/75")}>{name}</Link>
+      ))}
     </nav>
   );
 }

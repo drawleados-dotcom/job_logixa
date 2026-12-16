@@ -25,39 +25,38 @@ export function JobSearchFields({ q = "", location = "" }: { q?: string; locatio
   );
 }
 
-type Params = Record<string, string | undefined>;
+/** The search and quick filters of the Jobs section, kept in the address of the landing page. */
+export const JOB_FILTERS = ["q", "location", "type", "mode", "experience", "closingWithin"] as const;
+export type JobFilters = Partial<Record<(typeof JOB_FILTERS)[number], string>>;
 
-/** The address of a job list with some filters changed; an empty value removes the filter. */
-export function jobListHref(basePath: string, sp: Params, change: Params = {}) {
-  const out = new URLSearchParams();
-  for (const [k, v] of Object.entries({ ...sp, ...change })) if (v && k !== "page") out.set(k, v);
-  const query = out.toString();
-  return query ? `${basePath}?${query}` : basePath;
-}
-
-const QUICK: { label: string; key: string; value: string; jobsOnly?: boolean }[] = [
+const QUICK: { label: string; key: (typeof JOB_FILTERS)[number]; value: string }[] = [
+  { label: "Internships", key: "type", value: "INTERNSHIP" },
   { label: "Freshers welcome", key: "experience", value: "0" },
   { label: "Remote", key: "mode", value: "REMOTE" },
   { label: "Hybrid", key: "mode", value: "HYBRID" },
-  { label: "Full Time", key: "type", value: "FULL_TIME", jobsOnly: true },
-  { label: "Part Time", key: "type", value: "PART_TIME", jobsOnly: true },
+  { label: "Full Time", key: "type", value: "FULL_TIME" },
+  { label: "Part Time", key: "type", value: "PART_TIME" },
   { label: "Closing in a week", key: "closingWithin", value: "7" },
 ];
 
-/** One-tap filters. On a job list they switch on and off and keep the other filters. */
-export function QuickFilters({ basePath = "/jobs", sp = {}, internshipsLink, className }: { basePath?: string; sp?: Params; internshipsLink?: boolean; className?: string }) {
+function filterHref(filters: JobFilters) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
+  return `/${query ? `?${query}` : ""}#jobs`;
+}
+
+/** One-tap filters that switch on and off and keep the rest of the search. The page stays where it is. */
+export function QuickFilters({ filters, className }: { filters: JobFilters; className?: string }) {
   const chip = "inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors";
-  const off = "border-input bg-card hover:border-primary hover:text-primary";
   return (
     <div className={cn("-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0", className)}>
-      {internshipsLink && <Link href="/internships" className={cn(chip, off)}>Internships</Link>}
-      {QUICK.filter((c) => !c.jobsOnly || basePath === "/jobs").map((c) => {
-        const on = sp[c.key] === c.value;
+      {QUICK.map((c) => {
+        const on = filters[c.key] === c.value;
         return (
-          <Link key={c.label} href={jobListHref(basePath, sp, { [c.key]: on ? undefined : c.value })} aria-current={on || undefined}
-            className={cn(chip, on ? "border-primary bg-primary text-primary-foreground" : off)}>{c.label}</Link>
+          <Link key={c.label} scroll={false} href={filterHref({ ...filters, [c.key]: on ? undefined : c.value })} aria-current={on || undefined}
+            className={cn(chip, on ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card hover:border-primary hover:text-primary")}>{c.label}</Link>
         );
       })}
+      {Object.values(filters).some(Boolean) && <Link scroll={false} href={filterHref({})} className={cn(chip, "border-transparent text-primary hover:underline")}>Clear filters</Link>}
     </div>
   );
 }

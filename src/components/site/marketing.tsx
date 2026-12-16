@@ -1,12 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { publicContent } from "@/lib/services/platform";
-import { DEFAULT_FAQS } from "@/lib/site-content";
 import { SITE_IMAGES } from "@/lib/site-images";
-
-type Photo = (typeof SITE_IMAGES)[keyof typeof SITE_IMAGES];
 
 /** Pill-shaped link with a round arrow at the end (the site's main call to action). */
 export function ArrowLink({ href, children, tone = "navy", className = "" }: { href: string; children: React.ReactNode; tone?: "navy" | "teal" | "light"; className?: string }) {
@@ -23,10 +18,10 @@ export function ArrowLink({ href, children, tone = "navy", className = "" }: { h
 /** Page width shared by the header, the sections and the footer. */
 export const WRAP = "mx-auto w-full max-w-[1320px] px-4";
 
-/** Full-width band of the page. Bands alternate between white and a light blue tint. The first band of a page runs on behind the floating header. */
-export function Section({ tone = "white", first, id, labelledBy, className = "", children }: { tone?: "white" | "tint"; first?: boolean; id?: string; labelledBy?: string; className?: string; children: React.ReactNode }) {
+/** Full-width band of the page. Bands alternate between white and a light blue tint. */
+export function Section({ tone = "white", id, labelledBy, className = "", children }: { tone?: "white" | "tint"; id?: string; labelledBy?: string; className?: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={labelledBy} className={`scroll-mt-20 ${first ? "-mt-[4.75rem] pb-16 pt-[8.5rem] md:pb-20 md:pt-[9.5rem]" : "py-16 md:py-20"} ${tone === "tint" ? "bg-tint" : "bg-card"}`}>
+    <section id={id} aria-labelledby={labelledBy} className={`scroll-mt-20 py-16 md:py-20 ${tone === "tint" ? "bg-tint" : "bg-card"}`}>
       <div className={`${WRAP} ${className}`}>{children}</div>
     </section>
   );
@@ -94,80 +89,9 @@ export function Testimonials({ items }: { items: Quoted[] }) {
   );
 }
 
-/** Page hero for the About and audience pages: big type on the left, a photo panel on the right. */
-export function PageHero({ eyebrow, title, intro, actions, image }: { eyebrow: string; title: string; intro: string; actions?: React.ReactNode; image: Photo }) {
-  return (
-    <Section first tone="tint" className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-      <div>
-        <div className="animate-rise"><Eyebrow>{eyebrow}</Eyebrow></div>
-        <h1 className="mt-3 max-w-2xl animate-rise text-balance text-4xl font-semibold leading-[1.1] tracking-tight [animation-delay:80ms] md:text-5xl md:leading-[1.1]">{title}</h1>
-        <p className="mt-5 max-w-xl animate-rise text-lg leading-relaxed text-muted-foreground [animation-delay:160ms]">{intro}</p>
-        {actions && <div className="mt-8 flex animate-rise flex-wrap items-center gap-3 [animation-delay:240ms]">{actions}</div>}
-      </div>
-      <div className="relative aspect-[3/2] overflow-hidden rounded-2xl">
-        <Image src={image.src} alt={image.alt} fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover object-[50%_30%]" />
-      </div>
-    </Section>
-  );
-}
-
-type Feature = { title: string; body: string };
-
-const AUDIENCE_IMAGE = { STUDENT: SITE_IMAGES.graduate, COLLEGE: SITE_IMAGES.campus, EMPLOYER: SITE_IMAGES.handshake } as const;
-const AUDIENCE_SIDE = { STUDENT: SITE_IMAGES.studying, COLLEGE: SITE_IMAGES.lecture, EMPLOYER: SITE_IMAGES.teamCafe } as const;
-
-/** For Students / For Colleges / For Employers. */
-export async function AudiencePage({ audience, eyebrow, title, intro, cta, features, checklist }: {
-  audience: "STUDENT" | "COLLEGE" | "EMPLOYER"; eyebrow: string; title: string; intro: string; cta: { href: string; label: string }; features: Feature[]; checklist: string[];
-}) {
-  const [faqItems, testimonials] = await Promise.all([publicContent("FAQ", audience), publicContent("TESTIMONIAL", audience)]);
-  const faqs = faqItems.length ? faqItems.map((f) => ({ q: f.title, a: f.body })) : DEFAULT_FAQS.filter((f) => f.audience === audience || f.audience === "GENERAL");
-  const side = AUDIENCE_SIDE[audience];
-  return (
-    <>
-      <PageHero eyebrow={eyebrow} title={title} intro={intro} image={AUDIENCE_IMAGE[audience]}
-        actions={<><ArrowLink href={cta.href}>{cta.label}</ArrowLink><Button asChild size="lg" variant="outline"><Link href="/contact">Talk to us</Link></Button></>} />
-
-      <Section>
-        <SectionHeading eyebrow="What you can do" title="Everything in one place." />
-        <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-          {features.map((f) => (
-            <div key={f.title} className="border-t-2 border-primary/15 pt-5">
-              <h3 className="text-lg font-semibold">{f.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{f.body}</p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section tone="tint" className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-          <Image src={side.src} alt={side.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
-        </div>
-        <div>
-          <h2 className="mb-7 text-3xl font-semibold tracking-tight md:text-4xl">What you get</h2>
-          <CheckList items={checklist} className="" />
-        </div>
-      </Section>
-
-      <Section className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
-        <div>
-          <Eyebrow>FAQ</Eyebrow>
-          <h2 className="mb-4 mt-2 text-3xl font-semibold tracking-tight md:text-4xl">Common questions</h2>
-          <TextLink href="/faqs">All FAQs</TextLink>
-        </div>
-        <FaqList items={faqs.slice(0, 6)} />
-      </Section>
-
-      {testimonials.length > 0 && <Section tone="tint"><Testimonials items={testimonials.slice(0, 3)} /></Section>}
-
-      <CtaBand title={`${cta.label} on Grad2Prof. It takes a few minutes.`} href={cta.href} label={cta.label} />
-    </>
-  );
-}
-
 /** Closing call to action: light panel with a photo. */
-export function CtaBand({ title, body, href, label, photo = SITE_IMAGES.friends }: { title: string; body?: string; href: string; label: string; photo?: Photo }) {
+export function CtaBand({ title, body, href, label }: { title: string; body?: string; href: string; label: string }) {
+  const photo = SITE_IMAGES.friends;
   return (
     <Section>
       <div className="grid overflow-hidden rounded-2xl bg-brand-teal/10 lg:grid-cols-2">

@@ -41,21 +41,5 @@ export async function searchPublicJobs(raw: Record<string, unknown>) {
   return { items, total, page: f.page, filters: f };
 }
 
-export async function getPublicJob(id: string) {
-  return db.job.findFirst({ where: { id, ...publicJobWhere() }, include: { org: orgPublic, questions: { select: { id: true } } } });
-}
-
-export async function publicHomeStats() {
-  const where = publicJobWhere();
-  const [jobs, companies, internships, latest, byType, colleges, students, placed] = await Promise.all([
-    db.job.count({ where }),
-    db.organization.count({ where: { type: "COMPANY", status: "VERIFIED" } }),
-    db.job.count({ where: { ...where, employmentType: "INTERNSHIP" } }),
-    db.job.findMany({ where, orderBy: { publishedAt: "desc" }, take: 6, include: { org: orgPublic } }),
-    db.job.groupBy({ by: ["workMode"], where, _count: true }),
-    db.organization.count({ where: { type: "COLLEGE", status: "VERIFIED" } }),
-    db.studentProfile.count(),
-    db.application.count({ where: { stage: "HIRED" } }),
-  ]);
-  return { jobs, companies, internships, latest, colleges, students, placed, byMode: Object.fromEntries(byType.map((b) => [b.workMode, b._count])) as Record<string, number> };
-}
+/** Students hired through the platform so far. */
+export const placedCount = () => db.application.count({ where: { stage: "HIRED" } });

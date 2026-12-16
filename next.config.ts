@@ -32,6 +32,21 @@ const nextConfig: NextConfig = {
     "/**": ["./node_modules/generator-function/**", "./node_modules/async-function/**", "./data/fonts/*.ttf"],
     "/api/places": ["./data/places/**"],
   },
+  // The website is one page: addresses of its former pages lead to the section that has their content
+  // (the query is kept, so /jobs?q=… still searches) and a shared job link to the job in the student portal.
+  async redirects() {
+    const to = (destination: string, ...sources: string[]) => sources.map((source) => ({ source, destination, permanent: false }));
+    return [
+      ...to("/student/jobs/:id", "/jobs/:id"),
+      ...to("/#jobs", "/jobs"),
+      ...to("/?type=INTERNSHIP#jobs", "/internships"),
+      ...to("/#who", "/for-students", "/for-colleges"),
+      ...to("/#corporates", "/for-employers"),
+      ...to("/#about", "/about"),
+      ...to("/#faq", "/faqs", "/help"),
+      ...to("/#contact", "/contact"),
+    ];
+  },
   async rewrites() {
     return [
       { source: "/demo-old", destination: `${DEMO_OLD_ORIGIN}/demo-old` },

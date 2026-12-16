@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { safeNext } from "@/lib/redirects";
 import { createJob } from "@/lib/services/jobs";
-import { searchPublicJobs, getPublicJob } from "@/lib/services/public-jobs";
+import { searchPublicJobs } from "@/lib/services/public-jobs";
 import { jobInput, makeAdmin, makeCollege, makeCompany, resetDb } from "./helpers";
 
 describe("post-login redirect guard", () => {
@@ -34,15 +34,12 @@ describe("public job board", () => {
   it("shows only published, open-to-all jobs from verified companies", async () => {
     const res = await searchPublicJobs({});
     expect(res.items.map((j) => j.title)).toEqual(["Open Role"]);
-    expect(await getPublicJob(open)).not.toBeNull();
-    expect(await getPublicJob(campusOnly)).toBeNull();
-    expect(await getPublicJob(draft)).toBeNull();
   });
 
   it("filters by keyword and work mode, and never exposes private org fields", async () => {
     expect((await searchPublicJobs({ q: "Open" })).total).toBe(1);
     expect((await searchPublicJobs({ mode: "REMOTE" })).total).toBe(0);
-    const j = await getPublicJob(open);
+    const [j] = (await searchPublicJobs({})).items;
     expect(Object.keys(j!.org).sort()).toEqual(["city", "companySize", "description", "industry", "name", "slug", "website"]);
   });
 });
