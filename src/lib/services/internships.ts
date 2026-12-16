@@ -69,7 +69,7 @@ export async function createManualInternship(actor: Actor | null, input: unknown
   if (!s) throw new AppError("Select a verified student of your college");
   const company = await db.organization.findFirst({ where: { type: "COMPANY", name: { equals: v.companyName, mode: "insensitive" } } });
   const i = await db.internshipPlacement.create({ data: { ...v, collegeId: orgId, companyId: company?.id, status: "APPROVED" } });
-  await notify({ userIds: [s.userId], type: "internship.recorded", title: `Internship recorded: ${v.title}`, body: `${actor!.org!.name} added your internship at ${v.companyName}.`, link: "/student/internships" });
+  await notify({ userIds: [s.userId], type: "internship.recorded", title: `Internship recorded: ${v.title}`, body: `${actor!.org!.name} added your internship at ${v.companyName}.`, link: "/student/internships#yours" });
   return i;
 }
 
@@ -101,7 +101,7 @@ async function notifyParties(i: { id: string; companyId: string | null; collegeI
   const ids = [i.student.user.id];
   if (i.companyId && actor.org?.id !== i.companyId) ids.push(...(await orgMemberIds(i.companyId, RECRUITER_ROLES)));
   if (i.collegeId && actor.org?.id !== i.collegeId) ids.push(...(await orgMemberIds(i.collegeId, PLACEMENT_ROLES)));
-  await notify({ userIds: ids.filter((x) => x !== actor.id), type: "internship.update", title, body, link: "/student/internships", email: false });
+  await notify({ userIds: ids.filter((x) => x !== actor.id), type: "internship.update", title, body, link: "/student/internships#yours", email: false });
 }
 
 export async function addInternshipUpdate(actor: Actor | null, id: string, input: unknown) {
@@ -141,7 +141,7 @@ export async function completeInternship(actor: Actor | null, id: string, upload
     await tx.experience.create({ data: { studentId: i.studentId, company: i.companyName, title: `${i.title} (Intern)`, startDate: i.startDate, endDate: new Date(), description: "Internship completed via Logixa" } });
     await activity({ orgId: i.companyId ?? i.collegeId, actorId: actor!.id, subjectUserId: i.student.user.id, entityType: "InternshipPlacement", entityId: id, action: "internship.completed", summary: `${i.student.user.name} completed internship "${i.title}"` }, tx);
   });
-  await notify({ userIds: [i.student.user.id], type: "internship.completed", title: `🎓 Internship completed: ${i.title}`, body: "Your completion certificate is available.", link: "/student/internships" });
+  await notify({ userIds: [i.student.user.id], type: "internship.completed", title: `🎓 Internship completed: ${i.title}`, body: "Your completion certificate is available.", link: "/student/internships#yours" });
 }
 
 export async function setInternshipCertificate(actor: Actor | null, id: string, key: string) {
