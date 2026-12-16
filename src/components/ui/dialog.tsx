@@ -11,7 +11,7 @@ export const DialogClose = D.Close;
 const overlay = "fixed inset-0 z-50 bg-primary/25 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0";
 
 export const DialogContent = React.forwardRef<React.ElementRef<typeof D.Content>, React.ComponentPropsWithoutRef<typeof D.Content> & { wide?: boolean }>(
-  ({ className, children, wide, ...props }, ref) => (
+  ({ className, children, wide, onEscapeKeyDown, ...props }, ref) => (
     <D.Portal>
       <D.Overlay className={overlay} />
       <D.Content
@@ -21,6 +21,11 @@ export const DialogContent = React.forwardRef<React.ElementRef<typeof D.Content>
           wide ? "max-w-3xl" : "max-w-lg",
           className,
         )}
+        onEscapeKeyDown={(e) => {
+          // Escape in an open suggestion list closes the list only, not the dialog with its unsaved changes.
+          if ((e.target as HTMLElement | null)?.matches?.('input[role="combobox"][aria-expanded="true"]')) e.preventDefault();
+          onEscapeKeyDown?.(e);
+        }}
         {...props}
       >
         {children}

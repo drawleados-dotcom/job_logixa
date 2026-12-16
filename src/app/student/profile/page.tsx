@@ -239,7 +239,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
           <TabsContent value="skills" className="space-y-5">
             <Section id="skills" title="Key skills" description={`Technical skills and tools, with how good you are at each. Recruiters search and match on these. Add at least ${MIN_SKILLS}.`}
-              action={<EditDialog title="Key skills" description={`Add at least ${MIN_SKILLS} skills and rate your proficiency honestly.`} wide add={p.skillDetails.length === 0} section="skills"><SkillsEditor skills={plain.skillDetails} legacy={plain.skills} /></EditDialog>}>
+              action={<EditDialog title="Key skills" description={`Add at least ${MIN_SKILLS} skills and rate your proficiency honestly.`} wide focusDialog add={p.skillDetails.length === 0} section="skills"><SkillsEditor skills={plain.skillDetails} legacy={plain.skills} /></EditDialog>}>
               {p.skillDetails.length === 0 && p.skills.length === 0 ? <p className="text-sm text-muted-foreground">No skills added yet.</p> : (
                 (["TECHNICAL", "TOOL"] as const).map((cat) => {
                   const list = p.skillDetails.length ? p.skillDetails.filter((s) => s.category === cat) : cat === "TECHNICAL" ? p.skills.map((name) => ({ name, level: null })) : [];
@@ -247,11 +247,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                   return (
                     <div key={cat}>
                       <div className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{cat === "TECHNICAL" ? "Technical skills" : "Tools"}</div>
-                      <ul className="flex flex-wrap gap-2">
+                      <ul className="divide-y rounded-2xl border">
                         {list.map((s) => (
-                          <li key={s.name} className="inline-flex h-9 items-center gap-2 rounded-full bg-muted pl-4 pr-1.5 text-sm font-medium">
-                            {s.name}
-                            {s.level ? <span className="rounded-full bg-card px-2.5 py-1 text-[11px] font-medium text-brand-teal">{humanize(s.level)}</span> : <span className="w-1.5" />}
+                          <li key={s.name} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium">
+                            <span className="min-w-0 break-words">{s.name}</span>
+                            {s.level && <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-brand-teal">{humanize(s.level)}</span>}
                           </li>
                         ))}
                       </ul>
