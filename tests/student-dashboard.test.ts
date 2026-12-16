@@ -34,16 +34,19 @@ describe("Student dashboard", () => {
     expect(d.eligible.items.map((j) => j.id)).toEqual([jobs.open]);
   });
 
-  it("lists internships that close within two weeks, the first to close first", async () => {
+  it("recommends internships, and lists what closes within two weeks, the first to close first", async () => {
     const intern = async (days: number, over: object = {}) => {
       const { id } = await createJob(company, { ...jobInput({ title: "Software Engineer Intern", employmentType: "INTERNSHIP", salaryMin: undefined, salaryMax: undefined, stipend: 20000, durationMonths: 6, ...over }), questions: [] }, { publish: true });
       await db.job.update({ where: { id }, data: { deadline: new Date(Date.now() + days * 86400_000) } });
       return id;
     };
     const made = [await intern(9), await intern(2), await intern(30), await intern(3, { minCgpa: 9.9 }), await intern(-1)];
+    const closingJob = await intern(5, { title: "Software Engineer", employmentType: "FULL_TIME", stipend: undefined, durationMonths: undefined });
+    made.push(closingJob);
     try {
       const d = await studentDashboard(priya);
-      expect(d.closingInternships.items.map((j) => j.id)).toEqual([made[1], made[0]]);
+      expect(d.closingSoon.items.map((j) => j.id)).toEqual([made[1], closingJob, made[0]]);
+      expect(d.internships.items.map((j) => j.id).sort()).toEqual([made[0], made[1], made[2]].sort());
     } finally {
       await db.job.deleteMany({ where: { id: { in: made } } });
     }
@@ -67,9 +70,16 @@ describe("Student dashboard", () => {
     expect(d.active).toBe(1);
   });
 
-  it("career progress counts the steps an application reached before it was rejected", async () => {
-    const d = await studentDashboard(priya);
-    expect(d.journey).toEqual({ applied: 2, shortlisted: 2, interviewed: 1, offers: 0, hired: 0, rejected: 1 });
+  it("collects certificates, achievements and badges", async () => {
+    const studentId = rahul.studentId!;
+    expect(await studentDashboard(rahul)).toMatchObject({ certificates: [], achievements: [], badges: [{ title: "College verified", note: "City College" }] });
+    await db.certification.createMany({ data: [{ studentId, name: "Old", issuedOn: new Date("2024-01-01") }, { studentId, name: "New", issuer: "Amazon", issuedOn: new Date("2026-01-01") }] });
+    await db.achievement.create({ data: { studentId, title: "Hackathon winner" } });
+    await db.internshipPlacement.create({ data: { studentId, title: "Web Intern", companyName: "Nimbus Labs", status: "COMPLETED", startDate: new Date("2026-05-01"), endDate: new Date("2026-07-01") } });
+    const d = await studentDashboard(rahul);
+    expect(d.certificates.map((c) => c.title)).toEqual(["New", "Old"]);
+    expect(d.achievements.map((a) => a.title)).toEqual(["Hackathon winner"]);
+    expect(d.badges.map((b) => b.title)).toEqual(["Internship completed", "College verified"]);
   });
 
   it("the pie counts each application once, where it is now", async () => {
@@ -78,12 +88,12 @@ describe("Student dashboard", () => {
     expect(Object.values(d.split).reduce((a, b) => a + b)).toBe(d.total);
   });
 
-  it("shows an announcement once, not also as its notification", async () => {
-    await db.notification.create({ data: { userId: priya.id, type: "announcement", title: "Duplicate of an announcement" } });
-    await db.announcement.create({ data: { title: "Welcome", body: "Hello" } });
+  it("shows the three latest things in Recent Activity, a college announcement among them", async () => {
+    await db.notification.createMany({ data: ["a", "b", "c"].map((title) => ({ userId: priya.id, type: "test", title })) });
+    await db.notification.create({ data: { userId: priya.id, type: "announcement", title: "City College: Drive briefing" } });
     const d = await studentDashboard(priya);
-    expect(d.recent.some((n) => n.title.startsWith("Duplicate"))).toBe(false);
-    expect(d.announcements.map((a) => a.title)).toEqual(["Welcome"]);
+    expect(d.recent).toHaveLength(3);
+    expect(d.recent.map((n) => n.title)).toContain("City College: Drive briefing");
   });
 
   it("greets as a first visit until the next sign-in, or for 12 hours after the first one", async () => {

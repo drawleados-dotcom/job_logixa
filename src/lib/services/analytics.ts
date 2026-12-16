@@ -12,7 +12,6 @@ import { searchJobs } from "./jobs";
 import { resumeSkills } from "./resume-ats";
 import { listDrivesForStudent } from "./drives";
 import { listSavedJobs } from "./saved-jobs";
-import { studentAnnouncements } from "./announcements";
 
 export type Range = { from?: Date; to?: Date };
 export function parseRange(sp: { from?: string; to?: string }, defaultDays = 30): Required<Range> {
@@ -81,7 +80,7 @@ export async function isFirstVisit(userId: string) {
   return signIns.length === 1 && Date.now() - signIns[0]!.createdAt.getTime() < FIRST_VISIT_MS;
 }
 
-/** "Internships closing soon" on the dashboard looks this far ahead. */
+/** "Opportunities Closing Soon" on the dashboard looks this far ahead. */
 export const CLOSING_SOON_DAYS = 14;
 
 /** Everything on the student dashboard. Each tile shows the first few; the page behind it has the rest. */
@@ -90,7 +89,7 @@ export async function studentDashboard(actor: Actor | null) {
   const now = new Date();
   // The lists below all match jobs to the default resume: a new one is read once here, not by each of them.
   await resumeSkills(studentId);
-  const [apps, upcoming, offers, completion, jobs, eligible, closingInternships, { drives }, saved, resumes, recent, announcements, student, firstVisit] = await Promise.all([
+  const [apps, upcoming, completion, jobs, eligible, internships, closingSoon, { drives }, saved, resumes, recent, student, firstVisit] = await Promise.all([
     db.application.findMany({
       where: { studentId },
       orderBy: { stageChangedAt: "desc" },
@@ -98,28 +97,29 @@ export async function studentDashboard(actor: Actor | null) {
         id: true, stage: true, stageChangedAt: true,
         job: { select: { title: true, org: { select: { name: true, logoKey: true } } } },
         interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: now } }, select: { id: true, scheduledAt: true, timezone: true }, orderBy: { scheduledAt: "asc" } },
-        history: { select: { toStage: true } },
       },
     }),
     db.interview.findMany({ where: { application: { studentId }, status: "SCHEDULED", scheduledAt: { gte: now } }, include: { application: { include: { job: { select: { title: true, org: { select: { name: true } } } } } } }, orderBy: { scheduledAt: "asc" } }),
-    db.offer.count({ where: { application: { studentId }, status: { in: ["SENT", "ACCEPTED", "DECLINED"] } } }),
     profileCompletion(studentId),
     // The same lists as Find Jobs → Recommended for You and Eligible Jobs, so the counts and the order match them.
     searchJobs(actor, { view: "recommended" }),
     searchJobs(actor, { view: "eligible" }),
-    searchJobs(actor, { view: "eligible", type: "INTERNSHIP", closingWithin: CLOSING_SOON_DAYS, sort: "deadline" }),
+    searchJobs(actor, { view: "eligible", type: "INTERNSHIP" }),
+    searchJobs(actor, { view: "eligible", closingWithin: CLOSING_SOON_DAYS, sort: "deadline" }),
     listDrivesForStudent(actor),
     listSavedJobs(actor),
     db.resume.findMany({ where: { studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, fileKey: true, isDefault: true, atsScore: true, createdAt: true } }),
-    // Announcements have their own list, so the notification about one isn't shown next to it.
-    db.notification.findMany({ where: { userId: a.id, type: { not: "announcement" } }, orderBy: { createdAt: "desc" }, take: 4, select: { id: true, title: true, body: true, link: true, readAt: true, createdAt: true } }),
-    studentAnnouncements(actor, 3),
-    db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { placementStatus: true, skills: true, skillDetails: true, collegeLinkStatus: true } }),
+    db.notification.findMany({ where: { userId: a.id }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, title: true, body: true, link: true, readAt: true, createdAt: true } }),
+    db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: {
+      placementStatus: true, skills: true, skillDetails: true, collegeLinkStatus: true, collegeName: true, college: { select: { name: true } },
+      certifications: { orderBy: { issuedOn: "desc" }, select: { id: true, name: true, issuer: true, issuedOn: true } },
+      achievements: { orderBy: { date: "desc" }, select: { id: true, title: true, date: true } },
+      eventRegs: { where: { certificateIssuedAt: { not: null } }, orderBy: { certificateIssuedAt: "desc" }, select: { id: true, certificateIssuedAt: true, event: { select: { title: true, org: { select: { name: true } } } } } },
+      internships: { where: { status: "COMPLETED" }, orderBy: { completedAt: "desc" }, select: { id: true, title: true, companyName: true } },
+    } }),
     isFirstVisit(a.id),
   ]);
-  const applications = apps.map(({ history: _, ...x }) => ({ ...x, studentStage: toStudentStage(x.stage, x.interviews.length > 0) }));
-  // From the stage history, so an application rejected or withdrawn later still counts for the steps it reached.
-  const reached = (step: string) => apps.filter((x) => [x.stage, ...x.history.map((h) => h.toStage)].some((s) => REACHED[step]!.includes(s))).length;
+  const applications = apps.map((x) => ({ ...x, studentStage: toStudentStage(x.stage, x.interviews.length > 0) }));
   // Where each application is now, in one part only, so the parts add up to the total.
   const split = { review: 0, shortlisted: 0, assessment: 0, interview: 0, interviewed: 0, selected: 0, rejected: 0, withdrawn: 0 };
   for (const x of applications) split[SPLIT[x.studentStage]]++;
@@ -135,11 +135,12 @@ export async function studentDashboard(actor: Actor | null) {
     /** Applications waiting on an assessment; the employer's link is in the Inbox conversation. */
     assessments: applications.filter((x) => x.stage === "ASSESSMENT"),
     upcomingInterviews: upcoming,
-    journey: { applied: apps.length, shortlisted: reached("shortlisted"), interviewed: reached("interviewed"), offers, hired: Math.max(reached("hired"), student.placementStatus === "PLACED" ? 1 : 0), rejected: split.rejected },
     jobs,
     eligible,
-    /** Internships the student can apply to that close within CLOSING_SOON_DAYS, the first to close first. */
-    closingInternships,
+    /** Internships the student can apply to, the best match first. */
+    internships,
+    /** Jobs and internships the student can apply to that close within CLOSING_SOON_DAYS, the first to close first. */
+    closingSoon,
     /** Their college's drives that are running or still to come, the next one first. */
     drives: drives.filter((x) => x.status === "ONGOING" || (x.status === "PUBLISHED" && x.driveDate >= subDays(now, 1))).sort((x, y) => +x.driveDate - +y.driveDate),
     collegeVerified: student.collegeLinkStatus === "VERIFIED",
@@ -147,7 +148,19 @@ export async function studentDashboard(actor: Actor | null) {
     resumes,
     skills: student.skillDetails.length ? student.skillDetails : student.skills.map((name) => ({ name, level: null })),
     recent,
-    announcements,
+    /** Added by the student, or issued for an event on Logixa. */
+    certificates: [
+      ...student.certifications.map((c) => ({ id: c.id, title: c.name, by: c.issuer, on: c.issuedOn })),
+      ...student.eventRegs.map((e) => ({ id: e.id, title: e.event.title, by: e.event.org.name as string | null, on: e.certificateIssuedAt })),
+    ].sort((x, y) => +(y.on ?? 0) - +(x.on ?? 0)),
+    achievements: student.achievements,
+    /** Earned on Logixa: each one is a fact the platform has checked. */
+    badges: [
+      ...(student.placementStatus === "PLACED" ? [{ id: "placed", title: "Placed", note: "Hired through Logixa or your college" }] : []),
+      ...student.internships.map((i) => ({ id: i.id, title: "Internship completed", note: `${i.title} at ${i.companyName}` })),
+      ...(student.collegeLinkStatus === "VERIFIED" ? [{ id: "college", title: "College verified", note: student.college?.name ?? student.collegeName ?? "Verified by your college" }] : []),
+      ...(completion.percent === 100 ? [{ id: "profile", title: "Profile complete", note: "Every section is filled in" }] : []),
+    ],
   };
 }
 

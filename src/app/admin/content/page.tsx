@@ -52,7 +52,7 @@ export default async function ContentPage() {
           );
         })}
         <Card>
-          <CardHeader><CardTitle>Platform announcements</CardTitle><p className="text-xs text-muted-foreground">Shown on every student&apos;s dashboard.</p></CardHeader>
+          <CardHeader><CardTitle>Platform announcements</CardTitle><p className="text-xs text-muted-foreground">Sent to every student&apos;s notifications, and shown in Recent Activity on their dashboard.</p></CardHeader>
           <CardContent className="grid gap-6 lg:grid-cols-[360px_1fr]">
             <PlatformAnnouncementForm />
             <div className="space-y-3">

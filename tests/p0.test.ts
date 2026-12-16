@@ -19,7 +19,7 @@ import { addStudentDocument, addUploadedResume, completeStudentOnboarding } from
 import { reviewCollegeLink } from "@/lib/services/college";
 import { updatePlacementPolicy } from "@/lib/services/placement-policy";
 import { verifyPlacement, verifyAcademicRecord, listCollegePlacements } from "@/lib/services/placements";
-import { createCollegeAnnouncement, studentAnnouncements } from "@/lib/services/announcements";
+import { createCollegeAnnouncement, createPlatformAnnouncement, studentAnnouncements } from "@/lib/services/announcements";
 import { invitePlatformAdmin, publicContent, runRetention, submitContactMessage, upsertContent } from "@/lib/services/platform";
 import { saveSearch, listSavedSearches } from "@/lib/services/saved-searches";
 import { inviteMember } from "@/lib/services/org";
@@ -292,6 +292,13 @@ describe("7.2 Academic verification and announcements", () => {
     await createCollegeAnnouncement(college, { title: "CSE drive briefing", body: "Report to the seminar hall at 9am.", departmentIds: [cse], graduationYears: [2026], notify: false });
     expect((await studentAnnouncements(cs)).map((a) => a.title)).toContain("CSE drive briefing");
     expect((await studentAnnouncements(mech)).map((a) => a.title)).not.toContain("CSE drive briefing");
+  });
+
+  it("sends a Logixa announcement to every student's notifications", async () => {
+    const { s } = await collegeStudent("Ann All", "ann.all@student.test");
+    await createPlatformAnnouncement(admin, { title: "Scheduled maintenance", body: "Logixa is down on Sunday.", departmentIds: [], graduationYears: [], notify: false });
+    expect(await db.notification.findFirst({ where: { userId: s.id, type: "announcement" } })).toMatchObject({ title: "Scheduled maintenance", body: "Logixa is down on Sunday." });
+    expect((await studentAnnouncements(s)).map((a) => a.title)).not.toContain("Scheduled maintenance");
   });
 });
 

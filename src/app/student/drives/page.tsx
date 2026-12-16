@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDate, timeAgo } from "@/lib/utils";
 import { Megaphone } from "lucide-react";
 
-/** College and Logixa announcements (shown only when there are some). */
+/** The college's announcements (shown only when there are some). */
 function Announcements({ items }: { items: Awaited<ReturnType<typeof studentAnnouncements>> }) {
   if (items.length === 0) return null;
   return (
@@ -19,7 +19,7 @@ function Announcements({ items }: { items: Awaited<ReturnType<typeof studentAnno
           <div key={a.id} className="rounded-2xl border p-3">
             <div className="text-sm font-medium">{a.title}</div>
             <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{a.body}</p>
-            <div className="mt-1 text-[11px] text-muted-foreground">{a.org?.name ?? "Logixa"} · {timeAgo(a.createdAt)}</div>
+            <div className="mt-1 text-[11px] text-muted-foreground">{a.org?.name} · {timeAgo(a.createdAt)}</div>
           </div>
         ))}
       </CardContent>
@@ -31,7 +31,7 @@ export default async function StudentDrives() {
   const actor = await getActor();
   const [{ student, drives }, announcements] = await Promise.all([listDrivesForStudent(actor), studentAnnouncements(actor, 10)]);
   if (student.collegeLinkStatus !== "VERIFIED")
-    return (<><PageHeader title="Placement Drives" /><Announcements items={announcements} /><EmptyState icon={Megaphone} title="Campus drives need a verified college" description={student.collegeLinkStatus === "PENDING" ? "Your college hasn't verified you yet." : "Add your college in My Profile → Academic to request verification."} action={<Link href="/student/profile#academic" className="text-sm font-medium text-primary">Go to profile →</Link>} /></>);
+    return (<><PageHeader title="Placement Drives" /><EmptyState icon={Megaphone} title="Campus drives need a verified college" description={student.collegeLinkStatus === "PENDING" ? "Your college hasn't verified you yet." : "Add your college in My Profile → Academic to request verification."} action={<Link href="/student/profile#academic" className="text-sm font-medium text-primary">Go to profile →</Link>} /></>);
   return (
     <>
       <PageHeader title="Placement Drives" description="Campus recruitment drives and announcements from your college." />

@@ -34,6 +34,9 @@ export async function createPlatformAnnouncement(actor: Actor | null, input: Ann
   const admin = requireAdmin(actor);
   const v = announcementSchema.parse(input);
   const a = await db.announcement.create({ data: { orgId: null, title: v.title, body: v.body, createdById: admin.id } });
+  // Students read it in their notifications and in Recent Activity on the dashboard.
+  const students = await db.user.findMany({ where: { role: "STUDENT", status: "ACTIVE" }, select: { id: true } });
+  await notify({ userIds: students.map((s) => s.id), type: "announcement", title: v.title, body: v.body.slice(0, 300), link: "/student", email: false });
   await audit({ actorId: admin.id, action: "announcement.platform_created", entityType: "Announcement", entityId: a.id });
   return { id: a.id };
 }
@@ -52,18 +55,19 @@ export async function listCollegeAnnouncements(actor: Actor | null) {
   return db.announcement.findMany({ where: { orgId }, orderBy: { createdAt: "desc" }, take: 100 });
 }
 
-/** Announcements a student should see: platform-wide, plus their verified college's (matching department/batch). */
+/** Announcements a student sees on Placement Drives: their verified college's, for their department and batch. */
 export async function studentAnnouncements(actor: Actor | null, take = 5) {
   const { studentId } = requireStudent(actor);
   const s = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { collegeId: true, collegeLinkStatus: true, departmentId: true, graduationYear: true } });
-  const fromCollege: Prisma.AnnouncementWhereInput[] = s.collegeId && s.collegeLinkStatus === "VERIFIED"
-    ? [{
-        orgId: s.collegeId,
-        AND: [
-          { OR: [{ departmentIds: { isEmpty: true } }, ...(s.departmentId ? [{ departmentIds: { has: s.departmentId } }] : [])] },
-          { OR: [{ graduationYears: { isEmpty: true } }, ...(s.graduationYear ? [{ graduationYears: { has: s.graduationYear } }] : [])] },
-        ],
-      }]
-    : [];
-  return db.announcement.findMany({ where: { OR: [{ orgId: null }, ...fromCollege] }, orderBy: { createdAt: "desc" }, take, include: { org: { select: { name: true } } } });
+  if (!s.collegeId || s.collegeLinkStatus !== "VERIFIED") return [];
+  return db.announcement.findMany({
+    where: {
+      orgId: s.collegeId,
+      AND: [
+        { OR: [{ departmentIds: { isEmpty: true } }, ...(s.departmentId ? [{ departmentIds: { has: s.departmentId } }] : [])] },
+        { OR: [{ graduationYears: { isEmpty: true } }, ...(s.graduationYear ? [{ graduationYears: { has: s.graduationYear } }] : [])] },
+      ],
+    },
+    orderBy: { createdAt: "desc" }, take, include: { org: { select: { name: true } } },
+  });
 }

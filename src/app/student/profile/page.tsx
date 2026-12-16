@@ -35,7 +35,7 @@ const TAB_SECTION: Record<string, string> = { personal: "personal", academic: "a
 /** Which tab holds each section (for #section links). */
 const SECTION_TAB: Record<string, string> = {
   top: "overview", personal: "overview", academic: "academic", skills: "skills",
-  experience: "experience", projects: "experience", certifications: "experience", links: "links", preferences: "preferences",
+  experience: "experience", projects: "experience", certifications: "experience", achievements: "experience", links: "links", preferences: "preferences",
 };
 
 const JOINING: Record<string, string> = { IMMEDIATE: "Can join immediately", AFTER_GRADUATION: "Joins after graduation", NOTICE_PERIOD: "Joins after notice period" };
@@ -276,7 +276,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <Part id="certifications" title="Certifications">
                 <CertificationList items={plain.certifications} />
               </Part>
-              <Part title="Achievements">
+              <Part id="achievements" title="Achievements">
                 <AchievementList items={plain.achievements} />
               </Part>
             </Section>
