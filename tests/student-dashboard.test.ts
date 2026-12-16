@@ -44,6 +44,12 @@ describe("Student dashboard", () => {
     expect(d.journey).toEqual({ applied: 2, shortlisted: 2, interviewed: 1, offers: 0, hired: 0 });
   });
 
+  it("the pie counts each application once, where it is now", async () => {
+    const d = await studentDashboard(priya);
+    expect(d.split).toEqual({ review: 0, shortlisted: 1, interview: 0, selected: 0, closed: 1 });
+    expect(Object.values(d.split).reduce((a, b) => a + b)).toBe(d.total);
+  });
+
   it("shows an announcement once, not also as its notification", async () => {
     await db.notification.create({ data: { userId: priya.id, type: "announcement", title: "Duplicate of an announcement" } });
     await db.announcement.create({ data: { title: "Welcome", body: "Hello" } });

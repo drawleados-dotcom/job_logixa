@@ -2,7 +2,7 @@ import type { ApplicationStage, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { requireAdmin, requireOrg, requireStudent } from "../auth/guards";
 import type { Actor } from "../auth/actor";
-import { ACTIVE_STAGES, STAGE_LABEL, toStudentStage } from "../constants";
+import { ACTIVE_STAGES, STAGE_LABEL, toStudentStage, type StudentStage } from "../constants";
 import { getStageSettings } from "./pipeline";
 import { NotFoundError } from "../errors";
 import { pct } from "../utils";
@@ -100,9 +100,13 @@ export async function studentDashboard(actor: Actor | null) {
   const applications = apps.map(({ history: _, ...x }) => ({ ...x, studentStage: toStudentStage(x.stage, x.interviews.length > 0) }));
   // From the stage history, so an application rejected or withdrawn later still counts for the steps it reached.
   const reached = (step: string) => apps.filter((x) => [x.stage, ...x.history.map((h) => h.toStage)].some((s) => REACHED[step]!.includes(s))).length;
+  // Where each application is now, in one part only, so the parts add up to the total.
+  const split = { review: 0, shortlisted: 0, interview: 0, selected: 0, closed: 0 };
+  for (const x of applications) split[SPLIT[x.studentStage]]++;
   return {
     completion,
     total: apps.length,
+    split,
     active: apps.filter((x) => ACTIVE_STAGES.includes(x.stage)).length,
     shortlisted: applications.filter((x) => ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"].includes(x.studentStage)).length,
     applications,
@@ -171,6 +175,13 @@ export async function companyDashboard(actor: Actor | null) {
 }
 
 const STAGE_ORDER = Object.keys(STAGE_LABEL) as ApplicationStage[];
+
+/** The part of the student dashboard's pie that an application is counted in. */
+const SPLIT: Record<StudentStage, "review" | "shortlisted" | "interview" | "selected" | "closed"> = {
+  SAVED: "review", APPLIED: "review", UNDER_REVIEW: "review", SHORTLISTED: "shortlisted", ASSESSMENT: "shortlisted",
+  INTERVIEW_SCHEDULED: "interview", INTERVIEW_COMPLETED: "interview", SELECTED: "selected", OFFER_RECEIVED: "selected", HIRED: "selected",
+  REJECTED: "closed", WITHDRAWN: "closed",
+};
 
 const REACHED: Record<string, ApplicationStage[]> = {
   screening: ["SCREENING", "SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"],
