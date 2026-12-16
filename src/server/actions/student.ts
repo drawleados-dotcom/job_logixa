@@ -106,7 +106,10 @@ export async function reviewResumeAiAction(resumeId: string, jobText = "", jobId
   }, "AI review complete");
 }
 export async function portfolioSettingsAction(values: { published: boolean; slug: string }) {
-  return run(async () => { const slug = await student.updatePortfolioSettings(await getActor(), values); rp("/student/portfolio"); return slug; }, "Portfolio settings saved");
+  return run(async () => { const slug = await student.updatePortfolioSettings(await getActor(), values); rp("/student/portfolio"); rp("/student/profile"); return slug; }, "Portfolio settings saved");
+}
+export async function setProfilePublicAction(published: boolean) {
+  return run(async () => { const slug = await student.setProfilePublic(await getActor(), published === true); rp("/student/portfolio"); rp("/student/profile"); return slug; }, published ? "Your public profile is on" : "Your profile is private again");
 }
 
 export async function toggleSaveJobAction(jobId: string) {

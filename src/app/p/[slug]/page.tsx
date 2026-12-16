@@ -30,7 +30,7 @@ export default async function PublicPortfolio({ params }: { params: Promise<{ sl
           <div className="flex gap-4 text-sm">{p.githubUrl && <a href={p.githubUrl} className="text-primary hover:underline">GitHub</a>}{p.linkedinUrl && <a href={p.linkedinUrl} className="text-primary hover:underline">LinkedIn</a>}{p.websiteUrl && <a href={p.websiteUrl} className="text-primary hover:underline">Website</a>}</div>
         </div>
         {p.bio && <p className="mx-auto mt-6 max-w-2xl text-center text-sm leading-relaxed">{p.bio}</p>}
-        <h2 className="mb-4 mt-10 text-lg font-semibold">Projects</h2>
+        {p.projects.length > 0 && <h2 className="mb-4 mt-10 text-lg font-semibold">Projects</h2>}
         <div className="grid gap-4 sm:grid-cols-2">
           {p.projects.map((pr, i) => (
             <div key={pr.id} className="overflow-hidden rounded-3xl border border-black/[0.05] bg-card">

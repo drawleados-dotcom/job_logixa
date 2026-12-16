@@ -21,6 +21,7 @@ import { AcademicForm, LinksForm, PersonalForm } from "./forms";
 import { SkillsEditor } from "./skills";
 import { ProfileCard } from "./profile-card";
 import { ProfileTabs } from "./profile-tabs";
+import { ShareCard } from "./share-card";
 import { SetupButton, SetupDialog, type SetupStep } from "./setup-dialog";
 import { OptOutToggle } from "./opt-out";
 import { AchievementList, CertificationList, EducationList, ExperienceList, ProjectList } from "./sections";
@@ -169,6 +170,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             : completion.percent < 100 && <Button asChild size="sm"><Link href="/student/settings#mobile">Add your mobile number</Link></Button>}
         </div>
       </section>
+
+      <ShareCard published={p.portfolioPublished} slug={p.portfolioSlug} baseUrl={`${env.appUrl}/p/`} />
 
       {/* ───── Left: identity, basic information ───── */}
       <aside className="space-y-3 xl:sticky xl:top-24 xl:self-start">

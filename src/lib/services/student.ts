@@ -5,6 +5,7 @@ import { AppError, NotFoundError } from "../errors";
 import { audit, activity } from "../audit";
 import { notify, orgMemberIds } from "../notify";
 import { requireStudent } from "../auth/guards";
+import { portfolioSlug } from "../auth/service";
 import type { Actor } from "../auth/actor";
 import { storage } from "../storage";
 import { randomToken } from "../crypto";
@@ -333,9 +334,22 @@ export async function updatePortfolioSettings(actor: Actor | null, input: { publ
   if (slug.length < 3) throw new AppError("Portfolio URL must be at least 3 characters");
   const taken = await db.studentProfile.findFirst({ where: { portfolioSlug: slug, id: { not: studentId } } });
   if (taken) throw new AppError("That portfolio URL is taken");
-  await db.studentProfile.update({ where: { id: studentId }, data: { portfolioSlug: slug, portfolioPublished: input.published } });
-  await activity({ actorId: actor!.id, subjectUserId: actor!.id, entityType: "StudentProfile", entityId: studentId, action: input.published ? "portfolio.published" : "portfolio.unpublished", summary: input.published ? "Published portfolio" : "Unpublished portfolio" });
+  await savePortfolio(actor!, studentId, slug, input.published);
   return slug;
+}
+
+/** Turns the public page on or off at its current address, or a new one from the student's name if they have none yet. */
+export async function setProfilePublic(actor: Actor | null, published: boolean) {
+  const { studentId } = requireStudent(actor);
+  const p = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { portfolioSlug: true } });
+  const slug = p.portfolioSlug || (await portfolioSlug(actor!.name));
+  await savePortfolio(actor!, studentId, slug, published);
+  return slug;
+}
+
+async function savePortfolio(actor: Actor, studentId: string, slug: string, published: boolean) {
+  await db.studentProfile.update({ where: { id: studentId }, data: { portfolioSlug: slug, portfolioPublished: published } });
+  await activity({ actorId: actor.id, subjectUserId: actor.id, entityType: "StudentProfile", entityId: studentId, action: published ? "portfolio.published" : "portfolio.unpublished", summary: published ? "Published portfolio" : "Unpublished portfolio" });
 }
 
 export async function getPublicPortfolio(slug: string) {

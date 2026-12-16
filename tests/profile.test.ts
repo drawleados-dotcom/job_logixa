@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { buildResume, downloadResume, profileCompletion, updateAcademic, updatePersonal, upsertSection } from "@/lib/services/student";
+import { buildResume, downloadResume, getPublicPortfolio, profileCompletion, setProfilePublic, updateAcademic, updatePersonal, upsertSection } from "@/lib/services/student";
 import { withCleared } from "@/lib/form-values";
 import { academicSchema, personalSchema } from "@/lib/validation/student";
 import { makeAdmin, makeCollege, makeStudent, resetDb } from "./helpers";
@@ -136,5 +136,23 @@ describe("Profile sections", () => {
     expect(saved).toMatchObject({ name: "Modern resume", source: "BUILDER", mimeType: "application/pdf" });
     expect(saved.builderData).toMatchObject({ template: "modern" });
     await expect(buildResume(student, { ...input, template: "unknown" as never })).rejects.toThrow();
+  });
+});
+
+describe("Public profile link", () => {
+  it("is off until the student turns it on, keeps its address, and goes away when turned off", async () => {
+    const before = (await profile()).portfolioSlug!;
+    expect(await getPublicPortfolio(before)).toBeNull();
+    expect(await setProfilePublic(student, true)).toBe(before);
+    expect(await getPublicPortfolio(before)).not.toBeNull();
+    expect(await setProfilePublic(student, false)).toBe(before);
+    expect(await getPublicPortfolio(before)).toBeNull();
+  });
+
+  it("gives a student without an address one from their name", async () => {
+    await db.studentProfile.update({ where: { userId: student.id }, data: { portfolioSlug: null } });
+    const slug = await setProfilePublic(student, true);
+    expect(slug).toMatch(/^priya/);
+    expect(await getPublicPortfolio(slug)).not.toBeNull();
   });
 });
