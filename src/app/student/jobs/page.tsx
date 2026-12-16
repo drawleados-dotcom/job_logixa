@@ -1,5 +1,6 @@
+import { Fragment } from "react";
 import Link from "next/link";
-import { Briefcase, CircleCheck, MapPin, Sparkles, Undo2 } from "lucide-react";
+import { Briefcase, CircleCheck, CircleX, MapPin, Sparkles, Star, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getActor } from "@/lib/auth/current";
 import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
@@ -11,8 +12,14 @@ import { SavedSearches } from "./saved-searches";
 import { JobFilters } from "./job-filters";
 import { listSavedSearches } from "@/lib/services/saved-searches";
 
-const VIEWS = [["recommended", "Recommended for you", Sparkles], ["applied", "Applied jobs", CircleCheck], ["withdrawn", "Withdrawn jobs", Undo2]] as const;
-const CRUMB = { all: "Search", recommended: "For you", applied: "Applied", withdrawn: "Withdrawn" } as const;
+/** The tabs: value, label, icon and the icon's colour while the tab isn't picked (white when it is). */
+const VIEWS = [
+  ["recommended", "Recommended for You", Star, "fill-current text-primary"],
+  ["applied", "Applied Jobs", CircleCheck, "text-blue-500"],
+  ["withdrawn", "Withdrawn Jobs", CircleX, "text-destructive"],
+] as const;
+/** Tab labels below xl. */
+const SHORT = { recommended: "For you", applied: "Applied", withdrawn: "Withdrawn" } as const;
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -40,11 +47,39 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     return `/student/jobs?${q.toString()}`;
   };
 
+  // One straight row at every width: full labels from xl, where they fit beside the title, short ones below.
+  const tabs = (
+    <nav aria-label="Job lists" className="flex items-center gap-1 rounded-full bg-card/50 p-1 sm:gap-2">
+      {VIEWS.map(([view, label, Icon, tone], i) => {
+        const params = new URLSearchParams(Object.entries({ ...current, view }));
+        const picked = tab === view;
+        return (
+          <Fragment key={view}>
+            {i > 0 && <span aria-hidden="true" className="h-4 w-px shrink-0 bg-primary/40" />}
+            <Link
+              href={`/student/jobs?${params.toString()}`}
+              aria-label={label}
+              aria-current={picked ? "page" : undefined}
+              className={cn(
+                "flex h-10 min-w-0 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 text-[13px] font-medium shadow-sm transition-colors max-[359px]:text-[11px] sm:flex-none sm:gap-2 sm:px-3 sm:text-sm xl:px-5",
+                picked ? "bg-primary text-primary-foreground" : "bg-card text-primary hover:bg-muted",
+              )}
+            >
+              <Icon className={cn("h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4", tone, picked && "text-primary-foreground")} />
+              <span className="truncate xl:hidden">{SHORT[view]}</span><span className="hidden xl:inline">{label}</span>
+            </Link>
+          </Fragment>
+        );
+      })}
+    </nav>
+  );
+
   return (
     <>
       <PageHeader
         title="Find Jobs"
-        crumb={CRUMB[tab]}
+        bold
+        tabs={tabs}
         description={recommended ? `${roles} you're eligible for${filtered ? ", matching your filters" : ""}` : searching || filtered ? `${roles} matching your ${searching ? "search" : "filters"}` : roles}
       />
       {!actor!.phoneVerified && <VerifyMobile />}
@@ -55,31 +90,6 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <nav aria-label="Job lists" className="mb-5 grid grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-fit sm:max-w-full sm:items-center sm:gap-1 sm:overflow-x-auto sm:rounded-full sm:bg-primary sm:p-1">
-        {VIEWS.map(([view, label, Icon]) => {
-          const params = new URLSearchParams(Object.entries({ ...current, view }));
-          return (
-            <Link
-              key={view}
-              href={`/student/jobs?${params.toString()}`}
-              aria-current={tab === view ? "page" : undefined}
-              className={cn(
-                "flex h-12 min-w-0 items-center justify-center gap-2 rounded-2xl px-3 text-sm font-medium shadow-sm transition-colors sm:h-10 sm:shrink-0 sm:justify-start sm:rounded-full sm:px-4 sm:shadow-none",
-                tab === view
-                  ? "bg-primary text-primary-foreground sm:bg-card sm:text-foreground sm:shadow-sm"
-                  : "bg-card text-foreground ring-1 ring-black/[0.04] hover:bg-muted sm:bg-transparent sm:text-primary-foreground/75 sm:ring-0 sm:hover:bg-transparent sm:hover:text-primary-foreground",
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" /><span className="truncate sm:hidden">{CRUMB[view]}</span><span className="hidden sm:inline">{label}</span>
-              <span className={cn(
-                "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums",
-                tab === view ? "bg-primary-foreground/20 sm:bg-primary sm:text-primary-foreground" : "bg-muted sm:bg-primary-foreground/15 sm:text-primary-foreground",
-              )}>{res.counts[view]}</span>
-            </Link>
-          );
-        })}
-      </nav>
-
       <JobFilters current={current} view={tab} />
       <SavedSearches saved={saved.map((s) => ({ id: s.id, name: s.name, query: s.query as Record<string, string> }))} current={current} />
 
@@ -88,7 +98,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <EmptyState icon={MapPin} title="No jobs match these filters" description="Try another location, salary or job type."
             action={<Button asChild variant="outline"><Link href={href({ q: undefined, location: undefined, salaryMin: undefined, stipendMin: undefined, mode: undefined, type: undefined, experience: undefined, view: res.view, page: undefined })}>Clear filters</Link></Button>} />
         ) : res.view === "applied" ? (
-          <EmptyState icon={CircleCheck} title="You haven't applied to any jobs yet" description="Jobs you apply to move here from Recommended for you, with where each application stands."
+          <EmptyState icon={CircleCheck} title="You haven't applied to any jobs yet" description="Jobs you apply to move here from Recommended for You, with where each application stands."
             action={<Button asChild><Link href="/student/jobs">Find jobs</Link></Button>} />
         ) : res.view === "withdrawn" ? (
           <EmptyState icon={Undo2} title="No withdrawn applications" description="Applications you withdraw are listed here." />

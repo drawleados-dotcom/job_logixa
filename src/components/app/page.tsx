@@ -11,26 +11,29 @@ import type { ApplicationStage } from "@prisma/client";
 
 /**
  * Big page title (with an optional muted "/ crumb" after it), a description and actions on the right.
- * `back` shows a pill link above the title.
+ * `back` shows a pill link above the title. `tabs` sit on the right, level with the title itself
+ * (not the description); on phones they go under it. `bold` sets the title and description in navy.
  */
-export function PageHeader({ title, description, actions, back, crumb }: {
-  title: string; description?: React.ReactNode; actions?: React.ReactNode; back?: { href: string; label: string }; crumb?: string;
+export function PageHeader({ title, description, actions, tabs, back, crumb, bold }: {
+  title: string; description?: React.ReactNode; actions?: React.ReactNode; tabs?: React.ReactNode; back?: { href: string; label: string }; crumb?: string; bold?: boolean;
 }) {
   return (
-    <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className={cn("mb-7 flex flex-col gap-4 sm:flex-row sm:justify-between", tabs ? "sm:items-start" : "sm:items-end")}>
       <div className="min-w-0">
         {back && (
           <Link href={back.href} className="mb-3 inline-flex max-w-full items-center gap-1.5 rounded-full bg-card py-1.5 pl-2 pr-3.5 text-xs font-medium text-muted-foreground shadow-sm ring-1 ring-black/[0.04] transition-colors hover:text-foreground">
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{back.label}</span>
           </Link>
         )}
-        <h1 className="break-words font-display text-3xl font-medium tracking-tight md:text-[2.5rem] md:leading-[1.1]">
+        <h1 className={cn("break-words font-display text-3xl font-medium tracking-tight md:text-[2.5rem] md:leading-[1.1]", bold && "font-bold text-primary")}>
           {title}
           {crumb && <span className="ml-2 align-middle text-base font-normal tracking-normal text-muted-foreground">/ {crumb}</span>}
         </h1>
-        {description && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{description}</p>}
+        {description && <p className={cn("mt-2 max-w-2xl text-sm text-muted-foreground", bold && "font-medium text-primary")}>{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {/* 3rem-high tabs, pulled up to centre on the title's line (2.25rem, 2.75rem from md). */}
+      {tabs && <div className="sm:-mt-1.5 sm:shrink-0 md:-mt-0.5">{tabs}</div>}
     </div>
   );
 }
