@@ -64,6 +64,6 @@ export function profileLinks(p: {
     { id: "hackerrank", label: "HackerRank", url: codingLink(p.codingProfiles, "HackerRank") },
     { id: "leetcode", label: "LeetCode", url: codingLink(p.codingProfiles, "LeetCode") },
     { id: "linkedin", label: "LinkedIn", url: valid(p.linkedinUrl, isLinkedInUrl) },
-    { id: "portfolio", label: "Portfolio", url: valid(p.websiteUrl, isHttpUrl) ?? (p.portfolioPublished && p.portfolioSlug ? `/p/${p.portfolioSlug}` : null) },
+    { id: "portfolio", label: "Portfolio", url: valid(p.websiteUrl, isHttpUrl) ?? (p.portfolioPublished && p.portfolioSlug ? `/portfolio/${p.portfolioSlug}` : null) },
   ];
 }

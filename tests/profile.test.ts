@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { buildResume, downloadResume, getPublicPortfolio, profileCompletion, setProfilePublic, updateAcademic, updatePersonal, upsertSection } from "@/lib/services/student";
+import { buildResume, downloadResume, getPublicPortfolio, getPublicProfile, profileCompletion, setProfilePublic, updateAcademic, updatePersonal, upsertSection } from "@/lib/services/student";
 import { withCleared } from "@/lib/form-values";
 import { academicSchema, personalSchema } from "@/lib/validation/student";
 import { makeAdmin, makeCollege, makeStudent, resetDb } from "./helpers";
@@ -140,11 +140,20 @@ describe("Profile sections", () => {
 describe("Public profile link", () => {
   it("is off until the student turns it on, keeps its address, and goes away when turned off", async () => {
     const before = (await profile()).portfolioSlug!;
-    expect(await getPublicPortfolio(before)).toBeNull();
+    const pages = async () => [await getPublicProfile(before), await getPublicPortfolio(before)].map((x) => x !== null);
+    expect(await pages()).toEqual([false, false]);
     expect(await setProfilePublic(student, true)).toBe(before);
-    expect(await getPublicPortfolio(before)).not.toBeNull();
+    expect(await pages()).toEqual([true, true]);
     expect(await setProfilePublic(student, false)).toBe(before);
-    expect(await getPublicPortfolio(before)).toBeNull();
+    expect(await pages()).toEqual([false, false]);
+  });
+
+  it("never hands private details or applications to the public profile", async () => {
+    const slug = await setProfilePublic(student, true);
+    const p = (await getPublicProfile(slug))!;
+    expect(Object.keys(p.user).sort()).toEqual(["avatarKey", "name"]);
+    for (const k of ["phone", "dateOfBirth", "gender", "addressLine", "pincode", "cgpa", "expectedSalaryMin", "applications", "resumes", "documents"]) expect(p).not.toHaveProperty(k);
+    await setProfilePublic(student, false);
   });
 
   it("gives a student without an address one from their name", async () => {

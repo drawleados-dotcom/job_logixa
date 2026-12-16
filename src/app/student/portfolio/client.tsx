@@ -22,10 +22,10 @@ export function PortfolioClient({ published, slug, baseUrl, projects }: { publis
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-3" noValidate>
             <FInput form={form} name="slug" label="Portfolio URL" hint={`${baseUrl}${form.watch("slug")}`} />
-            <FCheckbox form={form} name="published" label="Published (visible to anyone with the link)" />
+            <FCheckbox form={form} name="published" label="Published (turns on your public profile as well)" />
             <Button type="submit" loading={pending} className="w-full">Save</Button>
           </form>
-          {published && <a href={`/p/${slug}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm text-primary hover:underline">Open public page <ExternalLink className="h-3 w-3" /></a>}
+          {published && <a href={`/portfolio/${slug}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm text-primary hover:underline">Open my portfolio <ExternalLink className="h-3 w-3" /></a>}
         </CardContent>
       </Card>
       <div className="lg:col-span-2">

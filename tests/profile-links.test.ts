@@ -20,7 +20,7 @@ describe("Profile links", () => {
   it("lists the five links in order; the portfolio falls back to the published Logixa one", () => {
     const p = { githubUrl: "https://github.com/asha", websiteUrl: null, codingProfiles: [], portfolioPublished: true, portfolioSlug: "asha" };
     expect(profileLinks(p).map((l) => [l.label, l.url])).toEqual([
-      ["GitHub", "https://github.com/asha"], ["HackerRank", null], ["LeetCode", null], ["LinkedIn", null], ["Portfolio", "/p/asha"],
+      ["GitHub", "https://github.com/asha"], ["HackerRank", null], ["LeetCode", null], ["LinkedIn", null], ["Portfolio", "/portfolio/asha"],
     ]);
     expect(profileLinks({ ...p, websiteUrl: "https://asha.dev" })[4]!.url).toBe("https://asha.dev");
     expect(profileLinks({ ...p, portfolioPublished: false })[4]!.url).toBeNull();

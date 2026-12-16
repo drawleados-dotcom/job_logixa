@@ -12,7 +12,7 @@ export default async function PortfolioPage() {
   return (
     <>
       <PageHeader title="Portfolio" description="Showcase your projects. Publish to get a shareable public URL (contact details are never shown publicly)." />
-      <PortfolioClient published={p.portfolioPublished} slug={p.portfolioSlug ?? ""} baseUrl={`${env.appUrl}/p/`} projects={JSON.parse(JSON.stringify(projects))} />
+      <PortfolioClient published={p.portfolioPublished} slug={p.portfolioSlug ?? ""} baseUrl={`${env.appUrl}/portfolio/`} projects={JSON.parse(JSON.stringify(projects))} />
     </>
   );
 }

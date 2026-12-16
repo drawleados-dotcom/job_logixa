@@ -352,9 +352,32 @@ async function savePortfolio(actor: Actor, studentId: string, slug: string, publ
   await activity({ actorId: actor.id, subjectUserId: actor.id, entityType: "StudentProfile", entityId: studentId, action: published ? "portfolio.published" : "portfolio.unpublished", summary: published ? "Published portfolio" : "Unpublished portfolio" });
 }
 
+/** Who a public page may be shown for: the student turned it on, and their account is active. */
+const publicAt = (slug: string) => ({ portfolioSlug: slug, portfolioPublished: true, user: { status: "ACTIVE" as const } });
+
+/** The public profile (/p/…). Only what the student is told is public: no email, phone, date of birth, gender, address or applications. */
+export async function getPublicProfile(slug: string) {
+  return db.studentProfile.findFirst({
+    where: publicAt(slug),
+    select: {
+      portfolioSlug: true, headline: true, bio: true, city: true, degree: true, branch: true, collegeName: true, collegeLinkStatus: true,
+      skills: true, skillDetails: true, codingProfiles: true, githubUrl: true, linkedinUrl: true, websiteUrl: true,
+      user: { select: { name: true, avatarKey: true } },
+      college: { select: { name: true } },
+      projects: { where: { published: true }, select: { createdAt: true } },
+      certifications: { orderBy: { issuedOn: "desc" }, select: { id: true, name: true, issuer: true, issuedOn: true, credentialUrl: true } },
+      achievements: { orderBy: { date: "desc" }, select: { id: true, title: true, date: true } },
+      experiences: { select: { startDate: true } },
+      internships: { where: { status: "COMPLETED" }, orderBy: { completedAt: "desc" }, select: { id: true, title: true, companyName: true, completedAt: true, updates: { select: { createdAt: true } } } },
+      eventRegs: { where: { certificateIssuedAt: { not: null } }, orderBy: { certificateIssuedAt: "desc" }, select: { id: true, certificateIssuedAt: true, event: { select: { title: true, org: { select: { name: true } } } } } },
+    },
+  });
+}
+
+/** The portfolio (/portfolio/…): the student's work in full. On and off together with the public profile. */
 export async function getPublicPortfolio(slug: string) {
   const p = await db.studentProfile.findFirst({
-    where: { portfolioSlug: slug, portfolioPublished: true, user: { status: "ACTIVE" } },
+    where: publicAt(slug),
     include: {
       user: { select: { name: true, avatarKey: true } },
       college: { select: { name: true } },

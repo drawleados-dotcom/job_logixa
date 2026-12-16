@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { setProfilePublicAction } from "@/server/actions/student";
 import { Button } from "@/components/ui/button";
 
-/** The link to the student's public page (/p/…): turn it on or off, copy it and open it. */
+/** The link to the student's public profile (/p/…): turn it on or off, copy it and open it. */
 export function ShareCard({ published, slug, baseUrl }: { published: boolean; slug: string | null; baseUrl: string }) {
   const [state, setState] = React.useState({ published, slug });
   const [pending, start] = React.useTransition();
@@ -40,7 +40,7 @@ export function ShareCard({ published, slug, baseUrl }: { published: boolean; sl
         </div>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
-        {state.published ? "Anyone with the link can see" : "Your profile is private. If you turn this on, anyone with the link can see"} your name, photo, headline, about, college, city, skills, links, projects, experience, certifications and achievements. Your phone, email, date of birth, gender and address stay off that page.
+        {state.published ? "Anyone with the link can see" : "Your profile is private. If you turn this on, anyone with the link can see"} your name, photo, headline, about, college, degree, city, skills, links, projects, experience, certifications and achievements. Your phone, email, date of birth, gender and address stay off that page.
       </p>
       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
         <Link href="/student/portfolio" className="text-brand-teal hover:underline">Change the link or hide projects</Link>
