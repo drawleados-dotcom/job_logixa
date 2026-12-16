@@ -148,24 +148,43 @@ export const projectSchema = z.object({
   published: z.boolean().optional().default(true),
 });
 
-export const resumeBuilderSchema = z.object({
-  template: z.enum(RESUME_TEMPLATE_IDS).default("classic"),
-  name: z.string().trim().min(2, "Name your resume").max(100),
-  fullName: z.string().trim().min(2).max(100),
-  email: z.string().trim().email(),
-  phone: z.string().trim().min(7, "Enter your phone number").max(30),
-  location: z.string().trim().min(2, "Enter your location").max(100),
-  links: z.string().trim().min(3, "Add at least one link").max(300),
-  summary: z.string().trim().min(20, "Write a short summary (at least 20 characters)").max(2000),
-  skills: z.string().trim().max(1000).refine((s) => s.split(",").some((x) => x.trim()), "Add at least one skill"),
+const resumeSections = {
   includeEducation: z.boolean().default(true),
   includeExperience: z.boolean().default(true),
   includeProjects: z.boolean().default(true),
   includeCertifications: z.boolean().default(true),
   includeAchievements: z.boolean().default(true),
+};
+/** What a generated resume says, besides the profile's own sections. All of it is needed before downloading or saving. */
+export const resumeDetailsSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your full name").max(100),
+  email: z.string().trim().email("Enter a valid email"),
+  phone: z.string().trim().min(7, "Enter your phone number").max(30),
+  location: z.string().trim().min(2, "Enter your location").max(100),
+  links: z.string().trim().min(3, "Add at least one link").max(300),
+  summary: z.string().trim().min(20, "Write a short summary (at least 20 characters)").max(2000),
+  skills: z.string().trim().max(1000).refine((s) => s.split(",").some((x) => x.trim()), "Add at least one skill"),
+  ...resumeSections,
+});
+export type ResumeDetails = z.infer<typeof resumeDetailsSchema>;
+
+const draft = (max: number) => z.string().default("").transform((s) => s.trim().slice(0, max));
+/** The same details while some are still empty or too long: enough to preview the templates. */
+export const resumeDraftSchema = z.object({
+  fullName: draft(100), email: draft(254), phone: draft(30), location: draft(300), links: draft(2000), summary: draft(3000), skills: draft(5000),
+  ...resumeSections,
+});
+
+const resumeTemplate = z.enum(RESUME_TEMPLATE_IDS).default("classic");
+/** Downloading a resume in one of the templates. */
+export const resumeDownloadSchema = resumeDetailsSchema.extend({ template: resumeTemplate });
+export type ResumeDownloadInput = z.input<typeof resumeDownloadSchema>;
+/** Saving it as one of the student's resumes. */
+export const resumeBuilderSchema = resumeDownloadSchema.extend({
+  name: z.string().trim().min(2, "Name your resume").max(100),
   makeDefault: z.boolean().default(false),
 });
-export type ResumeBuilderInput = z.infer<typeof resumeBuilderSchema>;
+export type ResumeBuilderInput = z.input<typeof resumeBuilderSchema>;
 
 export const applySchema = z.object({
   jobId: z.string().min(1),

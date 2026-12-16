@@ -42,7 +42,7 @@ class Writer {
 }
 
 // The Resume Builder PDF has its own layout and font (Inter).
-export { generateResumePdf, type ResumeData } from "./resume-pdf";
+export { generateResumePdf, layoutAllTemplates, layoutResume, type ResumeData } from "./resume-pdf";
 
 export async function generateCertificatePdf(opts: { title: string; recipient: string; body: string; issuer: string; date: string; certificateId: string }) {
   const doc = await PDFDocument.create();

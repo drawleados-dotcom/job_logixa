@@ -2,11 +2,13 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFArray, PDFDocument, PDFName, PDFString, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import type { ResumeTemplateId } from "./resume-templates";
+import { RESUME_PAGE, RESUME_TEMPLATE_IDS, type ResumeFontWeight, type ResumeLayout, type ResumeOp, type ResumePreviews, type ResumeTemplateId } from "./resume-templates";
 
 /**
- * Resume Builder PDFs, set in Inter. Every template draws the same content through one writer; a
+ * Resume Builder PDFs, set in Inter. Every template lays out the same content through one writer; a
  * Theme holds what differs. Text is real text in reading order, so ATS checks can parse it.
+ * `layoutResume` works out where everything goes; the PDF and the on-screen preview both draw that
+ * layout, so they always match.
  */
 
 export type ResumeData = {
@@ -19,176 +21,183 @@ export type ResumeData = {
   achievements: { title: string; description?: string | null }[];
 };
 
-type Fonts = { regular: PDFFont; medium: PDFFont; semibold: PDFFont; bold: PDFFont };
-const WEIGHTS = { regular: "Regular", medium: "Medium", semibold: "SemiBold", bold: "Bold" } as const;
-type Colour = ReturnType<typeof rgb>;
-const BLACK = rgb(0, 0, 0);
-const WHITE = rgb(1, 1, 1);
-const NAVY = rgb(0.004, 0.129, 0.435);
+const BLACK = "#000000", WHITE = "#ffffff", NAVY = "#01216f";
 
 /** `accent` colours the headings and their rule. */
-type Theme = { header: "split" | "band"; accent: Colour };
+type Theme = { header: "split" | "band"; accent: string };
 const THEMES: Record<ResumeTemplateId, Theme> = {
   classic: { header: "split", accent: BLACK },
   modern: { header: "band", accent: NAVY },
 };
 
+type Fonts = Record<ResumeFontWeight, PDFFont>;
+const INTER = { regular: "Regular", medium: "Medium", semibold: "SemiBold", bold: "Bold" } as const;
+
 // Inter is shipped in data/fonts (SIL Open Font License; see Inter-LICENSE.txt there).
-let fontFiles: Promise<Record<keyof Fonts, Uint8Array>> | null = null;
+let fontFiles: Promise<Record<ResumeFontWeight, Uint8Array>> | null = null;
 function interFiles() {
   fontFiles ??= (async () => {
     const dir = path.join(process.cwd(), "data", "fonts");
-    const read = (k: keyof Fonts) => readFile(path.join(dir, `Inter-${WEIGHTS[k]}.ttf`));
+    const read = (k: ResumeFontWeight) => readFile(path.join(dir, `Inter-${INTER[k]}.ttf`));
     const [regular, medium, semibold, bold] = await Promise.all([read("regular"), read("medium"), read("semibold"), read("bold")]);
     return { regular, medium, semibold, bold };
   })().catch((e) => { fontFiles = null; throw e; });
   return fontFiles;
 }
 
-/** Splits the free-text "links" field into separate links (one per line in the header). */
-function splitLinks(s?: string | null) {
-  return (s ?? "").split(/\s*[|,\u00b7\n]\s*|\s{2,}|\s+(?=https?:\/\/)/).map((l) => l.trim()).filter(Boolean);
+async function embedFonts(doc: PDFDocument): Promise<Fonts> {
+  doc.registerFontkit(fontkit);
+  const files = await interFiles();
+  const embed = (k: ResumeFontWeight) => doc.embedFont(files[k], { subset: true });
+  return { regular: await embed("regular"), medium: await embed("medium"), semibold: await embed("semibold"), bold: await embed("bold") };
 }
 
-type Contact = { text: string; href: string | null };
+// Fonts used only to measure text. They belong to a document that is never saved.
+let measuring: Promise<Fonts> | null = null;
+function measuringFonts() {
+  return (measuring ??= PDFDocument.create().then(embedFonts).catch((e) => { measuring = null; throw e; }));
+}
+
+// ───────── Links ─────────
+
+/** Splits the free-text "links" field into separate links. */
+function splitLinks(s?: string | null) {
+  return (s ?? "").split(/\s*[|,·\n]\s*|\s{2,}|\s+(?=https?:\/\/)/).map((l) => l.trim()).filter(Boolean);
+}
 
 /** The address a link should open, if the text is one (a URL, a bare domain path or an email). */
 function hrefFor(text: string) {
   if (/^https?:\/\/\S+$/i.test(text)) return text;
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return `mailto:${text}`;
   if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\/\S*$/i.test(text)) return `https://${text}`;
-  return null;
+  return undefined;
 }
 
-class ResumeWriter {
-  page!: PDFPage;
-  y = 0;
-  readonly margin = 48;
-  readonly pageWidth = 595;
-  readonly pageHeight = 842;
-  private readonly glyphs: Set<number>;
+// ───────── Layout ─────────
 
-  constructor(private doc: PDFDocument, readonly f: Fonts, readonly t: Theme) {
+type Contact = { text: string; href?: string };
+type TextOptions = { font?: ResumeFontWeight; size?: number; color?: string; href?: string };
+const SIZE = 10, SMALL = 9.5, GAP = 4;
+
+class ResumeWriter {
+  readonly pages: ResumeLayout = [];
+  y = 0;
+  readonly left = 48;
+  readonly right = RESUME_PAGE.width - 48;
+  readonly width = this.right - this.left;
+  private readonly glyphs: Set<number>;
+  /** Word widths at size 1. Measuring is slow, and wrapping needs the width of every word. */
+  private readonly words = new Map<string, number>();
+
+  constructor(readonly f: Fonts, readonly t: Theme) {
     this.glyphs = new Set(f.regular.getCharacterSet());
     this.newPage();
   }
-  get left() { return this.margin; }
-  get right() { return this.pageWidth - this.margin; }
-  get width() { return this.right - this.left; }
-  newPage() { this.page = this.doc.addPage([this.pageWidth, this.pageHeight]); this.y = this.pageHeight - this.margin; }
-  ensure(h: number) { if (this.y - h < this.margin) this.newPage(); }
+  newPage() { this.pages.push([]); this.y = RESUME_PAGE.height - 48; }
+  ensure(h: number) { if (this.y - h < 48) this.newPage(); }
+  measure(text: string, font: ResumeFontWeight, size: number) { return this.f[font].widthOfTextAtSize(text, size); }
+  private wordWidth(word: string, font: ResumeFontWeight, size: number) {
+    const key = `${font} ${word}`;
+    let w = this.words.get(key);
+    if (w === undefined) this.words.set(key, (w = this.measure(word, font, 1)));
+    return w * size;
+  }
 
   /** Keeps only characters Inter can draw, so nothing renders as an empty box. */
   clean(s: string) {
     return [...s.replace(/\r\n?/g, "\n").replace(/\t/g, " ")].filter((ch) => ch === "\n" || this.glyphs.has(ch.codePointAt(0)!)).join("");
   }
-  wrap(text: string, font: PDFFont, size: number, maxWidth: number) {
-    const fits = (s: string) => font.widthOfTextAtSize(s, size) <= maxWidth;
+  wrap(text: string, font: ResumeFontWeight, size: number, maxWidth: number) {
     const lines: string[] = [];
+    const space = this.wordWidth(" ", font, size);
     for (const para of this.clean(text).split("\n")) {
-      let line = "";
+      let line = "", lineWidth = 0;
       for (let word of para.split(/\s+/).filter(Boolean)) {
-        const test = line ? `${line} ${word}` : word;
-        if (fits(test)) { line = test; continue; }
+        let width = this.wordWidth(word, font, size);
+        if (line && lineWidth + space + width <= maxWidth) { line += ` ${word}`; lineWidth += space + width; continue; }
         if (line) lines.push(line);
-        // A word wider than the column (a long link) is broken across lines.
-        while (!fits(word)) {
-          const chars = [...word];
-          let n = chars.length - 1;
-          while (n > 1 && !fits(chars.slice(0, n).join(""))) n--;
-          if (n < 1) break;
-          lines.push(chars.slice(0, n).join(""));
-          word = chars.slice(n).join("");
+        // A word wider than the line (a long URL) is cut to fit instead of running off the page.
+        while (width > maxWidth && word.length > 1) {
+          let n = Math.min(word.length - 1, Math.ceil((word.length * maxWidth) / width) + 2);
+          while (n > 1 && this.measure(word.slice(0, n), font, size) > maxWidth) n--;
+          lines.push(word.slice(0, n));
+          word = word.slice(n);
+          width = this.measure(word, font, size);
         }
         line = word;
+        lineWidth = width;
       }
       if (line) lines.push(line);
     }
     return lines;
   }
-  draw(s: string, x: number, baseline: number, font: PDFFont, size: number, { href, colour = BLACK }: { href?: string | null; colour?: Colour } = {}) {
-    this.page.drawText(s, { x, y: baseline, size, font, color: colour });
-    if (href) this.link(x, baseline, font.widthOfTextAtSize(s, size), size, href);
+  draw(text: string, x: number, y: number, { font = "regular", size = SIZE, color = BLACK, href }: TextOptions = {}) {
+    if (text) this.pages.at(-1)!.push({ kind: "text", text, x, y, width: this.measure(text, font, size), size, font, color, ...(href ? { href } : {}) });
   }
-  /** A clickable area over text (email, GitHub, portfolio...). */
-  link(x: number, baseline: number, w: number, size: number, href: string) {
-    const { context } = this.doc;
-    const ref = context.register(context.obj({
-      Type: "Annot", Subtype: "Link", Rect: [x, baseline - size * 0.25, x + w, baseline + size], Border: [0, 0, 0],
-      A: { Type: "Action", S: "URI", URI: PDFString.of(href) },
-    }));
-    const annots = this.page.node.lookup(PDFName.of("Annots"));
-    if (annots instanceof PDFArray) annots.push(ref);
-    else this.page.node.set(PDFName.of("Annots"), context.obj([ref]));
+  divider(height = 0.75) {
+    this.pages.at(-1)!.push({ kind: "rect", x: this.left, y: this.y - height / 2, width: this.width, height, color: this.t.accent });
   }
 
-  text(t: string, { font = this.f.regular, size = 10, gap = 4, indent = 0, href, colour }: { font?: PDFFont; size?: number; gap?: number; indent?: number; href?: string | null; colour?: Colour } = {}) {
-    for (const line of this.wrap(t, font, size, this.width - indent)) {
+  text(t: string, { font = "regular", size = SIZE, gap = GAP, color }: TextOptions & { gap?: number } = {}) {
+    for (const line of this.wrap(t, font, size, this.width)) {
       this.ensure(size + gap);
       this.y -= size;
-      this.draw(line, this.left + indent, this.y, font, size, { href, colour });
+      this.draw(line, this.left, this.y, { font, size, color });
       this.y -= gap;
     }
   }
   bullet(t: string) {
-    const size = 10, gap = 4, indent = 12;
-    this.wrap(t, this.f.regular, size, this.width - indent).forEach((line, i) => {
-      this.ensure(size + gap);
-      this.y -= size;
-      if (i === 0) this.draw(this.glyphs.has(0x2022) ? "\u2022" : "-", this.left + 2, this.y, this.f.regular, size);
-      this.draw(line, this.left + indent, this.y, this.f.regular, size);
-      this.y -= gap;
+    const indent = 12;
+    this.wrap(t, "regular", SIZE, this.width - indent).forEach((line, i) => {
+      this.ensure(SIZE + GAP);
+      this.y -= SIZE;
+      if (i === 0) this.draw(this.glyphs.has(0x2022) ? "\u2022" : "-", this.left + 2, this.y);
+      this.draw(line, this.left + indent, this.y);
+      this.y -= GAP;
     });
   }
   /** Bold title on the left, dates on the right of the same line. */
   row(left: string, right?: string | null) {
-    const size = 10.5, gap = 4, rightSize = 9.5;
+    const size = 10.5;
     const r = right ? this.clean(right) : "";
-    const rw = r ? this.f.medium.widthOfTextAtSize(r, rightSize) : 0;
-    const lines = this.wrap(left, this.f.semibold, size, this.width - (rw ? rw + 16 : 0));
-    this.ensure(size + gap + 14);
-    lines.forEach((line, i) => {
-      this.ensure(size + gap);
+    const rw = r ? this.measure(r, "medium", SMALL) : 0;
+    this.ensure(size + GAP + 14);
+    this.wrap(left, "semibold", size, this.width - (rw ? rw + 16 : 0)).forEach((line, i) => {
+      this.ensure(size + GAP);
       this.y -= size;
-      this.draw(line, this.left, this.y, this.f.semibold, size);
-      if (i === 0 && r) this.draw(r, this.right - rw, this.y, this.f.medium, rightSize);
-      this.y -= gap;
+      this.draw(line, this.left, this.y, { font: "semibold", size });
+      if (i === 0 && r) this.draw(r, this.right - rw, this.y, { font: "medium", size: SMALL });
+      this.y -= GAP;
     });
   }
   /** Contacts or links side by side, separated by bars, each one clickable; they wrap between items. */
-  inline(items: Contact[], { size = 9.5, gap = 4, colour = BLACK } = {}) {
-    const font = this.f.regular, bar = "  |  ";
-    const wide = (s: string) => font.widthOfTextAtSize(s, size);
+  inline(items: Contact[], { gap = GAP, color }: { gap?: number; color?: string } = {}) {
+    const bar = "  |  ", wide = (s: string) => this.measure(s, "regular", SMALL);
     const lines: Contact[][] = [];
     let used = 0;
-    for (const { text, href } of items) {
-      for (const part of this.wrap(text, font, size, this.width)) {
+    for (const { text, href } of items)
+      for (const part of this.wrap(text, "regular", SMALL, this.width)) {
         const w = wide(part);
-        if (lines.length && used + wide(bar) + w <= this.width) { lines[lines.length - 1]!.push({ text: part, href }); used += wide(bar) + w; }
+        if (lines.length && used + wide(bar) + w <= this.width) { lines.at(-1)!.push({ text: part, href }); used += wide(bar) + w; }
         else { lines.push([{ text: part, href }]); used = w; }
       }
-    }
     for (const line of lines) {
-      this.ensure(size + gap);
-      this.y -= size;
+      this.ensure(SMALL + gap);
+      this.y -= SMALL;
       let x = this.left;
       line.forEach((c, i) => {
-        if (i > 0) { this.draw(bar, x, this.y, font, size, { colour }); x += wide(bar); }
-        this.draw(c.text, x, this.y, font, size, { href: c.href, colour });
+        if (i > 0) { this.draw(bar, x, this.y, { size: SMALL, color }); x += wide(bar); }
+        this.draw(c.text, x, this.y, { size: SMALL, color, href: c.href });
         x += wide(c.text);
       });
       this.y -= gap;
     }
   }
-  divider(thickness = 0.75) {
-    this.page.drawLine({ start: { x: this.left, y: this.y }, end: { x: this.right, y: this.y }, thickness, color: this.t.accent });
-  }
   heading(t: string) {
     this.y -= 12;
     this.ensure(48); // keep a heading with at least the first lines of its section
-    const size = 11;
-    this.y -= size;
-    this.draw(t.toUpperCase(), this.left, this.y, this.f.bold, size, { colour: this.t.accent });
+    this.y -= 11;
+    this.draw(t.toUpperCase(), this.left, this.y, { font: "bold", size: 11, color: this.t.accent });
     this.y -= 5;
     this.divider();
     this.y -= 7;
@@ -207,24 +216,21 @@ class ResumeWriter {
   /** Name and designation on the left; email, phone, address and links stacked on the right. */
   private splitHeader(d: ResumeData) {
     const top = this.y, big = 26, mid = 13;
-    const contactSize = 9.5, contactGap = 5;
-    const font = this.f.regular;
-    const contact = this.contacts(d).flatMap((c) => this.wrap(c.text, font, contactSize, this.width * 0.48).map((text) => ({ text, href: c.href })));
-    const contactWidth = Math.max(0, ...contact.map((c) => font.widthOfTextAtSize(c.text, contactSize)));
-    const leftWidth = this.width - contactWidth - 24;
+    const contact = this.contacts(d).flatMap((c) => this.wrap(c.text, "regular", SMALL, this.width * 0.48).map((text) => ({ text, href: c.href, width: this.measure(text, "regular", SMALL) })));
+    const leftWidth = this.width - Math.max(0, ...contact.map((c) => c.width)) - 24;
 
     let y = top;
-    for (const line of this.wrap(d.fullName, this.f.bold, big, leftWidth)) { y -= big; this.draw(line, this.left, y, this.f.bold, big); y -= 4; }
+    for (const line of this.wrap(d.fullName, "bold", big, leftWidth)) { y -= big; this.draw(line, this.left, y, { font: "bold", size: big }); y -= 4; }
     if (d.headline) {
       y -= 4;
-      for (const line of this.wrap(d.headline, this.f.medium, mid, leftWidth)) { y -= mid; this.draw(line, this.left, y, this.f.medium, mid); y -= 4; }
+      for (const line of this.wrap(d.headline, "medium", mid, leftWidth)) { y -= mid; this.draw(line, this.left, y, { font: "medium", size: mid }); y -= 4; }
     }
 
     let ry = top - 2;
     for (const c of contact) {
-      ry -= contactSize;
-      this.draw(c.text, this.right - font.widthOfTextAtSize(c.text, contactSize), ry, font, contactSize, { href: c.href });
-      ry -= contactGap;
+      ry -= SMALL;
+      this.draw(c.text, this.right - c.width, ry, { size: SMALL, href: c.href });
+      ry -= 5;
     }
 
     this.y = Math.min(y, ry) - 10;
@@ -233,85 +239,90 @@ class ResumeWriter {
   }
   /** A navy band across the page with the name, designation and contacts in white. */
   private bandHeader(d: ResumeData) {
-    const write = (colour: Colour) => {
-      this.y = this.pageHeight - 36;
-      this.text(d.fullName, { font: this.f.bold, size: 26, gap: 6, colour });
-      if (d.headline) this.text(d.headline, { font: this.f.medium, size: 13, gap: 8, colour });
-      this.y -= 4;
-      this.inline(this.contacts(d), { colour, gap: 5 });
-    };
-    // The band's height depends on how the text wraps, so write it once without drawing.
-    const real = this.page, draw = this.draw;
-    this.draw = () => {};
-    write(WHITE);
-    this.draw = draw;
+    this.y = RESUME_PAGE.height - 36;
+    this.text(d.fullName, { font: "bold", size: 26, gap: 6, color: WHITE });
+    if (d.headline) this.text(d.headline, { font: "medium", size: 13, gap: 8, color: WHITE });
+    this.y -= 4;
+    this.inline(this.contacts(d), { color: WHITE, gap: 5 });
+    // The band's height depends on how the text wraps, so it is added last, underneath the text.
     const bottom = this.y - 14;
-    real.drawRectangle({ x: 0, y: bottom, width: this.pageWidth, height: this.pageHeight - bottom, color: this.t.accent });
-    write(WHITE);
+    this.pages[0]!.unshift({ kind: "rect", x: 0, y: bottom, width: RESUME_PAGE.width, height: RESUME_PAGE.height - bottom, color: this.t.accent });
     this.y = bottom - 6;
   }
 }
 
-/** The sections in order; each writes nothing when it is empty. */
-const SECTIONS: ((w: ResumeWriter, d: ResumeData) => void)[] = [
-  function summary(w, d) { if (d.summary) { w.heading("Summary"); w.text(d.summary); } },
-  function skills(w, d) { if (d.skills.length) { w.heading("Skills"); w.text(d.skills.join(", ")); } },
-  function experience(w, d) {
-    if (!d.experience.length) return;
+/** Where every piece of text goes, page by page, for a template. */
+export async function layoutResume(d: ResumeData, template: ResumeTemplateId = "classic"): Promise<ResumeLayout> {
+  const w = new ResumeWriter(await measuringFonts(), THEMES[template]);
+
+  w.header(d);
+  if (d.summary) { w.heading("Summary"); w.text(d.summary); }
+  if (d.skills.length) { w.heading("Skills"); w.text(d.skills.join(", ")); }
+  if (d.experience.length) {
     w.heading("Experience");
     d.experience.forEach((e, i) => {
       if (i > 0) w.y -= 6;
       w.row(`${e.title} - ${e.company}`, e.period);
-      if (e.location) w.text(e.location, { size: 9.5, font: w.f.medium });
+      if (e.location) w.text(e.location, { size: SMALL, font: "medium" });
       if (e.description) w.text(e.description);
     });
-  },
-  function projects(w, d) {
-    if (!d.projects.length) return;
+  }
+  if (d.projects.length) {
     w.heading("Projects");
     d.projects.forEach((p, i) => {
       if (i > 0) w.y -= 6;
       w.row(p.title);
       if (p.description) w.text(p.description);
-      if (p.skills.length) w.text(`Tech: ${p.skills.join(", ")}`, { size: 9.5, font: w.f.medium });
-      w.inline(splitLinks(p.links).map((l) => ({ text: w.clean(l), href: hrefFor(l) })));
+      if (p.skills.length) w.text(`Tech: ${p.skills.join(", ")}`, { size: SMALL, font: "medium" });
+      w.inline(splitLinks(p.links).map((l) => ({ text: l, href: hrefFor(l) })));
     });
-  },
-  function education(w, d) {
-    if (!d.education.length) return;
+  }
+  if (d.education.length) {
     w.heading("Education");
     d.education.forEach((e, i) => {
       if (i > 0) w.y -= 6;
       w.row(`${e.degree}${e.fieldOfStudy ? `, ${e.fieldOfStudy}` : ""}`, [e.startYear, e.endYear].filter(Boolean).join(" - "));
-      w.text([e.institution, e.grade ? `Grade: ${e.grade}` : null].filter(Boolean).join("  |  "), { size: 9.5 });
+      w.text([e.institution, e.grade ? `Grade: ${e.grade}` : null].filter(Boolean).join("  |  "), { size: SMALL });
     });
-  },
-  function certifications(w, d) {
-    if (!d.certifications.length) return;
-    w.heading("Certifications");
-    for (const c of d.certifications) w.bullet(`${c.name}${c.issuer ? ` (${c.issuer}${c.year ? `, ${c.year}` : ""})` : ""}`);
-  },
-  function achievements(w, d) {
-    if (!d.achievements.length) return;
-    w.heading("Achievements");
-    for (const a of d.achievements) w.bullet(`${a.title}${a.description ? `: ${a.description}` : ""}`);
-  },
-];
+  }
+  if (d.certifications.length) { w.heading("Certifications"); for (const c of d.certifications) w.bullet(`${c.name}${c.issuer ? ` (${c.issuer}${c.year ? `, ${c.year}` : ""})` : ""}`); }
+  if (d.achievements.length) { w.heading("Achievements"); for (const a of d.achievements) w.bullet(`${a.title}${a.description ? `: ${a.description}` : ""}`); }
+  return w.pages;
+}
+
+/** The same resume laid out in every template. */
+export async function layoutAllTemplates(d: ResumeData): Promise<ResumePreviews> {
+  return Object.fromEntries(await Promise.all(RESUME_TEMPLATE_IDS.map(async (id) => [id, await layoutResume(d, id)] as const))) as ResumePreviews;
+}
+
+// ───────── PDF ─────────
+
+const pdfColor = (hex: string) => rgb(...([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]));
+
+/** A clickable area over text (email, GitHub, portfolio...). */
+function addLink(doc: PDFDocument, page: PDFPage, op: Extract<ResumeOp, { kind: "text" }>, href: string) {
+  const { context } = doc;
+  const ref = context.register(context.obj({
+    Type: "Annot", Subtype: "Link", Rect: [op.x, op.y - op.size * 0.25, op.x + op.width, op.y + op.size], Border: [0, 0, 0],
+    A: { Type: "Action", S: "URI", URI: PDFString.of(href.replace(/[\\()]/g, "\\$&")) },
+  }));
+  const annots = page.node.lookup(PDFName.of("Annots"));
+  if (annots instanceof PDFArray) annots.push(ref);
+  else page.node.set(PDFName.of("Annots"), context.obj([ref]));
+}
 
 export async function generateResumePdf(d: ResumeData, template: ResumeTemplateId = "classic") {
+  const layout = await layoutResume(d, template);
   const doc = await PDFDocument.create();
-  doc.registerFontkit(fontkit);
-  const files = await interFiles();
-  const f: Fonts = {
-    regular: await doc.embedFont(files.regular, { subset: true }),
-    medium: await doc.embedFont(files.medium, { subset: true }),
-    semibold: await doc.embedFont(files.semibold, { subset: true }),
-    bold: await doc.embedFont(files.bold, { subset: true }),
-  };
-  const w = new ResumeWriter(doc, f, THEMES[template]);
-  doc.setTitle(`${w.clean(d.fullName)} - Resume`);
-
-  w.header(d);
-  for (const write of SECTIONS) write(w, d);
+  const fonts = await embedFonts(doc);
+  doc.setTitle(`${d.fullName} - Resume`);
+  for (const ops of layout) {
+    const page = doc.addPage([RESUME_PAGE.width, RESUME_PAGE.height]);
+    for (const op of ops) {
+      if (op.kind === "rect") { page.drawRectangle({ x: op.x, y: op.y, width: op.width, height: op.height, color: pdfColor(op.color) }); continue; }
+      page.drawText(op.text, { x: op.x, y: op.y, size: op.size, font: fonts[op.font], color: pdfColor(op.color) });
+      if (op.href) addLink(doc, page, op, op.href);
+    }
+  }
   return Buffer.from(await doc.save());
 }

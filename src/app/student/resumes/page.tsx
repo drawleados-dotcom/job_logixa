@@ -1,8 +1,9 @@
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
-import { PageHeader, EmptyState } from "@/components/app/page";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { previewResume } from "@/lib/services/student";
+import type { ResumeDetails } from "@/lib/validation/student";
+import { EmptyState } from "@/components/app/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,18 +11,19 @@ import { ActionButton, UploadForm } from "@/components/app/action-button";
 import { deleteResumeAction, setDefaultResumeAction, uploadResumeAction } from "@/server/actions/student";
 import { formatDate, resumeFileName } from "@/lib/utils";
 import { FileText, Download, Eye, Star, Trash2 } from "lucide-react";
-import { ResumeTemplates } from "./builder";
+import { ResumeStudio } from "./studio";
 import { scoreLabel, scoreTone } from "@/lib/ats/score";
 
-export default async function ResumesPage() {
+/** `?open=resumes` opens the list of saved resumes straight away. */
+export default async function ResumesPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
   const actor = await getActor();
   const resumes = await db.resume.findMany({ where: { studentId: actor!.studentId! }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], include: { _count: { select: { applications: true } } } });
   const p = await db.studentProfile.findUnique({
     where: { id: actor!.studentId! },
-    select: { user: { select: { phone: true } }, phone: true, city: true, state: true, country: true, linkedinUrl: true, githubUrl: true, websiteUrl: true, bio: true, skills: true },
+    select: { phone: true, city: true, state: true, country: true, linkedinUrl: true, githubUrl: true, websiteUrl: true, bio: true, skills: true, user: { select: { phone: true } } },
   });
-  // Pre-fill the builder's required fields from the profile.
-  const builderDefaults = {
+  // The templates start from what the profile already has.
+  const details: ResumeDetails = {
     fullName: actor!.name,
     email: actor!.email,
     phone: p?.user.phone || p?.phone || "",
@@ -29,26 +31,16 @@ export default async function ResumesPage() {
     links: [p?.linkedinUrl, p?.githubUrl, p?.websiteUrl].filter(Boolean).join(" · "),
     summary: p?.bio ?? "",
     skills: (p?.skills ?? []).join(", "),
+    includeEducation: true, includeExperience: true, includeProjects: true, includeCertifications: true, includeAchievements: true,
   };
+  const [{ open }, previews] = await Promise.all([searchParams, previewResume(actor, details)]);
   const urls = await Promise.all(resumes.map(async (r) => ({ view: await privateUrl(r.fileKey), download: await privateUrl(r.fileKey, resumeFileName(r)) })));
   return (
-    <>
-      <PageHeader title="Resumes" description="Store multiple versions and choose which one to send with each application." />
-      <ResumeTemplates defaults={builderDefaults} />
-      <Card className="mb-6">
-        <CardHeader><CardTitle>Upload a resume</CardTitle></CardHeader>
-        <CardContent>
-          <UploadForm action={uploadResumeAction} success="Resume uploaded" className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="flex-1 text-sm">Version name<Input name="name" placeholder="e.g. Frontend-focused" className="mt-1" /></label>
-            <label className="flex-1 text-sm">File (PDF or DOCX, max 5 MB)<Input name="file" type="file" accept=".pdf,.docx" required className="mt-1" /></label>
-            <Button type="submit">Upload</Button>
-          </UploadForm>
-        </CardContent>
-      </Card>
-      {resumes.length === 0 ? <EmptyState icon={FileText} title="No resumes yet" description="Upload a PDF/DOCX or pick a template above to make one from your profile." /> : (
-        <div className="grid gap-3 md:grid-cols-2">
+    <ResumeStudio details={details} previews={previews} resumeCount={resumes.length} openResumes={open === "resumes"}>
+      {resumes.length === 0 ? <EmptyState icon={FileText} title="No resumes yet" description="Upload a PDF or DOCX, or pick a template and save it here." /> : (
+        <ul className="grid gap-3">
           {resumes.map((r, i) => (
-            <Card key={r.id} className="p-4">
+            <li key={r.id} className="rounded-2xl border p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 gap-3">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center self-start rounded-xl bg-primary/10 text-primary"><FileText className="h-5 w-5" /></div>
@@ -65,10 +57,15 @@ export default async function ResumesPage() {
                 {!r.isDefault && <ActionButton size="sm" variant="outline" action={setDefaultResumeAction.bind(null, r.id)}><Star /> Make default</ActionButton>}
                 <ActionButton size="sm" variant="ghost" className="text-destructive" confirm="Delete this resume?" action={deleteResumeAction.bind(null, r.id)}><Trash2 /> Delete</ActionButton>
               </div>
-            </Card>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </>
+      <UploadForm action={uploadResumeAction} success="Resume uploaded" className="flex flex-col gap-3 rounded-2xl bg-muted/70 p-4 sm:flex-row sm:items-end">
+        <label className="flex-1 text-sm">Name for a new resume<Input name="name" placeholder="e.g. Frontend-focused" className="mt-1" /></label>
+        <label className="flex-1 text-sm">File (PDF or DOCX, max 5 MB)<Input name="file" type="file" accept=".pdf,.docx" required className="mt-1" /></label>
+        <Button type="submit">Upload</Button>
+      </UploadForm>
+    </ResumeStudio>
   );
 }

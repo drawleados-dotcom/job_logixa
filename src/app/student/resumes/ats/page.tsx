@@ -30,7 +30,7 @@ export default async function AtsPage({ searchParams }: { searchParams: Promise<
   const initialReport = await scoreResume(resume, job);
   const href = (resumeId: string) => `/student/resumes/ats?${new URLSearchParams({ resumeId, ...(jobId ? { jobId } : {}) })}`;
   return <>
-    <PageHeader title="ATS resume check" description={resume.name} back={jobId ? { href: `/student/jobs/${jobId}`, label: job!.title } : { href: "/student/resumes", label: "Resumes" }} actions={<Link href="/student/resumes" className="text-sm text-primary hover:underline">All resumes</Link>} />
+    <PageHeader title="ATS resume check" description={resume.name} back={jobId ? { href: `/student/jobs/${jobId}`, label: job!.title } : { href: "/student/resumes", label: "Resumes" }} actions={<Link href="/student/resumes?open=resumes" className="text-sm text-primary hover:underline">All resumes</Link>} />
     {resumes.length > 1 && (
       <nav aria-label="Resume" className="mb-5 flex flex-wrap gap-2">
         {resumes.map((r) => (
