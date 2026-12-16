@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, CalendarClock, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { STUDENT_STAGES, STUDENT_STAGE_LABEL, type StudentStage } from "@/lib/constants";
-import { FilterSelect, StatusBadge } from "@/components/app/page";
+import { FilterSelect, StudentStageBadge } from "@/components/app/page";
 import { Avatar } from "@/components/ui/misc";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 
@@ -105,7 +105,7 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
                   </span>
                 </Link>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <StatusBadge status={r.stage} />
+                  <StudentStageBadge stage={r.stage} />
                   {r.note && <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarClock className="h-3 w-3" />{r.note}</span>}
                 </div>
                 <StageTrack stage={r.stage} className="mt-3 w-full" />
@@ -143,7 +143,7 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
                   </td>
                   <td className="px-4 text-foreground/80">{r.company}</td>
                   <td className="px-4">
-                    <StatusBadge status={r.stage} />
+                    <StudentStageBadge stage={r.stage} />
                     {r.note && <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarClock className="h-3 w-3" />{r.note}</div>}
                   </td>
                   <td className="px-4"><StageTrack stage={r.stage} /></td>

@@ -5,7 +5,7 @@ import { activity } from "../audit";
 import { notify, orgMemberIds } from "../notify";
 import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
-import { ACTIVE_STAGES, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
+import { ACTIVE_STAGES, STUDENT_STAGE_LABEL, STUDENT_STEP_LABEL, toStudentStage } from "../constants";
 import { getStageSettings } from "./pipeline";
 import { checkMove, resolveTarget, stageName } from "../pipeline";
 import { ATTACH_REQUIRED, fillPlaceholders, messageConfigFor, stageMessageFields } from "../stage-messages";
@@ -480,7 +480,7 @@ export async function getStudentApplication(actor: Actor | null, applicationId: 
   const upcoming = app.interviews.some((i) => i.status === "SCHEDULED" && i.scheduledAt > new Date());
   // Students see student-friendly stages; internal notes on history are not exposed.
   return {
-    app: { ...app, history: app.history.map((h) => ({ id: h.id, createdAt: h.createdAt, toStage: h.toStage, label: STUDENT_STAGE_LABEL[toStudentStage(h.toStage, true)] })) },
+    app: { ...app, history: app.history.map((h) => ({ id: h.id, createdAt: h.createdAt, toStage: h.toStage, label: STUDENT_STEP_LABEL[toStudentStage(h.toStage, h.toStage !== "ASSESSMENT")] })) },
     studentStage: toStudentStage(app.stage, upcoming),
   };
 }

@@ -5,9 +5,11 @@ import { cn } from "@/lib/utils";
 const PARTS = [
   { key: "review", label: "In review", color: "#4c7ce0" },
   { key: "shortlisted", label: "Shortlisted", color: "#e0a10b" },
-  { key: "interview", label: "Interview", color: "#7c5cdb" },
+  { key: "assessment", label: "Assessment Pending", color: "#e8590c" },
+  { key: "interview", label: "Interview Scheduled", color: "#7c5cdb" },
+  { key: "interviewed", label: "Interview Completed", color: "#b197fc" },
   { key: "selected", label: "Selected", color: "#029583" },
-  { key: "closed", label: "Closed", color: "#94a3b8" },
+  { key: "closed", label: "Application Closed", color: "#94a3b8" },
 ] as const;
 export type ApplicationSplit = Record<(typeof PARTS)[number]["key"], number>;
 
@@ -18,8 +20,8 @@ export function ApplicationsPie({ split }: { split: ApplicationSplit }) {
   const gap = parts.length > 1 ? 1 : 0; // a sliver of background between two parts
   let start = 0;
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-4 sm:flex-nowrap sm:justify-start">
-      <div className="relative h-40 w-40 shrink-0">
+    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-4 sm:flex-nowrap sm:justify-start">
+      <div className="relative h-40 w-40 shrink-0 xl:h-32 xl:w-32 2xl:h-40 2xl:w-40">
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" role="img" aria-label={total ? `${total} ${total === 1 ? "application" : "applications"}: ${parts.map((p) => `${p.label} ${split[p.key]}`).join(", ")}` : "No applications yet"}>
           {total === 0 && <circle cx="50" cy="50" r="40" fill="none" strokeWidth="18" className="stroke-muted" />}
           {parts.map((p) => {
@@ -38,11 +40,12 @@ export function ApplicationsPie({ split }: { split: ApplicationSplit }) {
         </div>
       </div>
       <ul className="w-full min-w-0 max-w-xs space-y-0.5">
-        {PARTS.map((p) => (
+        {/* Interview Completed is listed only when there is one. A test waiting for the student stands out. */}
+        {PARTS.filter((p) => p.key !== "interviewed" || split[p.key] > 0).map((p) => (
           <li key={p.key}>
-            <Link href="/student/applications" className={cn("flex items-center gap-2.5 rounded-full px-2 py-1.5 text-sm transition-colors hover:bg-muted", !split[p.key] && "text-muted-foreground")}>
+            <Link href={p.key === "assessment" ? "/student/applications?stage=ASSESSMENT" : "/student/applications"} className={cn("flex items-center gap-2.5 rounded-full px-2 py-1.5 text-sm transition-colors", p.key === "assessment" && split[p.key] > 0 ? "bg-warning/[0.14] font-medium text-warning hover:bg-warning/20" : "hover:bg-muted", !split[p.key] && "text-muted-foreground")}>
               <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
-              <span className="min-w-0 flex-1 truncate">{p.label}</span>
+              <span className="min-w-0 flex-1 leading-tight">{p.label}</span>
               <span className={cn("font-display tabular-nums", split[p.key] > 0 && "font-semibold")}>{split[p.key]}</span>
             </Link>
           </li>

@@ -123,7 +123,7 @@ async function Conversation({ portal, data }: { portal: Portal; data: Thread }) 
           <h2 className="truncate font-display text-base font-semibold">{t.title}</h2>
           <p className="truncate text-xs text-muted-foreground">{t.subtitle}</p>
         </div>
-        <StatusBadge status={t.statusKey} label={t.statusLabel} className="hidden sm:inline-flex" />
+        <StatusBadge status={t.statusKey} label={t.statusLabel} variant={portal === "student" && t.statusKey === "ASSESSMENT" ? "warning" : undefined} className="hidden sm:inline-flex" />
         <Button asChild size="sm" variant="outline" className="shrink-0"><Link href={copy.openHref(t)}><span className="hidden sm:inline">{copy.open}</span><ArrowUpRight /></Link></Button>
       </header>
 

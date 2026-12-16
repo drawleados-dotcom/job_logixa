@@ -4,10 +4,10 @@ import { Check, MessageSquare } from "lucide-react";
 import { getActor } from "@/lib/auth/current";
 import { getStudentApplication } from "@/lib/services/applications";
 import { NotFoundError } from "@/lib/errors";
-import { PageHeader, StatusBadge, DL } from "@/components/app/page";
+import { PageHeader, StatusBadge, StudentStageBadge, DL } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ROUND_LABEL, STUDENT_STAGE_LABEL, STUDENT_STAGES, type StudentStage } from "@/lib/constants";
+import { ROUND_LABEL, STUDENT_STAGE_LABEL, STUDENT_STAGES, STUDENT_STEP_LABEL, type StudentStage } from "@/lib/constants";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { WithdrawButton } from "./withdraw";
 
@@ -22,7 +22,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
   return (
     <>
       <PageHeader title={app.job.title} description={app.job.org.name} back={{ href: "/student/applications", label: "My Applications" }}
-        actions={<><StatusBadge status={studentStage} className="text-sm" /><Button asChild variant="outline"><Link href={`/student/inbox/${app.id}`}><MessageSquare /> Message employer</Link></Button>{canWithdraw && <WithdrawButton id={app.id} />}</>} />
+        actions={<><StudentStageBadge stage={studentStage} className="text-sm" /><Button asChild variant="outline"><Link href={`/student/inbox/${app.id}`}><MessageSquare /> Message employer</Link></Button>{canWithdraw && <WithdrawButton id={app.id} />}</>} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>
@@ -31,7 +31,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
               <ol>
                 {PROGRESS_STAGES.map((stage, i) => {
                   const terminal = studentStage === "REJECTED" || studentStage === "WITHDRAWN";
-                  const history = [...app.history].reverse().find((entry) => entry.label === STUDENT_STAGE_LABEL[stage]);
+                  const history = [...app.history].reverse().find((entry) => entry.label === STUDENT_STEP_LABEL[stage]);
                   const complete = studentStage === "HIRED" || i < currentProgressIndex || (terminal && Boolean(history));
                   const current = stage === studentStage;
                   return (
@@ -41,7 +41,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
                         {complete && <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />}
                         {current && !complete && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white" />}
                       </span>
-                      <div className={`text-sm font-medium ${!complete && !current ? "text-muted-foreground" : ""}`}>{STUDENT_STAGE_LABEL[stage]}</div>
+                      <div className={`text-sm font-medium ${!complete && !current ? "text-muted-foreground" : ""}`}>{(current ? STUDENT_STAGE_LABEL : STUDENT_STEP_LABEL)[stage]}</div>
                       <div className="text-xs text-muted-foreground">
                         {history ? formatDate(history.createdAt) : complete ? "Completed" : current ? "In progress" : terminal ? "Not reached" : "Upcoming"}
                       </div>

@@ -82,13 +82,18 @@ const STAGE_VARIANT: Partial<Record<string, BadgeProps["variant"]>> = {
   ON_HOLD: "warning", PENDING: "warning", DRAFT: "secondary", PAUSED: "warning", FLAGGED: "warning", PENDING_APPROVAL: "warning", INVITED: "warning", OPEN: "warning", MOU_PENDING: "warning", URGENT: "destructive", HIGH: "warning",
 };
 
-export function StatusBadge({ status, label, className }: { status: string; label?: string; className?: string }) {
+export function StatusBadge({ status, label, variant, className }: { status: string; label?: string; variant?: BadgeProps["variant"]; className?: string }) {
   const text = label ?? STAGE_LABEL[status as ApplicationStage] ?? STUDENT_STAGE_LABEL[status as StudentStage] ?? humanize(status);
   return (
-    <Badge variant={STAGE_VARIANT[status] ?? "default"} className={className}>
+    <Badge variant={variant ?? STAGE_VARIANT[status] ?? "default"} className={className}>
       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{text}
     </Badge>
   );
+}
+
+/** An application's stage as the student sees it. An assessment waiting for them stands out. */
+export function StudentStageBadge({ stage, className }: { stage: StudentStage; className?: string }) {
+  return <StatusBadge status={stage} label={STUDENT_STAGE_LABEL[stage]} variant={stage === "ASSESSMENT" ? "warning" : undefined} className={className} />;
 }
 
 export function Pagination({ page, pageSize, total, searchParams, basePath }: { page: number; pageSize: number; total: number; searchParams: Record<string, string | string[] | undefined>; basePath: string }) {

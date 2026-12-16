@@ -1,8 +1,9 @@
 import { PrismaClient } from "@prisma/client";
 import { normalizeNulls } from "./db-normalize";
+import { personNames } from "./person-name";
 
 function createClient() {
-  return new PrismaClient({ log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"] }).$extends(normalizeNulls);
+  return new PrismaClient({ log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"] }).$extends(normalizeNulls).$extends(personNames);
 }
 type DbClient = ReturnType<typeof createClient>;
 

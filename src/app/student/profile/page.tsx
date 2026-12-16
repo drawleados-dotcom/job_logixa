@@ -164,7 +164,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <div className="flex items-center gap-4">
             <StrengthRing percent={completion.percent} />
             <div>
-              <h2 id="strength" className="font-display text-lg font-semibold tracking-tight">Profile strength</h2>
+              <h2 id="strength" className="font-display text-lg font-semibold tracking-tight">Profile Completion</h2>
               <p className="text-sm text-muted-foreground">{completion.percent < 100 ? "Complete profiles get noticed first by recruiters." : "Your profile is complete."}</p>
             </div>
           </div>

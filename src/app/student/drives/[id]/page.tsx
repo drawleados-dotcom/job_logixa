@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { getActor } from "@/lib/auth/current";
 import { getDriveForStudent } from "@/lib/services/drives";
 import { NotFoundError } from "@/lib/errors";
-import { PageHeader, StatusBadge, DL } from "@/components/app/page";
+import { PageHeader, StatusBadge, StudentStageBadge, DL } from "@/components/app/page";
+import { toStudentStage } from "@/lib/constants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/app/action-button";
@@ -27,7 +28,7 @@ export default async function StudentDrive({ params }: { params: Promise<{ id: s
             {drive.jobs.length === 0 ? <p className="text-sm text-muted-foreground">Participating companies haven&apos;t posted roles yet. You&apos;ll be notified.</p> : drive.jobs.map((j) => (
               <div key={j.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3">
                 <div><div className="font-medium">{j.title}</div><div className="text-sm text-muted-foreground">{j.org.name} · {formatSalaryRange(j.salaryMin, j.salaryMax, j.currency)}</div></div>
-                {j.applications[0] ? <Link href={`/student/applications/${j.applications[0].id}`}><StatusBadge status={j.applications[0].stage} /></Link>
+                {j.applications[0] ? <Link href={`/student/applications/${j.applications[0].id}`}><StudentStageBadge stage={toStudentStage(j.applications[0].stage, false)} /></Link>
                   : registered ? <Button asChild size="sm"><Link href={`/student/jobs/${j.id}`}>View & apply</Link></Button> : <span className="text-xs text-muted-foreground">Register to apply</span>}
               </div>
             ))}

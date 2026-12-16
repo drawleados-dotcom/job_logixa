@@ -31,8 +31,8 @@ beforeAll(async () => {
 describe("Inbox", () => {
   it("starts every application's conversation with its status, nothing unread", async () => {
     const [thread] = await listInbox(student);
-    expect(thread).toMatchObject({ id: appId, title: "Frontend Engineer", subtitle: "Nimbus Labs", preview: "Status: Applied", unread: false });
-    expect(await items(student)).toMatchObject([{ kind: "status", label: "Applied" }]);
+    expect(thread).toMatchObject({ id: appId, title: "Frontend Engineer", subtitle: "Nimbus Labs", preview: "Status: Application Submitted", unread: false });
+    expect(await items(student)).toMatchObject([{ kind: "status", label: "Application Submitted" }]);
     // Recruiters list only conversations someone has written in.
     expect(await listInbox(company)).toEqual([]);
   });

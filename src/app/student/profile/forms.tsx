@@ -54,7 +54,7 @@ export function PersonalForm({ p }: { p: any }) {
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
       {ask("name") && <FInput form={form} name="name" label="Full name" autoComplete="name" required />}
-      {ask("headline") && <FInput form={form} name="headline" label="Headline" required className={ask("name") ? undefined : "sm:col-span-2"} placeholder="e.g. Final-year CSE student · Front-end developer" />}
+      {ask("headline") && <FInput form={form} name="headline" label="Headline" required className={ask("name") ? undefined : "sm:col-span-2"} placeholder="Add a headline that highlights your skills and career interests." />}
       {ask("bio") && <FTextarea form={form} name="bio" label="About me" required rows={4} className="sm:col-span-2" placeholder="A few lines about what you do and what you're looking for" />}
       {ask("dateOfBirth") && <FInput form={form} name="dateOfBirth" label="Date of birth" type="date" required />}
       {ask("gender") && <FSelect form={form} name="gender" label="Gender" required placeholder="Select" options={["Female", "Male", "Non-binary", "Other", "Prefer not to say"].map((v) => ({ value: v, label: v }))} />}

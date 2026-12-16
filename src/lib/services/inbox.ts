@@ -6,7 +6,7 @@ import { notify, orgMemberIds } from "../notify";
 import { requireActor, requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { saveUpload, storage } from "../storage";
-import { INBOX_LIMITS, RESCHEDULE_REQUEST_CUTOFF_HOURS, ROUND_LABEL, STUDENT_STAGE_LABEL, toStudentStage } from "../constants";
+import { INBOX_LIMITS, RESCHEDULE_REQUEST_CUTOFF_HOURS, ROUND_LABEL, STUDENT_STAGE_LABEL, STUDENT_STEP_LABEL, toStudentStage } from "../constants";
 import { formatInTz } from "../utils";
 import { stageName } from "../pipeline";
 import { getStageSettings } from "./pipeline";
@@ -137,7 +137,7 @@ export async function getThread(actor: Actor | null, applicationId: string) {
     // Students see the stage name only (history notes are internal), and one entry when two
     // stages read the same to them (e.g. Screening and Shortlisted are both "Under Review").
     // Interview rounds read "Interview Scheduled" to students; an assessment stays "Assessment".
-    const label = stageLabel(s.side, h.toStage, h.toStage !== "ASSESSMENT", names, h.toCustomLabel);
+    const label = s.side === "student" ? STUDENT_STEP_LABEL[toStudentStage(h.toStage, h.toStage !== "ASSESSMENT")] : stageLabel(s.side, h.toStage, true, names, h.toCustomLabel);
     if (s.side === "student" && statuses.at(-1)?.kind === "status" && (statuses.at(-1) as { label: string }).label === label) continue;
     statuses.push({ kind: "status", id: h.id, at: h.createdAt, label, note: s.side === "company" ? h.note : null });
   }

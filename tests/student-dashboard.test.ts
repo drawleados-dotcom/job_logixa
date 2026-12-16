@@ -46,7 +46,7 @@ describe("Student dashboard", () => {
 
   it("the pie counts each application once, where it is now", async () => {
     const d = await studentDashboard(priya);
-    expect(d.split).toEqual({ review: 0, shortlisted: 1, interview: 0, selected: 0, closed: 1 });
+    expect(d.split).toEqual({ review: 0, shortlisted: 0, assessment: 1, interview: 0, interviewed: 0, selected: 0, closed: 1 });
     expect(Object.values(d.split).reduce((a, b) => a + b)).toBe(d.total);
   });
 

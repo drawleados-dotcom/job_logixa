@@ -111,7 +111,7 @@ export async function studentDashboard(actor: Actor | null) {
   // From the stage history, so an application rejected or withdrawn later still counts for the steps it reached.
   const reached = (step: string) => apps.filter((x) => [x.stage, ...x.history.map((h) => h.toStage)].some((s) => REACHED[step]!.includes(s))).length;
   // Where each application is now, in one part only, so the parts add up to the total.
-  const split = { review: 0, shortlisted: 0, interview: 0, selected: 0, closed: 0 };
+  const split = { review: 0, shortlisted: 0, assessment: 0, interview: 0, interviewed: 0, selected: 0, closed: 0 };
   for (const x of applications) split[SPLIT[x.studentStage]]++;
   return {
     /** Greets a new student with "Welcome", everyone else with "Welcome back". */
@@ -189,9 +189,9 @@ export async function companyDashboard(actor: Actor | null) {
 const STAGE_ORDER = Object.keys(STAGE_LABEL) as ApplicationStage[];
 
 /** The part of the student dashboard's pie that an application is counted in. */
-const SPLIT: Record<StudentStage, "review" | "shortlisted" | "interview" | "selected" | "closed"> = {
-  SAVED: "review", APPLIED: "review", UNDER_REVIEW: "review", SHORTLISTED: "shortlisted", ASSESSMENT: "shortlisted",
-  INTERVIEW_SCHEDULED: "interview", INTERVIEW_COMPLETED: "interview", SELECTED: "selected", OFFER_RECEIVED: "selected", HIRED: "selected",
+const SPLIT: Record<StudentStage, "review" | "shortlisted" | "assessment" | "interview" | "interviewed" | "selected" | "closed"> = {
+  SAVED: "review", APPLIED: "review", UNDER_REVIEW: "review", SHORTLISTED: "shortlisted", ASSESSMENT: "assessment",
+  INTERVIEW_SCHEDULED: "interview", INTERVIEW_COMPLETED: "interviewed", SELECTED: "selected", OFFER_RECEIVED: "selected", HIRED: "selected",
   REJECTED: "closed", WITHDRAWN: "closed",
 };
 

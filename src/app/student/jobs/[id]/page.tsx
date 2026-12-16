@@ -7,7 +7,8 @@ import { getJobForStudent } from "@/lib/services/jobs";
 import { hasPreferences, preferenceMatch } from "@/lib/services/job-match";
 import { NotFoundError } from "@/lib/errors";
 import { assetUrl } from "@/lib/storage";
-import { PageHeader, DL, StatusBadge } from "@/components/app/page";
+import { PageHeader, DL, StudentStageBadge } from "@/components/app/page";
+import { toStudentStage } from "@/lib/constants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, HatchBar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   const atsSkills = ats ? skillsMatch(ats) : null;
 
   const applyButton = active
-    ? <Button asChild variant="secondary" className="h-12"><Link href={`/student/applications/${last!.id}`}>View application <StatusBadge status={last!.stage} className="ml-1" /></Link></Button>
+    ? <Button asChild variant="secondary" className="h-12"><Link href={`/student/applications/${last!.id}`}>View application <StudentStageBadge stage={toStudentStage(last!.stage, false)} className="ml-1" /></Link></Button>
     : <ApplyDialog job={{ id: job.id, title: job.title, questions: job.questions.map((q) => ({ id: q.id, question: q.question, required: q.required })), requiredDocuments: job.requiredDocuments }} resumes={resumes} documents={documents} disabled={!eligibility.eligible || !!closed} defaultOpen={apply === "1"} triggerClassName="h-12 px-7" />;
 
   return (

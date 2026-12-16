@@ -54,10 +54,13 @@ export const STUDENT_STAGES = [
 export type StudentStage = (typeof STUDENT_STAGES)[number];
 
 export const STUDENT_STAGE_LABEL: Record<StudentStage, string> = {
-  SAVED: "Saved", APPLIED: "Applied", UNDER_REVIEW: "Under Review", SHORTLISTED: "Shortlisted", ASSESSMENT: "Assessment",
+  SAVED: "Saved", APPLIED: "Application Submitted", UNDER_REVIEW: "Under Review", SHORTLISTED: "Shortlisted", ASSESSMENT: "Assessment Pending",
   INTERVIEW_SCHEDULED: "Interview Scheduled", INTERVIEW_COMPLETED: "Interview Completed", SELECTED: "Selected",
   OFFER_RECEIVED: "Offer Received", HIRED: "Hired", REJECTED: "Rejected", WITHDRAWN: "Withdrawn",
 };
+
+/** The same stages as steps of an application's history: an assessment that is over is no longer pending. */
+export const STUDENT_STEP_LABEL: Record<StudentStage, string> = { ...STUDENT_STAGE_LABEL, ASSESSMENT: "Assessment" };
 
 export function toStudentStage(stage: ApplicationStage, hasUpcomingInterview: boolean): StudentStage {
   switch (stage) {
