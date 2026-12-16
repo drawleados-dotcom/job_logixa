@@ -89,7 +89,7 @@ export function Suggest({ field, name, defaultValue, placeholder, inputClassName
           if (show && e.key === "Enter" && active >= 0 && options[active]) { e.preventDefault(); pick(options[active]!); return; }
           if (show && e.key === "Tab") setOpen(false);
         }}
-        className={cn(inputClassName, "pr-9 lg:pr-9")}
+        className={cn(inputClassName, loading && open && "pr-9 lg:pr-9")}
         {...aria}
       />
       {loading && open && <Loader2 aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
