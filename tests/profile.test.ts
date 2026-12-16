@@ -156,6 +156,21 @@ describe("Public profile link", () => {
     await setProfilePublic(student, false);
   });
 
+  it("has the experience, projects, certificates and achievements, without hidden projects", async () => {
+    const studentId = student.studentId!;
+    await db.experience.create({ data: { studentId, kind: "INTERNSHIP", title: "Web intern", company: "Nimbus Labs", location: "Chennai", startDate: new Date("2030-05-01"), description: "Built a dashboard." } });
+    await db.project.createMany({ data: [{ studentId, title: "Campus map", description: "Indoor maps", skills: ["React"] }, { studentId, title: "Secret", published: false }] });
+    await db.certification.create({ data: { studentId, name: "AWS Cloud Practitioner", issuer: "Amazon" } });
+    await db.achievement.create({ data: { studentId, title: "Hackathon winner", description: "First of 80 teams" } });
+    const p = (await getPublicProfile(await setProfilePublic(student, true)))!;
+    expect(p.experiences[0]).toMatchObject({ title: "Web intern", company: "Nimbus Labs", description: "Built a dashboard." });
+    expect(p.projects.map((x) => x.title)).toContain("Campus map");
+    expect(p.projects.map((x) => x.title)).not.toContain("Secret");
+    expect(p.certifications).toMatchObject([{ name: "AWS Cloud Practitioner", issuer: "Amazon" }]);
+    expect(p.achievements).toMatchObject([{ title: "Hackathon winner", description: "First of 80 teams" }]);
+    await setProfilePublic(student, false);
+  });
+
   it("gives a student without an address one from their name", async () => {
     await db.studentProfile.update({ where: { userId: student.id }, data: { portfolioSlug: null } });
     const slug = await setProfilePublic(student, true);

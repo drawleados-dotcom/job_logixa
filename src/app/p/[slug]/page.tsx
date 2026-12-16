@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowUpRight, Award, BadgeCheck, Briefcase, Code2, FolderKanban, GraduationCap, MapPin, Medal, Sparkles, Trophy, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Award, BadgeCheck, Briefcase, Code2, ExternalLink, FolderKanban, GraduationCap, MapPin, Sparkles, Trophy, type LucideIcon } from "lucide-react";
 import { LinkIcon } from "@/components/app/link-icon";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/misc";
 import { profileLinks } from "@/lib/profile-links";
-import { dayOf, profileActivity } from "@/lib/public-profile";
 import { getPublicProfile } from "@/lib/services/student";
 import { assetUrl } from "@/lib/storage";
 import { cn, formatDate } from "@/lib/utils";
-import { ActivityCalendar } from "./activity-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +25,8 @@ const LEVELS = [
   { id: "BEGINNER", label: "Beginner", color: "#b0ded8" },
 ] as const;
 
-type ProfileBadge = { key: string; icon: LucideIcon; title: string; sub: string; href?: string | null };
+/** A link the student typed, if it is a web address. */
+const webUrl = (url?: string | null) => (url && /^https?:\/\//i.test(url) ? url : null);
 
 function Heading({ icon: Icon, id, children }: { icon: LucideIcon; id: string; children: React.ReactNode }) {
   return (
@@ -38,12 +37,27 @@ function Heading({ icon: Icon, id, children }: { icon: LucideIcon; id: string; c
   );
 }
 
+const Nothing = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>;
+
+/** One thing in a section: an icon, a title (a link if there is one), a line under it and a description. */
+function Entry({ icon: Icon, title, sub, href, children }: { icon: LucideIcon; title: string; sub?: string; href?: string | null; children?: string | null }) {
+  return (
+    <li className="flex gap-3.5">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-teal/10 text-brand-teal"><Icon aria-hidden="true" className="h-5 w-5" /></span>
+      <div className="min-w-0 flex-1">
+        <h3 className="break-words text-sm font-medium">{href ? <a href={href} target="_blank" rel="noreferrer" className="hover:underline">{title}</a> : title}</h3>
+        {sub && <p className="break-words text-xs text-muted-foreground">{sub}</p>}
+        {children && <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground">{children}</p>}
+      </div>
+    </li>
+  );
+}
+
 /** The student's public profile, for anyone with the link. The portfolio is its own page, /portfolio/…. */
 export default async function PublicProfile({ params }: { params: Promise<{ slug: string }> }) {
   const p = await getPublicProfile((await params).slug);
   if (!p) notFound();
-  const avatar = await assetUrl(p.user.avatarKey);
-  const today = dayOf(new Date());
+  const [avatar, images] = await Promise.all([assetUrl(p.user.avatarKey), Promise.all(p.projects.map((x) => assetUrl(x.imageKey)))]);
   const institution = p.college?.name ?? p.collegeName;
   const links = profileLinks(p).filter((l) => l.url);
   const skills = p.skillDetails.length ? p.skillDetails : p.skills.map((name) => ({ name, level: null }));
@@ -54,18 +68,17 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
 
   const on = (d: Date | null) => (d ? formatDate(d, "MMM yyyy") : null);
   const line = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
-  const badges: ProfileBadge[] = [
-    ...(p.collegeLinkStatus === "VERIFIED" && institution ? [{ key: "college", icon: BadgeCheck, title: "College verified", sub: institution }] : []),
-    ...p.internships.map((x) => ({ key: x.id, icon: Briefcase, title: `${x.title} internship completed`, sub: line(x.companyName, on(x.completedAt)) })),
-    ...p.certifications.map((x) => ({ key: x.id, icon: Award, title: x.name, sub: line(x.issuer, on(x.issuedOn)) || "Certification", href: x.credentialUrl })),
-    ...p.eventRegs.map((x) => ({ key: x.id, icon: GraduationCap, title: x.event.title, sub: line(x.event.org.name, on(x.certificateIssuedAt)) })),
-    ...p.achievements.map((x) => ({ key: x.id, icon: Medal, title: x.title, sub: line("Achievement", on(x.date)) })),
-  ];
+  // An internship completed on Logixa is already one of these: completing it adds an experience.
+  const roles = p.experiences.map((x) => ({ key: x.id, title: x.title, text: x.description, sub: line(x.company, x.kind === "INTERNSHIP" ? "Internship" : null, x.location, [on(x.startDate), x.current ? "Present" : on(x.endDate)].filter(Boolean).join(" – ")) }));
+  const certificates = [
+    ...p.certifications.map((x) => ({ key: x.id, icon: Award, title: x.name, at: x.issuedOn, sub: line(x.issuer, on(x.issuedOn)), href: webUrl(x.credentialUrl) })),
+    ...p.eventRegs.map((x) => ({ key: x.id, icon: GraduationCap, title: x.event.title, at: x.certificateIssuedAt, sub: line(x.event.org.name, on(x.certificateIssuedAt)), href: null })),
+  ].sort((a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0));
   const tiles = [
     { icon: FolderKanban, value: p.projects.length, one: "project", many: "projects", label: "Built" },
     { icon: Sparkles, value: skills.length, one: "skill", many: "skills", label: "Added" },
-    { icon: Award, value: p.certifications.length + p.eventRegs.length, one: "certificate", many: "certificates", label: "Earned" },
-    { icon: Briefcase, value: p.experiences.length, one: "role", many: "roles", label: "Internships and jobs" },
+    { icon: Award, value: certificates.length, one: "certificate", many: "certificates", label: "Earned" },
+    { icon: Briefcase, value: roles.length, one: "role", many: "roles", label: "Internships and jobs" },
   ];
 
   return (
@@ -109,7 +122,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
           <section aria-labelledby="skills" className="panel p-5 sm:p-7">
             <Heading icon={Code2} id="skills">Skills</Heading>
-            {skills.length === 0 ? <p className="text-sm text-muted-foreground">No skills added yet.</p> : (
+            {skills.length === 0 ? <Nothing>No skills added yet.</Nothing> : (
               <>
                 {rated > 0 && (
                   <div className="mb-5 flex flex-col items-center gap-5 sm:flex-row sm:gap-7">
@@ -141,25 +154,53 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
             )}
           </section>
 
-          <section aria-labelledby="badges" className="panel p-5 sm:p-7">
-            <Heading icon={Trophy} id="badges">Badges and certificates</Heading>
-            {badges.length === 0 ? <p className="text-sm text-muted-foreground">Certificates, completed internships and achievements appear here.</p> : (
-              <ul className="space-y-4">
-                {badges.map(({ key, icon: Icon, title, sub, href }) => (
-                  <li key={key} className="flex items-center gap-3.5">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-teal/10 text-brand-teal"><Icon aria-hidden="true" className="h-5 w-5" /></span>
-                    <div className="min-w-0">
-                      {href && /^https?:\/\//i.test(href) ? <a href={href} target="_blank" rel="noreferrer" className="break-words text-sm font-medium hover:underline">{title}</a> : <div className="break-words text-sm font-medium">{title}</div>}
-                      <div className="break-words text-xs text-muted-foreground">{sub}</div>
+          <section aria-labelledby="experience" className="panel p-5 sm:p-7">
+            <Heading icon={Briefcase} id="experience">Experience</Heading>
+            {roles.length === 0 ? <Nothing>No experience added yet.</Nothing> : (
+              <ul className="space-y-5">{roles.map((x) => <Entry key={x.key} icon={Briefcase} title={x.title} sub={x.sub}>{x.text}</Entry>)}</ul>
+            )}
+          </section>
+
+          <section aria-labelledby="projects" className="panel p-5 sm:p-7 lg:col-span-2">
+            <Heading icon={FolderKanban} id="projects">Projects</Heading>
+            {p.projects.length === 0 ? <Nothing>No projects added yet.</Nothing> : (
+              <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+                {p.projects.map((x, i) => (
+                  <li key={x.id} className="flex flex-col overflow-hidden rounded-2xl border bg-card">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {images[i] && <img src={images[i]!} alt="" className="h-40 w-full object-cover" />}
+                    <div className="flex flex-1 flex-col p-4 sm:p-5">
+                      <h3 className="break-words font-medium">{x.title}</h3>
+                      {x.description && <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground">{x.description}</p>}
+                      {x.skills.length > 0 && <ul aria-label="Skills used" className="mt-3 flex flex-wrap gap-1.5">{x.skills.map((s) => <li key={s} className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">{s}</li>)}</ul>}
+                      {(webUrl(x.githubUrl) || webUrl(x.liveUrl)) && (
+                        <div className="mt-auto flex flex-wrap gap-4 pt-4 text-sm font-medium text-primary">
+                          {webUrl(x.githubUrl) && <a href={webUrl(x.githubUrl)!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline"><Code2 aria-hidden="true" className="h-4 w-4" /> Code</a>}
+                          {webUrl(x.liveUrl) && <a href={webUrl(x.liveUrl)!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline"><ExternalLink aria-hidden="true" className="h-4 w-4" /> Live</a>}
+                        </div>
+                      )}
                     </div>
                   </li>
                 ))}
               </ul>
             )}
           </section>
+
+          <section aria-labelledby="certificates" className="panel p-5 sm:p-7">
+            <Heading icon={Award} id="certificates">Certificates</Heading>
+            {certificates.length === 0 ? <Nothing>No certificates added yet.</Nothing> : (
+              <ul className="space-y-5">{certificates.map((x) => <Entry key={x.key} icon={x.icon} title={x.title} sub={x.sub} href={x.href} />)}</ul>
+            )}
+          </section>
+
+          <section aria-labelledby="achievements" className="panel p-5 sm:p-7">
+            <Heading icon={Trophy} id="achievements">Achievements</Heading>
+            {p.achievements.length === 0 ? <Nothing>No achievements added yet.</Nothing> : (
+              <ul className="space-y-5">{p.achievements.map((x) => <Entry key={x.id} icon={Trophy} title={x.title} sub={on(x.date) ?? undefined}>{x.description}</Entry>)}</ul>
+            )}
+          </section>
         </div>
 
-        <ActivityCalendar activity={profileActivity(p, today)} today={today} />
         <p className="pt-4 text-center text-xs text-muted-foreground">Public profile on <Link href="/" className="font-medium text-primary hover:underline">Logixa</Link></p>
       </main>
     </div>
