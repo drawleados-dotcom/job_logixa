@@ -37,6 +37,9 @@ function Heading({ icon: Icon, id, children }: { icon: LucideIcon; id: string; c
   );
 }
 
+/** The background of each project shown here, one colour each: the portfolio has every project. */
+const PASTELS = ["bg-[#e3eefc]", "bg-[#e0f5ec]", "bg-[#fdeedd]", "bg-[#efe8fc]"];
+
 const Nothing = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>;
 
 /** One thing in a section: an icon, a title (a link if there is one), a line under it and a description. */
@@ -57,7 +60,8 @@ function Entry({ icon: Icon, title, sub, href, children }: { icon: LucideIcon; t
 export default async function PublicProfile({ params }: { params: Promise<{ slug: string }> }) {
   const p = await getPublicProfile((await params).slug);
   if (!p) notFound();
-  const [avatar, images] = await Promise.all([assetUrl(p.user.avatarKey), Promise.all(p.projects.map((x) => assetUrl(x.imageKey)))]);
+  const projects = p.projects.slice(0, PASTELS.length);
+  const [avatar, images] = await Promise.all([assetUrl(p.user.avatarKey), Promise.all(projects.map((x) => assetUrl(x.imageKey)))]);
   const institution = p.college?.name ?? p.collegeName;
   const links = profileLinks(p).filter((l) => l.url);
   const skills = p.skillDetails.length ? p.skillDetails : p.skills.map((name) => ({ name, level: null }));
@@ -69,7 +73,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
   const on = (d: Date | null) => (d ? formatDate(d, "MMM yyyy") : null);
   const line = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
   // An internship completed on Logixa is already one of these: completing it adds an experience.
-  const roles = p.experiences.map((x) => ({ key: x.id, title: x.title, text: x.description, sub: line(x.company, x.kind === "INTERNSHIP" ? "Internship" : null, x.location, [on(x.startDate), x.current ? "Present" : on(x.endDate)].filter(Boolean).join(" – ")) }));
+  const roles = p.experiences.map((x) => ({ key: x.id, title: x.title, sub: line(x.company, x.kind === "INTERNSHIP" ? "Internship" : null, x.location, [on(x.startDate), x.current ? "Present" : on(x.endDate)].filter(Boolean).join(" – ")) }));
   const certificates = [
     ...p.certifications.map((x) => ({ key: x.id, icon: Award, title: x.name, at: x.issuedOn, sub: line(x.issuer, on(x.issuedOn)), href: webUrl(x.credentialUrl) })),
     ...p.eventRegs.map((x) => ({ key: x.id, icon: GraduationCap, title: x.event.title, at: x.certificateIssuedAt, sub: line(x.event.org.name, on(x.certificateIssuedAt)), href: null })),
@@ -157,7 +161,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
           <section aria-labelledby="experience" className="panel p-5 sm:p-7">
             <Heading icon={Briefcase} id="experience">Experience</Heading>
             {roles.length === 0 ? <Nothing>No experience added yet.</Nothing> : (
-              <ul className="space-y-5">{roles.map((x) => <Entry key={x.key} icon={Briefcase} title={x.title} sub={x.sub}>{x.text}</Entry>)}</ul>
+              <ul className="space-y-5">{roles.map((x) => <Entry key={x.key} icon={Briefcase} title={x.title} sub={x.sub} />)}</ul>
             )}
           </section>
 
@@ -165,14 +169,14 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
             <Heading icon={FolderKanban} id="projects">Projects</Heading>
             {p.projects.length === 0 ? <Nothing>No projects added yet.</Nothing> : (
               <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
-                {p.projects.map((x, i) => (
-                  <li key={x.id} className="flex flex-col overflow-hidden rounded-2xl border bg-card">
+                {projects.map((x, i) => (
+                  <li key={x.id} className={cn("flex flex-col overflow-hidden rounded-2xl", PASTELS[i])}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {images[i] && <img src={images[i]!} alt="" className="h-40 w-full object-cover" />}
                     <div className="flex flex-1 flex-col p-4 sm:p-5">
                       <h3 className="break-words font-medium">{x.title}</h3>
-                      {x.description && <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground">{x.description}</p>}
-                      {x.skills.length > 0 && <ul aria-label="Skills used" className="mt-3 flex flex-wrap gap-1.5">{x.skills.map((s) => <li key={s} className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">{s}</li>)}</ul>}
+                      {x.description && <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-foreground/75">{x.description}</p>}
+                      {x.skills.length > 0 && <ul aria-label="Skills used" className="mt-3 flex flex-wrap gap-1.5">{x.skills.map((s) => <li key={s} className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-medium">{s}</li>)}</ul>}
                       {(webUrl(x.githubUrl) || webUrl(x.liveUrl)) && (
                         <div className="mt-auto flex flex-wrap gap-4 pt-4 text-sm font-medium text-primary">
                           {webUrl(x.githubUrl) && <a href={webUrl(x.githubUrl)!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline"><Code2 aria-hidden="true" className="h-4 w-4" /> Code</a>}

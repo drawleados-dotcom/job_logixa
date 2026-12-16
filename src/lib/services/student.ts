@@ -400,7 +400,7 @@ export async function getPublicProfile(slug: string) {
       projects: { where: { published: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, title: true, description: true, imageKey: true, githubUrl: true, liveUrl: true, skills: true } },
       certifications: { orderBy: { issuedOn: "desc" }, select: { id: true, name: true, issuer: true, issuedOn: true, credentialUrl: true } },
       achievements: { orderBy: { date: "desc" }, select: { id: true, title: true, description: true, date: true } },
-      experiences: { orderBy: { startDate: "desc" }, select: { id: true, kind: true, title: true, company: true, location: true, startDate: true, endDate: true, current: true, description: true } },
+      experiences: { orderBy: { startDate: "desc" }, select: { id: true, kind: true, title: true, company: true, location: true, startDate: true, endDate: true, current: true } },
       eventRegs: { where: { certificateIssuedAt: { not: null } }, orderBy: { certificateIssuedAt: "desc" }, select: { id: true, certificateIssuedAt: true, event: { select: { title: true, org: { select: { name: true } } } } } },
     },
   });

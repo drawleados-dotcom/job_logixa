@@ -163,7 +163,8 @@ describe("Public profile link", () => {
     await db.certification.create({ data: { studentId, name: "AWS Cloud Practitioner", issuer: "Amazon" } });
     await db.achievement.create({ data: { studentId, title: "Hackathon winner", description: "First of 80 teams" } });
     const p = (await getPublicProfile(await setProfilePublic(student, true)))!;
-    expect(p.experiences[0]).toMatchObject({ title: "Web intern", company: "Nimbus Labs", description: "Built a dashboard." });
+    expect(p.experiences[0]).toMatchObject({ title: "Web intern", company: "Nimbus Labs" });
+    expect(p.experiences[0]).not.toHaveProperty("description");
     expect(p.projects.map((x) => x.title)).toContain("Campus map");
     expect(p.projects.map((x) => x.title)).not.toContain("Secret");
     expect(p.certifications).toMatchObject([{ name: "AWS Cloud Practitioner", issuer: "Amazon" }]);
