@@ -129,8 +129,8 @@ export const ACCOUNT_MENU: Record<Portal, NavItem[][]> = {
   admin: [], // keeps the single "Account settings" link
 };
 
-export const SEARCH_TARGET: Record<Portal, { href: string; placeholder: string }> = {
-  student: { href: "/student/jobs", placeholder: "Search jobs, companies, skills…" },
+/** The top bar search of each portal; students have none. */
+export const SEARCH_TARGET: Record<Exclude<Portal, "student">, { href: string; placeholder: string }> = {
   company: { href: "/company/candidates", placeholder: "Search candidates…" },
   college: { href: "/college/students", placeholder: "Search students…" },
   admin: { href: "/admin/users", placeholder: "Search users…" },

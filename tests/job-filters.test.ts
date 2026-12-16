@@ -42,7 +42,7 @@ describe("Find Jobs filters", () => {
       expect(recommended.items.map((j) => j.id)).not.toContain(senior);
       expect(recommended.items.every((j) => j.eligibility.eligible)).toBe(true);
       expect(recommended.total).toBe(recommended.items.length);
-      // Searching (the header search uses the "all" view) shows it, marked not eligible.
+      // Searching (a keyword search uses the "all" view) shows it, marked not eligible.
       const searched = (await searchJobs(student, { view: "all", q: "Senior Software" })).items;
       expect(searched.map((j) => j.id)).toEqual([senior]);
       expect(searched[0]!.eligibility).toEqual({ eligible: false, reasons: ["Minimum CGPA 9"], brief: ["Min CGPA 9"] });

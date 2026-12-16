@@ -17,14 +17,14 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const actor = await getActor();
   // Find Jobs opens on Recommended for you: every open job the student is eligible for. A search (the
-  // keyword and city bars here, or the header) and saved jobs list all open jobs, with no tab picked,
+  // keyword and city bars here, a saved search or a link) and saved jobs list all open jobs, with no tab picked,
   // and mark the ones the student is not eligible for. Recommended leaves out the jobs the student has applied to or withdrawn from; those
   // are under Applied jobs and Withdrawn jobs.
   const filterKeys = ["location", "salaryMin", "stipendMin", "mode", "type", "experience"];
   // The dropdowns on this page send the tab they were used on. A location or experience without one
   // comes from a search, which lists every job like a keyword does.
-  const headerSearch = !sp.view && filterKeys.some((k) => sp[k]);
-  const searching = headerSearch || Object.entries(sp).some(([k, v]) => !["page", "sort", "view", ...filterKeys].includes(k) && v);
+  const barSearch = !sp.view && filterKeys.some((k) => sp[k]);
+  const searching = barSearch || Object.entries(sp).some(([k, v]) => !["page", "sort", "view", ...filterKeys].includes(k) && v);
   const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? (searching ? "all" : "recommended") }), listSavedSearches(actor)]);
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
   // Recommended without preferences falls back to all open jobs, but its tab stays picked.

@@ -15,7 +15,6 @@ import { ACCOUNT_MENU, NAV, SEARCH_TARGET, type Portal } from "./nav";
 import { listNotificationsAction, logoutAction, markNotificationsReadAction } from "@/server/actions/common";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { CompletionRing } from "./completion-ring";
-import { JobSearch, JobSearchTrigger } from "./job-search";
 
 /** Round white buttons in the top bar (notifications). */
 const TOP_ICON = "relative h-12 w-12 rounded-full bg-card text-foreground shadow-sm ring-1 ring-black/[0.04] hover:bg-muted [&_svg]:size-[18px]";
@@ -159,7 +158,7 @@ function Notifications({ initialUnread, className }: { initialUnread: number; cl
   );
 }
 
-function HeaderSearch({ portal }: { portal: Portal }) {
+function HeaderSearch({ portal }: { portal: keyof typeof SEARCH_TARGET }) {
   const search = SEARCH_TARGET[portal];
   return (
     <form action={search.href} role="search" className="relative hidden sm:block">
@@ -229,10 +228,10 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
   const student = portal === "student";
   const sub = student ? "Student" : user.orgName ?? user.roleLabel;
 
-  // Search pill | notifications | account pill (saved jobs are in the sidebar)
+  // Search (not for students: Find Jobs has its own filters) | notifications | account pill
   const actions = (
     <div className="ml-auto flex min-w-0 items-center gap-2">
-      {student ? <JobSearchTrigger className="w-12 sm:w-64 xl:w-80" /> : <HeaderSearch portal={portal} />}
+      {portal !== "student" && <HeaderSearch portal={portal} />}
       <Notifications initialUnread={unread} className={TOP_ICON} />
       <AccountMenu portal={portal} user={user} />
     </div>
@@ -262,18 +261,11 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 bg-background/85 backdrop-blur-md">
-          {/* The students' full job search opens inside this bar. */}
-          {(() => {
-            const bar = (
-              <>
-                <button className={cn(TOP_ICON, "flex shrink-0 items-center justify-center lg:hidden")} onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu /></button>
-                <div className="lg:hidden"><Logo href={`/${portal}`} className="hidden sm:flex" /></div>
-                {actions}
-              </>
-            );
-            const cls = "mx-auto flex h-20 w-full max-w-[1440px] items-center gap-3 px-4 md:px-6 lg:pl-4";
-            return student ? <JobSearch href={SEARCH_TARGET.student.href} className={cls}>{bar}</JobSearch> : <div className={cls}>{bar}</div>;
-          })()}
+          <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center gap-3 px-4 md:px-6 lg:pl-4">
+            <button className={cn(TOP_ICON, "flex shrink-0 items-center justify-center lg:hidden")} onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu /></button>
+            <div className="lg:hidden"><Logo href={`/${portal}`} className="hidden sm:flex" /></div>
+            {actions}
+          </div>
         </header>
         {banner && <div className="mx-auto w-full max-w-[1440px] space-y-2 px-4 pb-2 md:px-6 lg:pl-4">{banner}</div>}
         <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 pt-3 md:px-6 lg:pl-4">{children}</main>
