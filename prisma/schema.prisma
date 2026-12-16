@@ -587,7 +587,7 @@ model StudentProfile {
   country              String?
   linkedinUrl          String?
   githubUrl            String?
-  facebookUrl          String?
+  facebookUrl          String? // no longer asked for or shown; kept for the links already saved
   websiteUrl           String? // own website or portfolio. HackerRank and LeetCode links are in codingProfiles
   // college link
   collegeId            String?

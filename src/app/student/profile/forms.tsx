@@ -74,13 +74,13 @@ export function PersonalForm({ p }: { p: any }) {
   );
 }
 
-/** GitHub, HackerRank, LeetCode, LinkedIn, Facebook and a portfolio. */
+/** GitHub, HackerRank, LeetCode, LinkedIn and a portfolio. */
 export function LinksForm({ p }: { p: any }) {
   const close = useCloseDialog();
   const { form, onSubmit, pending } = useActionForm(personalSchema, savePersonal, {
     defaultValues: {
       githubUrl: s(p.githubUrl), hackerrankUrl: s(codingLink(p.codingProfiles, "HackerRank")), leetcodeUrl: s(codingLink(p.codingProfiles, "LeetCode")),
-      linkedinUrl: s(p.linkedinUrl), facebookUrl: s(p.facebookUrl), websiteUrl: s(p.websiteUrl),
+      linkedinUrl: s(p.linkedinUrl), websiteUrl: s(p.websiteUrl),
     } as never,
     onSuccess: close,
   });
@@ -90,8 +90,7 @@ export function LinksForm({ p }: { p: any }) {
       <FInput form={form} name="hackerrankUrl" label="HackerRank" type="url" placeholder="https://www.hackerrank.com/profile/your-name" />
       <FInput form={form} name="leetcodeUrl" label="LeetCode" type="url" placeholder="https://leetcode.com/u/your-name" />
       <FInput form={form} name="linkedinUrl" label="LinkedIn" required type="url" placeholder="https://linkedin.com/in/your-name" />
-      <FInput form={form} name="facebookUrl" label="Facebook" type="url" placeholder="https://facebook.com/your-name" />
-      <FInput form={form} name="websiteUrl" label="Portfolio" type="url" placeholder="https://your-site.com" />
+      <FInput form={form} name="websiteUrl" label="Portfolio" type="url" placeholder="https://your-site.com" className="sm:col-span-2" />
       <Actions pending={pending} />
     </form>
   );

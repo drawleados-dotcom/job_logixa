@@ -80,12 +80,11 @@ describe("Profile strength", () => {
     expect(strength(full).sections.map((s) => s.id)).toEqual(["personal", "academic", "skills", "experience", "projects", "links"]);
   });
 
-  it("links: LinkedIn is required; GitHub, Facebook and a portfolio are optional but must be valid", () => {
+  it("links: LinkedIn is required; GitHub and a portfolio are optional but must be valid", () => {
     expect(section({ ...full, linkedinUrl: null }, "links")).toMatchObject({ done: false, missing: ["LinkedIn profile"] });
     expect(section({ ...full, linkedinUrl: "https://linkedin.com/company/acme" }, "links").done).toBe(false);
     expect(section({ ...full, githubUrl: "https://gitlab.com/asha" }, "links")).toMatchObject({ done: false, missing: ["A valid GitHub link"] });
-    expect(section({ ...full, facebookUrl: "https://example.com/asha" }, "links")).toMatchObject({ done: false, missing: ["A valid Facebook link"] });
-    expect(section({ ...full, githubUrl: "https://github.com/asha", facebookUrl: "https://www.facebook.com/asha", websiteUrl: "https://asha.dev" }, "links").done).toBe(true);
+    expect(section({ ...full, githubUrl: "https://github.com/asha", websiteUrl: "https://asha.dev" }, "links").done).toBe(true);
   });
 
   // Scenario 10

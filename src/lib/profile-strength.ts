@@ -37,7 +37,7 @@ export type StrengthInput = {
   skills: string[]; skillDetails: { name: string }[];
   experiences: Experience[]; fresher?: boolean | null;
   projects: Project[];
-  linkedinUrl?: string | null; githubUrl?: string | null; facebookUrl?: string | null; websiteUrl?: string | null;
+  linkedinUrl?: string | null; githubUrl?: string | null; websiteUrl?: string | null;
 };
 
 /** done: 100% (green). incomplete: below 100% (red). */
@@ -69,9 +69,6 @@ export const onHost = (v: string, host: string) => {
 export const isLinkedInUrl = (v: string) => isHttpUrl(v) && onHost(v, "linkedin.com") && /^\/in\/[^/]+/i.test(new URL(v).pathname);
 /** A GitHub profile or repository URL. */
 export const isGitHubUrl = (v: string) => isHttpUrl(v) && onHost(v, "github.com") && new URL(v).pathname.replace(/\//g, "").length > 0;
-
-/** A Facebook profile or page URL. */
-export const isFacebookUrl = (v: string) => isHttpUrl(v) && (onHost(v, "facebook.com") || onHost(v, "fb.com")) && new URL(v).pathname.replace(/\//g, "").length > 0;
 
 /** The inputs of one experience entry that count: End date doesn't apply while working there; "What you did" is optional. */
 export function experienceInputs(e: Experience): [string, boolean][] {
@@ -151,12 +148,11 @@ export function profileStrength(p: StrengthInput): { percent: number; sections: 
   const complete = best.filter((inputs) => inputs.every(([, ok]) => ok)).length;
   if (!projects.done) projects.missing = [complete === 0 && p.projects.length === 0 ? `${MIN_PROJECTS} projects` : `Complete ${MIN_PROJECTS - complete} more project${MIN_PROJECTS - complete === 1 ? "" : "s"}`];
 
-  // LinkedIn is the required link. GitHub, Facebook and a portfolio are optional: an invalid one counts as an
+  // LinkedIn is the required link. GitHub and a portfolio are optional: an invalid one counts as an
   // input to fix. HackerRank and LeetCode links are optional and checked when they are saved.
   const links = section("links", [
     ["LinkedIn profile", !!p.linkedinUrl && isLinkedInUrl(p.linkedinUrl)],
     ...(p.githubUrl && !isGitHubUrl(p.githubUrl) ? [["A valid GitHub link", false] as [string, boolean]] : []),
-    ...(p.facebookUrl && !isFacebookUrl(p.facebookUrl) ? [["A valid Facebook link", false] as [string, boolean]] : []),
     ...(p.websiteUrl && !isHttpUrl(p.websiteUrl) ? [["A valid portfolio link", false] as [string, boolean]] : []),
   ]);
 

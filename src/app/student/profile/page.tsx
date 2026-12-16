@@ -285,7 +285,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <Section id="links" title="Links" description="Your LinkedIn profile is required; the others are optional. Added links show in colour on your profile card." action={<EditDialog title="Links" add={addedLinks.length === 0} section="links"><LinksForm p={plain} /></EditDialog>}>
               <ul className="grid gap-3 sm:grid-cols-2">
                 {links.map(({ id, label, url }) => (
-                  <li key={id} className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3">
+                  <li key={id} className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3 sm:last:odd:col-span-2">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card"><LinkIcon id={id} className="h-[18px] w-[18px]" /></span>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs text-muted-foreground">{label}</div>

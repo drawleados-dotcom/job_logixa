@@ -94,7 +94,6 @@ describe("Profile sections", () => {
     await expect(updatePersonal(student, { githubUrl: "github.com/priya" })).rejects.toThrow();
     await expect(updatePersonal(student, { githubUrl: "https://gitlab.com/priya" })).rejects.toThrow(/GitHub/);
     await expect(updatePersonal(student, { linkedinUrl: "https://example.com/in/priya" })).rejects.toThrow(/LinkedIn/);
-    await expect(updatePersonal(student, { facebookUrl: "https://example.com/priya" })).rejects.toThrow(/Facebook/);
     await expect(updatePersonal(student, { hackerrankUrl: "https://leetcode.com/u/priya" })).rejects.toThrow(/HackerRank/);
     await expect(updatePersonal(student, { leetcodeUrl: "https://leetcode.com/problems/two-sum" })).rejects.toThrow(/LeetCode/);
     await expect(updatePersonal(student, { websiteUrl: "javascript:alert(1)" })).rejects.toThrow();
@@ -103,9 +102,8 @@ describe("Profile sections", () => {
   it("keeps HackerRank and LeetCode links in the coding profiles", async () => {
     await db.studentProfile.update({ where: { id: student.studentId! }, data: { codingProfiles: { set: [{ platform: "LeetCode", handle: "priya", url: null, rating: 1850 }, { platform: "Codeforces", handle: "priya_cf", url: null, rating: null }] } } });
     // The same username keeps its rating, other platforms are untouched, and a new one is added
-    await updatePersonal(student, { leetcodeUrl: "https://leetcode.com/u/priya/", hackerrankUrl: "https://www.hackerrank.com/profile/priya_hr", facebookUrl: "https://facebook.com/priya" });
+    await updatePersonal(student, { leetcodeUrl: "https://leetcode.com/u/priya/", hackerrankUrl: "https://www.hackerrank.com/profile/priya_hr" });
     let p = await profile();
-    expect(p.facebookUrl).toBe("https://facebook.com/priya");
     expect(p.codingProfiles).toEqual([
       { platform: "LeetCode", handle: "priya", url: "https://leetcode.com/u/priya/", rating: 1850 },
       { platform: "Codeforces", handle: "priya_cf", url: null, rating: null },

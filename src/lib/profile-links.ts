@@ -1,4 +1,4 @@
-import { isFacebookUrl, isGitHubUrl, isHttpUrl, isLinkedInUrl, onHost } from "./profile-strength";
+import { isGitHubUrl, isHttpUrl, isLinkedInUrl, onHost } from "./profile-strength";
 
 /** A coding platform's public profile page for a username. */
 export const CODING_URL: Record<string, (h: string) => string> = {
@@ -50,12 +50,12 @@ export function withCodingLink(profiles: Coding[], platform: CodingLinkPlatform,
   return old ? profiles.map((x, n) => (n === i ? next : x)) : [...profiles, next];
 }
 
-export type ProfileLinkId = "github" | "hackerrank" | "leetcode" | "linkedin" | "facebook" | "portfolio";
+export type ProfileLinkId = "github" | "hackerrank" | "leetcode" | "linkedin" | "portfolio";
 export type ProfileLink = { id: ProfileLinkId; label: string; url: string | null };
 
-/** The six profile links in display order; one that is missing or not valid has no url. Portfolio falls back to the published Logixa one. */
+/** The five profile links in display order; one that is missing or not valid has no url. Portfolio falls back to the published Logixa one. */
 export function profileLinks(p: {
-  githubUrl?: string | null; linkedinUrl?: string | null; facebookUrl?: string | null; websiteUrl?: string | null;
+  githubUrl?: string | null; linkedinUrl?: string | null; websiteUrl?: string | null;
   codingProfiles: Coding[]; portfolioPublished?: boolean; portfolioSlug?: string | null;
 }): ProfileLink[] {
   const valid = (v: string | null | undefined, ok: (v: string) => boolean) => (v && ok(v) ? v : null);
@@ -64,7 +64,6 @@ export function profileLinks(p: {
     { id: "hackerrank", label: "HackerRank", url: codingLink(p.codingProfiles, "HackerRank") },
     { id: "leetcode", label: "LeetCode", url: codingLink(p.codingProfiles, "LeetCode") },
     { id: "linkedin", label: "LinkedIn", url: valid(p.linkedinUrl, isLinkedInUrl) },
-    { id: "facebook", label: "Facebook", url: valid(p.facebookUrl, isFacebookUrl) },
     { id: "portfolio", label: "Portfolio", url: valid(p.websiteUrl, isHttpUrl) ?? (p.portfolioPublished && p.portfolioSlug ? `/p/${p.portfolioSlug}` : null) },
   ];
 }

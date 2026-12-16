@@ -31,7 +31,7 @@ export function ProfileCard({ p, name, avatar, plain, linksHref, className }: {
           <h2 className="break-words font-display text-[1.9rem] font-medium leading-[1.1] tracking-tight">{name}</h2>
           {who && <p className="mt-1 text-xs text-muted-foreground">{who}</p>}
           {p.degree && <span className="mt-3 w-fit max-w-full truncate rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm">{p.degree}{p.branch ? ` · ${p.branch}` : ""}</span>}
-          {/* All six sites: the student's links in colour, the others greyed out and opening the Links form. */}
+          {/* All five sites: the student's links in colour, the others greyed out and opening the Links form. */}
           <ul aria-label="Links" className="mt-3 flex flex-wrap gap-2">
             {links.map(({ id, label, url }) => (
               <li key={id}>
