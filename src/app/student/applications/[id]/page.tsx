@@ -21,7 +21,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
   const canWithdraw = !["HIRED", "WITHDRAWN", "REJECTED"].includes(app.stage);
   return (
     <>
-      <PageHeader title={app.job.title} description={app.job.org.name} back={{ href: "/student/applications", label: "My applications" }}
+      <PageHeader title={app.job.title} description={app.job.org.name} back={{ href: "/student/applications", label: "My Applications" }}
         actions={<><StatusBadge status={studentStage} className="text-sm" /><Button asChild variant="outline"><Link href={`/student/inbox/${app.id}`}><MessageSquare /> Message employer</Link></Button>{canWithdraw && <WithdrawButton id={app.id} />}</>} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

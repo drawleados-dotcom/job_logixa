@@ -70,11 +70,20 @@ function bucketSeries(seriesRows: Record<string, Date[]>, from: Date, to: Date) 
 
 // ───────── Student ─────────
 
+const SIGN_INS = ["user.login", "user.demo_login", "user.invite_accepted"];
+const FIRST_VISIT_MS = 12 * 60 * 60_000;
+
+/** True from sign-up (or accepting an invite) until they sign in again, or for 12 hours if they stay signed in. */
+export async function isFirstVisit(userId: string) {
+  const signIns = await db.auditLog.findMany({ where: { actorId: userId, action: { in: SIGN_INS } }, orderBy: { createdAt: "asc" }, take: 2, select: { createdAt: true } });
+  return signIns.length === 1 && Date.now() - signIns[0]!.createdAt.getTime() < FIRST_VISIT_MS;
+}
+
 /** Everything on the student dashboard. Each tile shows the first few; the page behind it has the rest. */
 export async function studentDashboard(actor: Actor | null) {
   const { actor: a, studentId } = requireStudent(actor);
   const now = new Date();
-  const [apps, upcoming, offers, completion, jobs, saved, resumes, recent, announcements, student] = await Promise.all([
+  const [apps, upcoming, offers, completion, jobs, saved, resumes, recent, announcements, student, firstVisit] = await Promise.all([
     db.application.findMany({
       where: { studentId },
       orderBy: { stageChangedAt: "desc" },
@@ -96,6 +105,7 @@ export async function studentDashboard(actor: Actor | null) {
     db.notification.findMany({ where: { userId: a.id, type: { not: "announcement" } }, orderBy: { createdAt: "desc" }, take: 4, select: { id: true, title: true, body: true, link: true, readAt: true, createdAt: true } }),
     studentAnnouncements(actor, 3),
     db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { placementStatus: true, skills: true, skillDetails: true } }),
+    isFirstVisit(a.id),
   ]);
   const applications = apps.map(({ history: _, ...x }) => ({ ...x, studentStage: toStudentStage(x.stage, x.interviews.length > 0) }));
   // From the stage history, so an application rejected or withdrawn later still counts for the steps it reached.
@@ -104,6 +114,8 @@ export async function studentDashboard(actor: Actor | null) {
   const split = { review: 0, shortlisted: 0, interview: 0, selected: 0, closed: 0 };
   for (const x of applications) split[SPLIT[x.studentStage]]++;
   return {
+    /** Greets a new student with "Welcome", everyone else with "Welcome back". */
+    firstVisit,
     completion,
     total: apps.length,
     split,

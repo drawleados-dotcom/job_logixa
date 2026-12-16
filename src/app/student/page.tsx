@@ -83,16 +83,19 @@ export default async function StudentDashboard() {
     { label: "Hired", value: d.journey.hired, href: "/student/offers" },
   ];
 
+  const first = actor.name.trim().split(/\s+/)[0]!;
+  const name = first.charAt(0).toUpperCase() + first.slice(1);
+
   return (
     <>
-      <PageHeader title={`Welcome, ${actor.name.split(" ")[0]}`} crumb="Dashboard" description="Your job hunt at a glance."
+      <PageHeader title={d.firstVisit ? `Welcome, ${name}` : `Welcome back, ${name}!`} crumb="Career Dashboard" description="Stay connected with opportunities that match your skills and aspirations."
         actions={<Button asChild><Link href="/student/jobs"><Search /> Find jobs</Link></Button>} />
       {!actor.phoneVerified && <VerifyMobile />}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-12">
         <ProfileCard p={p} name={actor.name} avatar={avatar} plain={JSON.parse(JSON.stringify({ ...p, name: actor.name }))} linksHref="/student/profile#links" className="xl:col-span-5 2xl:col-span-4" />
 
-        <Tile title="Eligible jobs" icon={Sparkles} count={d.jobs.total} href="/student/jobs" linkLabel="See all eligible jobs" className="md:col-span-2 xl:col-span-7 2xl:col-span-8">
+        <Tile title="Recommended jobs" icon={Sparkles} count={d.jobs.total} href="/student/jobs" linkLabel="See all recommended jobs" className="md:col-span-2 xl:col-span-7 2xl:col-span-8">
           {jobs.length === 0 ? (
             <Empty href="/student/profile#preferences" action="Edit job preferences">No open jobs you&apos;re eligible for right now. Adding roles and skills to your preferences can bring up more.</Empty>
           ) : (
@@ -117,7 +120,7 @@ export default async function StudentDashboard() {
           )}
         </Tile>
 
-        <Tile title="My applications" icon={ClipboardList} href="/student/applications" linkLabel="See all applications" dark className="xl:col-span-6">
+        <Tile title="My Applications" icon={ClipboardList} href="/student/applications" linkLabel="See all applications" dark className="xl:col-span-6">
           {d.total === 0 ? (
             <Empty dark href="/student/jobs" action="Find jobs">Apply to a job and follow every step here.</Empty>
           ) : (
@@ -144,7 +147,7 @@ export default async function StudentDashboard() {
           )}
         </Tile>
 
-        <Tile title="Upcoming interviews" icon={CalendarClock} count={d.upcomingInterviews.length} href="/student/interviews" linkLabel="See all interviews" className="md:col-span-2 xl:col-span-6">
+        <Tile title="Upcoming Interviews" icon={CalendarClock} count={d.upcomingInterviews.length} href="/student/interviews" linkLabel="See all interviews" className="md:col-span-2 xl:col-span-6">
           {d.upcomingInterviews.length === 0 ? (
             <Empty>No interviews scheduled. When an employer sets one up, the time and link appear here.</Empty>
           ) : (

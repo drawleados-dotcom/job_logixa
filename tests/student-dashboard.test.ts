@@ -58,6 +58,22 @@ describe("Student dashboard", () => {
     expect(d.announcements.map((a) => a.title)).toEqual(["Welcome"]);
   });
 
+  it("greets as a first visit until the next sign-in, or for 12 hours after the first one", async () => {
+    const signIn = (action: string, hoursAgo: number) => db.auditLog.create({ data: { actorId: rahul.id, action, entityType: "User", entityId: rahul.id, createdAt: new Date(Date.now() - hoursAgo * 3600_000) } });
+    const firstVisit = async () => (await studentDashboard(rahul)).firstVisit;
+    await db.auditLog.deleteMany({ where: { actorId: rahul.id } });
+    await signIn("user.login", 1);
+    expect(await firstVisit()).toBe(true);
+    await signIn("user.login", 0); // signed in again
+    expect(await firstVisit()).toBe(false);
+    await db.auditLog.deleteMany({ where: { actorId: rahul.id } });
+    await signIn("user.invite_accepted", 11); // came through a college's invite
+    expect(await firstVisit()).toBe(true);
+    await db.auditLog.deleteMany({ where: { actorId: rahul.id } });
+    await signIn("user.login", 13); // still signed in the next day
+    expect(await firstVisit()).toBe(false);
+  });
+
   it("never shows another student's data", async () => {
     await toggleSaveJob(priya, jobs.open!);
     const d = await studentDashboard(rahul);
