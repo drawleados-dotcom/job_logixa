@@ -158,8 +158,9 @@ function Notifications({ initialUnread, className }: { initialUnread: number; cl
   );
 }
 
-function HeaderSearch({ portal }: { portal: keyof typeof SEARCH_TARGET }) {
+function HeaderSearch({ portal }: { portal: Portal }) {
   const search = SEARCH_TARGET[portal];
+  if (!search) return null;
   return (
     <form action={search.href} role="search" className="relative hidden sm:block">
       <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
@@ -228,10 +229,10 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
   const student = portal === "student";
   const sub = student ? "Student" : user.orgName ?? user.roleLabel;
 
-  // Search (not for students: Find Jobs has its own filters) | notifications | account pill
+  // Search (where the portal has one) | notifications | account pill
   const actions = (
     <div className="ml-auto flex min-w-0 items-center gap-2">
-      {portal !== "student" && <HeaderSearch portal={portal} />}
+      <HeaderSearch portal={portal} />
       <Notifications initialUnread={unread} className={TOP_ICON} />
       <AccountMenu portal={portal} user={user} />
     </div>
