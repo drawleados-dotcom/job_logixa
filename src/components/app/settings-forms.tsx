@@ -24,7 +24,7 @@ function SetPasswordForm() {
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <p className="text-sm text-muted-foreground">You sign in with a connected account. Add a password to also sign in with your email.</p>
       <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" checkOnBlur />
-      <PasswordRules form={form} />
+      <PasswordRules />
       <FInput form={form} name="confirm" label="Confirm password" type="password" autoComplete="new-password" />
       <Button type="submit" loading={pending}>Set password</Button>
     </form>
@@ -36,7 +36,7 @@ function ChangePasswordForm() {
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <FInput form={form} name="current" label="Current password" type="password" autoComplete="current-password" />
       <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" checkOnBlur />
-      <PasswordRules form={form} />
+      <PasswordRules />
       <FInput form={form} name="confirm" label="Confirm new password" type="password" autoComplete="new-password" />
       <Button type="submit" loading={pending}>Update password</Button>
     </form>

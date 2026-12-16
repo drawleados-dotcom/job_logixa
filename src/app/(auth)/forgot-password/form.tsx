@@ -98,7 +98,7 @@ function PhoneReset({ config }: { config: FirebaseWebConfig }) {
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <p className="rounded-xl border bg-muted/40 p-3 text-sm">Choose a new password for <b>{verified.email}</b>. You&apos;ll be signed out on every device.</p>
         <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" checkOnBlur />
-        <PasswordRules form={form} />
+        <PasswordRules />
         <FInput form={form} name="confirm" label="Confirm password" type="password" autoComplete="new-password" />
         <Button type="submit" className="w-full" loading={saving}>Update password</Button>
       </form>

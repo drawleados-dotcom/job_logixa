@@ -17,7 +17,7 @@ export function InviteForm({ token, kind, defaultName }: { token: string; kind: 
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <FInput form={form} name="name" label="Full name" />
       <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" checkOnBlur />
-      <PasswordRules form={form} />
+      <PasswordRules />
       <FInput form={form} name="confirm" label="Confirm password" type="password" autoComplete="new-password" />
       <Button type="submit" className="w-full" loading={pending}>Accept & continue</Button>
     </form>
