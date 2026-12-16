@@ -23,7 +23,7 @@ export type ResumeData = {
 
 const BLACK = "#000000", WHITE = "#ffffff", NAVY = "#01216f";
 
-/** `accent` colours the headings and their rule. */
+/** `accent` colours the headings and the lines between sections. */
 type Theme = { header: "split" | "band"; accent: string };
 const THEMES: Record<ResumeTemplateId, Theme> = {
   classic: { header: "split", accent: BLACK },
@@ -88,6 +88,7 @@ class ResumeWriter {
   private readonly glyphs: Set<number>;
   /** Word widths at size 1. Measuring is slow, and wrapping needs the width of every word. */
   private readonly words = new Map<string, number>();
+  private sections = 0;
 
   constructor(readonly f: Fonts, readonly t: Theme) {
     this.glyphs = new Set(f.regular.getCharacterSet());
@@ -193,14 +194,16 @@ class ResumeWriter {
       this.y -= gap;
     }
   }
+  /** A section's heading, with a line above it that separates it from the section before. */
   heading(t: string) {
-    this.y -= 12;
-    this.ensure(48); // keep a heading with at least the first lines of its section
-    this.y -= 11;
+    if (this.sections++ > 0) {
+      // Keep a heading with at least the first lines of its section. A new page needs no line at its top.
+      if (this.y - 72 < 48) { this.newPage(); this.y += 12; }
+      else { this.y -= 10; this.divider(); this.y -= 2; }
+    }
+    this.y -= 23;
     this.draw(t.toUpperCase(), this.left, this.y, { font: "bold", size: 11, color: this.t.accent });
-    this.y -= 5;
-    this.divider();
-    this.y -= 7;
+    this.y -= 8;
   }
 
   /** Email, phone, address and links, without the https:// that only takes up room. */

@@ -29,6 +29,17 @@ describe.each(RESUME_TEMPLATE_IDS)("%s template", (template) => {
     expect(report.contact).toMatchObject({ email: "rahul@student.test" });
   });
 
+  it("has a line between sections, and none between a heading and its details", async () => {
+    const [page] = await layoutResume(resume(), template);
+    const y = (text: string) => page!.find((o) => o.kind === "text" && o.text === text)!.y;
+    const lines = page!.flatMap((o) => (o.kind === "rect" && o.height < 2 ? [o.y] : []));
+    const between = (top: number, bottom: number) => lines.filter((l) => l < top && l > bottom).length;
+    expect(between(y("SKILLS"), y("React, TypeScript, SQL"))).toBe(0);
+    expect(between(y("React, TypeScript, SQL"), y("EXPERIENCE"))).toBe(1);
+    const headings = ["SUMMARY", "SKILLS", "EXPERIENCE", "PROJECTS", "EDUCATION", "CERTIFICATIONS", "ACHIEVEMENTS"].map(y);
+    for (let i = 1; i < headings.length; i++) expect(between(headings[i - 1]!, headings[i]!)).toBe(1);
+  });
+
   it("keeps everything on the page, over several pages", async () => {
     const long = `https://example.com/${"a".repeat(300)}`;
     const layout = await layoutResume(resume({
