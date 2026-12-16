@@ -4,8 +4,8 @@ import { pay } from "@/components/site/job-card";
 const job = { employmentType: "FULL_TIME", stipend: null, salaryMin: null, salaryMax: null, currency: "INR", salaryPeriod: "YEAR" };
 
 describe("job pay label", () => {
-  it("says Not Disclosed when the salary is blank or 0", () => {
-    for (const salaryMin of [null, 0]) for (const salaryMax of [null, 0]) expect(pay({ ...job, salaryMin, salaryMax })).toBe("Not Disclosed");
+  it("says Salary not disclosed when the salary is blank or 0", () => {
+    for (const salaryMin of [null, 0]) for (const salaryMax of [null, 0]) expect(pay({ ...job, salaryMin, salaryMax })).toBe("Salary not disclosed");
   });
 
   it("shows the pay and its period when there is one", () => {
