@@ -1,4 +1,4 @@
-import type { Job, JobStatus, Prisma, StudentProfile } from "@prisma/client";
+import type { ApplicationStage, Job, JobStatus, Prisma, StudentProfile } from "@prisma/client";
 import { db } from "../db";
 import { AppError, ForbiddenError, NotFoundError } from "../errors";
 import { audit, activity } from "../audit";
@@ -9,6 +9,8 @@ import { jobSchema, jobSearchSchema, type JobInput, type JobSearch } from "../va
 import { getSetting } from "./settings";
 import { assertRequisitionAvailable, reserveRequisitionId } from "./requisition";
 import { findJobPage } from "./job-sort";
+import { resumeSkills } from "./resume-ats";
+import { skillsMatch } from "@/lib/ats/resume-skills";
 import { hasPreferences, isRemote, preferenceMatch, skillKey, type JobPreferences, type MatchJob } from "./job-match";
 import { PERIOD_FACTOR } from "./placement-policy";
 
@@ -255,14 +257,31 @@ export function jobEligibility(job: MatchJob & Parameters<typeof checkEligibilit
   return { eligible: reasons.length === 0, reasons, brief, match };
 }
 
+/** The Find Jobs tab an application's job is under. */
+const listOf = (stage: ApplicationStage) => (stage === "WITHDRAWN" ? "withdrawn" : stage === "REJECTED" ? "rejected" : "applied");
+
+/** An eligible job is recommended when the student has at least this share (percent) of the skills it asks for. */
+export const MIN_SKILLS_MATCH = 50;
+
+/**
+ * What Recommended for You matches jobs on: the skills in the student's default resume, or the ones on
+ * their profile when there is no resume or it has no readable text.
+ */
+async function recommendOn(studentId: string, profileSkills: string[]) {
+  const resume = await resumeSkills(studentId);
+  if (resume?.skills.length) return { from: "resume" as const, resume, skills: resume.skills };
+  return { from: profileSkills.length ? ("profile" as const) : null, resume, skills: profileSkills };
+}
+
 export async function searchJobs(actor: Actor | null, raw: Record<string, unknown>) {
   const { studentId } = requireStudent(actor);
   const f = jobSearchSchema.parse(raw);
   const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
   const prefs = hasPreferences(student);
-  // Without preferences there is nothing to rank on, so "recommended" is every job they meet the rules of.
-  const view = f.view === "recommended" && !prefs ? "all" : f.view ?? "all";
-  const mine = view === "applied" || view === "withdrawn";
+  const basis = await recommendOn(studentId, student.skills);
+  // Without skills or preferences there is nothing to rank on, so "recommended" is every job they meet the rules of.
+  const view = f.view === "recommended" && !prefs && !basis.from ? "all" : f.view ?? "all";
+  const mine = view === "applied" || view === "rejected" || view === "withdrawn";
   const filters: Prisma.JobWhereInput[] = [];
   if (f.q) filters.push({ OR: [{ title: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { org: { name: { contains: f.q, mode: "insensitive" } } }, { skills: { has: f.q } }] });
   if (f.company) filters.push({ org: { name: { contains: f.company, mode: "insensitive" } } });
@@ -280,14 +299,14 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   const skip = (f.page - 1) * JOB_PAGE_SIZE;
   const shape = (jobs: Awaited<ReturnType<typeof find>>) => jobs.map((j) => {
     const { match, ...eligibility } = jobEligibility(j, student);
-    return { ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility, application: j.applications[0] ?? null, match };
+    return { ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility, application: j.applications.find((a) => !mine || listOf(a.stage) === view) ?? j.applications[0] ?? null, match, skillsMatch: skillsMatch(j.skills, basis.skills) };
   });
 
-  // Applied / Withdrawn: the student's own applications, newest first, even once the job has closed.
-  const applicationJobs = async (list: "applied" | "withdrawn") => {
+  // Applied / Rejected / Withdrawn: the student's own applications, newest first, even once the job has closed.
+  const applicationJobs = async (list: ReturnType<typeof listOf>) => {
     const apps = await db.application.findMany({
-      where: { studentId, stage: list === "withdrawn" ? "WITHDRAWN" : { not: "WITHDRAWN" } },
-      orderBy: list === "withdrawn" ? [{ withdrawnAt: "desc" }, { appliedAt: "desc" }] : [{ appliedAt: "desc" }],
+      where: { studentId, stage: list === "withdrawn" ? "WITHDRAWN" : list === "rejected" ? "REJECTED" : { notIn: ["WITHDRAWN", "REJECTED"] } },
+      orderBy: list === "withdrawn" ? [{ withdrawnAt: "desc" }, { appliedAt: "desc" }] : list === "rejected" ? [{ stageChangedAt: "desc" }] : [{ appliedAt: "desc" }],
       select: { jobId: true },
     });
     const order = [...new Set(apps.map((a) => a.jobId))];
@@ -295,33 +314,40 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     const ids = new Set(found.filter((j) => !f.eligibleOnly || jobEligibility(j, student).eligible).map((j) => j.id));
     return order.filter((id) => ids.has(id));
   };
-  // All jobs and Recommended leave out jobs the student has applied to or withdrawn from: those have their own lists.
+  // The other lists leave out every job the student has applied to: those are in the three above.
   const openJobs = async () => {
     const where: Prisma.JobWhereInput = { AND: [marketplaceWhere(student), { applications: { none: { studentId } } }, ...filters] };
     return (await db.job.findMany({ where, select: ELIGIBILITY_SELECT, orderBy: { publishedAt: "desc" } }))
-      .map((r) => { const e = jobEligibility(r, student); return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0 }; });
+      .map((r) => { const e = jobEligibility(r, student); const skills = skillsMatch(r.skills, basis.skills)?.percent ?? 0;
+        return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0, skills, recommended: e.eligible && (!basis.from || skills >= MIN_SKILLS_MATCH) }; });
   };
-  const [scored, applied, withdrawn] = await Promise.all([openJobs(), applicationJobs("applied"), applicationJobs("withdrawn")]);
+  const [scored, applied, rejected, withdrawn] = await Promise.all([openJobs(), applicationJobs("applied"), applicationJobs("rejected"), applicationJobs("withdrawn")]);
   /** How many jobs each Find Jobs tab lists with the current search and filters. */
-  const counts = { recommended: scored.filter((r) => r.eligible).length, applied: applied.length, withdrawn: withdrawn.length };
+  const counts = {
+    recommended: scored.filter((r) => r.recommended).length, eligible: scored.filter((r) => r.eligible).length,
+    applied: applied.length, rejected: rejected.length, withdrawn: withdrawn.length,
+  };
 
   if (mine) {
-    const ids = view === "withdrawn" ? withdrawn : applied;
+    const ids = view === "withdrawn" ? withdrawn : view === "rejected" ? rejected : applied;
     const pageIds = ids.slice(skip, skip + JOB_PAGE_SIZE);
     const jobs = await find({ where: { id: { in: pageIds } }, orderBy: [], skip: 0, take: JOB_PAGE_SIZE });
     jobs.sort((a, b) => pageIds.indexOf(a.id) - pageIds.indexOf(b.id));
-    return { total: ids.length, counts, page: f.page, filters: f, view, hasPreferences: prefs, sort: f.sort, items: shape(jobs) };
+    return { total: ids.length, counts, basis, page: f.page, filters: f, view, hasPreferences: prefs, sort: f.sort, items: shape(jobs) };
   }
 
-  // Recommended for you lists every job the student is eligible for, and only those. The ones they are
-  // not eligible for come up in a search (all jobs), marked "Not eligible", after the eligible ones.
-  const rows = f.view === "recommended" || f.eligibleOnly ? scored.filter((r) => r.eligible) : scored;
+  // Eligible jobs lists every job the student can apply to; Recommended for you, the ones of those that
+  // match their resume's skills. The jobs they are not eligible for come up in a search (all jobs),
+  // marked "Not eligible", after the eligible ones.
+  const rows = f.view === "recommended" ? scored.filter((r) => r.recommended) : f.view === "eligible" || f.eligibleOnly ? scored.filter((r) => r.eligible) : scored;
   const total = rows.length;
-  // Recommended jobs open on "Best match"; it can also be picked on all jobs.
-  const byMatch = prefs && (f.sort === "match" || (view === "recommended" && !f.sort));
+  // Both open on "Best match": the share of the job's skills in the resume, then the job preferences.
+  // Eligible jobs go by the preferences alone. It can also be picked on all jobs.
+  const bySkills = view === "recommended";
+  const byMatch = bySkills ? !f.sort || f.sort === "match" : prefs && (f.sort === "match" || (view === "eligible" && !f.sort));
   let page: Awaited<ReturnType<typeof find>>;
   if (byMatch) {
-    const ids = rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.percent - a.percent).slice(skip, skip + JOB_PAGE_SIZE).map((r) => r.id);
+    const ids = rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || (bySkills ? b.skills - a.skills : 0) || b.percent - a.percent).slice(skip, skip + JOB_PAGE_SIZE).map((r) => r.id);
     page = (await find({ where: { id: { in: ids } }, orderBy: [], skip: 0, take: JOB_PAGE_SIZE })).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   } else {
     const eligible = rows.filter((r) => r.eligible).map((r) => r.id), others = rows.filter((r) => !r.eligible).map((r) => r.id);
@@ -330,7 +356,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     const second = rest > 0 && others.length ? await findJobPage({ id: { in: others } }, f.sort, Math.max(0, skip - eligible.length), rest, find) : [];
     page = [...first, ...second];
   }
-  return { total, counts, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
+  return { total, counts, basis, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
 }
 
 /** My Profile → Job preferences: saved preferences, suggestions taken from open jobs, and how many jobs match. */

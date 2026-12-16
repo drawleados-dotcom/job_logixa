@@ -13,9 +13,10 @@ import { ApplyDialog } from "./[id]/apply-dialog";
 /**
  * Search results as tiles (Find Jobs, and Find internships). An eligible job shows its match rate and
  * an Apply button; one the student can't apply to says why instead. `mine`: the student's own
- * applications, which show where they stand.
+ * applications, which show where they stand. `bySkills`: Recommended for You, which shows the skills match
+ * it is ranked by, in place of the match with the job preferences.
  */
-export async function JobTiles({ jobs, mine = false, studentId }: { jobs: Awaited<ReturnType<typeof searchJobs>>["items"]; mine?: boolean; studentId: string }) {
+export async function JobTiles({ jobs, mine = false, bySkills = false, studentId }: { jobs: Awaited<ReturnType<typeof searchJobs>>["items"]; mine?: boolean; bySkills?: boolean; studentId: string }) {
   const canApply = !mine && jobs.some((j) => j.eligibility.eligible);
   const [logos, resumes, documents] = await Promise.all([
     Promise.all(jobs.map((j) => assetUrl(j.org.logoKey))),
@@ -28,6 +29,7 @@ export async function JobTiles({ jobs, mine = false, studentId }: { jobs: Awaite
         const stage = j.application ? toStudentStage(j.application.stage, false) : null;
         // Applied and withdrawn jobs show where the application stands instead.
         const notEligible = !mine && !j.eligibility.eligible;
+        const score = bySkills && j.skillsMatch ? { percent: j.skillsMatch.percent, label: "Skills match" } : j.match && { percent: j.match.percent, label: "Match rate" };
         return (
           <li key={j.id} className="panel group relative flex animate-rise flex-col p-5 transition-shadow hover:shadow-xl" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
             <div className="flex items-start gap-3">
@@ -53,12 +55,13 @@ export async function JobTiles({ jobs, mine = false, studentId }: { jobs: Awaite
                 <CircleAlert className="mt-px h-3.5 w-3.5 shrink-0" /><span className="line-clamp-2">{j.eligibility.brief.join(" · ")}</span>
               </div>
             )}
-            {!notEligible && j.match && (
+            {!notEligible && score && (
               <div className="mt-4 flex items-center gap-3">
-                <HatchBar value={j.match.percent} tone={j.match.percent >= 70 ? "teal" : j.match.percent >= 40 ? "navy" : "rose"} className="flex-1" label={`${j.match.percent}% match`} />
-                <div className="w-20 text-right leading-tight"><div className="font-display text-xl font-semibold tabular-nums">{j.match.percent}%</div><div className="text-[11px] text-muted-foreground">Match rate</div></div>
+                <HatchBar value={score.percent} tone={score.percent >= 70 ? "teal" : score.percent >= 40 ? "navy" : "rose"} className="flex-1" label={`${score.label} ${score.percent}%`} />
+                <div className="w-20 text-right leading-tight"><div className="font-display text-xl font-semibold tabular-nums">{score.percent}%</div><div className="text-[11px] text-muted-foreground">{score.label}</div></div>
               </div>
             )}
+            {bySkills && !!j.skillsMatch?.matched.length && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">You have {j.skillsMatch.matched.join(", ")}</p>}
             <div className="mt-auto pt-5">
               <div className="flex items-end justify-between gap-3 border-t pt-4">
                 <div className="min-w-0">

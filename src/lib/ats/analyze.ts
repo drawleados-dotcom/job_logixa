@@ -351,7 +351,8 @@ export function findGrammarIssues(text: string, masked: string, bullets: Bullet[
 
 type Keyword = { name: string; kind: KeywordResult["kind"]; weight: number; aliases: string[] };
 
-function lookupSkill(name: string) {
+/** The skill list's entry for a name or any other way of writing it ("ReactJS" → React). */
+export function lookupSkill(name: string) {
   const n = name.trim().toLowerCase();
   return SKILLS.find((s) => s.name.toLowerCase() === n || s.aliases.some((a) => a.replace(/^=/, "").toLowerCase() === n));
 }

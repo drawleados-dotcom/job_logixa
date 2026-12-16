@@ -5,9 +5,10 @@ import { getActor } from "@/lib/auth/current";
 import { saveUpload } from "@/lib/storage";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { rateLimit } from "@/lib/rate-limit";
 import * as student from "@/lib/services/student";
 import { getJobForStudent, toggleSaveJob } from "@/lib/services/jobs";
-import { atsJobInput, scoreResume } from "@/lib/services/resume-ats";
+import { addAiResumeSkills, atsJobInput, scoreResume } from "@/lib/services/resume-ats";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
 import { confirmInterview, requestInterviewReschedule, respondToOffer } from "@/lib/services/hiring";
 import { registerForDrive, unregisterFromDrive } from "@/lib/services/drives";
@@ -110,6 +111,17 @@ export async function reviewResumeAiAction(resumeId: string, jobText = "", jobId
     const { reviewResumeWithAi } = await import("@/lib/ats/ai-review");
     return reviewResumeWithAi(await scoreResume(resume, job));
   }, "AI review complete");
+}
+/** Recommended for You: the student pressed "Match with AI" and agreed to their resume's text being sent. */
+export async function matchResumeWithAiAction() {
+  return run(async () => {
+    const actor = await getActor();
+    if (!actor?.studentId) throw new AppError("Student account required", 403);
+    rateLimit(`resume-ai:${actor.id}`, 5, 60 * 60_000);
+    await addAiResumeSkills(actor.studentId);
+    rp("/student/jobs"); rp("/student");
+    return true;
+  }, "Your recommendations now use the AI's reading of your resume");
 }
 export async function portfolioSettingsAction(values: { published: boolean; slug: string }) {
   return run(async () => { const slug = await student.updatePortfolioSettings(await getActor(), values); rp("/student/portfolio"); rp("/student/profile"); return slug; }, "Portfolio settings saved");

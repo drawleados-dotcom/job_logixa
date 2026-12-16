@@ -9,6 +9,8 @@ import { pct } from "../utils";
 import { format, subDays, startOfDay, startOfWeek, startOfMonth, eachDayOfInterval, eachWeekOfInterval, eachMonthOfInterval, differenceInCalendarDays } from "date-fns";
 import { profileCompletion } from "./student";
 import { searchJobs } from "./jobs";
+import { resumeSkills } from "./resume-ats";
+import { listDrivesForStudent } from "./drives";
 import { listSavedJobs } from "./saved-jobs";
 import { studentAnnouncements } from "./announcements";
 
@@ -79,11 +81,16 @@ export async function isFirstVisit(userId: string) {
   return signIns.length === 1 && Date.now() - signIns[0]!.createdAt.getTime() < FIRST_VISIT_MS;
 }
 
+/** "Internships closing soon" on the dashboard looks this far ahead. */
+export const CLOSING_SOON_DAYS = 14;
+
 /** Everything on the student dashboard. Each tile shows the first few; the page behind it has the rest. */
 export async function studentDashboard(actor: Actor | null) {
   const { actor: a, studentId } = requireStudent(actor);
   const now = new Date();
-  const [apps, upcoming, offers, completion, jobs, saved, resumes, recent, announcements, student, firstVisit] = await Promise.all([
+  // The lists below all match jobs to the default resume: a new one is read once here, not by each of them.
+  await resumeSkills(studentId);
+  const [apps, upcoming, offers, completion, jobs, eligible, closingInternships, { drives }, saved, resumes, recent, announcements, student, firstVisit] = await Promise.all([
     db.application.findMany({
       where: { studentId },
       orderBy: { stageChangedAt: "desc" },
@@ -97,21 +104,24 @@ export async function studentDashboard(actor: Actor | null) {
     db.interview.findMany({ where: { application: { studentId }, status: "SCHEDULED", scheduledAt: { gte: now } }, include: { application: { include: { job: { select: { title: true, org: { select: { name: true } } } } } } }, orderBy: { scheduledAt: "asc" } }),
     db.offer.count({ where: { application: { studentId }, status: { in: ["SENT", "ACCEPTED", "DECLINED"] } } }),
     profileCompletion(studentId),
-    // The same list as Find Jobs → Recommended for you, so the count and the order match it.
+    // The same lists as Find Jobs → Recommended for You and Eligible Jobs, so the counts and the order match them.
     searchJobs(actor, { view: "recommended" }),
+    searchJobs(actor, { view: "eligible" }),
+    searchJobs(actor, { view: "eligible", type: "INTERNSHIP", closingWithin: CLOSING_SOON_DAYS, sort: "deadline" }),
+    listDrivesForStudent(actor),
     listSavedJobs(actor),
     db.resume.findMany({ where: { studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, fileKey: true, isDefault: true, atsScore: true, createdAt: true } }),
     // Announcements have their own list, so the notification about one isn't shown next to it.
     db.notification.findMany({ where: { userId: a.id, type: { not: "announcement" } }, orderBy: { createdAt: "desc" }, take: 4, select: { id: true, title: true, body: true, link: true, readAt: true, createdAt: true } }),
     studentAnnouncements(actor, 3),
-    db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { placementStatus: true, skills: true, skillDetails: true } }),
+    db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { placementStatus: true, skills: true, skillDetails: true, collegeLinkStatus: true } }),
     isFirstVisit(a.id),
   ]);
   const applications = apps.map(({ history: _, ...x }) => ({ ...x, studentStage: toStudentStage(x.stage, x.interviews.length > 0) }));
   // From the stage history, so an application rejected or withdrawn later still counts for the steps it reached.
   const reached = (step: string) => apps.filter((x) => [x.stage, ...x.history.map((h) => h.toStage)].some((s) => REACHED[step]!.includes(s))).length;
   // Where each application is now, in one part only, so the parts add up to the total.
-  const split = { review: 0, shortlisted: 0, assessment: 0, interview: 0, interviewed: 0, selected: 0, closed: 0 };
+  const split = { review: 0, shortlisted: 0, assessment: 0, interview: 0, interviewed: 0, selected: 0, rejected: 0, withdrawn: 0 };
   for (const x of applications) split[SPLIT[x.studentStage]]++;
   return {
     /** Greets a new student with "Welcome", everyone else with "Welcome back". */
@@ -125,8 +135,14 @@ export async function studentDashboard(actor: Actor | null) {
     /** Applications waiting on an assessment; the employer's link is in the Inbox conversation. */
     assessments: applications.filter((x) => x.stage === "ASSESSMENT"),
     upcomingInterviews: upcoming,
-    journey: { applied: apps.length, shortlisted: reached("shortlisted"), interviewed: reached("interviewed"), offers, hired: Math.max(reached("hired"), student.placementStatus === "PLACED" ? 1 : 0) },
+    journey: { applied: apps.length, shortlisted: reached("shortlisted"), interviewed: reached("interviewed"), offers, hired: Math.max(reached("hired"), student.placementStatus === "PLACED" ? 1 : 0), rejected: split.rejected },
     jobs,
+    eligible,
+    /** Internships the student can apply to that close within CLOSING_SOON_DAYS, the first to close first. */
+    closingInternships,
+    /** Their college's drives that are running or still to come, the next one first. */
+    drives: drives.filter((x) => x.status === "ONGOING" || (x.status === "PUBLISHED" && x.driveDate >= subDays(now, 1))).sort((x, y) => +x.driveDate - +y.driveDate),
+    collegeVerified: student.collegeLinkStatus === "VERIFIED",
     saved,
     resumes,
     skills: student.skillDetails.length ? student.skillDetails : student.skills.map((name) => ({ name, level: null })),
@@ -189,10 +205,10 @@ export async function companyDashboard(actor: Actor | null) {
 const STAGE_ORDER = Object.keys(STAGE_LABEL) as ApplicationStage[];
 
 /** The part of the student dashboard's pie that an application is counted in. */
-const SPLIT: Record<StudentStage, "review" | "shortlisted" | "assessment" | "interview" | "interviewed" | "selected" | "closed"> = {
+const SPLIT: Record<StudentStage, "review" | "shortlisted" | "assessment" | "interview" | "interviewed" | "selected" | "rejected" | "withdrawn"> = {
   SAVED: "review", APPLIED: "review", UNDER_REVIEW: "review", SHORTLISTED: "shortlisted", ASSESSMENT: "assessment",
   INTERVIEW_SCHEDULED: "interview", INTERVIEW_COMPLETED: "interviewed", SELECTED: "selected", OFFER_RECEIVED: "selected", HIRED: "selected",
-  REJECTED: "closed", WITHDRAWN: "closed",
+  REJECTED: "rejected", WITHDRAWN: "withdrawn",
 };
 
 const REACHED: Record<string, ApplicationStage[]> = {

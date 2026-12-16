@@ -9,8 +9,11 @@ const PARTS = [
   { key: "interview", label: "Interview Scheduled", color: "#7c5cdb" },
   { key: "interviewed", label: "Interview Completed", color: "#b197fc" },
   { key: "selected", label: "Selected", color: "#029583" },
-  { key: "closed", label: "Application Closed", color: "#94a3b8" },
+  { key: "rejected", label: "Rejected", color: "#9f1239" },
+  { key: "withdrawn", label: "Withdrawn", color: "#94a3b8" },
 ] as const;
+/** Parts that are one stage on My Applications open it filtered to that stage. */
+const STAGE: Partial<Record<(typeof PARTS)[number]["key"], string>> = { assessment: "ASSESSMENT", rejected: "REJECTED", withdrawn: "WITHDRAWN" };
 export type ApplicationSplit = Record<(typeof PARTS)[number]["key"], number>;
 
 /** Where the student's applications are now, as a pie with the total in the middle and every part listed beside it. */
@@ -43,7 +46,7 @@ export function ApplicationsPie({ split }: { split: ApplicationSplit }) {
         {/* Interview Completed is listed only when there is one. A test waiting for the student stands out. */}
         {PARTS.filter((p) => p.key !== "interviewed" || split[p.key] > 0).map((p) => (
           <li key={p.key}>
-            <Link href={p.key === "assessment" ? "/student/applications?stage=ASSESSMENT" : "/student/applications"} className={cn("flex items-center gap-2.5 rounded-full px-2 py-1.5 text-sm transition-colors", p.key === "assessment" && split[p.key] > 0 ? "bg-warning/[0.14] font-medium text-warning hover:bg-warning/20" : "hover:bg-muted", !split[p.key] && "text-muted-foreground")}>
+            <Link href={STAGE[p.key] ? `/student/applications?stage=${STAGE[p.key]}` : "/student/applications"} className={cn("flex items-center gap-2.5 rounded-full px-2 py-1.5 text-sm transition-colors", p.key === "assessment" && split[p.key] > 0 ? "bg-warning/[0.14] font-medium text-warning hover:bg-warning/20" : "hover:bg-muted", !split[p.key] && "text-muted-foreground")}>
               <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
               <span className="min-w-0 flex-1 leading-tight">{p.label}</span>
               <span className={cn("font-display tabular-nums", split[p.key] > 0 && "font-semibold")}>{split[p.key]}</span>

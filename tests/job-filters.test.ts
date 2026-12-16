@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Actor } from "@/lib/auth/actor";
 import { createJob, searchJobs } from "@/lib/services/jobs";
 import { searchPublicJobs } from "@/lib/services/public-jobs";
-import { applyToJob, withdrawApplication } from "@/lib/services/applications";
+import { applyToJob, moveStage, withdrawApplication } from "@/lib/services/applications";
 import { addUploadedResume } from "@/lib/services/student";
 import { db } from "@/lib/db";
 import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
@@ -34,14 +34,16 @@ const listed = async (params: Record<string, unknown>) => (await searchJobs(stud
 const only = (...keys: string[]) => keys.map((k) => ids[k]!).sort();
 
 describe("Find Jobs filters", () => {
-  it("Recommended for you lists only jobs the student is eligible for; a search shows them all", async () => {
+  it("Recommended and Eligible list only jobs the student is eligible for; a search shows them all", async () => {
     // Fits the student's preferences (Software Engineer, React) but needs a CGPA of 9; the student has 8.2.
     const senior = (await createJob(company, { ...jobInput({ title: "Senior Software Engineer", skills: ["React", "TypeScript"], minCgpa: 9 }), questions: [] }, { publish: true })).id;
     try {
-      const recommended = await searchJobs(student, { view: "recommended" });
-      expect(recommended.items.map((j) => j.id)).not.toContain(senior);
-      expect(recommended.items.every((j) => j.eligibility.eligible)).toBe(true);
-      expect(recommended.total).toBe(recommended.items.length);
+      for (const view of ["recommended", "eligible"]) {
+        const res = await searchJobs(student, { view });
+        expect(res.items.map((j) => j.id)).not.toContain(senior);
+        expect(res.items.every((j) => j.eligibility.eligible)).toBe(true);
+        expect(res.total).toBe(res.items.length);
+      }
       // Searching (a keyword search uses the "all" view) shows it, marked not eligible.
       const searched = (await searchJobs(student, { view: "all", q: "Senior Software" })).items;
       expect(searched.map((j) => j.id)).toEqual([senior]);
@@ -101,12 +103,19 @@ describe("Find Jobs filters", () => {
     expect(withdrawn.items.map((j) => [j.id, j.application?.stage])).toEqual([[ids.remoteText, "WITHDRAWN"]]);
     // Each tab's count is the number of jobs it lists, whichever tab is open
     const recommended = await searchJobs(student, { view: "recommended" });
-    const counts = { recommended: recommended.total, applied: 1, withdrawn: 1 };
+    const eligible = await searchJobs(student, { view: "eligible" });
+    const counts = { recommended: recommended.total, eligible: eligible.total, applied: 1, rejected: 0, withdrawn: 1 };
     expect([recommended.counts, applied.counts, withdrawn.counts]).toEqual([counts, counts, counts]);
     const hybrid = await searchJobs(student, { view: "recommended", mode: "HYBRID" });
-    expect(hybrid.counts).toEqual({ recommended: hybrid.total, applied: 1, withdrawn: 0 });
+    expect(hybrid.counts).toEqual({ recommended: hybrid.total, eligible: (await searchJobs(student, { view: "eligible", mode: "HYBRID" })).total, applied: 1, rejected: 0, withdrawn: 0 });
     // The filters apply to these lists too
     expect((await searchJobs(student, { view: "withdrawn", mode: "HYBRID" })).total).toBe(0);
+    // Once the employer rejects it, it moves from Applied to Rejected
+    await moveStage(company, kept.id, "REJECTED");
+    const rejected = await searchJobs(student, { view: "rejected" });
+    expect(rejected.items.map((j) => [j.id, j.application?.stage])).toEqual([[ids.hybrid, "REJECTED"]]);
+    expect(rejected.counts).toEqual({ ...counts, applied: 0, rejected: 1 });
+    expect((await searchJobs(student, { view: "applied" })).total).toBe(0);
   });
 
   it("uses the same location and salary rules on the public job board", async () => {

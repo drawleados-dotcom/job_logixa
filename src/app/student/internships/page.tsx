@@ -20,7 +20,7 @@ const FILTERS = ["stipendMin", "mode", "experience"];
 async function FindInternships({ sp, actor }: { sp: Record<string, string | undefined>; actor: Actor | null }) {
   const searching = !!(sp.q || sp.location);
   const filtered = FILTERS.some((k) => sp[k]);
-  const res = await searchJobs(actor, { ...sp, type: "INTERNSHIP", view: searching ? "all" : "recommended" });
+  const res = await searchJobs(actor, { ...sp, type: "INTERNSHIP", view: searching ? "all" : "eligible" });
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => !["page", "find"].includes(k) && typeof v === "string" && v)) as Record<string, string>;
   return (
     <section aria-label="Find internships" className="mb-8">

@@ -189,7 +189,7 @@ export function PreferencesForm({ prefs: p, suggestions, matching }: { prefs: Pr
               <div className="font-semibold">{matching} open job{matching === 1 ? " matches" : "s match"} your preferences</div>
               <p className="text-sm text-muted-foreground">Save after changing anything to update this.</p>
             </div>
-            <Button asChild variant="outline" size="sm" className="shrink-0"><Link href="/student/jobs?view=recommended">See recommended jobs <ArrowRight /></Link></Button>
+            <Button asChild variant="outline" size="sm" className="shrink-0"><Link href="/student/jobs?view=eligible">See these jobs <ArrowRight /></Link></Button>
           </>
         )}
       </div>

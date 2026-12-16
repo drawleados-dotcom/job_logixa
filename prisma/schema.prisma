@@ -736,6 +736,11 @@ model Resume {
   builderData Json?
   atsScore    Int?
   atsCheckedAt DateTime?
+  /// Skills read from the file, which Recommended for You matches to jobs. Read once, when first needed.
+  skills       String[]
+  skillsReadAt DateTime?
+  /// "AI" once Claude has read it too, with the student's permission.
+  skillsReadBy String?
   createdAt   DateTime       @default(now())
   student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   applications Application[]

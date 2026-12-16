@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Bell, Bookmark, CalendarClock, Check, ClipboardCheck, ClipboardList, FileText, MapPin, Megaphone, Search, Sparkles, TrendingUp, Video } from "lucide-react";
+import { ArrowUpRight, Bell, Bookmark, CalendarClock, Check, ClipboardCheck, ClipboardList, FileText, MapPin, Megaphone, Search, Sparkles, TrendingUp, Video, X, BadgeCheck, GraduationCap, Hourglass } from "lucide-react";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
-import { studentDashboard } from "@/lib/services/analytics";
+import { CLOSING_SOON_DAYS, studentDashboard } from "@/lib/services/analytics";
 import { assetUrl } from "@/lib/storage";
 import { completionMessage } from "@/lib/profile-strength";
 import { scoreLabel, scoreTone } from "@/lib/ats/score";
@@ -59,8 +59,37 @@ function CompanyLogo({ name, src }: { name: string; src: string | null | undefin
     : <span aria-hidden="true" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold", companyTile(name))}>{initials(name)}</span>;
 }
 
+/** An open job in a list: company, pay, the date to apply by and how well it matches. */
+function JobRow({ job: j, logo, badge }: { job: Job; logo: string | null | undefined; badge?: { percent: number; label: string } | null }) {
+  return (
+    <li>
+      <Link href={`/student/jobs/${j.id}`} className={ROW}>
+        <CompanyLogo name={j.org.name} src={logo} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{j.title}</span>
+          <span className="block truncate text-xs text-muted-foreground">{j.org.name} · {j.location} · {humanize(j.employmentType)}</span>
+        </span>
+        <span className="hidden shrink-0 text-right sm:block">
+          <span className="block text-sm font-medium">{pay(j)}</span>
+          {j.deadline && <span className="block text-xs text-muted-foreground">Apply by {formatDate(j.deadline, "dd MMM")}</span>}
+        </span>
+        {badge && <Badge variant={badge.percent >= 70 ? "success" : "default"} className="shrink-0">{badge.percent}% {badge.label}</Badge>}
+      </Link>
+    </li>
+  );
+}
+
+/** "Closes today", "Closes tomorrow" or "Closes in 5 days", by the calendar in India. */
+function closesIn(deadline: Date) {
+  const day = (d: Date) => Math.floor((+d + 5.5 * 3600_000) / 86400_000);
+  const days = day(deadline) - day(new Date());
+  return days <= 0 ? "Closes today" : days === 1 ? "Closes tomorrow" : `Closes in ${days} days`;
+}
+
 /** Part of an interview's date or time, in the interview's own time zone. */
 const inTz = (iv: { scheduledAt: Date; timezone: string }, parts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: iv.timezone, ...parts }).format(iv.scheduledAt);
+
+type Job = Awaited<ReturnType<typeof studentDashboard>>["jobs"]["items"][number];
 
 const ROW = "flex min-w-0 items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-muted";
 const SUBHEAD = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
@@ -76,7 +105,11 @@ export default async function StudentDashboard() {
   ]);
   const jobs = d.jobs.items.slice(0, 4);
   const resumes = d.resumes.slice(0, 2); // the third place is "Add New Resume"
-  const jobLogos = await Promise.all(jobs.map((j) => assetUrl(j.org.logoKey)));
+  // The eligible ones that aren't right above already.
+  const recommended = new Set(jobs.map((j) => j.id));
+  const eligible = d.eligible.items.filter((j) => !recommended.has(j.id)).slice(0, 6);
+  const internships = d.closingInternships.items.slice(0, 3);
+  const logos = new Map(await Promise.all([...jobs, ...eligible, ...internships].map(async (j) => [j.id, await assetUrl(j.org.logoKey)] as const)));
   const skills = [...d.skills].sort((a, b) => (LEVEL[b.level ?? ""] ?? 0) - (LEVEL[a.level ?? ""] ?? 0)).slice(0, 5);
   const steps = [
     { label: "Application Submitted", value: d.journey.applied, href: "/student/applications" },
@@ -84,6 +117,7 @@ export default async function StudentDashboard() {
     { label: "Interviewed", value: d.journey.interviewed, href: "/student/interviews" },
     { label: "Offers", value: d.journey.offers, href: "/student/offers" },
     { label: "Hired", value: d.journey.hired, href: "/student/offers" },
+    { label: "Rejected", value: d.journey.rejected, href: "/student/applications?stage=REJECTED", rejected: true },
   ];
 
   const name = actor.name.trim().split(/\s+/)[0]!;
@@ -99,25 +133,22 @@ export default async function StudentDashboard() {
 
         <Tile title="Recommended jobs" icon={Sparkles} count={d.jobs.total} href="/student/jobs" linkLabel="See all recommended jobs" className="md:col-span-2 xl:col-span-7 2xl:col-span-8">
           {jobs.length === 0 ? (
-            <Empty href="/student/profile#preferences" action="Edit job preferences">No open jobs you&apos;re eligible for right now. Adding roles and skills to your preferences can bring up more.</Empty>
+            <Empty href="/student/resumes" action="Update my resume">{d.jobs.basis.resume ? "No open jobs match the skills in your resume closely right now. Listing more of your skills in it can bring up more." : "Add your resume and jobs that match its skills appear here."}</Empty>
           ) : (
             <ul className="space-y-1">
-              {jobs.map((j, i) => (
-                <li key={j.id}>
-                  <Link href={`/student/jobs/${j.id}`} className={ROW}>
-                    <CompanyLogo name={j.org.name} src={jobLogos[i]} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{j.title}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{j.org.name} · {j.location} · {humanize(j.employmentType)}</span>
-                    </span>
-                    <span className="hidden shrink-0 text-right sm:block">
-                      <span className="block text-sm font-medium">{pay(j)}</span>
-                      {j.deadline && <span className="block text-xs text-muted-foreground">Apply by {formatDate(j.deadline, "dd MMM")}</span>}
-                    </span>
-                    {j.match && <Badge variant={j.match.percent >= 70 ? "success" : "default"}>{j.match.percent}% match</Badge>}
-                  </Link>
-                </li>
-              ))}
+              {jobs.map((j) => <JobRow key={j.id} job={j} logo={logos.get(j.id)} badge={j.skillsMatch && d.jobs.basis.from ? { percent: j.skillsMatch.percent, label: "skills match" } : j.match && { percent: j.match.percent, label: "match" }} />)}
+            </ul>
+          )}
+        </Tile>
+
+        <Tile title="Eligible jobs" icon={BadgeCheck} count={d.eligible.total} href="/student/jobs?view=eligible" linkLabel="See all eligible jobs" className="md:col-span-2 xl:col-span-12">
+          {d.eligible.total === 0 ? (
+            <Empty href="/student/profile#preferences" action="Edit job preferences">No open jobs you&apos;re eligible for right now. Adding roles and skills to your preferences can bring up more.</Empty>
+          ) : eligible.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Every open job you&apos;re eligible for is already in your recommended jobs.</p>
+          ) : (
+            <ul className={cn("grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-1", eligible.length > 1 && "xl:grid-cols-2")}>
+              {eligible.map((j) => <JobRow key={j.id} job={j} logo={logos.get(j.id)} badge={j.match && { percent: j.match.percent, label: "match" }} />)}
             </ul>
           )}
         </Tile>
@@ -181,6 +212,54 @@ export default async function StudentDashboard() {
           )}
         </Tile>
 
+        <Tile title="Internships closing soon" icon={Hourglass} count={d.closingInternships.total} href="/student/internships?sort=deadline" linkLabel="See all internships" className="md:col-span-2 xl:col-span-6">
+          {internships.length === 0 ? (
+            <Empty href="/student/internships" action="Find internships">No internships you&apos;re eligible for close in the next {CLOSING_SOON_DAYS} days.</Empty>
+          ) : (
+            <ul className="space-y-1">
+              {internships.map((j) => (
+                <li key={j.id}>
+                  <Link href={`/student/jobs/${j.id}`} className={ROW}>
+                    <CompanyLogo name={j.org.name} src={logos.get(j.id)} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{j.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{j.org.name} · {j.location} · {pay(j)}</span>
+                    </span>
+                    <Badge variant="warning" className="shrink-0">{closesIn(j.deadline!)}</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tile>
+
+        <Tile title="Upcoming campus drives" icon={GraduationCap} count={d.drives.length} href="/student/drives" linkLabel="See all campus drives" className="md:col-span-2 xl:col-span-6">
+          {!d.collegeVerified ? (
+            <Empty href="/student/profile#academic" action="Check my college">Your college&apos;s placement drives appear here once it has verified you.</Empty>
+          ) : d.drives.length === 0 ? (
+            <Empty>No drives are planned right now. New ones from your college appear here.</Empty>
+          ) : (
+            <ul className="space-y-1">
+              {d.drives.slice(0, 3).map((v) => (
+                <li key={v.id}>
+                  <Link href={`/student/drives/${v.id}`} className={ROW}>
+                    <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-brand-teal/10 leading-none text-brand-teal">
+                      <span className="font-display text-lg font-semibold tabular-nums">{formatDate(v.driveDate, "d")}</span>
+                      <span className="mt-0.5 text-[11px] font-medium">{formatDate(v.driveDate, "MMM")}</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{v.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{v.companies.map((c) => c.company.name).join(", ") || "Companies to be announced"}{v.venue && ` · ${v.venue}`}</span>
+                      {!v.registered && v.eligibility.eligible && v.registrationDeadline && v.registrationDeadline >= new Date() && <span className="block text-xs text-muted-foreground">Register by {formatDate(v.registrationDeadline, "dd MMM")}</span>}
+                    </span>
+                    {v.registered ? <Badge variant="success" className="shrink-0">Registered</Badge> : v.eligibility.eligible ? <Badge className="shrink-0">Eligible</Badge> : <Badge variant="destructive" className="shrink-0" title={v.eligibility.reasons.join("; ")}>Not eligible</Badge>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tile>
+
         <Tile title="Career Journey" icon={TrendingUp} href="/student/profile" linkLabel="Open my profile" className="md:col-span-2 xl:col-span-12">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div className="min-w-0">
@@ -191,9 +270,9 @@ export default async function StudentDashboard() {
               <h3 className={SUBHEAD}>Recruitment Milestones</h3>
               <ol className="space-y-0.5">
                 {steps.map((s) => (
-                  <li key={s.label}>
+                  <li key={s.label} className={cn(s.rejected && "!mt-1.5 border-t pt-1.5")}>
                     <Link href={s.href} className="flex items-center gap-3 rounded-full px-1.5 py-1.5 text-sm transition-colors hover:bg-muted">
-                      <span aria-hidden="true" className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full", s.value ? "bg-brand-teal text-white" : "border-2 border-border")}>{s.value > 0 && <Check className="h-3 w-3" />}</span>
+                      <span aria-hidden="true" className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full", !s.value ? "border-2 border-border" : s.rejected ? "bg-destructive text-white" : "bg-brand-teal text-white")}>{s.value > 0 && (s.rejected ? <X className="h-3 w-3" /> : <Check className="h-3 w-3" />)}</span>
                       <span className={cn("flex-1", !s.value && "text-muted-foreground")}>{s.label}</span>
                       <span className={cn("pr-1 font-display font-semibold tabular-nums", !s.value && "font-normal text-muted-foreground")}>{s.value}</span>
                     </Link>

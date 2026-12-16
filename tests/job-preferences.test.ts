@@ -41,9 +41,9 @@ describe("Job Preferences", () => {
     expect(p).toMatchObject({ preferredJobTypes: ["FULL_TIME"], expectedSalaryMin: 500000, totalExperienceYears: 1 });
   });
 
-  it("recommends every job the student is eligible for, and only those, best match first", async () => {
-    const res = await searchJobs(student, { view: "recommended" });
-    expect(res.view).toBe("recommended");
+  it("Eligible lists every job the student is eligible for, and only those, best match first", async () => {
+    const res = await searchJobs(student, { view: "eligible" });
+    expect(res.view).toBe("eligible");
     // The internship isn't the preferred job type, so it ranks lower. analyst and sales: another role; senior: 5 years
     expect(res.items.map((j) => j.id)).toEqual([ids.frontend, ids.intern]);
     expect(res.items.every((j) => j.eligibility.eligible && j.match!.percent > 50)).toBe(true);
