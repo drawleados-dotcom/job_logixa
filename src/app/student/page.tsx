@@ -126,10 +126,11 @@ export default async function StudentDashboard() {
                 <span className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.active}</span>
                 <span className="pb-1 text-sm text-primary-foreground/75">active of {d.total} sent</span>
               </div>
-              <ul className="mt-5 space-y-1">
-                {d.applications.slice(0, 3).map((a) => (
+              {/* Three rows tall; more scroll, with a scrollbar that stays visible so it's clear there are more. */}
+              <ul className={cn("mt-5 space-y-1", d.applications.length > 3 && "max-h-[10.25rem] overflow-y-auto overscroll-contain pr-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/30 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar]:w-1.5")}>
+                {d.applications.map((a) => (
                   <li key={a.id}>
-                    <Link href={`/student/applications/${a.id}`} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2 transition-colors hover:bg-white/10">
+                    <Link href={`/student/applications/${a.id}`} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{a.job.title}</span>
                         <span className="block truncate text-xs text-primary-foreground/70">{a.job.org.name}</span>
