@@ -242,6 +242,8 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
     <div className="flex min-h-screen">
       <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col py-4 pl-4 pr-1 transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : "w-[17.5rem]")}>
         <Brand portal={portal} collapsed={isCollapsed} sub={sub} />
+        {/* Continues the header's bottom border under the logo (py-4 + h-16 = the header's h-20). */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-20 h-px bg-border" />
         <NavList portal={portal} collapsed={isCollapsed} superAdmin={user.superAdmin} badges={badges} />
         <button onClick={toggle} className={cn("mx-1 mt-2 flex h-11 items-center gap-2 rounded-full px-4 text-xs font-medium text-sidebar-muted transition-colors hover:bg-foreground/[0.05] hover:text-foreground", isCollapsed && "justify-center px-0")}>
           {isCollapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse menu</>}
@@ -261,7 +263,7 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
       </D.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 bg-background/85 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
           <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center gap-3 px-4 md:px-6 lg:pl-4">
             <button className={cn(TOP_ICON, "flex shrink-0 items-center justify-center lg:hidden")} onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu /></button>
             <div className="lg:hidden"><Logo href={`/${portal}`} className="hidden sm:flex" /></div>
