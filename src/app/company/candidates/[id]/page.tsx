@@ -22,6 +22,9 @@ import { StageControl, AssignControl, RatingControl, TagsControl } from "./contr
 import { NotesPanel } from "./notes";
 import { ScheduleInterview, InterviewActions, RescheduleRequest } from "./interviews";
 import { OfferPanel } from "./offer";
+import { FullProfile } from "./full-profile";
+import { PublicProfileView } from "@/components/app/public-profile-view";
+import { getApplicantPublicProfile } from "@/lib/services/student";
 import { Download, ExternalLink, MessageSquare } from "lucide-react";
 import { humanize } from "@/lib/utils";
 import { formatInTz } from "@/lib/services/hiring";
@@ -32,7 +35,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   try { data = await getCandidate(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { app, timeline, communications, otherApps, documents, templates, eligibility } = data;
   const s = app.student;
-  const [members, resumeView, resumeDl, avatar, letterUrl, stages, stageTemplates] = await Promise.all([
+  const [members, resumeView, resumeDl, avatar, letterUrl, stages, stageTemplates, publicProfile] = await Promise.all([
     db.orgMember.findMany({ where: { orgId: actor!.org!.id }, include: { user: { select: { id: true, name: true } } } }),
     app.resume ? privateUrl(app.resume.fileKey) : null,
     app.resume ? privateUrl(app.resume.fileKey, `${s.user.name.replace(/\W+/g, "_")}-resume${app.resume.mimeType === "application/pdf" ? ".pdf" : ".docx"}`) : null,
@@ -40,6 +43,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
     app.offer?.letterKey ? privateUrl(app.offer.letterKey) : null,
     getStageSettings(actor!.org!.id),
     getStageTemplates(actor!.org!.id),
+    getApplicantPublicProfile(s.id), // the employer may see this student: getCandidate checked it
   ]);
   const STAGE_LABEL = stages.labels;
   const docLinks = await Promise.all(documents.map(async (d) => ({ ...d, url: await privateUrl(d.fileKey, d.name) })));
@@ -64,7 +68,10 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
               <TabsTrigger value="timeline">Timeline</TabsTrigger>
               <TabsTrigger value="comms">Communications</TabsTrigger>
             </TabsList>
-            <TabsContent value="profile"><Card><CardContent className="space-y-6 pt-5">
+            {/* The public profile first; everything else (contact, marks, education…) on request. */}
+            <TabsContent value="profile" className="space-y-4">
+              {publicProfile && <PublicProfileView p={publicProfile} heading="h2" portfolioHref={s.portfolioPublished && s.portfolioSlug ? `/portfolio/${s.portfolioSlug}` : null} />}
+              <FullProfile><Card><CardHeader><CardTitle>Full profile</CardTitle></CardHeader><CardContent className="space-y-6">
               <div className="flex items-center gap-4"><Avatar name={s.user.name} src={avatar} className="h-14 w-14 shrink-0" /><div className="min-w-0"><div className="font-semibold">{s.user.name}</div><div className="text-sm text-muted-foreground">{s.headline}</div><div className="break-words text-sm">{s.user.email}{s.phone && ` · ${s.phone}`}</div></div></div>
               {s.bio && <p className="text-sm">{s.bio}</p>}
               <DL items={[["College", s.college?.name ?? s.collegeName], ["Degree / branch", [s.degree, s.branch].filter(Boolean).join(" · ") || s.department?.name], ["Course", s.course?.name], ["Graduation", s.graduationYear], ["CGPA", s.cgpa?.toString()], ["Backlogs", s.activeBacklogs], ["Academic record", s.academicVerifiedAt ? `Verified by college ${formatDate(s.academicVerifiedAt)}` : "Not yet verified"], ["Experience", `${s.totalExperienceYears} yrs`], ["Location", [s.city, s.state, s.country].filter(Boolean).join(", ")], ["Available", s.availability ? humanize(s.availability) + (s.availableFrom ? ` (${formatDate(s.availableFrom)})` : "") : "—"]]} />
@@ -75,7 +82,8 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
               {s.projects.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Portfolio projects</h4><div className="grid gap-2 sm:grid-cols-2">{s.projects.map((p) => <div key={p.id} className="rounded-2xl border p-3 text-sm"><div className="font-medium">{p.title}</div><p className="line-clamp-3 text-muted-foreground">{p.description}</p><div className="mt-1 flex gap-2">{p.githubUrl && <a href={p.githubUrl} className="text-xs text-primary" target="_blank" rel="noreferrer">Code</a>}{p.liveUrl && <a href={p.liveUrl} className="text-xs text-primary" target="_blank" rel="noreferrer">Live</a>}</div></div>)}</div></div>}
               {s.certifications.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Certifications</h4><ul className="list-disc pl-5 text-sm">{s.certifications.map((c) => <li key={c.id}>{c.name}{c.issuer && ` — ${c.issuer}`}</li>)}</ul></div>}
               {s.achievements.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Achievements</h4><ul className="list-disc pl-5 text-sm">{s.achievements.map((a) => <li key={a.id}>{a.title}</li>)}</ul></div>}
-            </CardContent></Card></TabsContent>
+              </CardContent></Card></FullProfile>
+            </TabsContent>
 
             <TabsContent value="resume"><Card><CardContent className="space-y-3 pt-5">
               {!app.resume ? <p className="text-sm text-muted-foreground">The resume attached to this application was deleted.</p> : <>

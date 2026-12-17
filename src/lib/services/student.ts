@@ -392,21 +392,30 @@ async function savePortfolio(actor: Actor, studentId: string, slug: string, publ
 const publicAt = (slug: string) => ({ portfolioSlug: slug, portfolioPublished: true, user: { status: "ACTIVE" as const } });
 
 /** The public profile (/p/…). Only what the student is told is public: no email, phone, date of birth, gender, address or applications. */
+/** What the public profile shows: the student's work, not their contact details, marks or documents. */
+const PUBLIC_PROFILE = {
+  portfolioSlug: true, headline: true, bio: true, city: true, degree: true, branch: true, collegeName: true, collegeLinkStatus: true,
+  skills: true, skillDetails: true, codingProfiles: true, githubUrl: true, linkedinUrl: true, websiteUrl: true,
+  user: { select: { name: true, avatarKey: true } },
+  college: { select: { name: true } },
+  projects: { where: { published: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, title: true, description: true, imageKey: true, githubUrl: true, liveUrl: true, skills: true } },
+  certifications: { orderBy: { issuedOn: "desc" }, select: { id: true, name: true, issuer: true, issuedOn: true, credentialUrl: true } },
+  achievements: { orderBy: { date: "desc" }, select: { id: true, title: true, description: true, date: true } },
+  experiences: { orderBy: { startDate: "desc" }, select: { id: true, kind: true, title: true, company: true, location: true, startDate: true, endDate: true, current: true } },
+  eventRegs: { where: { certificateIssuedAt: { not: null } }, orderBy: { certificateIssuedAt: "desc" }, select: { id: true, certificateIssuedAt: true, event: { select: { title: true, org: { select: { name: true } } } } } },
+} satisfies Prisma.StudentProfileSelect;
+export type PublicProfileData = Prisma.StudentProfileGetPayload<{ select: typeof PUBLIC_PROFILE }>;
+
 export async function getPublicProfile(slug: string) {
-  return db.studentProfile.findFirst({
-    where: publicAt(slug),
-    select: {
-      portfolioSlug: true, headline: true, bio: true, city: true, degree: true, branch: true, collegeName: true, collegeLinkStatus: true,
-      skills: true, skillDetails: true, codingProfiles: true, githubUrl: true, linkedinUrl: true, websiteUrl: true,
-      user: { select: { name: true, avatarKey: true } },
-      college: { select: { name: true } },
-      projects: { where: { published: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, title: true, description: true, imageKey: true, githubUrl: true, liveUrl: true, skills: true } },
-      certifications: { orderBy: { issuedOn: "desc" }, select: { id: true, name: true, issuer: true, issuedOn: true, credentialUrl: true } },
-      achievements: { orderBy: { date: "desc" }, select: { id: true, title: true, description: true, date: true } },
-      experiences: { orderBy: { startDate: "desc" }, select: { id: true, kind: true, title: true, company: true, location: true, startDate: true, endDate: true, current: true } },
-      eventRegs: { where: { certificateIssuedAt: { not: null } }, orderBy: { certificateIssuedAt: "desc" }, select: { id: true, certificateIssuedAt: true, event: { select: { title: true, org: { select: { name: true } } } } } },
-    },
-  });
+  return db.studentProfile.findFirst({ where: publicAt(slug), select: PUBLIC_PROFILE });
+}
+
+/**
+ * The same profile for an employer the student applied to, whether or not the student published it:
+ * the candidate page opens on it. Callers check the employer may see the student.
+ */
+export async function getApplicantPublicProfile(studentId: string) {
+  return db.studentProfile.findUnique({ where: { id: studentId }, select: PUBLIC_PROFILE });
 }
 
 /** The portfolio (/portfolio/…): the student's work in full. On and off together with the public profile. */
