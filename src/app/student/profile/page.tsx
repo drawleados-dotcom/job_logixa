@@ -1,3 +1,4 @@
+import type { InstitutionReview } from "@prisma/client";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -223,7 +224,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <TabsContent value="academic">
             <Section id="academic" title="Academic details" description="Institution, degree, branch, CGPA, graduation year, backlogs and your 10th / 12th scores." action={<EditDialog title="Academic details" wide focusDialog section="academic"><AcademicForm p={plain} colleges={colleges} degrees={settings.masterDegrees} branches={degreeBranches(settings)} /></EditDialog>}>
               <Facts items={[
-                ["Institution", institution && <>{institution} {p.collegeLinkStatus !== "NONE" && <Badge className="ml-1" variant={p.collegeLinkStatus === "VERIFIED" ? "success" : p.collegeLinkStatus === "PENDING" ? "warning" : "secondary"}>{p.collegeLinkStatus === "VERIFIED" ? "verified" : p.collegeLinkStatus.toLowerCase()}</Badge>}</>],
+                ["Institution", institution && <>{institution} {p.collegeLinkStatus !== "NONE" && <Badge className="ml-1" variant={p.collegeLinkStatus === "VERIFIED" ? "success" : p.collegeLinkStatus === "PENDING" ? "warning" : "secondary"}>{p.collegeLinkStatus === "VERIFIED" ? "verified" : p.collegeLinkStatus.toLowerCase()}</Badge>}{!p.collegeId && <NameReview review={p.collegeNameReview} kind="college" />}</>],
+                ["University", p.university && <>{p.university}<NameReview review={p.universityReview} kind="university" /></>],
                 ["Degree", p.degree],
                 ["Branch / specialization", p.branch],
                 ["CGPA", p.cgpa != null && <>{p.cgpa} / 10 {p.academicVerifiedAt && <span title={`Verified by your college on ${formatDate(p.academicVerifiedAt)}`}><BadgeCheck className="ml-1 inline h-4 w-4 text-success" /></span>}</>],
@@ -317,4 +319,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       </div>
     </div>
   );
+}
+
+/** A typed college or university name that isn't in the list: waiting for an admin, or not approved. */
+function NameReview({ review, kind }: { review: InstitutionReview | null; kind: "college" | "university" }) {
+  if (review === "PENDING") return <Badge className="ml-1" variant="warning" title={`Not in our list yet: an admin will check this ${kind} name. Your account works meanwhile.`}>pending review</Badge>;
+  if (review === "REJECTED") return <span className="mt-1 block text-xs text-destructive"><Badge className="mr-1" variant="destructive">not approved</Badge>Edit your academic details and choose your {kind} from the list, or type its full official name.</span>;
+  return null;
 }

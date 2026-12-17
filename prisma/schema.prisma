@@ -66,6 +66,21 @@ enum CollegeLinkStatus {
   REJECTED
 }
 
+/// A college or university name a student typed that isn't in the lists.
+enum InstitutionKind {
+  COLLEGE
+  UNIVERSITY
+}
+
+/// PENDING: waiting for a Platform Admin or Super Admin. APPROVED: in the list now. REPLACED: students who
+/// typed it get the listed name it was replaced with. REJECTED: students are asked to choose again.
+enum InstitutionReview {
+  PENDING
+  APPROVED
+  REPLACED
+  REJECTED
+}
+
 enum PlacementStatus {
   UNPLACED
   PLACED
@@ -595,8 +610,10 @@ model StudentProfile {
   departmentId         String?
   courseId             String?
   collegeName          String? // institution typed by the student when it is not on Logixa
+  collegeNameReview    InstitutionReview? // PENDING or REJECTED while collegeName isn't in the lists; null once it is
   collegeCity          String? // where that institution is (city, state, country)
   university           String? // university the college is affiliated to
+  universityReview     InstitutionReview? // the same for university
   degree               String? // master data: B.E., B.Tech, MCA, …
   branch               String? // master data: Computer Science, ECE, …
   rollNumber           String?
@@ -1507,6 +1524,29 @@ model Activity {
   @@index([orgId, createdAt])
   @@index([entityType, entityId])
   @@index([subjectUserId, createdAt])
+}
+
+/// One spelling of a college or university name that students typed and that isn't in the lists
+/// (data/places, partner colleges). Admins approve it (it joins the lists), replace it with a listed
+/// name, or reject it. Approving under another spelling replaces this one and approves that one.
+model InstitutionName {
+  id            String            @id @default(cuid()) @map("_id")
+  kind          InstitutionKind
+  name          String // as the first student typed it
+  key           String // normalizePlace(name): later students' spellings that normalize the same share this entry
+  spellings     String[] // every spelling typed: the students' profiles are found by these
+  city          String? // the first student's college location
+  status        InstitutionReview @default(PENDING)
+  replacement   String? // REPLACED: the listed name
+  note          String? // REJECTED: why, shown to the students
+  requestedById String? // the first student's user
+  reviewedById  String?
+  reviewedAt    DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([kind, key])
+  @@index([status, createdAt])
 }
 
 // Security / administrative audit trail (immutable)

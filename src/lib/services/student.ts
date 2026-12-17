@@ -22,6 +22,7 @@ import { PLACEMENT_ROLES } from "../auth/guards";
 import { getSetting } from "./settings";
 import { profileStrength } from "../profile-strength";
 import { CODING_LINKS, withCodingLink, type CodingLinkField } from "../profile-links";
+import { reviewStudentInstitutions } from "./institutions";
 
 /** Validates that a department/course belongs to the given college (prevents cross-tenant references). */
 async function validateAcademicRefs(tx: Tx, collegeId?: string | null, departmentId?: string | null, courseId?: string | null) {
@@ -130,6 +131,8 @@ export async function updateAcademic(actor: Actor | null, input: unknown) {
     linked = await applyCollegeChange(tx, studentId, profile.collegeId, collegeId);
   });
   if (linked) await notifyCollegeOfLinkRequest(linked, a.name);
+  // A typed college or university name that isn't in the lists waits for an admin.
+  await reviewStudentInstitutions(studentId);
   return { locked };
 }
 

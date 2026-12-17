@@ -10,7 +10,14 @@ import * as admin from "@/lib/services/admin";
 import * as platform from "@/lib/services/platform";
 import { createPlatformAnnouncement, deleteAnnouncement } from "@/lib/services/announcements";
 import { adminOverrideAcademics } from "@/lib/services/placements";
+import { decideInstitutionName, type InstitutionDecision } from "@/lib/services/institutions";
 import type { AnnouncementInput } from "@/lib/validation/placement";
+
+/** Approve, replace or reject a college or university name students typed. */
+export async function institutionDecisionAction(id: string, decision: InstitutionDecision) {
+  const verb = { approve: "Approved", replace: "Replaced", reject: "Rejected" }[decision.action];
+  return run(async () => { const r = await decideInstitutionName(await getActor(), id, decision, (await requestMeta()).ip); revalidatePath("/admin/institutions"); return r; }, verb);
+}
 
 export async function orgStatusAction(orgId: string, status: OrgStatus, reason?: string) {
   return run(async () => { await admin.setOrgStatus(await getActor(), orgId, status, reason, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, `Organization ${status.toLowerCase()}`);

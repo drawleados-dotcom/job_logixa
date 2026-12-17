@@ -17,6 +17,7 @@ import { emailFromProof } from "./email-code";
 import { issueMfaChallenge, readMfaChallenge, verifyMfaCode } from "./mfa";
 import { notify, orgMemberIds } from "../notify";
 import { PLACEMENT_ROLES, isAdminRole } from "../permissions";
+import { reviewStudentInstitutions } from "../services/institutions";
 
 const TOKEN_TTL_HOURS: Record<TokenType, number> = { EMAIL_VERIFY: 48, PASSWORD_RESET: 1, ACCOUNT_INVITE: 24 * 14, PHONE_OTP: 1 / 6 };
 
@@ -109,11 +110,12 @@ export async function registerAccount(
     }
   }
 
+  let studentId: string | null = null;
   const user = await db.$transaction(async (tx) => {
     const u = await tx.user.create({ data: { email: data.email, name: data.name, role, passwordHash, externalAuthId: opts.externalAuthId, phone, emailVerifiedAt } });
     if (opts.identity) await tx.authIdentity.create({ data: { userId: u.id, provider: opts.identity.provider, subject: opts.identity.subject, email: opts.identity.email, lastUsedAt: new Date() } });
     if (role === "STUDENT") {
-      await tx.studentProfile.create({
+      ({ id: studentId } = await tx.studentProfile.create({
         data: {
           userId: u.id,
           portfolioSlug: await portfolioSlug(data.name, tx),
@@ -125,7 +127,8 @@ export async function registerAccount(
           degree: data.degree, branch: data.branch, graduationYear: data.graduationYear, rollNumber: data.rollNumber,
           addressLine: data.addressLine, city: data.city, state: data.state, pincode: data.pincode, country: data.country ?? "India",
         },
-      });
+        select: { id: true },
+      }));
     } else {
       const org = await tx.organization.create({
         data: {
@@ -143,6 +146,8 @@ export async function registerAccount(
     return u;
   });
 
+  // A college or university name that isn't in the lists waits for an admin; the account works meanwhile.
+  if (studentId) await reviewStudentInstitutions(studentId).catch((e) => console.error("[institutions] review after sign-up failed", e));
   if (college) {
     await notify({
       userIds: await orgMemberIds(college.id, PLACEMENT_ROLES),

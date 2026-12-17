@@ -153,6 +153,10 @@ export const MATRIX: Capability[] = [
     grants: { PLATFORM_ADMIN: { view: true, approve: true }, SUPER_ADMIN: { view: true, approve: true } },
   },
   {
+    key: "institutionNames", label: "College & university names students type (approve, fix, reject)",
+    grants: { PLATFORM_ADMIN: { view: true, approve: true }, SUPER_ADMIN: { view: true, approve: true } },
+  },
+  {
     key: "team", label: "Team members & org roles",
     grants: {
       EMPLOYER_ADMIN: { view: "org", create: "org", edit: "org", delete: "org" },

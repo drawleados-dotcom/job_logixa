@@ -138,3 +138,10 @@ export function searchPlaces(kind: PlaceKind, query: string, { limit = 8, prefer
     return { name, city: city || null, state: null, country, cc, label: `${name} — ${[city, country].filter(Boolean).join(", ")}` };
   });
 }
+
+/** Whether `name` is a college or university in the world list, spelled the same way (case, accents and punctuation aside). */
+export function isListedInstitution(name: string) {
+  const key = normalizePlace(name);
+  if (!key) return false;
+  return (["college", "university"] as const).some((kind) => load(kind).keys.includes(`|${key}\n`));
+}
