@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { Instrument_Serif } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { publicContent } from "@/lib/services/platform";
 import { SITE_BRAND } from "@/lib/brand";
 import { SECTORS } from "@/lib/sectors";
@@ -80,8 +80,8 @@ const CORPORATE_BENEFITS = [
   "Connect with colleges for campus recruitment", "Manage applications and interview processes", "Discover internship and entry-level talent",
 ];
 
-/** Display serif for the What We Offer heading (as in the reference design). */
-const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], preload: false });
+/** Plus Jakarta Sans italic (the site's heading font) for the accent words in the What We Offer heading. */
+const displayItalic = Plus_Jakarta_Sans({ subsets: ["latin"], style: "italic", preload: false });
 
 /** A small laurel branch beside a section eyebrow; mirror it with -scale-x-100. */
 function Laurel({ className = "" }: { className?: string }) {
@@ -197,7 +197,7 @@ export default async function Home() {
             <p className="flex items-center justify-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-foreground sm:text-sm">
               <Laurel className="h-6 w-4 shrink-0" /><span className="pl-[0.35em]">What We Offer</span><Laurel className="h-6 w-4 shrink-0 -scale-x-100" />
             </p>
-            <h2 id="offer-title" className={`${serif.className} mt-4 text-balance text-5xl leading-[1.02] tracking-tight md:text-7xl`}>Everything You Need to <em>Move Forward</em></h2>
+            <h2 id="offer-title" className="mt-4 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">Everything You Need to <em className={displayItalic.className}>Move Forward</em></h2>
             <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">A complete ecosystem designed to prepare students for the professional world and help organizations access emerging talent.</p>
           </div>
 
