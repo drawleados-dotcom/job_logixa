@@ -138,8 +138,8 @@ export default async function Home() {
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(38%_24%_at_12%_68%,rgba(253,214,150,0.36),transparent_70%),radial-gradient(34%_22%_at_88%_70%,rgba(253,196,170,0.3),transparent_70%)]" />
         <div className={WRAP}>
           <CardCarousel label="Who we serve" heading={<>
-            <h2 id="who-title" className="text-balance text-3xl font-medium leading-tight tracking-tight md:text-5xl md:leading-[1.1]">A connected ecosystem for education, skill development and employment.</h2>
-            <p className="mt-3 font-semibold text-muted-foreground">Who We Serve · {SITE_BRAND.message}</p>
+            <h2 id="who-title" className="text-balance text-3xl font-medium leading-tight tracking-tight md:text-5xl md:leading-[1.1]">Who We Serve</h2>
+            <p className="mt-3 font-semibold text-muted-foreground">Three dedicated sections for your three major stakeholders.</p>
           </>}>
             {AUDIENCES.map((c) => (
               <article key={c.t} role="listitem" className="relative isolate flex w-[85%] shrink-0 snap-start flex-col items-center overflow-hidden rounded-[28px] bg-white/60 px-7 pb-9 pt-14 text-center shadow-[0_24px_48px_-36px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.06] backdrop-blur sm:w-[calc(50%-10px)] lg:w-[calc((100%-40px)/3)]">
