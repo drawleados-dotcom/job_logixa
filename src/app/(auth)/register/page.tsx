@@ -8,6 +8,8 @@ import { accountType } from "@/lib/auth/portal-paths";
 import { listCountries } from "@/lib/places";
 import { providerErrorMessage } from "@/components/auth/provider-buttons";
 import { RegisterForm } from "./form";
+import { redirectIfSignedInAs } from "@/lib/auth/signed-in";
+import { SignedInNotice } from "@/components/auth/signed-in-notice";
 
 export const metadata: Metadata = { title: "Create account" };
 export const dynamic = "force-dynamic";
@@ -16,6 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const { type: rawType, oauth_error, provider } = await searchParams;
   // One kind of account per page: ?type=COMPANY is the employer sign-up and ?type=COLLEGE the college one; otherwise it is for students.
   const type = accountType(rawType) ?? "STUDENT";
+  const signedIn = await redirectIfSignedInAs(accountType(rawType) ?? "ANY");
   const [colleges, settings] = await Promise.all([
     db.organization.findMany({ where: { type: "COLLEGE", status: "VERIFIED" }, select: { id: true, name: true, city: true, state: true, country: true, universityAffiliation: true }, orderBy: { name: "asc" } }),
     getAllSettings(),
@@ -23,6 +26,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   // A social account with no Logixa account yet: finish signing up with it.
   const pending = unseal<PendingSignup>((await cookies()).get(SIGNUP_COOKIE)?.value);
   return (
+    <>
+    {signedIn && <div className="mb-6"><SignedInNotice actor={signedIn} action="sign up" /></div>}
     <RegisterForm
       key={type}
       type={type}
@@ -37,5 +42,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       emailCode={env.authProvider === "local"}
       error={providerErrorMessage(oauth_error, provider) ?? undefined}
     />
+    </>
   );
 }

@@ -9,7 +9,7 @@ import { loadActor, PORTAL_HOME, type Actor } from "./actor";
 import { signInPath } from "./portal-paths";
 import { isAdminRole } from "../permissions";
 import { getSetting } from "../services/settings";
-import { userIdFromSession } from "./service";
+import { destroySession, userIdFromSession } from "./service";
 
 import { SESSION_COOKIE } from "./cookie";
 export { SESSION_COOKIE };
@@ -29,7 +29,11 @@ export const getActor = cache(async (): Promise<Actor | null> => {
 });
 
 export async function setSessionCookie(token: string) {
-  (await cookies()).set(SESSION_COOKIE, token, {
+  const store = await cookies();
+  // Signing in to another account (a student switching to an employer account) ends the session it replaces.
+  const previous = store.get(SESSION_COOKIE)?.value;
+  if (previous && previous !== token) await destroySession(previous);
+  store.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

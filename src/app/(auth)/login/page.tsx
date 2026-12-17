@@ -7,6 +7,8 @@ import { DEMO_ACCOUNTS } from "@/lib/demo";
 import { DemoQuickLogin } from "@/components/app/demo-login";
 import { MFA_COOKIE, enabledProviders } from "@/lib/auth/oauth";
 import { providerErrorMessage } from "@/components/auth/provider-buttons";
+import { redirectIfSignedInAs } from "@/lib/auth/signed-in";
+import { SignedInNotice } from "@/components/auth/signed-in-notice";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -17,10 +19,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const next = sp.next?.startsWith("/") && !sp.next.startsWith("//") ? sp.next : undefined;
   // One kind of account per page: the one asked for, or the portal they were on their way to; otherwise students.
   const type = accountType(sp.as) ?? accountTypeOfPath(next) ?? "STUDENT";
+  // Signed in already: their own sign-in opens their portal; another kind's stays open to switch accounts.
+  // A bare /login (no ?as= or portal in next) counts as their own.
+  const signedIn = await redirectIfSignedInAs(accountType(sp.as) ?? accountTypeOfPath(next) ?? "ANY", next);
   // After a social sign-in, accounts with two-factor authentication still enter a code.
   const challenge = sp.mfa ? (await cookies()).get(MFA_COOKIE)?.value : undefined;
   return (
     <div className="space-y-6">
+      {signedIn && <SignedInNotice actor={signedIn} action="sign in" />}
       {next?.startsWith("/student/jobs/") && <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3 text-sm">Sign in as a <b>student</b> to apply — you&apos;ll go straight back to the job.</div>}
       {env.demoLoginEnabled && <DemoQuickLogin accounts={DEMO_ACCOUNTS.filter((a) => a.group !== "Admin")} focus={DEMO_GROUP[type]} next={next} />}
       <LoginForm

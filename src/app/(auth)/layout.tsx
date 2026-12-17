@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { redirect } from "next/navigation";
 import { BadgeCheck } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
-import { PORTAL_HOME } from "@/lib/auth/actor";
-import { isAdminRole } from "@/lib/permissions";
 import { SITE_BRAND } from "@/lib/brand";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { Logo } from "@/components/brand/logo";
@@ -15,9 +11,11 @@ export const metadata: Metadata = {
   openGraph: { siteName: SITE_BRAND.name, type: "website", title: SITE_BRAND.name, description: SITE_BRAND.description },
 };
 
+/**
+ * Someone already signed in is not sent away here: the sign-in and sign-up pages decide (lib/auth/signed-in.ts),
+ * so a student can still open the employer or college sign-in to switch accounts.
+ */
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
-  const actor = await getActor();
-  if (actor && actor.status !== "SUSPENDED") redirect(actor.onboarded || isAdminRole(actor.role) ? PORTAL_HOME[actor.role] : "/onboarding");
   const photo = SITE_IMAGES.hero;
   return (
     <div className="grid min-h-screen grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
