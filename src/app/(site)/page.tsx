@@ -9,6 +9,7 @@ import { SITE_IMAGES } from "@/lib/site-images";
 import { ContactForm } from "@/components/site/contact-form";
 import { JobCard } from "@/components/site/job-card";
 import { JOB_FILTERS, JobSearchFields, QuickFilters, type JobFilters } from "@/components/site/job-search";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLink, CheckList, CtaBand, Eyebrow, FaqList, Section, SectionHeading, Testimonials, TextLink } from "@/components/site/marketing";
 
 export const metadata: Metadata = {
@@ -39,16 +40,17 @@ const OFFERS = [
   { photo: SITE_IMAGES.offerReadiness, t: "Career Readiness", d: "Improve communication, interview preparation, workplace readiness and employability." },
 ];
 
+/** How it works: one tab per audience, with its own next step. */
 const JOURNEYS = [
-  { t: "Students", steps: [
+  { t: "Students", photo: SITE_IMAGES.hero, focus: "object-[50%_78%]", href: "/register?type=STUDENT", cta: "Register as a Student", steps: [
     "Register and create your professional profile.", "Explore training, projects and internship opportunities.", "Develop skills and improve your employability.",
     "Discover jobs and apply to suitable opportunities.", "Track applications and progress towards your career.",
   ] },
-  { t: "Colleges", steps: [
+  { t: "Colleges", photo: SITE_IMAGES.campus, focus: "object-center", href: "/register?type=COLLEGE", cta: "Register Your Institution", steps: [
     "Register your institution and onboard students.", "Identify student development requirements.", "Connect with training and industry opportunities.",
     "Coordinate campus recruitment and placement activities.", "Monitor student participation and outcomes.",
   ] },
-  { t: "Corporates", steps: [
+  { t: "Corporates", photo: SITE_IMAGES.teamCafe, focus: "object-center", href: "/register?type=COMPANY", cta: "Register Your Company", steps: [
     "Register your company and create a corporate profile.", "Post job openings and hiring requirements.", "Search and discover suitable candidates.",
     "Shortlist applicants and schedule interviews.", "Hire the right talent for your organization.",
   ] },
@@ -198,23 +200,27 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
       {/* ───── How it works ───── */}
       <Section tone="tint" id="how" labelledBy="how-title">
-        <SectionHeading id="how-title" eyebrow="How It Works" title="One Platform. Three Stakeholders. Endless Opportunities." action={<ArrowLink href="/register?type=STUDENT">Register as a Student</ArrowLink>} />
-        <div className="grid gap-12 md:grid-cols-3">
+        <Tabs defaultValue={JOURNEYS[0]!.t}>
+          <SectionHeading id="how-title" eyebrow="How It Works" title="One Platform. Three Stakeholders. Endless Opportunities."
+            action={<TabsList aria-label="How it works for">{JOURNEYS.map((g) => <TabsTrigger key={g.t} value={g.t} className="sm:px-6">{g.t}</TabsTrigger>)}</TabsList>} />
           {JOURNEYS.map((g) => (
-            <div key={g.t}>
-              <h3 className="text-xl font-semibold">{g.t}</h3>
-              <ol className="mt-6">
-                {g.steps.map((st, i) => (
-                  <li key={st} className="relative flex gap-4 pb-6 last:pb-0">
-                    {i < g.steps.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[15px] top-8 w-0.5 bg-primary/15" />}
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{i + 1}</span>
-                    <p className="pt-1 text-[15px] leading-relaxed">{st}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            // Every tab stays in the page, so search engines find its text.
+            <TabsContent key={g.t} value={g.t} forceMount className="mt-0 grid items-center gap-8 data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-0 lg:grid-cols-2 lg:gap-16">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl lg:aspect-[5/4]"><Image src={g.photo.src} alt={g.photo.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className={`object-cover ${g.focus}`} /></div>
+              <div>
+                <ol className="divide-y divide-primary/10">
+                  {g.steps.map((st, i) => (
+                    <li key={st} className="flex items-center gap-4 py-4 first:pt-0 md:gap-6 md:py-5">
+                      <span aria-hidden="true" className="w-7 shrink-0 font-display text-2xl font-semibold tabular-nums text-brand-teal md:text-3xl">{i + 1}</span>
+                      <p className="font-medium leading-relaxed md:text-lg">{st}</p>
+                    </li>
+                  ))}
+                </ol>
+                <ArrowLink href={g.href} className="mt-6">{g.cta}</ArrowLink>
+              </div>
+            </TabsContent>
           ))}
-        </div>
+        </Tabs>
       </Section>
 
       {/* ───── Why choose us ───── */}
