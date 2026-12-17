@@ -194,7 +194,6 @@ export async function moveStage(actor: Actor | null, applicationId: string, to: 
   const check = checkMove(settings, app, to);
   if (!check.ok) throw new AppError(check.reason!);
   const target = resolveTarget(settings, to)!;
-  if (target.stage === "HIRED" && app.offer?.status !== "ACCEPTED") throw new AppError("The candidate must accept the offer before being marked hired");
 
   // Work out the message before moving, so a missing link or a bad file stops the move too.
   const cfg = message && !target.custom ? messageConfigFor(target.stage) : null;

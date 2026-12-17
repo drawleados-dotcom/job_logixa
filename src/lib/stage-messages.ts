@@ -4,7 +4,7 @@ import { INBOX_LIMITS } from "./constants";
 
 /**
  * Messages a company sends a candidate when moving them to a stage (Templates → Stage messages).
- * Shortlisted, Selected, Hired and Rejected are a message only; Assessment, Interview and HR Interview
+ * Shortlisted, Selected, Offer Released, Hired and Rejected are a message only; Assessment, Interview and HR Interview
  * also carry a link (shown as a button) and/or a document, and need at least one of the two. Hired, the
  * welcome, is also sent when confirming that the candidate joined. Safe for client code.
  */
@@ -38,6 +38,10 @@ export const STAGE_MESSAGES: StageMessageConfig[] = [
   {
     kind: "SELECTED", title: "Selected", stages: ["SELECTED"], attach: false, linkLabel: "",
     body: "Hi {{candidateName}},\n\nCongratulations! You have been selected for the {{jobTitle}} role at {{companyName}}. Thank you for the effort you put into every step.\n\nWe'll be in touch soon about your offer and the next steps.\n\nRegards,\n{{companyName}} hiring team",
+  },
+  {
+    kind: "OFFER_RELEASED", title: "Offer Released", stages: ["OFFER_RELEASED"], attach: false, linkLabel: "",
+    body: "Hi {{candidateName}},\n\nWe're pleased to offer you the {{jobTitle}} role at {{companyName}}! Your offer has been released.\n\nPlease review the offer details, and reply to this message if you have any questions. We'd love to have you on the team.\n\nRegards,\n{{companyName}} hiring team",
   },
   {
     kind: "HIRED", title: "Hired", stages: ["HIRED"], attach: false, linkLabel: "",

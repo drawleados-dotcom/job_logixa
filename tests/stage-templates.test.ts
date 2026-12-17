@@ -172,3 +172,17 @@ describe("Inbox status for an assessment", () => {
     expect(statuses).not.toContain("Interview Scheduled");
   });
 });
+
+describe("Offer Released and Hired by hand", () => {
+  it("moves the candidate with the stage's message, without an offer record", async () => {
+    const id = apps.arjun!;
+    const last = () => db.applicationMessage.findFirstOrThrow({ where: { applicationId: id }, orderBy: { createdAt: "desc" } });
+    await moveStage(recruiter, id, "OFFER_RELEASED", undefined, { fromTemplate: true });
+    expect((await appOf(id)).stage).toBe("OFFER_RELEASED");
+    expect((await last()).body).toMatch(/^Hi Arjun Patel,\n\nWe're pleased to offer you the Frontend Engineer role at Nimbus Labs!/);
+    await moveStage(recruiter, id, "HIRED", undefined, { body: "Welcome aboard, Arjun!" });
+    expect(await appOf(id)).toMatchObject({ stage: "HIRED" });
+    expect((await last()).body).toBe("Welcome aboard, Arjun!");
+    await expect(moveStage(recruiter, id, "SELECTED")).rejects.toThrow(/cannot be moved/);
+  });
+});

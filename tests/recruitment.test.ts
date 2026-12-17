@@ -73,8 +73,6 @@ describe("Workflow A – company posts job → student applies → hire", () => 
   it("7. recruiter changes status with permission checks and history", async () => {
     await moveStage(company, appId, "SCREENING");
     await moveStage(company, appId, "SHORTLISTED", "Strong portfolio");
-    await expect(moveStage(company, appId, "HIRED")).rejects.toThrow(/after accepting an offer/);
-    await expect(moveStage(company, appId, "OFFER_RELEASED")).rejects.toThrow(/send an offer/);
     await expect(moveStage(company, appId, "WITHDRAWN")).rejects.toThrow(/Only the candidate/);
     await expect(moveStage(student, appId, "SELECTED")).rejects.toThrow(/Company account required/);
     const history = await db.applicationStageHistory.findMany({ where: { applicationId: appId }, orderBy: { createdAt: "asc" } });

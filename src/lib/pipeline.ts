@@ -26,8 +26,8 @@ export const STAGE_HINT: Partial<Record<ApplicationStage, string>> = {
   INTERVIEW_1: "Scheduling round 1 moves the candidate here",
   INTERVIEW_2: "Scheduling round 2 moves the candidate here",
   HR_INTERVIEW: "Scheduling an HR interview moves the candidate here",
-  OFFER_RELEASED: "Reached by sending an offer",
-  HIRED: "Reached when the candidate accepts the offer",
+  OFFER_RELEASED: "Reached by sending an offer, or by moving the candidate here",
+  HIRED: "Reached by confirming joining, or by moving the candidate here",
   REJECTED: "Candidates you don't move forward",
   ON_HOLD: "Kept aside, outside the main pipeline",
 };

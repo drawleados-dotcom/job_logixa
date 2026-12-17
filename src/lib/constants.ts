@@ -29,19 +29,17 @@ export const TERMINAL_STAGES: ApplicationStage[] = ["HIRED", "WITHDRAWN"];
 
 /**
  * Stages a recruiter may move a candidate into by hand (drag & drop / status menu).
- * OFFER_RELEASED is reached only by sending an offer; HIRED only after the offer is accepted;
+ * OFFER_RELEASED and HIRED can also be reached through the offer flow (sending an offer, confirming joining);
  * WITHDRAWN only by the student.
  */
 export const RECRUITER_MOVABLE: ApplicationStage[] = [
-  "NEW", "SCREENING", "SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "ON_HOLD", "REJECTED", "HIRED",
+  "NEW", "SCREENING", "SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "ON_HOLD", "REJECTED", "HIRED",
 ];
 
 export function canRecruiterMove(from: ApplicationStage, to: ApplicationStage): { ok: boolean; reason?: string } {
   if (from === to) return { ok: false, reason: "Candidate is already in this stage" };
   if (TERMINAL_STAGES.includes(from)) return { ok: false, reason: `${STAGE_LABEL[from]} applications cannot be moved` };
-  if (to === "OFFER_RELEASED") return { ok: false, reason: "Create and send an offer to move a candidate to Offer Released" };
   if (to === "WITHDRAWN") return { ok: false, reason: "Only the candidate can withdraw an application" };
-  if (to === "HIRED" && from !== "OFFER_RELEASED") return { ok: false, reason: "A candidate can only be hired after accepting an offer" };
   if (!RECRUITER_MOVABLE.includes(to)) return { ok: false, reason: "Stage not allowed" };
   return { ok: true };
 }
