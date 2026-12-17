@@ -1,31 +1,28 @@
-import { codingLink } from "@/lib/profile-links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { getCandidate } from "@/lib/services/applications";
 import { NotFoundError } from "@/lib/errors";
-import { privateUrl, assetUrl } from "@/lib/storage";
+import { privateUrl } from "@/lib/storage";
 import { PageHeader, StatusBadge, DL } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { ROUND_LABEL } from "@/lib/constants";
 import { getStageSettings } from "@/lib/services/pipeline";
 import { getStageTemplates } from "@/lib/services/stage-messages";
 import { fillPlaceholders } from "@/lib/stage-messages";
 import { stageName } from "@/lib/pipeline";
-import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
+import { formatDateTime, timeAgo } from "@/lib/utils";
 import { StageControl, AssignControl, RatingControl, TagsControl } from "./controls";
 import { NotesPanel } from "./notes";
 import { ScheduleInterview, InterviewActions, RescheduleRequest } from "./interviews";
 import { OfferPanel } from "./offer";
-import { FullProfile } from "./full-profile";
 import { PublicProfileView } from "@/components/app/public-profile-view";
 import { getApplicantPublicProfile } from "@/lib/services/student";
-import { Download, ExternalLink, MessageSquare } from "lucide-react";
+import { Download, MessageSquare } from "lucide-react";
 import { humanize } from "@/lib/utils";
 import { formatInTz } from "@/lib/services/hiring";
 
@@ -35,11 +32,10 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   try { data = await getCandidate(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { app, timeline, communications, otherApps, documents, templates, eligibility } = data;
   const s = app.student;
-  const [members, resumeView, resumeDl, avatar, letterUrl, stages, stageTemplates, publicProfile] = await Promise.all([
+  const [members, resumeView, resumeDl, letterUrl, stages, stageTemplates, publicProfile] = await Promise.all([
     db.orgMember.findMany({ where: { orgId: actor!.org!.id }, include: { user: { select: { id: true, name: true } } } }),
     app.resume ? privateUrl(app.resume.fileKey) : null,
     app.resume ? privateUrl(app.resume.fileKey, `${s.user.name.replace(/\W+/g, "_")}-resume${app.resume.mimeType === "application/pdf" ? ".pdf" : ".docx"}`) : null,
-    assetUrl(s.user.avatarKey),
     app.offer?.letterKey ? privateUrl(app.offer.letterKey) : null,
     getStageSettings(actor!.org!.id),
     getStageTemplates(actor!.org!.id),
@@ -68,21 +64,9 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
               <TabsTrigger value="timeline">Timeline</TabsTrigger>
               <TabsTrigger value="comms">Communications</TabsTrigger>
             </TabsList>
-            {/* The public profile first; everything else (contact, marks, education…) on request. */}
-            <TabsContent value="profile" className="space-y-4">
+            {/* The student's public profile. Email and phone are in the candidate popup. */}
+            <TabsContent value="profile">
               {publicProfile && <PublicProfileView p={publicProfile} heading="h2" portfolioHref={s.portfolioPublished && s.portfolioSlug ? `/portfolio/${s.portfolioSlug}` : null} />}
-              <FullProfile><Card><CardHeader><CardTitle>Full profile</CardTitle></CardHeader><CardContent className="space-y-6">
-              <div className="flex items-center gap-4"><Avatar name={s.user.name} src={avatar} className="h-14 w-14 shrink-0" /><div className="min-w-0"><div className="font-semibold">{s.user.name}</div><div className="text-sm text-muted-foreground">{s.headline}</div><div className="break-words text-sm">{s.user.email}{s.phone && ` · ${s.phone}`}</div></div></div>
-              {s.bio && <p className="text-sm">{s.bio}</p>}
-              <DL items={[["College", s.college?.name ?? s.collegeName], ["Degree / branch", [s.degree, s.branch].filter(Boolean).join(" · ") || s.department?.name], ["Course", s.course?.name], ["Graduation", s.graduationYear], ["CGPA", s.cgpa?.toString()], ["Backlogs", s.activeBacklogs], ["Academic record", s.academicVerifiedAt ? `Verified by college ${formatDate(s.academicVerifiedAt)}` : "Not yet verified"], ["Experience", `${s.totalExperienceYears} yrs`], ["Location", [s.city, s.state, s.country].filter(Boolean).join(", ")], ["Available", s.availability ? humanize(s.availability) + (s.availableFrom ? ` (${formatDate(s.availableFrom)})` : "") : "—"]]} />
-              <div><div className="mb-1 text-xs text-muted-foreground">Skills</div><div className="flex flex-wrap gap-1">{(s.skillDetails.length ? s.skillDetails : s.skills.map((name) => ({ name, level: null as string | null, category: "TECHNICAL" }))).map((k) => <Badge key={k.name} variant={k.category === "TOOL" ? "outline" : "secondary"}>{k.name}{k.level && <span className="ml-1 text-[10px] opacity-70">{k.level.toLowerCase()}</span>}</Badge>)}</div></div>
-              <div className="flex flex-wrap gap-3 text-sm">{s.linkedinUrl && <a className="text-primary hover:underline" href={s.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn</a>}{s.githubUrl && <a className="text-primary hover:underline" href={s.githubUrl} target="_blank" rel="noreferrer">GitHub</a>}{(["HackerRank", "LeetCode"] as const).map((x) => { const url = codingLink(s.codingProfiles, x); return url && <a key={x} className="text-primary hover:underline" href={url} target="_blank" rel="noreferrer">{x}</a>; })}{s.portfolioPublished && s.portfolioSlug && <a className="inline-flex items-center gap-1 text-primary hover:underline" href={`/portfolio/${s.portfolioSlug}`} target="_blank" rel="noreferrer">Portfolio <ExternalLink className="h-3 w-3" /></a>}</div>
-              {s.educations.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Education</h4>{s.educations.map((e) => <div key={e.id} className="text-sm"><b>{e.degree}</b>{e.fieldOfStudy && `, ${e.fieldOfStudy}`} — {e.institution} {[e.startYear, e.endYear].filter(Boolean).join("–")}{e.grade && ` · ${e.grade}`}</div>)}</div>}
-              {s.experiences.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Experience</h4>{s.experiences.map((e) => <div key={e.id} className="mb-2 text-sm"><b>{e.title}</b> · {e.company} <span className="text-muted-foreground">({formatDate(e.startDate, "MMM yyyy")} – {e.current ? "Present" : formatDate(e.endDate, "MMM yyyy")})</span>{e.description && <p className="text-muted-foreground">{e.description}</p>}</div>)}</div>}
-              {s.projects.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Portfolio projects</h4><div className="grid gap-2 sm:grid-cols-2">{s.projects.map((p) => <div key={p.id} className="rounded-2xl border p-3 text-sm"><div className="font-medium">{p.title}</div><p className="line-clamp-3 text-muted-foreground">{p.description}</p><div className="mt-1 flex gap-2">{p.githubUrl && <a href={p.githubUrl} className="text-xs text-primary" target="_blank" rel="noreferrer">Code</a>}{p.liveUrl && <a href={p.liveUrl} className="text-xs text-primary" target="_blank" rel="noreferrer">Live</a>}</div></div>)}</div></div>}
-              {s.certifications.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Certifications</h4><ul className="list-disc pl-5 text-sm">{s.certifications.map((c) => <li key={c.id}>{c.name}{c.issuer && ` — ${c.issuer}`}</li>)}</ul></div>}
-              {s.achievements.length > 0 && <div><h4 className="mb-2 text-sm font-semibold">Achievements</h4><ul className="list-disc pl-5 text-sm">{s.achievements.map((a) => <li key={a.id}>{a.title}</li>)}</ul></div>}
-              </CardContent></Card></FullProfile>
             </TabsContent>
 
             <TabsContent value="resume"><Card><CardContent className="space-y-3 pt-5">
