@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import type { OrgStatus } from "@prisma/client";
 import { orgStatusAction } from "@/server/actions/admin";
 import { Button } from "@/components/ui/button";
+import { ask } from "@/components/app/confirm";
 
 export function OrgStatusButtons({ id, status }: { id: string; status: OrgStatus }) {
   const router = useRouter();
   const [pending, start] = React.useTransition();
-  const go = (to: OrgStatus, needReason: boolean) => {
-    const reason = needReason ? window.prompt(`Reason for ${to.toLowerCase()} (shared with the organization):`) : undefined;
+  const go = async (to: OrgStatus, needReason: boolean) => {
+    const verb = to === "SUSPENDED" ? "Suspend" : "Reject";
+    const reason = needReason ? await ask({ title: `${verb} this organization?`, input: { label: "Reason (shared with the organization)", required: true, multiline: true }, confirmLabel: verb, destructive: true }) : undefined;
     if (needReason && !reason) return;
     start(async () => { const r = await orgStatusAction(id, to, reason ?? undefined); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); });
   };

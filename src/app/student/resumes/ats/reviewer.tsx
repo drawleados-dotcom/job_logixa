@@ -8,6 +8,7 @@ import { checkResumeAtsAction, reviewResumeAiAction } from "@/server/actions/stu
 import type { AiReview, AtsReport } from "@/lib/ats/types";
 import { skillsMatch } from "@/lib/ats/score";
 import { SkillsMatchView } from "@/components/app/skills-match";
+import { askConfirm } from "@/components/app/confirm";
 
 export function AtsReviewer({ resumeId, initialReport, jobId, jobTitle, jobText, aiEnabled }: { resumeId: string; initialReport: AtsReport | null; jobId?: string; jobTitle?: string; jobText: string; aiEnabled: boolean }) {
   const [report, setReport] = useState(initialReport);
@@ -16,7 +17,7 @@ export function AtsReviewer({ resumeId, initialReport, jobId, jobTitle, jobText,
   const [pending, start] = useTransition();
   const skills = report ? skillsMatch(report) : null;
   function check() { start(async () => { const result = await checkResumeAtsAction(resumeId, description, jobId); if (result.ok) { setReport(result.data); toast.success(result.message); } else toast.error(result.error); }); }
-  function review() { if (!window.confirm("This sends the extracted resume text to Anthropic for an AI review. Continue?")) return; start(async () => { const result = await reviewResumeAiAction(resumeId, description, jobId); if (result.ok) { setAi(result.data); toast.success(result.message); } else toast.error(result.error); }); }
+  async function review() { if (!(await askConfirm({ title: "Get an AI review?", description: "This sends the extracted resume text to Anthropic for an AI review.", confirmLabel: "Continue" }))) return; start(async () => { const result = await reviewResumeAiAction(resumeId, description, jobId); if (result.ok) { setAi(result.data); toast.success(result.message); } else toast.error(result.error); }); }
   return <div className="space-y-5">
     {jobTitle && <p className="text-sm text-muted-foreground">Matching against: <b className="text-foreground">{jobTitle}</b></p>}
     <Card><CardHeader><CardTitle>Match a job (optional)</CardTitle></CardHeader><CardContent className="space-y-3"><label className="block text-sm">Paste a job description<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={6} maxLength={12000} className="mt-1 w-full rounded-xl border bg-background p-3 text-sm" placeholder="Include responsibilities and required skills for a more useful match score." /></label><div className="flex flex-wrap gap-2"><Button onClick={check} loading={pending}>{report ? "Update ATS check" : "Check ATS score"}</Button>{aiEnabled && report && <Button variant="outline" onClick={review} loading={pending}>Optional AI review</Button>}</div>{aiEnabled && <p className="text-xs text-muted-foreground">AI review sends resume text to Anthropic only after you confirm.</p>}</CardContent></Card>

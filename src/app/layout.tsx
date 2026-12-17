@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Inter } from "next/font/google";
 import { Toaster } from "sonner";
 import { BRAND } from "@/lib/brand";
+import { AskDialogHost } from "@/components/app/confirm";
 import "./globals.css";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -23,7 +24,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-IN" suppressHydrationWarning>
       <body className={`${sans.variable} ${display.variable} font-sans`}>
         {children}
-        <Toaster richColors position="top-right" closeButton />
+        {/* Styled in the theme in globals.css (Toasts). */}
+        <Toaster position="top-right" closeButton />
+        <AskDialogHost />
       </body>
     </html>
   );

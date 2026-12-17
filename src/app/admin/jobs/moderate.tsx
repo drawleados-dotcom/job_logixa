@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import type { ModerationStatus } from "@prisma/client";
 import { moderateJobAction, reviewJobAction } from "@/server/actions/admin";
 import { Button } from "@/components/ui/button";
+import { ask } from "@/components/app/confirm";
 
 export function ModerationButtons({ id, status }: { id: string; status: ModerationStatus }) {
   const router = useRouter();
   const [pending, start] = React.useTransition();
-  const go = (to: ModerationStatus) => {
-    const note = to === "APPROVED" ? undefined : window.prompt("Moderation note (shared with the company):");
+  const go = async (to: ModerationStatus) => {
+    const note = to === "APPROVED" ? undefined : await ask({ title: to === "REMOVED" ? "Remove this job?" : "Flag this job?", input: { label: "Moderation note (shared with the company)", required: true, multiline: true }, confirmLabel: to === "REMOVED" ? "Remove" : "Flag", destructive: to === "REMOVED" });
     if (to !== "APPROVED" && !note) return;
     start(async () => { const r = await moderateJobAction(id, to, note ?? undefined); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); });
   };
@@ -27,8 +28,8 @@ export function ModerationButtons({ id, status }: { id: string; status: Moderati
 export function ReviewButtons({ id }: { id: string }) {
   const router = useRouter();
   const [pending, start] = React.useTransition();
-  const go = (approve: boolean) => {
-    const note = approve ? undefined : window.prompt("What should the employer change? (shared with the company)");
+  const go = async (approve: boolean) => {
+    const note = approve ? undefined : await ask({ title: "Send this job back?", input: { label: "What should the employer change? (shared with the company)", required: true, multiline: true }, confirmLabel: "Send back" });
     if (!approve && !note) return;
     start(async () => { const r = await reviewJobAction(id, approve, note ?? undefined); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); });
   };

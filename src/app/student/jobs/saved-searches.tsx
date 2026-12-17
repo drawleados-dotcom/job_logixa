@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Bookmark, Plus, X } from "lucide-react";
 import { saveSearchAction, deleteSavedSearchAction } from "@/server/actions/student";
 import { Button } from "@/components/ui/button";
+import { ask } from "@/components/app/confirm";
 
 type Saved = { id: string; name: string; query: Record<string, string> };
 
@@ -15,8 +16,8 @@ export function SavedSearches({ saved, current }: { saved: Saved[]; current: Rec
   const [pending, start] = React.useTransition();
   // Switching between Recommended and All jobs is not a search to save.
   const hasFilters = Object.entries(current).some(([k, v]) => !["page", "view"].includes(k) && v);
-  const save = () => {
-    const name = window.prompt("Name this search", current.q || current.skills || current.location || "My search");
+  const save = async () => {
+    const name = await ask({ title: "Save this search", description: "Run it again from here with one click.", input: { label: "Name", defaultValue: current.q || current.skills || current.location || "My search", required: true, maxLength: 80 }, confirmLabel: "Save search" });
     if (!name) return;
     start(async () => { const r = await saveSearchAction(name, current); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); });
   };

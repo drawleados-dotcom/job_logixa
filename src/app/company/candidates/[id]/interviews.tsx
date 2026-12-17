@@ -8,6 +8,7 @@ import { NativeSelect } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { useActionForm, FInput, FSelect, FTextarea, FCheckbox, Field } from "@/components/app/form";
 import { ActionButton } from "@/components/app/action-button";
+import { ask } from "@/components/app/confirm";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
@@ -105,11 +106,14 @@ function Feedback({ interview, appId }: { interview: any; appId: string }) {
 function Outcome({ interview, appId }: { interview: any; appId: string }) {
   const router = useRouter();
   const [pending, start] = React.useTransition();
-  const set = (outcome: "PASS" | "HOLD" | "FAIL") => start(async () => {
-    const note = window.prompt(`Note for the record (optional) — decision: ${outcome.toLowerCase()}`) ?? undefined;
-    const r = await interviewOutcomeAction(interview.id, { outcome, note }, appId);
-    if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error);
-  });
+  const set = async (outcome: "PASS" | "HOLD" | "FAIL") => {
+    const note = await ask({ title: `Record “${outcome.toLowerCase()}” for this round?`, input: { label: "Note for the record", multiline: true }, confirmLabel: "Record decision" });
+    if (note === null) return;
+    start(async () => {
+      const r = await interviewOutcomeAction(interview.id, { outcome, note: note || undefined }, appId);
+      if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error);
+    });
+  };
   return (
     <NativeSelect aria-label="Round decision" disabled={pending} value="" onChange={(e) => e.target.value && set(e.target.value as never)} className="h-8 rounded-xl border border-input bg-background px-2 text-xs">
       <option value="">{interview.outcome ? `Decision: ${interview.outcome.toLowerCase()}` : "Record decision…"}</option>
@@ -124,7 +128,7 @@ export function InterviewActions({ interview, appId, canRecruit, isPanelist }: {
     <div className="flex flex-wrap gap-1">
       {canRecruit && started && !["CANCELLED", "NO_SHOW"].includes(interview.status) && <Outcome interview={interview} appId={appId} />}
       {interview.status === "SCHEDULED" && canRecruit && !started && <Reschedule interview={interview} appId={appId} />}
-      {interview.status === "SCHEDULED" && canRecruit && <ActionButton size="sm" variant="outline" confirm="Cancel this interview? The candidate will be notified." action={() => interviewStatusAction(interview.id, "CANCELLED", appId, window.prompt("Reason (shared with the candidate, optional)") ?? undefined)}>Cancel</ActionButton>}
+      {interview.status === "SCHEDULED" && canRecruit && <ActionButton size="sm" variant="outline" confirm={{ title: "Cancel this interview?", description: "The candidate will be notified.", input: { label: "Reason (shared with the candidate)", multiline: true }, confirmLabel: "Cancel interview" }} action={(reason) => interviewStatusAction(interview.id, "CANCELLED", appId, reason)}>Cancel</ActionButton>}
       {interview.status === "SCHEDULED" && canRecruit && started && <ActionButton size="sm" variant="outline" action={() => interviewStatusAction(interview.id, "NO_SHOW", appId)}>No-show</ActionButton>}
       {interview.status !== "CANCELLED" && started && (canRecruit || isPanelist) && <Feedback interview={interview} appId={appId} />}
     </div>
@@ -155,8 +159,8 @@ export function RescheduleRequest({ interview, appId, canRecruit, format }: { in
       </ul>
       {canRecruit && (
         <div className="mt-2 flex flex-wrap gap-1">
-          <ActionButton size="sm" variant="outline" confirm="Decline the request? The interview stays at its current time."
-            action={() => declineRescheduleAction(interview.id, appId, window.prompt("Message for the candidate (optional)") ?? undefined)}>Decline request</ActionButton>
+          <ActionButton size="sm" variant="outline" confirm={{ title: "Decline the request?", description: "The interview stays at its current time.", input: { label: "Message for the candidate", multiline: true }, confirmLabel: "Decline request" }}
+            action={(message) => declineRescheduleAction(interview.id, appId, message)}>Decline request</ActionButton>
         </div>
       )}
     </div>

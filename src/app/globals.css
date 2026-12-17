@@ -88,3 +88,36 @@
   .animate-marquee, .animate-rise, .animate-ring { animation: none; transition: none; }
   html { scroll-behavior: auto; }
 }
+
+/*
+ * Toasts (sonner) in the theme: white cards with the theme's border and radius, a stripe and icon in the
+ * colour of what happened (teal done, red failed, amber warning, blue for news). `body` outranks sonner's own
+ * styles, which it adds to the page after this file.
+ */
+body [data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: hsl(var(--card));
+  --normal-border: hsl(var(--border));
+  --normal-text: hsl(var(--foreground));
+  --border-radius: 1rem;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+body [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  --toast-accent: hsl(var(--primary));
+  padding: 14px 16px 14px 20px;
+  gap: 10px;
+  font-size: 14px;
+  box-shadow: inset 4px 0 0 var(--toast-accent), 0 18px 40px -24px rgba(15, 35, 90, 0.45), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+body [data-sonner-toaster] [data-sonner-toast][data-type="success"] { --toast-accent: hsl(var(--brand-teal)); }
+body [data-sonner-toaster] [data-sonner-toast][data-type="error"] { --toast-accent: hsl(var(--destructive)); }
+body [data-sonner-toaster] [data-sonner-toast][data-type="warning"] { --toast-accent: hsl(var(--warning)); }
+body [data-sonner-toaster] [data-sonner-toast][data-type="info"] { --toast-accent: hsl(var(--brand-blue)); }
+body [data-sonner-toaster] [data-sonner-toast] [data-icon] { color: var(--toast-accent); }
+body [data-sonner-toaster] [data-sonner-toast] [data-title] { font-weight: 600; line-height: 1.35; }
+body [data-sonner-toaster] [data-sonner-toast] [data-description] { color: hsl(var(--muted-foreground)); }
+body [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+  background: hsl(var(--card));
+  border-color: hsl(var(--border));
+  color: hsl(var(--muted-foreground));
+}
+body [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
