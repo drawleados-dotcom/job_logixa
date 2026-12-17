@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
+import { Instrument_Serif } from "next/font/google";
 import { publicContent } from "@/lib/services/platform";
 import { SITE_BRAND } from "@/lib/brand";
 import { SECTORS } from "@/lib/sectors";
@@ -31,12 +32,12 @@ const AUDIENCES = [
 ];
 
 const OFFERS = [
-  { photo: SITE_IMAGES.offerJobs, t: "Job Opportunities", d: "Discover job openings across industries and apply directly." },
-  { photo: SITE_IMAGES.offerTraining, t: "Skill Development & Training", d: "Industry-oriented training programs to enhance technical and professional skills." },
-  { photo: SITE_IMAGES.offerProjects, t: "Live Projects & Internships", d: "Gain practical experience through real-world projects and internship opportunities." },
-  { photo: SITE_IMAGES.offerRecruitment, t: "Corporate Recruitment", d: "Post vacancies, discover candidates, shortlist profiles and manage hiring." },
-  { photo: SITE_IMAGES.graduate, t: "Campus Recruitment", d: "Connect colleges, students and employers through campus hiring initiatives." },
-  { photo: SITE_IMAGES.offerReadiness, t: "Career Readiness", d: "Improve communication, interview preparation, workplace readiness and employability." },
+  { photo: SITE_IMAGES.offerJobs, t: "Job Opportunities", d: "Discover job openings across industries and apply directly.", cta: "Explore Jobs", href: "/student/jobs" },
+  { photo: SITE_IMAGES.offerTraining, t: "Skill Development & Training", d: "Industry-oriented training programs to enhance technical and professional skills.", cta: "Explore Training", href: "/#training" },
+  { photo: SITE_IMAGES.offerProjects, t: "Live Projects & Internships", d: "Gain practical experience through real-world projects and internship opportunities.", cta: "Find Internships", href: "/student/internships" },
+  { photo: SITE_IMAGES.offerRecruitment, t: "Corporate Recruitment", d: "Post vacancies, discover candidates, shortlist profiles and manage hiring.", cta: "Hire Talent", href: "/register?type=COMPANY" },
+  { photo: SITE_IMAGES.graduate, t: "Campus Recruitment", d: "Connect colleges, students and employers through campus hiring initiatives.", cta: "Register Your College", href: "/register?type=COLLEGE" },
+  { photo: SITE_IMAGES.offerReadiness, t: "Career Readiness", d: "Improve communication, interview preparation, workplace readiness and employability.", cta: "Get Started", href: "/register?type=STUDENT" },
 ];
 
 /** How it works: one tab per audience, with its own next step. */
@@ -78,6 +79,24 @@ const CORPORATE_BENEFITS = [
   "Post job openings and hiring requirements", "Access student and professional talent pools", "Search and shortlist suitable candidates",
   "Connect with colleges for campus recruitment", "Manage applications and interview processes", "Discover internship and entry-level talent",
 ];
+
+/** Display serif for the What We Offer heading (as in the reference design). */
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], preload: false });
+
+/** A small laurel branch beside a section eyebrow; mirror it with -scale-x-100. */
+function Laurel({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 24" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M11 23C6.5 19.5 4.6 14.2 5.6 7.5" />
+      <path d="M5.6 7.5C4 6.2 3.6 4.3 4.4 2.6 6 3.6 6.6 5.5 5.6 7.5Z" />
+      <path d="M5.2 11.3C3.3 10.6 2.2 8.9 2.3 7 4.1 7.6 5.2 9.3 5.2 11.3Z" />
+      <path d="M5.8 15.2C3.8 15 2.3 13.7 1.9 11.8 3.8 12 5.3 13.3 5.8 15.2Z" />
+      <path d="M7.6 18.9C5.6 19.1 3.9 18.1 3.1 16.4 5 16.2 6.8 17.2 7.6 18.9Z" />
+      <path d="M6.4 10.8C7.9 9.6 9.7 9.4 11.1 10.2 9.8 11.5 7.9 11.7 6.4 10.8Z" />
+      <path d="M7.2 14.8C8.8 13.9 10.6 13.9 11.9 14.9 10.4 16 8.6 16 7.2 14.8Z" />
+    </svg>
+  );
+}
 
 const H2 = "mt-2 text-balance text-3xl font-semibold leading-tight tracking-tight md:text-4xl md:leading-tight";
 const SPLIT = "grid items-center gap-10 lg:grid-cols-2 lg:gap-16";
@@ -162,19 +181,46 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ───── What we offer ───── */}
-      <Section id="offer" labelledBy="offer-title">
-        <SectionHeading id="offer-title" eyebrow="What We Offer" title="Everything You Need to Move Forward" intro="A complete ecosystem designed to prepare students for the professional world and help organizations access emerging talent." />
-        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-12">
-          {OFFERS.map((o) => (
-            <div key={o.t}>
-              <div className="relative aspect-[16/9] overflow-hidden rounded-2xl"><Image src={o.photo.src} alt={o.photo.alt} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover object-[50%_25%]" /></div>
-              <h3 className="mt-4 text-lg font-semibold">{o.t}</h3>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{o.d}</p>
-            </div>
-          ))}
+      {/* ───── What we offer: six glass cards on a soft blurred gradient ───── */}
+      <section id="offer" aria-labelledby="offer-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,#ffffff_0%,#f7f6fa_16%,#f6f4fa_84%,hsl(var(--tint))_100%)] py-20 md:py-28">
+        {/* Blurred photos at the edges and soft colour glows behind the glass */}
+        <div aria-hidden="true" className="pointer-events-none absolute -left-32 top-[16%] -z-20 h-[64%] w-[36%] opacity-35 [mask-image:radial-gradient(closest-side,black,transparent)]">
+          <Image src={SITE_IMAGES.campus.src} alt="" fill sizes="36vw" className="scale-110 object-cover blur-2xl brightness-125 saturate-125" />
         </div>
-      </Section>
+        <div aria-hidden="true" className="pointer-events-none absolute -right-32 top-[26%] -z-20 h-[60%] w-[36%] opacity-35 [mask-image:radial-gradient(closest-side,black,transparent)]">
+          <Image src={SITE_IMAGES.classroom.src} alt="" fill sizes="36vw" className="scale-110 object-cover blur-2xl brightness-125 saturate-125" />
+        </div>
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(34%_22%_at_28%_40%,rgba(196,181,253,0.38),transparent_70%),radial-gradient(32%_22%_at_74%_56%,rgba(240,171,252,0.26),transparent_70%),radial-gradient(30%_20%_at_50%_72%,rgba(165,180,252,0.3),transparent_70%)]" />
+
+        <div className={WRAP}>
+          <div className="mx-auto max-w-6xl text-center">
+            <p className="flex items-center justify-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-foreground sm:text-sm">
+              <Laurel className="h-6 w-4 shrink-0" /><span className="pl-[0.35em]">What We Offer</span><Laurel className="h-6 w-4 shrink-0 -scale-x-100" />
+            </p>
+            <h2 id="offer-title" className={`${serif.className} mt-4 text-balance text-5xl leading-[1.02] tracking-tight md:text-7xl`}>Everything You Need to <em>Move Forward</em></h2>
+            <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">A complete ecosystem designed to prepare students for the professional world and help organizations access emerging talent.</p>
+          </div>
+
+          <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+            {OFFERS.map((o) => (
+              <li key={o.t} className="group relative isolate flex flex-col overflow-hidden rounded-[22px] bg-gradient-to-br from-white/75 via-white/45 to-violet-100/40 p-2.5 text-center shadow-[0_30px_60px_-44px_rgba(76,29,149,0.5)] ring-1 ring-white/90 backdrop-blur-xl transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_36px_70px_-40px_rgba(76,29,149,0.6)]">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
+                  <Image src={o.photo.src} alt={o.photo.alt} fill sizes="(min-width: 1024px) 30vw, (min-width: 640px) 48vw, 100vw" className="object-cover object-[50%_25%] transition-transform duration-500 group-hover:scale-[1.04]" />
+                  <span aria-hidden="true" className="absolute right-0 top-0 h-28 w-40 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-[size:22px_22px] [mask-image:radial-gradient(100%_100%_at_100%_0%,black,transparent_75%)]" />
+                </div>
+                <div className="flex flex-1 flex-col items-center px-5 pb-6 pt-7">
+                  <h3 className="max-w-[16rem] text-balance text-xl font-semibold uppercase leading-tight tracking-tight">{o.t}</h3>
+                  <p className="mt-3 max-w-[19rem] text-[15px] leading-relaxed text-foreground/75">{o.d}</p>
+                  <div className="mt-auto flex w-full flex-col items-center pt-7">
+                    <span aria-hidden="true" className="block h-px w-3/4 bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
+                    <Link href={o.href} className="mt-5 inline-flex items-center rounded-lg border-[1.5px] border-primary px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-primary transition-colors hover:bg-primary hover:text-primary-foreground">{o.cta}</Link>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       {/* ───── How it works ───── */}
       <Section tone="tint" id="how" labelledBy="how-title">
