@@ -95,7 +95,6 @@ export default async function Home() {
               <p className="mb-7 inline-flex max-w-full animate-rise flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full bg-white/70 px-4 py-2 text-sm shadow-sm ring-1 ring-primary/10 backdrop-blur">
                 <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-brand-teal" />
                 <span>{banner.title}</span>
-                {banner.body.startsWith("/") && <Link href={banner.body} className="font-semibold text-brand-teal hover:underline">Learn more</Link>}
               </p>
             )}
             <h1 className="max-w-4xl animate-rise text-balance font-display text-4xl font-medium leading-[1.2] tracking-tight md:text-6xl md:leading-[1.15]">
