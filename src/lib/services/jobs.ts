@@ -257,8 +257,8 @@ export function jobEligibility(job: MatchJob & Parameters<typeof checkEligibilit
   return { eligible: reasons.length === 0, reasons, brief, match };
 }
 
-/** The Find Jobs tab an application's job is under; a rejected one is only in My Applications. */
-const listOf = (stage: ApplicationStage) => (stage === "WITHDRAWN" ? "withdrawn" : stage === "REJECTED" ? null : "applied");
+/** The Find Jobs tab an application's job is under. */
+const listOf = (stage: ApplicationStage) => (stage === "WITHDRAWN" ? "withdrawn" : stage === "REJECTED" ? "rejected" : "applied");
 
 /** An eligible job is recommended when the student has at least this share (percent) of the skills it asks for. */
 export const MIN_SKILLS_MATCH = 50;
@@ -281,7 +281,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   const basis = await recommendOn(studentId, student.skills);
   // Without skills or preferences there is nothing to rank on, so "recommended" is every job they meet the rules of.
   const view = f.view === "recommended" && !prefs && !basis.from ? "all" : f.view ?? "all";
-  const mine = view === "applied" || view === "withdrawn";
+  const mine = view === "applied" || view === "rejected" || view === "withdrawn";
   const filters: Prisma.JobWhereInput[] = [];
   if (f.q) filters.push({ OR: [{ title: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { org: { name: { contains: f.q, mode: "insensitive" } } }, { skills: { has: f.q } }] });
   if (f.company) filters.push({ org: { name: { contains: f.company, mode: "insensitive" } } });
@@ -302,11 +302,11 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     return { ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility, application: j.applications.find((a) => !mine || listOf(a.stage) === view) ?? j.applications[0] ?? null, match, skillsMatch: skillsMatch(j.skills, basis.skills) };
   });
 
-  // Applied / Withdrawn: the student's own applications, newest first, even once the job has closed.
-  const applicationJobs = async (list: "applied" | "withdrawn") => {
+  // Applied / Rejected / Withdrawn: the student's own applications, newest first, even once the job has closed.
+  const applicationJobs = async (list: ReturnType<typeof listOf>) => {
     const apps = await db.application.findMany({
-      where: { studentId, stage: list === "withdrawn" ? "WITHDRAWN" : { notIn: ["WITHDRAWN", "REJECTED"] } },
-      orderBy: list === "withdrawn" ? [{ withdrawnAt: "desc" }, { appliedAt: "desc" }] : [{ appliedAt: "desc" }],
+      where: { studentId, stage: list === "withdrawn" ? "WITHDRAWN" : list === "rejected" ? "REJECTED" : { notIn: ["WITHDRAWN", "REJECTED"] } },
+      orderBy: list === "withdrawn" ? [{ withdrawnAt: "desc" }, { appliedAt: "desc" }] : list === "rejected" ? [{ stageChangedAt: "desc" }] : [{ appliedAt: "desc" }],
       select: { jobId: true },
     });
     const order = [...new Set(apps.map((a) => a.jobId))];
@@ -314,22 +314,22 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     const ids = new Set(found.filter((j) => !f.eligibleOnly || jobEligibility(j, student).eligible).map((j) => j.id));
     return order.filter((id) => ids.has(id));
   };
-  // The other lists leave out every job the student has applied to: those are in the two above, or rejected.
+  // The other lists leave out every job the student has applied to: those are in the three above.
   const openJobs = async () => {
     const where: Prisma.JobWhereInput = { AND: [marketplaceWhere(student), { applications: { none: { studentId } } }, ...filters] };
     return (await db.job.findMany({ where, select: ELIGIBILITY_SELECT, orderBy: { publishedAt: "desc" } }))
       .map((r) => { const e = jobEligibility(r, student); const skills = skillsMatch(r.skills, basis.skills)?.percent ?? 0;
         return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0, skills, recommended: e.eligible && (!basis.from || skills >= MIN_SKILLS_MATCH) }; });
   };
-  const [scored, applied, withdrawn] = await Promise.all([openJobs(), applicationJobs("applied"), applicationJobs("withdrawn")]);
+  const [scored, applied, rejected, withdrawn] = await Promise.all([openJobs(), applicationJobs("applied"), applicationJobs("rejected"), applicationJobs("withdrawn")]);
   /** How many jobs each Find Jobs tab lists with the current search and filters. */
   const counts = {
     recommended: scored.filter((r) => r.recommended).length, eligible: scored.filter((r) => r.eligible).length,
-    applied: applied.length, withdrawn: withdrawn.length,
+    applied: applied.length, rejected: rejected.length, withdrawn: withdrawn.length,
   };
 
   if (mine) {
-    const ids = view === "withdrawn" ? withdrawn : applied;
+    const ids = view === "withdrawn" ? withdrawn : view === "rejected" ? rejected : applied;
     const pageIds = ids.slice(skip, skip + JOB_PAGE_SIZE);
     const jobs = await find({ where: { id: { in: pageIds } }, orderBy: [], skip: 0, take: JOB_PAGE_SIZE });
     jobs.sort((a, b) => pageIds.indexOf(a.id) - pageIds.indexOf(b.id));

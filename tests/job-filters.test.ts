@@ -104,18 +104,18 @@ describe("Find Jobs filters", () => {
     // Each tab's count is the number of jobs it lists, whichever tab is open
     const recommended = await searchJobs(student, { view: "recommended" });
     const eligible = await searchJobs(student, { view: "eligible" });
-    const counts = { recommended: recommended.total, eligible: eligible.total, applied: 1, withdrawn: 1 };
+    const counts = { recommended: recommended.total, eligible: eligible.total, applied: 1, rejected: 0, withdrawn: 1 };
     expect([recommended.counts, applied.counts, withdrawn.counts]).toEqual([counts, counts, counts]);
     const hybrid = await searchJobs(student, { view: "recommended", mode: "HYBRID" });
-    expect(hybrid.counts).toEqual({ recommended: hybrid.total, eligible: (await searchJobs(student, { view: "eligible", mode: "HYBRID" })).total, applied: 1, withdrawn: 0 });
+    expect(hybrid.counts).toEqual({ recommended: hybrid.total, eligible: (await searchJobs(student, { view: "eligible", mode: "HYBRID" })).total, applied: 1, rejected: 0, withdrawn: 0 });
     // The filters apply to these lists too
     expect((await searchJobs(student, { view: "withdrawn", mode: "HYBRID" })).total).toBe(0);
-    // Once the employer rejects it, it leaves Find Jobs; My Applications still lists it
+    // Once the employer rejects it, it moves from Applied to Rejected
     await moveStage(company, kept.id, "REJECTED");
-    const afterRejection = await searchJobs(student, { view: "applied" });
-    expect(afterRejection.total).toBe(0);
-    expect(afterRejection.counts).toEqual({ ...counts, applied: 0 });
-    expect(await listed({})).not.toContain(ids.hybrid);
+    const rejected = await searchJobs(student, { view: "rejected" });
+    expect(rejected.items.map((j) => [j.id, j.application?.stage])).toEqual([[ids.hybrid, "REJECTED"]]);
+    expect(rejected.counts).toEqual({ ...counts, applied: 0, rejected: 1 });
+    expect((await searchJobs(student, { view: "applied" })).total).toBe(0);
   });
 
   it("uses the same location and salary rules on the public job board", async () => {
