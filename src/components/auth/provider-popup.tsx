@@ -76,14 +76,15 @@ const providerSpan = (providers: ProviderId[], i: number) => (isWide(providers, 
 /**
  * "Continue with Google / GitHub / …" buttons (sign-in in a popup) with an "or" divider between them and the email form.
  * `placement` says which side of the form they sit on: "before" (above it) or "after" (under its submit button).
+ * `children`: more sign-in buttons under the providers' (the sign-in page's "Login with phone").
  */
-export function ProviderButtons({ providers, href, verb = "Continue", placement = "before" }: {
-  providers: ProviderId[]; href: (p: ProviderId) => string; verb?: string; placement?: "before" | "after";
+export function ProviderButtons({ providers, href, verb = "Continue", placement = "before", children }: {
+  providers: ProviderId[]; href: (p: ProviderId) => string; verb?: string; placement?: "before" | "after"; children?: React.ReactNode;
 }) {
-  if (!providers.length) return null;
+  if (!providers.length && !children) return null;
   const divider = (
     <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground" role="separator">
-      <span className="h-px flex-1 bg-border" />{placement === "before" ? "or use your email" : "or"}<span className="h-px flex-1 bg-border" />
+      <span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" />
     </div>
   );
   return (
@@ -97,6 +98,7 @@ export function ProviderButtons({ providers, href, verb = "Continue", placement 
           </ProviderPopupLink>
         ))}
       </div>
+      {children}
       {placement === "before" && divider}
     </div>
   );

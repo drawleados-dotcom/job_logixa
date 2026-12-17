@@ -3,7 +3,7 @@ import * as React from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { z } from "zod";
 import type { registerSchema } from "@/lib/validation/auth";
-import { CheckCircle2, Loader2, MailCheck } from "lucide-react";
+import { CheckCircle2, Loader2, Mail, MailCheck } from "lucide-react";
 import { sendSignupEmailCodeAction, verifySignupEmailCodeAction } from "@/server/actions/auth";
 import { Field } from "@/components/app/form";
 import { Input } from "@/components/ui/input";
@@ -184,6 +184,29 @@ export function EmailCodePanel({ ec, className }: { ec: EmailCode; className?: s
           <b>Email isn&apos;t set up on this server yet,</b> so the message was saved instead of being sent. Your code: <b className="font-mono tracking-widest">{ec.devCode}</b>
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Sign-up's first screen: the email and "Send OTP", then the 6-digit code. The rest of the form opens
+ * once the address is confirmed ("Change email" there comes back here).
+ */
+export function VerifyEmailFirst({ form, ec, label }: { form: Form; ec: EmailCode; label: string }) {
+  const errors = form.formState.errors as Record<string, { message?: string } | undefined>;
+  const error = errors.email?.message ?? errors.emailProof?.message;
+  return (
+    <div className="space-y-4">
+      <Field label={label} required error={error}>
+        <div className="relative">
+          <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input type="email" autoComplete="email" placeholder="Enter your email" readOnly={ec.waiting} aria-invalid={!!error || undefined}
+            className={cn("pl-10", ec.waiting && "text-muted-foreground")} {...form.register("email")} />
+        </div>
+      </Field>
+      {ec.waiting
+        ? <EmailCodePanel ec={ec} />
+        : <Button type="button" size="lg" className="w-full" loading={ec.sending} onClick={ec.send}>Send OTP</Button>}
     </div>
   );
 }

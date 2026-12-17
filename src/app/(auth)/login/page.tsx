@@ -9,6 +9,7 @@ import { MFA_COOKIE, enabledProviders } from "@/lib/auth/oauth";
 import { providerErrorMessage } from "@/components/auth/provider-buttons";
 import { redirectIfSignedInAs } from "@/lib/auth/signed-in";
 import { SignedInNotice } from "@/components/auth/signed-in-notice";
+import { phoneLoginAvailable } from "@/lib/auth/phone-login";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -24,6 +25,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const signedIn = await redirectIfSignedInAs(accountType(sp.as) ?? accountTypeOfPath(next) ?? "ANY", next);
   // After a social sign-in, accounts with two-factor authentication still enter a code.
   const challenge = sp.mfa ? (await cookies()).get(MFA_COOKIE)?.value : undefined;
+  // "Login with phone" (an SMS code): built-in sign-in only, and only where an SMS gateway is set up.
+  const phoneLogin = env.authProvider === "local" && phoneLoginAvailable();
   return (
     <div className="space-y-6">
       {signedIn && <SignedInNotice actor={signedIn} action="sign in" />}
@@ -34,6 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
         type={type}
         next={next}
         providers={enabledProviders()}
+        phoneLogin={phoneLogin}
         initialChallenge={challenge}
         error={providerErrorMessage(sp.oauth_error, sp.provider) ?? undefined}
         notice={sp.verified ? "Email verified — you can sign in now." : sp.reset ? "Password updated — sign in with your new password." : undefined}

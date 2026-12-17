@@ -14,9 +14,9 @@ import { BranchSelect } from "@/components/app/branch-select";
 import { PlaceInput, type PlaceOption } from "@/components/app/place-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { EmailCodeInput, EmailCodePanel, useEmailCode } from "./email-code";
+import { EmailCodeInput, EmailCodePanel, VerifyEmailFirst, useEmailCode } from "./email-code";
 import { PasswordRules } from "@/components/auth/password-rules";
-import { ConnectGoogle, SocialConnected } from "./social-connect";
+import { SocialConnected } from "./social-connect";
 
 const INTRO = {
   STUDENT: { title: "Create your student account", desc: "Find jobs & internships" },
@@ -26,9 +26,9 @@ const INTRO = {
 
 /**
  * Sign-up runs in steps; each step's fields are checked before moving on. Students fill in personal,
- * academic and address details; employers and colleges one set of details. Students connect their Google
- * account first, which confirms their email. Otherwise the email is confirmed with a 6-digit code before the
- * account is created.
+ * academic and address details; employers and colleges one set of details. Everyone first confirms their
+ * email with a 6-digit code (Send OTP); the rest of the form opens after that. Someone who came from
+ * "Continue with Google" on a sign-in page without an account has it confirmed by Google instead.
  */
 type Step = { id: "details" | "academic" | "address"; label: string; title: string; fields: readonly string[] };
 const STUDENT_STEPS: Step[] = [
@@ -47,12 +47,10 @@ type College = { id: string; name: string; city: string | null; state: string | 
 /** A social account with no Logixa account yet, from the sign-in page. */
 type ProviderAccount = { provider: ProviderId; email: string | null; emailVerified: boolean; name: string | null };
 
-export function RegisterForm({ type, colleges, countries, degrees, branches, years, partnerOnly, googleFirst, providerAccount: account, emailCode, error }: {
+export function RegisterForm({ type, colleges, countries, degrees, branches, years, partnerOnly, providerAccount: account, emailCode, error }: {
   /** Which sign-up this is: the visitor chose it before coming here, so the form has no choice of account type. */
   type: AccountType;
   colleges: College[]; countries: string[]; degrees: string[]; branches: Record<string, string[]>; years: number[]; partnerOnly: boolean;
-  /** Students connect their Google account before the form (Google sign-in is set up on this server). */
-  googleFirst: boolean;
   providerAccount: ProviderAccount | null;
   /** Confirm the email with a 6-digit code on the form (local sign-in; Supabase sends its own link). */
   emailCode: boolean; error?: string;
@@ -106,11 +104,10 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
     void cancelProviderSignupAction();
   };
 
-  // Students, employers and colleges: nothing to fill in until Google is connected (where Google sign-in is set up).
-  const connectFirst = googleFirst && !social;
-
   // Email confirmation by code, unless the social account already confirmed the address.
   const needCode = emailCode && !confirmedBy;
+  // Nothing else to fill in until the email is confirmed.
+  const verifyFirst = needCode && !ec.confirmed;
   const proofRefused = errors.emailProof?.message;
   React.useEffect(() => { if (proofRefused) resetEmailCode(); }, [proofRefused, resetEmailCode]); // e.g. confirmed hours ago: confirm again
 
@@ -183,14 +180,19 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
       <div>
         <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{INTRO[type].title}</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          {connectFirst ? "First, connect your Google account" : steps.length > 1 ? `Step ${step + 1} of ${steps.length} · ${current.title}` : INTRO[type].desc}
+          {verifyFirst ? "First, verify your email address" : steps.length > 1 ? `Step ${step + 1} of ${steps.length} · ${current.title}` : INTRO[type].desc}
         </p>
       </div>
       {error && <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/[0.06] p-3.5 text-sm text-destructive">{error}</div>}
 
       <form
         onSubmit={(e) => {
-          if (connectFirst) return e.preventDefault();
+          if (verifyFirst) { // Enter: send the code, or check a complete one
+            e.preventDefault();
+            if (!ec.waiting) ec.send();
+            else if (ec.code.length === 6) ec.verify();
+            return;
+          }
           if (!last) { e.preventDefault(); void next(); return; }
           if (needCode && !ec.check({ focus: step === 0 })) { // on a later step, the error takes them back to the email
             e.preventDefault();
@@ -202,9 +204,9 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
         className="space-y-5"
         noValidate
       >
-        {connectFirst && <ConnectGoogle onConnect={() => openProvider("google")} busy={!!popup.busy} error={socialError} />}
+        {verifyFirst && <VerifyEmailFirst form={form} ec={ec} label={student ? "Email address" : "Work email address"} />}
 
-        {!connectFirst && steps.length > 1 && (
+        {!verifyFirst && steps.length > 1 && (
           // Beside the photo panel (lg) the form is too narrow for every label, so only the current step has one.
           <ol className="flex items-center gap-2" aria-label="Sign-up steps">
             {steps.map((s, i) => (
@@ -231,9 +233,9 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
         )}
 
         {/* ── Step 1: personal details (employers and colleges: all of their details) ── */}
-        {!connectFirst && current.id === "details" && (
+        {!verifyFirst && current.id === "details" && (
           <div className="space-y-4">
-            {social && <SocialConnected account={social} confirmed={!!confirmedBy} onChange={() => openProvider(social.provider)} onRemove={googleFirst ? undefined : dropSocial} busy={!!popup.busy} />}
+            {social && <SocialConnected account={social} confirmed={!!confirmedBy} onChange={() => openProvider(social.provider)} onRemove={dropSocial} busy={!!popup.busy} />}
             {social && socialError && <p role="alert" className="-mt-2 text-xs text-destructive">{socialError}</p>}
             <FInput form={form} name="name" label="Full name" autoComplete="name" required />
             {!student && <FInput form={form} name="orgName" label={type === "COMPANY" ? "Registered company name" : "Institution name"} required />}
@@ -308,7 +310,7 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
           </div>
         )}
 
-        {!connectFirst && <div className="flex items-center gap-3 pt-1">
+        {!verifyFirst && <div className="flex items-center gap-3 pt-1">
           {step > 0 && <Button type="button" variant="outline" size="lg" onClick={() => setStep(step - 1)}><ArrowLeft /> Back</Button>}
           {/* Separate keys: reusing one <button> would turn it into type="submit" while the Continue
               click that reached the last step is still being handled, so that click submitted the form and

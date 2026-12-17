@@ -26,6 +26,7 @@ import {
 } from "@/lib/validation/auth";
 import { revalidatePath } from "next/cache";
 import { landingPath } from "@/lib/redirects";
+import { requestPhoneLoginCode, verifyPhoneLoginCode } from "@/lib/auth/phone-login";
 
 async function nextPathFor(userId: string, next?: string | null) {
   return landingPath(await db.user.findUniqueOrThrow({ where: { id: userId } }), next);
@@ -50,10 +51,6 @@ export async function registerAction(values: RegisterInput) {
     let pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
     if (pending && !isOAuthProvider(pending.provider)) pending = null;
     if (input.manual) pending = null;
-    // Everyone connects Google first, wherever it's set up (the form doesn't open without it).
-    if (!pending && enabledProviders().includes("google")) {
-      throw new AppError("Connect your Google account first. If you already did, it has expired: go back to the first step and connect it again.");
-    }
     if (!input.password && !pending) throw new AppError("Choose a password");
     // They connected an account, but it's gone: say so instead of creating the account without it.
     if (!input.manual && !pending && enabledProviders().length) {
@@ -109,6 +106,27 @@ export async function loginAction(values: { email: string; password: string }, n
       return { redirectTo: await nextPathFor(u.id, next) };
     }
     const { user, token, mfaChallenge } = await loginWithPassword(input.email, input.password, meta, page);
+    if (mfaChallenge) return { mfaRequired: true as const, challenge: mfaChallenge, redirectTo: null };
+    await setSessionCookie(token!);
+    return { mfaRequired: false as const, challenge: null, redirectTo: await nextPathFor(user.id, next) };
+  });
+}
+
+/** "Login with phone", step 1: texts a code if an account of the page's kind (?as=) uses the number. */
+export async function requestPhoneLoginCodeAction(phone: string, as: string) {
+  return run(async () => {
+    const type = accountType(as);
+    if (!type || env.authProvider !== "local") throw new AppError("Sign in with your email and password here.");
+    return requestPhoneLoginCode(phone, type, (await requestMeta()).ip);
+  });
+}
+
+/** "Login with phone", step 2: the code signs in (or asks for the two-factor code, like a password). */
+export async function phoneLoginAction(phone: string, code: string, as: string, next?: string | null) {
+  return run(async () => {
+    const type = accountType(as);
+    if (!type || env.authProvider !== "local") throw new AppError("Sign in with your email and password here.");
+    const { user, token, mfaChallenge } = await verifyPhoneLoginCode(phone, code, type, await requestMeta());
     if (mfaChallenge) return { mfaRequired: true as const, challenge: mfaChallenge, redirectTo: null };
     await setSessionCookie(token!);
     return { mfaRequired: false as const, challenge: null, redirectTo: await nextPathFor(user.id, next) };
