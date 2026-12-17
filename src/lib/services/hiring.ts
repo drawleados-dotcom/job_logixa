@@ -13,7 +13,7 @@ import { ORG_ADMIN_ROLES } from "../permissions";
 import { assertPolicyAllowsOfferAcceptance } from "./placement-policy";
 import { generateOfferLetterPdf } from "../pdf";
 import { randomToken } from "../crypto";
-import { loadCompanyApplication, transition } from "./applications";
+import { loadCompanyApplication, transition, type StageMessageInput } from "./applications";
 import { storage } from "../storage";
 import { noteInInbox } from "./inbox";
 
@@ -351,15 +351,15 @@ export async function respondToOffer(actor: Actor | null, offerId: string, accep
   });
 }
 
-/** Joining confirmation: records the joining date and marks the candidate hired (joined). */
-export async function hireCandidate(actor: Actor | null, applicationId: string, joinedAt?: Date) {
+/** Joining confirmation: records the joining date, marks the candidate hired (joined) and sends the welcome `message`, if any. */
+export async function hireCandidate(actor: Actor | null, applicationId: string, joinedAt?: Date, message?: StageMessageInput | null) {
   const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
   const app = await loadCompanyApplication(orgId, applicationId);
   if (app.offer?.status !== "ACCEPTED") throw new AppError("The candidate must accept the offer before joining is confirmed");
   const when = joinedAt ?? new Date();
   if (when.getTime() > Date.now() + 86400_000) throw new AppError("Joining date can't be in the future — confirm on or after the joining day");
   const { moveStage } = await import("./applications");
-  await moveStage(actor, applicationId, "HIRED", `Joined on ${formatDateTime(when).split(",")[0]}`);
+  await moveStage(actor, applicationId, "HIRED", `Joined on ${formatDateTime(when).split(",")[0]}`, message);
   await db.$transaction(async (tx) => {
     await tx.offer.update({ where: { id: app.offer!.id }, data: { joinedAt: when, joiningConfirmedById: actor!.id } });
     await offerEvent(tx, app.offer!.id, "JOINED", app.offer!.version, actor!.id, { message: `Joined on ${when.toISOString().slice(0, 10)}` });

@@ -933,6 +933,8 @@ enum StageMessageKind {
   ASSESSMENT
   INTERVIEW
   HR_INTERVIEW
+  SELECTED
+  HIRED
   REJECTED
 }
 

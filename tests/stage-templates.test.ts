@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { createJob } from "@/lib/services/jobs";
 import { applyToJob, bulkMoveStage, listPipeline, moveStage, pipelineStageCounts } from "@/lib/services/applications";
-import { scheduleInterview } from "@/lib/services/hiring";
+import { createOffer, hireCandidate, respondToOffer, scheduleInterview, sendOffer } from "@/lib/services/hiring";
 import { addUploadedResume } from "@/lib/services/student";
 import { getStageSettings, updateStageSettings } from "@/lib/services/pipeline";
 import { getStageTemplates, resetStageTemplate, saveStageTemplate } from "@/lib/services/stage-messages";
@@ -136,6 +136,26 @@ describe("Stage message templates", () => {
     expect(m.body).toBe("Hi Arjun Patel, please take the Frontend Engineer test.");
     expect(m.attachments.map((a) => a.name)).toEqual(["brief.pdf"]);
     expect(m.linkUrl).toBe("https://tests.example.com/fe");
+  });
+
+  it("congratulates a selected candidate and welcomes a hired one", async () => {
+    const id = apps.priya!;
+    const sent = () => db.applicationMessage.findMany({ where: { applicationId: id }, orderBy: { createdAt: "asc" } });
+    await moveStage(recruiter, id, "SELECTED", undefined, { fromTemplate: true });
+    expect((await sent()).at(-1)!.body).toMatch(/^Hi Priya Sharma,\n\nCongratulations! You have been selected for the Frontend Engineer role at Nimbus Labs\./);
+    const offer = await createOffer(owner, { applicationId: id, title: "Frontend Engineer", salary: 1000000, currency: "INR", joiningDate: future(30) });
+    await sendOffer(owner, offer.id);
+    await respondToOffer(priya, offer.id, true);
+    // An empty message stops the hiring too
+    await expect(hireCandidate(recruiter, id, undefined, { body: " " })).rejects.toThrow(/Write the message/);
+    expect((await appOf(id)).stage).toBe("OFFER_RELEASED");
+    await saveStageTemplate(recruiter, "HIRED", { body: "Welcome to {{companyName}}, {{candidateName}}!", linkUrl: "https://x.example.com" });
+    expect((await getStageTemplates(owner.org!.id)).HIRED).toMatchObject({ saved: true, linkUrl: null });
+    await hireCandidate(recruiter, id, undefined, { fromTemplate: true });
+    expect((await appOf(id)).stage).toBe("HIRED");
+    expect((await sent()).at(-1)).toMatchObject({ fromCompany: true, body: "Welcome to Nimbus Labs, Priya Sharma!" });
+    const n = await db.notification.findFirstOrThrow({ where: { userId: priya.id, type: "application.message" }, orderBy: { createdAt: "desc" } });
+    expect(n.title).toBe("Frontend Engineer: Hired");
   });
 
   it("has no message for a stage the company added", async () => {

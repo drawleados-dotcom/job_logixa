@@ -24,8 +24,8 @@ export async function listStageTemplates(actor: Actor | null) {
 }
 
 /**
- * Saves a stage message. Shortlisted and Rejected keep only the message; the others need a link or
- * a document. A new document replaces the old one (messages already sent keep theirs).
+ * Saves a stage message. Shortlisted, Selected, Hired and Rejected keep only the message; the others
+ * need a link or a document. A new document replaces the old one (messages already sent keep theirs).
  */
 export async function saveStageTemplate(
   actor: Actor | null,

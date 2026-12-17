@@ -73,6 +73,7 @@ async function StageMessages({ orgId, canEdit }: { orgId: string; canEdit: boole
                   <CardTitle>{m.title}</CardTitle>
                   <CardDescription>
                     Sent when moving to {m.stages.map((s) => stages.labels[s]).join(" or ")}
+                    {m.kind === "HIRED" && " or confirming they joined"}
                     {off.length === m.stages.length && " · this stage is turned off"}
                   </CardDescription>
                 </div>

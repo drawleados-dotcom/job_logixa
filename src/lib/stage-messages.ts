@@ -4,8 +4,9 @@ import { INBOX_LIMITS } from "./constants";
 
 /**
  * Messages a company sends a candidate when moving them to a stage (Templates → Stage messages).
- * Shortlisted and Rejected are a message only; Assessment, Interview and HR Interview also carry a
- * link (shown as a button) and/or a document, and need at least one of the two. Safe for client code.
+ * Shortlisted, Selected, Hired and Rejected are a message only; Assessment, Interview and HR Interview
+ * also carry a link (shown as a button) and/or a document, and need at least one of the two. Hired, the
+ * welcome, is also sent when confirming that the candidate joined. Safe for client code.
  */
 export type StageMessageConfig = {
   kind: StageMessageKind;
@@ -33,6 +34,14 @@ export const STAGE_MESSAGES: StageMessageConfig[] = [
   {
     kind: "HR_INTERVIEW", title: "HR Interview", stages: ["HR_INTERVIEW"], attach: true, linkLabel: "Join HR interview",
     body: "Hi {{candidateName}},\n\nYou're through to the HR interview for the {{jobTitle}} role. Please find the details below.\n\nRegards,\n{{companyName}} hiring team",
+  },
+  {
+    kind: "SELECTED", title: "Selected", stages: ["SELECTED"], attach: false, linkLabel: "",
+    body: "Hi {{candidateName}},\n\nCongratulations! You have been selected for the {{jobTitle}} role at {{companyName}}. Thank you for the effort you put into every step.\n\nWe'll be in touch soon about your offer and the next steps.\n\nRegards,\n{{companyName}} hiring team",
+  },
+  {
+    kind: "HIRED", title: "Hired", stages: ["HIRED"], attach: false, linkLabel: "",
+    body: "Hi {{candidateName}},\n\nWelcome to {{companyName}}! We're delighted to have you on the team as our new {{jobTitle}}.\n\nYou earned this, and we're looking forward to working with you and seeing you grow here. If you need anything as you settle in, just reply to this message.\n\nOnce again, congratulations and welcome aboard!\n\nWarm regards,\n{{companyName}} team",
   },
   {
     kind: "REJECTED", title: "Rejected", stages: ["REJECTED"], attach: false, linkLabel: "",

@@ -143,12 +143,13 @@ export async function sendOfferAction(offerId: string, appId: string) {
 export async function withdrawOfferAction(offerId: string, appId: string) {
   return run(async () => { await hiring.withdrawOffer(await getActor(), offerId); rp(`/company/candidates/${appId}`, "/company/offers"); return true; }, "Offer withdrawn");
 }
-export async function hireAction(appId: string, joinedOn?: string) {
+/** `welcome`: the message to send with it; none is sent without it. */
+export async function hireAction(appId: string, joinedOn?: string, welcome?: string) {
   return run(async () => {
-    await hiring.hireCandidate(await getActor(), appId, joinedOn ? new Date(`${joinedOn}T09:00:00`) : undefined);
-    rp(`/company/candidates/${appId}`, "/company/offers", "/company");
+    await hiring.hireCandidate(await getActor(), appId, joinedOn ? new Date(`${joinedOn}T09:00:00`) : undefined, welcome === undefined ? null : { body: welcome });
+    rp(`/company/candidates/${appId}`, "/company/offers", "/company", "/company/inbox", `/company/inbox/${appId}`);
     return true;
-  }, "Joining confirmed 🎉");
+  }, welcome === undefined ? "Joining confirmed 🎉" : "Joining confirmed and welcome message sent 🎉");
 }
 export async function interviewOutcomeAction(id: string, values: { outcome: "PASS" | "HOLD" | "FAIL"; note?: string }, appId: string) {
   return run(async () => { await hiring.setInterviewOutcome(await getActor(), id, values); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Decision recorded");

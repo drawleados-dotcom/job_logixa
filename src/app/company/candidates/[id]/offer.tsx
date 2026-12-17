@@ -10,7 +10,8 @@ import { ActionButton, UploadForm } from "@/components/app/action-button";
 import { FPlace } from "@/components/app/place-field";
 import { StatusBadge, DL } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea } from "@/components/ui/input";
+import { Checkbox, Input, Textarea } from "@/components/ui/input";
+import { INBOX_LIMITS } from "@/lib/constants";
 import { formatDate, formatDateTime, formatMoney, humanize } from "@/lib/utils";
 
 type Template = { id: string; name: string };
@@ -72,19 +73,36 @@ function ClarificationReply({ offerId, appId }: { offerId: string; appId: string
   );
 }
 
-function ConfirmJoining({ appId, joiningDate }: { appId: string; joiningDate: string }) {
+/** Marks the candidate hired, with the welcome message from Templates, which can be changed first. */
+function ConfirmJoining({ appId, joiningDate, candidateName, welcome }: { appId: string; joiningDate: string; candidateName: string; welcome: string }) {
   const router = useRouter();
   const [date, setDate] = React.useState(joiningDate.slice(0, 10) <= new Date().toISOString().slice(0, 10) ? joiningDate.slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const [send, setSend] = React.useState(true);
+  const [body, setBody] = React.useState(welcome);
   const [pending, start] = React.useTransition();
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <label className="text-xs text-muted-foreground">Joined on<Input type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} className="h-9" /></label>
-      <Button size="sm" variant="success" loading={pending} onClick={() => start(async () => { const r = await hireAction(appId, date); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); })}>Confirm joining</Button>
+    <div className="space-y-3 rounded-2xl border p-4">
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <Checkbox checked={send} onChange={(e) => setSend(e.target.checked)} /> Send the welcome message to {candidateName.split(" ")[0]}
+      </label>
+      {send && (
+        <>
+          <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={14} maxLength={INBOX_LIMITS.length} aria-label="Welcome message" />
+          <p className="text-xs text-muted-foreground">Sent to the candidate&apos;s Inbox. <Link href="/company/templates" className="text-primary hover:underline">Edit the template</Link></p>
+        </>
+      )}
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-xs text-muted-foreground">Joined on<Input type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} className="h-9" /></label>
+        <Button size="sm" variant="success" loading={pending} onClick={() => {
+          if (send && !body.trim()) return void toast.error("Write the message");
+          start(async () => { const r = await hireAction(appId, date, send ? body : undefined); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); });
+        }}>{send ? "Confirm joining and send" : "Confirm joining"}</Button>
+      </div>
     </div>
   );
 }
 
-export function OfferPanel({ appId, stage, offer, letterUrl, jobTitle, canRecruit, isInternship, templates }: { appId: string; stage: string; offer: any; letterUrl: string | null; jobTitle: string; canRecruit: boolean; isInternship: boolean; templates: Template[] }) {
+export function OfferPanel({ appId, stage, offer, letterUrl, jobTitle, canRecruit, isInternship, templates, candidateName, welcome }: { candidateName: string; /** The Hired message, filled in for this candidate. */ welcome: string; appId: string; stage: string; offer: any; letterUrl: string | null; jobTitle: string; canRecruit: boolean; isInternship: boolean; templates: Template[] }) {
   const editable = !offer || ["DRAFT", "DECLINED", "WITHDRAWN"].includes(offer.status);
   if (!offer && stage !== "SELECTED") return <p className="text-sm text-muted-foreground">Move the candidate to <b>Selected</b> to create an offer.</p>;
   const events: any[] = offer?.events ?? [];
@@ -109,7 +127,7 @@ export function OfferPanel({ appId, stage, offer, letterUrl, jobTitle, canRecrui
               {["DRAFT", "SENT"].includes(offer.status) && <ActionButton size="sm" variant="outline" className="text-destructive" confirm="Withdraw this offer?" action={() => withdrawOfferAction(offer.id, appId)}>Withdraw</ActionButton>}
             </div>
           )}
-          {canRecruit && offer.status === "ACCEPTED" && stage === "OFFER_RELEASED" && <ConfirmJoining appId={appId} joiningDate={offer.joiningDate} />}
+          {canRecruit && offer.status === "ACCEPTED" && stage === "OFFER_RELEASED" && <ConfirmJoining appId={appId} joiningDate={offer.joiningDate} candidateName={candidateName} welcome={welcome} />}
           {offer.status === "SENT" && <p className="text-xs text-muted-foreground">Waiting for the candidate to respond.</p>}
           {canRecruit && offer.status === "SENT" && lastQuestion && !answered && <ClarificationReply offerId={offer.id} appId={appId} />}
           {stage === "HIRED" && <p className="text-sm font-medium text-success">Joined 🎉</p>}

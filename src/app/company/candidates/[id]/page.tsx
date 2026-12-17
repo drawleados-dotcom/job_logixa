@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { ROUND_LABEL } from "@/lib/constants";
 import { getStageSettings } from "@/lib/services/pipeline";
 import { getStageTemplates } from "@/lib/services/stage-messages";
+import { fillPlaceholders } from "@/lib/stage-messages";
 import { stageName } from "@/lib/pipeline";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { StageControl, AssignControl, RatingControl, TagsControl } from "./controls";
@@ -111,7 +112,8 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
             </CardContent></Card></TabsContent>
 
             <TabsContent value="offer"><Card><CardContent className="pt-5">
-              <OfferPanel appId={app.id} stage={app.stage} offer={app.offer ? JSON.parse(JSON.stringify(app.offer)) : null} letterUrl={letterUrl} jobTitle={app.job.title} canRecruit={canRecruit} isInternship={app.job.employmentType === "INTERNSHIP"} templates={templates} />
+              <OfferPanel appId={app.id} stage={app.stage} offer={app.offer ? JSON.parse(JSON.stringify(app.offer)) : null} letterUrl={letterUrl} jobTitle={app.job.title} canRecruit={canRecruit} isInternship={app.job.employmentType === "INTERNSHIP"} templates={templates}
+                candidateName={s.user.name} welcome={fillPlaceholders(stageTemplates.HIRED.body, { candidateName: s.user.name, jobTitle: app.job.title, companyName: actor!.org!.name })} />
             </CardContent></Card></TabsContent>
 
             <TabsContent value="timeline"><Card><CardContent className="pt-5">

@@ -18,9 +18,8 @@ import { cn } from "@/lib/utils";
 export type MoveCandidate = { id: string; name: string; jobTitle: string };
 
 /**
- * Moving a candidate to a stage. For Shortlisted, Assessment, Interview, HR Interview and Rejected it
- * also sends the stage's message (from Templates), which the recruiter can change first; assessment
- * and interview messages need a link or a document.
+ * Moving a candidate to a stage. For a stage with a message in Templates it also sends that message,
+ * which the recruiter can change first; assessment and interview messages need a link or a document.
  */
 export function MoveStageDialog({ candidate, target, templates, companyName, onClose }: {
   candidate: MoveCandidate;
