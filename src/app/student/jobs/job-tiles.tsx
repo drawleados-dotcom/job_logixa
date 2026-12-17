@@ -58,8 +58,9 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
         const undisclosed = j.employmentType === "INTERNSHIP" ? !j.stipend : !j.salaryMin && !j.salaryMax;
         return (
           <li key={j.id} className="group relative flex animate-rise flex-col pt-2.5" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
-            {/* A folder: a tab with a teal edge above a navy-to-teal sleeve, the job on a white card in it. */}
-            <div aria-hidden="true" className={cn("absolute left-0 top-0 h-9 w-2/5 rounded-t-2xl border-t-[3px] border-brand-teal", TAB)} />
+            {/* A folder: a plain navy tab above a navy-to-teal sleeve, the job on a white card in it. (A teal top
+                border on the tab was drawn as a tapering arc round its rounded corners, so the tab has none.) */}
+            <div aria-hidden="true" className={cn("absolute left-0 top-0 h-9 w-2/5 rounded-t-2xl", TAB)} />
             <div className={cn("relative flex flex-1 flex-col rounded-3xl rounded-tl-none shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-18px_rgba(15,23,42,0.18)] transition-shadow group-hover:shadow-xl", SLEEVE)}>
               <div className="flex items-center justify-between gap-2 py-1.5 pl-4 pr-2">
                 <span className="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-primary-foreground/90"><Briefcase aria-hidden="true" className="h-4 w-4 shrink-0" /><span className="truncate">{folderLabel(j)}</span></span>
