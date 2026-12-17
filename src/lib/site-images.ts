@@ -23,10 +23,11 @@ export const SITE_IMAGES = {
   offerRecruitment: { src: "/images/site/offer-recruitment.jpg", alt: "A hiring team comparing resumes on a screen", credit: null, width: 642, height: 354 },
   offerReadiness: { src: "/images/site/offer-readiness.jpg", alt: "A mentor talking with a young professional", credit: null, width: 642, height: 354 },
   corporateTeam: { src: "/images/site/corporate-team.jpg", alt: "Recruiters meeting around a table", credit: null, width: 1296, height: 708 },
-  sectorIt: { src: "/images/site/sector-it.jpg", alt: "Developers working together at their desks", credit: null, width: 420, height: 332 },
-  sectorPharma: { src: "/images/site/sector-pharma.jpg", alt: "Two scientists working in a laboratory", credit: null, width: 398, height: 316 },
-  sectorManufacturing: { src: "/images/site/sector-manufacturing.jpg", alt: "Engineers in safety vests on a factory floor", credit: null, width: 420, height: 332 },
-  sectorBanking: { src: "/images/site/sector-banking.jpg", alt: "Staff serving customers at a bank counter", credit: null, width: 378, height: 302 },
-  sectorBusiness: { src: "/images/site/sector-business.jpg", alt: "A team in a meeting room presentation", credit: null, width: 420, height: 332 },
-  sectorEngineering: { src: "/images/site/sector-engineering.jpg", alt: "Engineers reading plans at a construction site", credit: null, width: 420, height: 332 },
+  // People cut out of their background (transparent), for the industry cards.
+  sectorIt: { src: "/images/site/industry-it.webp", alt: "Three young developers at a laptop", credit: null, width: 522, height: 261 },
+  sectorPharma: { src: "/images/site/industry-pharma.webp", alt: "Two scientists in lab coats", credit: null, width: 253, height: 316 },
+  sectorManufacturing: { src: "/images/site/industry-manufacturing.webp", alt: "Three factory engineers in safety vests", credit: null, width: 242, height: 291 },
+  sectorBanking: { src: "/images/site/industry-banking.webp", alt: "A smiling finance professional", credit: null, width: 317, height: 359 },
+  sectorBusiness: { src: "/images/site/industry-business.webp", alt: "A business professional in a suit", credit: null, width: 527, height: 386 },
+  sectorEngineering: { src: "/images/site/industry-engineering.webp", alt: "Site engineers in hard hats", credit: null, width: 137, height: 264 },
 } as const;

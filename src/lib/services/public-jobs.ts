@@ -3,6 +3,7 @@ import { db } from "../db";
 import { jobSearchSchema } from "../validation/job";
 import { findJobPage } from "./job-sort";
 import { commonJobFilters } from "./jobs";
+import { SECTORS, isSector } from "../sectors";
 
 export const PUBLIC_PAGE_SIZE = 12;
 
@@ -27,6 +28,7 @@ export async function searchPublicJobs(raw: Record<string, unknown>) {
   const f = jobSearchSchema.parse(raw);
   const and: Prisma.JobWhereInput[] = [publicJobWhere()];
   if (f.q) and.push({ OR: [{ title: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }, { org: { name: { contains: f.q, mode: "insensitive" } } }, { skills: { has: f.q } }] });
+  if (typeof raw.sector === "string" && isSector(raw.sector)) and.push({ org: { industry: { in: [...SECTORS[raw.sector].industries] } } });
   if (f.company) and.push({ org: { name: { contains: f.company, mode: "insensitive" } } });
   if (f.skills) {
     const skills = f.skills.split(",").map((s) => s.trim()).filter(Boolean);

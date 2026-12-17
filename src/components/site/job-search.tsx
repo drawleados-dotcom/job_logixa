@@ -26,7 +26,7 @@ export function JobSearchFields({ q = "", location = "" }: { q?: string; locatio
 }
 
 /** The search and quick filters of the Jobs section, kept in the address of the landing page. */
-export const JOB_FILTERS = ["q", "location", "type", "mode", "experience", "closingWithin"] as const;
+export const JOB_FILTERS = ["q", "location", "type", "mode", "experience", "closingWithin", "sector"] as const;
 export type JobFilters = Partial<Record<(typeof JOB_FILTERS)[number], string>>;
 
 const QUICK: { label: string; key: (typeof JOB_FILTERS)[number]; value: string }[] = [
@@ -39,7 +39,7 @@ const QUICK: { label: string; key: (typeof JOB_FILTERS)[number]; value: string }
   { label: "Closing in a week", key: "closingWithin", value: "7" },
 ];
 
-function filterHref(filters: JobFilters) {
+export function filterHref(filters: JobFilters) {
   const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
   return `/${query ? `?${query}` : ""}#jobs`;
 }

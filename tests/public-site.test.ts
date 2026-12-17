@@ -36,6 +36,12 @@ describe("public job board", () => {
     expect(res.items.map((j) => j.title)).toEqual(["Open Role"]);
   });
 
+  it("filters by the industry sector of the company", async () => {
+    expect((await searchPublicJobs({ sector: "it" })).total).toBe(1);
+    expect((await searchPublicJobs({ sector: "pharma" })).total).toBe(0);
+    expect((await searchPublicJobs({ sector: "unknown" })).total).toBe(1);
+  });
+
   it("filters by keyword and work mode, and never exposes private org fields", async () => {
     expect((await searchPublicJobs({ q: "Open" })).total).toBe(1);
     expect((await searchPublicJobs({ mode: "REMOTE" })).total).toBe(0);

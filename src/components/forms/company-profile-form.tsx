@@ -7,7 +7,7 @@ import { useActionForm, FInput, FSelect, FTextarea, FCheckbox } from "@/componen
 import { FPlace } from "@/components/app/place-field";
 import { Button } from "@/components/ui/button";
 
-export const INDUSTRIES = ["Software", "IT Services", "Fintech", "E-commerce", "Healthcare", "Manufacturing", "Consulting", "Education", "Telecom", "Automotive", "Media", "Other"];
+export const INDUSTRIES = ["Software", "IT Services", "Fintech", "Banking & Finance", "E-commerce", "Healthcare", "Pharma", "Manufacturing", "Engineering & Construction", "Consulting", "Education", "Telecom", "Automotive", "Media", "Other"];
 export const SIZES = ["1-10", "11-50", "51-200", "201-1000", "1001-5000", "5000+"];
 
 export function CompanyProfileForm({ org, onboarding }: { org: Organization; onboarding?: boolean }) {

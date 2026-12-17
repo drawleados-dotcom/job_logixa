@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { placedCount, searchPublicJobs } from "@/lib/services/public-jobs";
+import { ChevronRight } from "lucide-react";
 import { publicContent } from "@/lib/services/platform";
 import { SITE_BRAND } from "@/lib/brand";
 import { DEFAULT_FAQS } from "@/lib/site-content";
+import { SECTORS, isSector } from "@/lib/sectors";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { ContactForm } from "@/components/site/contact-form";
 import { JobCard } from "@/components/site/job-card";
-import { JOB_FILTERS, JobSearchFields, QuickFilters, type JobFilters } from "@/components/site/job-search";
+import { JOB_FILTERS, filterHref, JobSearchFields, QuickFilters, type JobFilters } from "@/components/site/job-search";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLink, CheckList, CtaBand, Eyebrow, FaqList, Section, SectionHeading, Stories, TextLink } from "@/components/site/marketing";
 
@@ -66,9 +68,9 @@ const REASONS = [
 ];
 
 const INDUSTRIES = [
-  { photo: SITE_IMAGES.sectorIt, t: "IT & Software" }, { photo: SITE_IMAGES.sectorPharma, t: "Pharma & Healthcare" }, { photo: SITE_IMAGES.sectorManufacturing, t: "Manufacturing" },
-  { photo: SITE_IMAGES.sectorBanking, t: "Banking & Finance" }, { photo: SITE_IMAGES.sectorBusiness, t: "Business Services" }, { photo: SITE_IMAGES.sectorEngineering, t: "Engineering" },
-];
+  { photo: SITE_IMAGES.sectorIt, sector: "it" }, { photo: SITE_IMAGES.sectorPharma, sector: "pharma" }, { photo: SITE_IMAGES.sectorManufacturing, sector: "manufacturing" },
+  { photo: SITE_IMAGES.sectorBanking, sector: "banking" }, { photo: SITE_IMAGES.sectorBusiness, sector: "business" }, { photo: SITE_IMAGES.sectorEngineering, sector: "engineering" },
+] as const;
 
 const FOCUS_AREAS = [
   "Technical skills and emerging technologies", "Artificial Intelligence, Machine Learning and Data Science", "Programming and software development",
@@ -162,8 +164,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           {JOB_FILTERS.filter((k) => k !== "q" && k !== "location" && filters[k]).map((k) => <input key={k} type="hidden" name={k} value={filters[k]} />)}
         </form>
         <QuickFilters filters={filters} className="mt-4" />
-        {searching && <p role="status" className="mt-6 font-semibold">{jobs.total} open role{jobs.total === 1 ? "" : "s"}{filters.q && <> matching “{filters.q}”</>}</p>}
-        {jobs.items.length === 0 ? <p className="mt-6 text-muted-foreground">{searching ? "Nothing matches your search. Try a different keyword or clear the filters." : "No open jobs yet. Check back soon."}</p>
+        {searching && <p role="status" className="mt-6 font-semibold">{jobs.total} open role{jobs.total === 1 ? "" : "s"}{filters.q && <> matching “{filters.q}”</>}{isSector(filters.sector) && <> in {SECTORS[filters.sector].label}</>}</p>}
+        {jobs.items.length === 0 ? <p className="mt-6 text-muted-foreground">{filters.sector && jobs.total === 0 && !filters.q ? "No open jobs in this industry right now. Check back soon or clear the filters." : searching ? "Nothing matches your search. Try a different keyword or clear the filters." : "No open jobs yet. Check back soon."}</p>
           : <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{jobs.items.slice(0, JOBS_SHOWN).map((j) => <JobCard key={j.id} job={j} />)}</div>}
         {placed > 0 && <p className="mt-5 text-sm text-muted-foreground">{placed} student{placed === 1 ? "" : "s"} hired through {SITE_BRAND.name} so far.</p>}
       </Section>
@@ -237,15 +239,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
       {/* ───── Our industry connect ───── */}
       <Section tone="tint" id="industries" labelledBy="industries-title">
-        <SectionHeading id="industries-title" eyebrow="Our Industry Connect" title="Connecting Talent Across Industries" intro="Our platform aims to create career opportunities across multiple sectors." action={<TextLink href="/#jobs">Explore Opportunities</TextLink>} />
-        <ul className="grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-3 lg:grid-cols-6">
-          {INDUSTRIES.map((r) => (
-            <li key={r.t}>
-              <div className="relative aspect-square overflow-hidden rounded-2xl"><Image src={r.photo.src} alt={r.photo.alt} fill sizes="(min-width: 1024px) 16vw, (min-width: 768px) 33vw, 50vw" className="object-cover" /></div>
-              <p className="mt-3 font-display font-semibold">{r.t}</p>
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
+          <div className="pb-4 sm:col-span-2 lg:col-span-3 xl:col-span-2 xl:self-center xl:pb-0 xl:pr-10">
+            <Eyebrow>Our Industry Connect</Eyebrow>
+            <h2 id="industries-title" className="mt-2 text-balance text-4xl font-semibold leading-[1.15] tracking-tight md:text-5xl md:leading-[1.15]">Connecting Talent Across Industries</h2>
+            <p className="mt-4 max-w-md text-muted-foreground md:text-lg">Our platform aims to create career opportunities across multiple sectors.</p>
+            <div className="mt-5"><TextLink href="/#jobs">Explore Opportunities</TextLink></div>
+          </div>
+          {INDUSTRIES.map(({ photo, sector }) => {
+            const { label } = SECTORS[sector];
+            return (
+              <Link key={sector} href={filterHref({ sector })} className="group relative isolate flex h-48 flex-col overflow-hidden rounded-3xl border bg-gradient-to-b from-card to-card p-6 transition-[border-color,box-shadow] duration-300 hover:border-primary hover:to-tint hover:shadow-xl focus-visible:border-primary focus-visible:to-tint sm:h-64 lg:h-72">
+                <h3 className="text-xl font-semibold leading-snug transition-colors group-hover:text-primary">{label}</h3>
+                {/* The name again as large outlined letters behind the person */}
+                <span aria-hidden="true" className="pointer-events-none absolute left-10 top-1/2 -z-10 whitespace-nowrap font-display text-5xl font-extrabold text-transparent [-webkit-text-stroke:1.5px_hsl(var(--primary)/0.08)]">{label}</span>
+                <Image src={photo.src} alt="" width={photo.width} height={photo.height} className="absolute bottom-0 right-0 -z-10 h-[70%] w-auto max-w-[63%] sm:h-[62%] object-contain object-right-bottom transition-transform duration-300 group-hover:scale-105 [transform-origin:bottom_right]" />
+                <span className="-ml-3 mt-auto inline-flex w-fit items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground">View jobs <ChevronRight aria-hidden="true" className="h-4 w-4" /></span>
+              </Link>
+            );
+          })}
+        </div>
       </Section>
 
       {/* ───── Training & skill development ───── */}
