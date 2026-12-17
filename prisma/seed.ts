@@ -82,33 +82,34 @@ async function main() {
   ] });
 
   // ── Students
+  // Last column: preferred roles, main one first. They must cover the jobs applied to below (see jobEligibility).
   const studentData = [
-    ["Priya Sharma", "priya@student.dev", "CSE", 8.9, ["React", "TypeScript", "Node.js", "SQL"], "Frontend Engineer"],
-    ["Rahul Verma", "rahul@student.dev", "CSE", 8.1, ["Python", "Django", "SQL", "AWS"], "Backend Engineer"],
-    ["Ananya Iyer", "ananya@student.dev", "CSE", 9.2, ["Python", "Machine Learning", "SQL", "Pandas"], "Data Scientist"],
-    ["Karthik Subramanian", "karthik@student.dev", "ECE", 7.6, ["Embedded C", "IoT", "Python"], "Embedded Engineer"],
-    ["Meera Krishnan", "meera@student.dev", "CSE", 7.9, ["Java", "Spring", "React"], "Full Stack Developer"],
-    ["Vikram Singh", "vikram@student.dev", "ME", 7.2, ["AutoCAD", "SolidWorks", "Python"], "Design Engineer"],
-    ["Divya Rao", "divya@student.dev", "ECE", 8.4, ["VLSI", "Verilog", "Python"], "Hardware Engineer"],
-    ["Arjun Patel", "arjun@student.dev", "CSE", 6.8, ["JavaScript", "HTML", "CSS"], "Web Developer"],
+    ["Priya Sharma", "priya@student.dev", "CSE", 8.9, ["React", "TypeScript", "Node.js", "SQL"], ["Frontend Engineer"]],
+    ["Rahul Verma", "rahul@student.dev", "CSE", 8.1, ["Python", "Django", "SQL", "AWS"], ["Backend Engineer"]],
+    ["Ananya Iyer", "ananya@student.dev", "CSE", 9.2, ["Python", "Machine Learning", "SQL", "Pandas"], ["Data Scientist", "Data Analyst", "Machine Learning Engineer"]],
+    ["Karthik Subramanian", "karthik@student.dev", "ECE", 7.6, ["Embedded C", "IoT", "Python"], ["Embedded Engineer", "Data Analyst"]],
+    ["Meera Krishnan", "meera@student.dev", "CSE", 7.9, ["Java", "Spring", "React"], ["Full Stack Developer", "Frontend Engineer"]],
+    ["Vikram Singh", "vikram@student.dev", "ME", 7.2, ["AutoCAD", "SolidWorks", "Python"], ["Design Engineer"]],
+    ["Divya Rao", "divya@student.dev", "ECE", 8.4, ["VLSI", "Verilog", "Python"], ["Hardware Engineer"]],
+    ["Arjun Patel", "arjun@student.dev", "CSE", 6.8, ["JavaScript", "HTML", "CSS"], ["Web Developer"]],
   ] as const;
   const BRANCH: Record<string, string> = { CSE: "Computer Science & Engineering", ECE: "Electronics & Communication", ME: "Mechanical Engineering" };
   const LEVELS = ["EXPERT", "ADVANCED", "INTERMEDIATE", "BEGINNER"] as const;
   const students: Actor[] = [];
   let n = 10;
-  for (const [name, email, dept, cgpa, skills, role] of studentData) {
+  for (const [name, email, dept, cgpa, skills, roles] of studentData) {
     const phone = `+9198765000${n++}`;
     const u = await db.user.create({
       data: {
         email, name, role: "STUDENT", passwordHash: hash, emailVerifiedAt: now, onboardedAt: now, phone, phoneVerifiedAt: now,
         studentProfile: { create: {
-          headline: `Final-year ${dept} student · ${role}`, bio: `Passionate about ${skills[0]} and building real products.`, phone,
+          headline: `Final-year ${dept} student · ${roles[0]}`, bio: `Passionate about ${skills[0]} and building real products.`, phone,
           addressLine: `${n} College Road, Guindy`, city: "Chennai", state: "Tamil Nadu", pincode: "600025", country: "India",
           collegeId: atu.org.id, collegeLinkStatus: "VERIFIED", departmentId: depts[dept], rollNumber: `${dept}${Math.floor(Math.random() * 900 + 100)}`,
           degree: "B.E.", branch: BRANCH[dept], enrollmentYear: 2022, graduationYear: 2026, cgpa, skills: [...skills],
           skillDetails: skills.map((sk, i) => ({ name: sk, level: LEVELS[Math.min(i, 3)]!, category: /AutoCAD|SolidWorks|Docker/.test(sk) ? "TOOL" : "TECHNICAL" })),
           codingProfiles: email.startsWith("priya") ? [{ platform: "LeetCode", handle: "priya_codes", url: "https://leetcode.com/u/priya_codes", rating: 1850 }] : email.startsWith("rahul") ? [{ platform: "Codeforces", handle: "rahulv", url: "https://codeforces.com/profile/rahulv", rating: 1520 }] : [],
-          availability: "AFTER_GRADUATION", preferredRoles: [role], preferredLocations: ["Bengaluru", "Chennai", "Remote"],
+          availability: "AFTER_GRADUATION", preferredRoles: [...roles], preferredLocations: ["Bengaluru", "Chennai", "Remote"],
           expectedSalaryMin: 600000, expectedSalaryMax: 1400000, portfolioSlug: await portfolioSlug(name), portfolioPublished: email.startsWith("priya"),
         } },
       },
@@ -116,7 +117,7 @@ async function main() {
     students.push(await actor(u.id));
   }
   // Independent student (no college) + pending link + VIT student
-  const indie = await db.user.create({ data: { email: "sam@student.dev", name: "Sam Thomas", role: "STUDENT", passwordHash: hash, emailVerifiedAt: now, onboardedAt: now, phone: "+919876500090", phoneVerifiedAt: now, studentProfile: { create: { headline: "Self-taught developer", collegeName: "Open University (distance)", degree: "BCA", branch: "Computer Science & Engineering", graduationYear: 2024, skills: ["Go", "Docker", "Kubernetes"], skillDetails: [{ name: "Go", level: "ADVANCED", category: "TECHNICAL" }, { name: "Docker", level: "ADVANCED", category: "TOOL" }, { name: "Kubernetes", level: "INTERMEDIATE", category: "TOOL" }], preferredRoles: ["DevOps Engineer"], totalExperienceYears: 1, availability: "IMMEDIATE", portfolioSlug: "sam-thomas", city: "Hyderabad", state: "Telangana", pincode: "500081", country: "India" } } } });
+  const indie = await db.user.create({ data: { email: "sam@student.dev", name: "Sam Thomas", role: "STUDENT", passwordHash: hash, emailVerifiedAt: now, onboardedAt: now, phone: "+919876500090", phoneVerifiedAt: now, studentProfile: { create: { headline: "Self-taught developer", collegeName: "Open University (distance)", degree: "BCA", branch: "Computer Science & Engineering", graduationYear: 2024, skills: ["Go", "Docker", "Kubernetes"], skillDetails: [{ name: "Go", level: "ADVANCED", category: "TECHNICAL" }, { name: "Docker", level: "ADVANCED", category: "TOOL" }, { name: "Kubernetes", level: "INTERMEDIATE", category: "TOOL" }], preferredRoles: ["DevOps Engineer", "Backend Engineer"], totalExperienceYears: 1, availability: "IMMEDIATE", portfolioSlug: "sam-thomas", city: "Hyderabad", state: "Telangana", pincode: "500081", country: "India" } } } });
   // Nikhil: mobile not yet verified (shows the verification prompt) and college link pending
   await db.user.create({ data: { email: "pending@student.dev", name: "Nikhil Das", role: "STUDENT", passwordHash: hash, emailVerifiedAt: now, onboardedAt: now, phone: "+919876500091", studentProfile: { create: { headline: "2nd-year CSE", collegeId: atu.org.id, collegeLinkStatus: "PENDING", departmentId: depts.CSE, degree: "B.E.", branch: "Computer Science & Engineering", graduationYear: 2028, cgpa: 8.0, skills: ["C++"], portfolioSlug: "nikhil-das", city: "Chennai", state: "Tamil Nadu", pincode: "600042", country: "India" } } } });
   await db.user.create({ data: { email: "lakshmi@student.dev", name: "Lakshmi Menon", role: "STUDENT", passwordHash: hash, emailVerifiedAt: now, onboardedAt: now, phone: "+919876500092", phoneVerifiedAt: now, studentProfile: { create: { headline: "CS @ VIT", collegeId: vit.org.id, collegeLinkStatus: "VERIFIED", departmentId: vitCse.id, degree: "B.Tech", branch: "Computer Science & Engineering", graduationYear: 2026, cgpa: 8.6, skills: ["React", "Python"], portfolioSlug: "lakshmi-menon", city: "Coimbatore", state: "Tamil Nadu", pincode: "641004", country: "India" } } } });
