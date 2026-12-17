@@ -148,7 +148,7 @@ export default async function StudentDashboard() {
 
         <Tile title="Recommended Jobs" icon={Sparkles} count={d.jobs.total} href="/student/jobs" linkLabel="See all recommended jobs" className="md:col-span-2 xl:col-span-7 2xl:col-span-8">
           {jobs.length === 0 ? (
-            <Empty href="/student/resumes" action="Update my resume">{d.jobs.basis.resume ? "No open jobs match the skills in your resume closely right now. Listing more of your skills in it can bring up more." : "Add your resume and jobs that match its skills appear here."}</Empty>
+            <Empty href="/student/resumes" action="Upload / Update resume">{d.jobs.basis.resume ? "No open jobs match the skills in your resume closely right now. Listing more of your skills in it can bring up more." : "Upload your resume to see jobs matched to your skills."}</Empty>
           ) : (
             <ul className="space-y-1">
               {jobs.map((j) => <JobRow key={j.id} job={j} logo={logos.get(j.id)} badge={j.skillsMatch && d.jobs.basis.from ? { percent: j.skillsMatch.percent, label: "skills match" } : j.match && { percent: j.match.percent, label: "match" }} />)}

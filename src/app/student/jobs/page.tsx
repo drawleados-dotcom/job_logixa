@@ -115,7 +115,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <EmptyState icon={Undo2} title="No withdrawn applications" description="Applications you withdraw are listed here." />
         ) : recommended && res.counts.eligible > 0 ? (
           <EmptyState icon={Sparkles} title="No open jobs match your skills closely right now" description={`You can still apply to ${res.counts.eligible} open job${res.counts.eligible === 1 ? "" : "s"}. Listing more of your skills in your resume can bring up more here.`}
-            action={<Button asChild><Link href="/student/jobs?view=eligible">See eligible jobs</Link></Button>} />
+            action={<Button asChild><Link href="/student/jobs?view=eligible">View eligible jobs</Link></Button>} />
         ) : recommended || eligible ? (
           <EmptyState icon={Sparkles} title="No open jobs you're eligible for right now" description="Add more roles or skills to your job preferences, or search to see every job, including ones you aren't eligible for."
             action={<Button asChild><Link href="/student/profile#preferences">Edit job preferences</Link></Button>} />
