@@ -24,9 +24,9 @@ const PORTALS = [
 ];
 
 const AUDIENCES = [
-  { icon: GraduationCap, ring: "from-violet-400 to-fuchsia-500", iconTone: "text-violet-300", chip: "Free", chipTone: "bg-amber-300", t: "Students", d: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", tag: "Learn. Build. Apply. Get Hired.", c: "/student/jobs", cl: "Explore Student Opportunities" },
-  { icon: School, ring: "from-amber-300 to-orange-500", iconTone: "text-amber-300", chip: "Campus", chipTone: "bg-orange-300", t: "Colleges", d: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", tag: "Empower Students. Enhance Placements.", c: "/register?type=COLLEGE", cl: "Register Your Institution" },
-  { icon: BriefcaseBusiness, ring: "from-emerald-300 to-teal-500", iconTone: "text-emerald-300", chip: "Hiring", chipTone: "bg-emerald-300", t: "Corporates", d: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", tag: "Discover Talent. Hire Smarter.", c: "/register?type=COMPANY", cl: "Hire Talent" },
+  { icon: GraduationCap, ring: "from-violet-400 to-fuchsia-500", iconTone: "text-violet-300", t: "Students", d: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", tag: "Learn. Build. Apply. Get Hired.", c: "/student/jobs", cl: "Explore Student Opportunities" },
+  { icon: School, ring: "from-amber-300 to-orange-500", iconTone: "text-amber-300", t: "Colleges", d: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", tag: "Empower Students. Enhance Placements.", c: "/register?type=COLLEGE", cl: "Register Your Institution" },
+  { icon: BriefcaseBusiness, ring: "from-emerald-300 to-teal-500", iconTone: "text-emerald-300", t: "Corporates", d: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", tag: "Discover Talent. Hire Smarter.", c: "/register?type=COMPANY", cl: "Hire Talent" },
 ];
 
 const OFFERS = [
@@ -148,7 +148,6 @@ export default async function Home() {
                   <div className="flex h-32 w-32 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#262a3d,#06070d_70%)]">
                     <c.icon className={`h-14 w-14 drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)] ${c.iconTone}`} strokeWidth={1.6} aria-hidden="true" />
                   </div>
-                  <span className={`absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide text-neutral-900 shadow-sm ${c.chipTone}`}>{c.chip}</span>
                 </div>
                 <h3 className="mt-12 text-2xl font-semibold uppercase leading-tight tracking-tight">For<br />{c.t}</h3>
                 <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{c.d}</p>
