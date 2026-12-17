@@ -124,4 +124,27 @@ describe("Separate sign-in for administrators", () => {
     const ops = await db.user.findUniqueOrThrow({ where: { email: "ops-portal@test.local" } });
     expect(await db.session.count({ where: { userId: ops.id } })).toBe(1);
   });
+
+  it("the Student, Corporate and College sign-ins each take their own kind of account only", async () => {
+    const passwordHash = await hashPassword(PASSWORD);
+    const data = { passwordHash, emailVerifiedAt: new Date(), onboardedAt: new Date() };
+    const stu = await db.user.create({ data: { ...data, email: "stu-kind@test.local", name: "Stu", role: "STUDENT" } });
+    await db.user.create({ data: { ...data, email: "co-kind@test.local", name: "Co", role: "COMPANY" } });
+    await db.user.create({ data: { ...data, email: "col-kind@test.local", name: "Col", role: "COLLEGE" } });
+    await db.user.create({ data: { ...data, email: "ops-kind@test.local", name: "Ops", role: "PLATFORM_ADMIN" } });
+
+    expect((await loginWithPassword("stu-kind@test.local", PASSWORD, {}, "STUDENT")).token).toBeTruthy();
+    expect((await loginWithPassword("co-kind@test.local", PASSWORD, {}, "COMPANY")).token).toBeTruthy();
+    expect((await loginWithPassword("col-kind@test.local", PASSWORD, {}, "COLLEGE")).token).toBeTruthy();
+
+    await expect(loginWithPassword("stu-kind@test.local", PASSWORD, {}, "COMPANY")).rejects.toThrow("Corporate sign in is for corporate accounts only. This is a student account: use Student sign in instead.");
+    await expect(loginWithPassword("stu-kind@test.local", PASSWORD, {}, "COLLEGE")).rejects.toThrow(/College sign in is for college accounts only/);
+    await expect(loginWithPassword("co-kind@test.local", PASSWORD, {}, "STUDENT")).rejects.toThrow(/This is a corporate account: use Corporate sign in/);
+    await expect(loginWithPassword("col-kind@test.local", PASSWORD, {}, "COMPANY")).rejects.toThrow(/This is a college account: use College sign in/);
+    await expect(loginWithPassword("ops-kind@test.local", PASSWORD, {}, "STUDENT")).rejects.toThrow(/sign in at \/admin/);
+    // A wrong password says nothing about the kind of account
+    await expect(loginWithPassword("co-kind@test.local", "wrong-pass1", {}, "STUDENT")).rejects.toThrow(/Invalid email or password/);
+    // Only the accepted sign-in started a session
+    expect(await db.session.count({ where: { userId: stu.id } })).toBe(1);
+  });
 });

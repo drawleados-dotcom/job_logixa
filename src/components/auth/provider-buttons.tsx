@@ -68,6 +68,9 @@ export function providerErrorMessage(code: string | undefined, provider: string 
     other_account: `Your Logixa account is connected to a different ${name} account.`,
     suspended: "Your account has been suspended. Contact support.",
     admin_portal: "Administrator accounts sign in with their email and password at /admin.",
+    wrong_portal_student: `This ${name} account belongs to a student account. Use Student sign in instead.`,
+    wrong_portal_company: `This ${name} account belongs to a corporate account. Use Corporate sign in instead.`,
+    wrong_portal_college: `This ${name} account belongs to a college account. Use College sign in instead.`,
     verify_email: "Please verify your email before signing in. Check your inbox for the link.",
   };
   return messages[code] ?? messages.failed!;

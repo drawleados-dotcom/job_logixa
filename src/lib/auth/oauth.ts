@@ -8,6 +8,7 @@ import { audit } from "../audit";
 import { issueMfaChallenge } from "./mfa";
 import { startSession } from "./service";
 import { isAdminRole } from "../permissions";
+import { accountType } from "./portal-paths";
 
 /**
  * "Continue with Google / GitHub / LinkedIn / Facebook / X / Microsoft": authorization-code flow
@@ -113,7 +114,8 @@ export type PopupMessage =
   | { error: { code: string; provider: string }; to?: never; connected?: never };
 
 /** Errors end the flow with a message on the login, register or settings page. */
-export type OAuthErrorCode = "expired" | "cancelled" | "failed" | "unverified" | "linked_elsewhere" | "other_account" | "suspended" | "verify_email" | "admin_portal";
+export type OAuthErrorCode = "expired" | "cancelled" | "failed" | "unverified" | "linked_elsewhere" | "other_account" | "suspended" | "verify_email" | "admin_portal"
+  | "wrong_portal_student" | "wrong_portal_company" | "wrong_portal_college"; // the account is of that kind, not the page's
 export class OAuthError extends Error {
   constructor(public code: OAuthErrorCode, public flow?: OAuthFlow) { super(code); }
 }
@@ -347,11 +349,16 @@ export async function resolveOAuthAccount(profile: OAuthProfile, flow: OAuthFlow
   return { kind: "signup" };
 }
 
-/** Signs a provider user in: a session, or a two-factor challenge when they use an authenticator app. */
-export async function oauthSignIn(user: User, provider: OAuthProvider, meta: { ip?: string; userAgent?: string } = {}) {
+/**
+ * Signs a provider user in: a session, or a two-factor challenge when they use an authenticator app.
+ * `type`: the kind of account of the sign-in or sign-up page it started from; another kind is refused.
+ */
+export async function oauthSignIn(user: User, provider: OAuthProvider, meta: { ip?: string; userAgent?: string } = {}, type?: string) {
   if (user.status === "SUSPENDED") throw new OAuthError("suspended");
   // Administrators sign in only with their email and password, at /admin.
   if (isAdminRole(user.role)) throw new OAuthError("admin_portal");
+  const page = accountType(type);
+  if (page && user.role !== page) throw new OAuthError(`wrong_portal_${user.role.toLowerCase() as "student" | "company" | "college"}`);
   if (!user.emailVerifiedAt) throw new OAuthError("verify_email");
   if (user.mfaEnabledAt) return { token: null, mfaChallenge: issueMfaChallenge(user.id) };
   return { token: await startSession(user.id, meta, provider), mfaChallenge: null };

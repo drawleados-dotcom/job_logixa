@@ -43,7 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
       return done(page, flow.intent === "register" ? { connected: { provider, email, emailVerified, name } } : { to: page });
     }
 
-    const { token, mfaChallenge } = await oauthSignIn(outcome.user, provider, await requestMeta());
+    const { token, mfaChallenge } = await oauthSignIn(outcome.user, provider, await requestMeta(), flow.type);
     if (mfaChallenge) {
       store.set(MFA_COOKIE, mfaChallenge, { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 5 * 60 });
       return done(signInPath(flow.type, { mfa: "1", next: flow.next }));

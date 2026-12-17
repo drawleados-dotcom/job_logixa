@@ -5,7 +5,7 @@ import { run } from "@/lib/action";
 import { AppError, ForbiddenError } from "@/lib/errors";
 import { getActor, requestMeta, setSessionCookie } from "@/lib/auth/current";
 import { requireActor } from "@/lib/auth/guards";
-import { signInPath } from "@/lib/auth/portal-paths";
+import { accountType, signInPath } from "@/lib/auth/portal-paths";
 import {
   acceptAccountInvite, changePassword, checkLoginPortal, completeMfaLogin, createSession, emailIsSimulated, loginWithPassword, registerAccount, showUnsentVerification,
   requestPasswordReset, resendVerification, resetPassword, startSession, findAccountByPhone, resetPasswordWithPhone,
@@ -92,7 +92,8 @@ export async function cancelProviderSignupAction() {
 export async function loginAction(values: { email: string; password: string }, next?: string | null, portal?: string) {
   return run(async () => {
     const input = loginSchema.parse(values);
-    const page = portal === "admin" ? "admin" : "app";
+    // The sign-in page's kind of account (?as=), or "admin"; an unknown one still keeps administrators out.
+    const page = portal === "admin" ? "admin" : accountType(portal) ?? "app";
     const meta = await requestMeta();
     if (env.authProvider === "supabase") {
       const { supabaseServer } = await import("@/lib/auth/supabase");

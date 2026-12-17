@@ -23,7 +23,7 @@ export function LoginForm({ notice, error, type = "STUDENT", next, providers, in
   const { form, onSubmit, pending } = useActionForm(
     loginSchema,
     async (v) => {
-      const r = await loginAction(v, next, admin ? "admin" : undefined);
+      const r = await loginAction(v, next, admin ? "admin" : type); // each page signs in its own kind of account only
       if (!r.ok && r.code === "EMAIL_NOT_VERIFIED") setUnverified(v.email);
       return r;
     },

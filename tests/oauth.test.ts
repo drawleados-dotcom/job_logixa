@@ -289,3 +289,14 @@ describe("Administrators", () => {
     expect(await db.session.count({ where: { userId: admin.id } })).toBe(0);
   });
 });
+
+describe("Each sign-in page takes its own kind of account", () => {
+  it("refuses a social sign-in started on another kind's page", async () => {
+    const company = await db.user.create({ data: { email: "co-social@test.local", name: "Co", role: "COMPANY", emailVerifiedAt: new Date(), onboardedAt: new Date() } });
+    await expect(oauthSignIn(company, "google", {}, "STUDENT")).rejects.toMatchObject({ code: "wrong_portal_company" });
+    await expect(oauthSignIn(company, "google", {}, "COLLEGE")).rejects.toMatchObject({ code: "wrong_portal_company" });
+    expect(await db.session.count({ where: { userId: company.id } })).toBe(0);
+    expect((await oauthSignIn(company, "google", {}, "COMPANY")).token).toBeTruthy();
+    expect((await oauthSignIn(company, "google")).token).toBeTruthy(); // no page given: any kind (as before)
+  });
+});

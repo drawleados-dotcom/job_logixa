@@ -17,6 +17,7 @@ import { emailFromProof } from "./email-code";
 import { issueMfaChallenge, readMfaChallenge, verifyMfaCode } from "./mfa";
 import { notify, orgMemberIds } from "../notify";
 import { PLACEMENT_ROLES, isAdminRole } from "../permissions";
+import type { AccountType } from "./portal-paths";
 import { reviewStudentInstitutions } from "../services/institutions";
 
 const TOKEN_TTL_HOURS: Record<TokenType, number> = { EMAIL_VERIFY: 48, PASSWORD_RESET: 1, ACCOUNT_INVITE: 24 * 14, PHONE_OTP: 1 / 6 };
@@ -201,17 +202,31 @@ export async function destroySession(raw: string | undefined | null) {
 }
 
 /**
- * Which sign-in page is used: "admin" (/admin) for Super Admins and Platform Admins only, "app"
- * (/login) for everyone else. Left out, any account can sign in (scripts and tests).
+ * Which sign-in page is used: "admin" (/admin) for Super Admins and Platform Admins only; STUDENT, COMPANY
+ * or COLLEGE (/login?as=…) for that kind of account only; "app" for any account but an administrator's.
+ * Left out, any account can sign in (scripts and tests).
  */
-export type LoginPortal = "app" | "admin";
+export type LoginPortal = "app" | "admin" | AccountType;
 
-/** Refuses an account on the other portal's sign-in page; only said after the password is right. */
+/** The sign-in pages' names, as their titles say them (login/form.tsx). */
+export const SIGN_IN_PAGE: Record<AccountType, string> = { STUDENT: "Student sign in", COMPANY: "Corporate sign in", COLLEGE: "College sign in" };
+const ACCOUNT_KIND: Record<AccountType, string> = { STUDENT: "student", COMPANY: "corporate", COLLEGE: "college" };
+
+/**
+ * Refuses an account on another kind's sign-in page: a company account on the Student sign in, a student
+ * on the Corporate sign in, and so on. Only checked, and so only said, after the password is right.
+ */
 export function checkLoginPortal(role: UserRole, portal: LoginPortal | undefined) {
-  if (!portal || isAdminRole(role) === (portal === "admin")) return;
-  throw portal === "admin"
-    ? new AppError("This sign-in is only for Logixa administrators. Sign in at /login instead.", 403, "WRONG_PORTAL")
-    : new AppError("Administrator accounts sign in at /admin.", 403, "WRONG_PORTAL");
+  if (!portal) return;
+  if (portal === "admin") {
+    if (!isAdminRole(role)) throw new AppError("This sign-in is only for Logixa administrators. Sign in at /login instead.", 403, "WRONG_PORTAL");
+    return;
+  }
+  if (isAdminRole(role)) throw new AppError("Administrator accounts sign in at /admin.", 403, "WRONG_PORTAL");
+  if (portal !== "app" && role !== portal) {
+    const kind = role as AccountType;
+    throw new AppError(`${SIGN_IN_PAGE[portal]} is for ${ACCOUNT_KIND[portal]} accounts only. This is a ${ACCOUNT_KIND[kind]} account: use ${SIGN_IN_PAGE[kind]} instead.`, 403, "WRONG_PORTAL");
+  }
 }
 
 export async function loginWithPassword(emailIn: string, password: string, meta: { ip?: string; userAgent?: string } = {}, portal?: LoginPortal) {
