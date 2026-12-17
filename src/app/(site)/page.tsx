@@ -6,7 +6,7 @@ import { SITE_BRAND } from "@/lib/brand";
 import { SECTORS } from "@/lib/sectors";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLink, CheckList, CtaBand, Eyebrow, Section, SectionHeading, TextLink } from "@/components/site/marketing";
+import { ArrowLink, CheckList, CtaBand, Eyebrow, Section, SectionHeading, TextLink, WRAP } from "@/components/site/marketing";
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE_BRAND.name} — ${SITE_BRAND.tagline}` },
@@ -84,52 +84,52 @@ export default async function Home() {
   const [banner] = await publicContent("BANNER");
   return (
     <>
-      {/* The hero keeps the grey canvas, which continues behind the floating header. */}
-      <div id="home" className="-mt-[4.75rem] bg-background pb-12 pt-[4.75rem] md:pb-16">
-      {banner && (
-        <div className="mx-auto mt-3 max-w-[1320px] px-3 sm:px-4">
-          <div className="flex flex-wrap items-center justify-center gap-2 rounded-full bg-brand-teal px-5 py-2.5 text-center text-sm text-white">
-            <span>{banner.title}</span>
-            {banner.body.startsWith("/") && <Link href={banner.body} className="font-semibold underline underline-offset-2">Learn more</Link>}
+      {/* ───── Hero: one full-width gradient behind the header, flowing into the next section ───── */}
+      <div id="home" className="relative isolate -mt-[4.75rem] overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f1f7ff_45%,hsl(var(--tint))_100%)] pt-[4.75rem]">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_45%_at_12%_8%,rgba(59,108,240,0.16),transparent_70%),radial-gradient(45%_40%_at_90%_12%,rgba(2,150,130,0.16),transparent_70%),radial-gradient(60%_40%_at_50%_100%,rgba(2,150,130,0.07),transparent_70%)]" />
+        <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
+
+        <section className={`${WRAP} pb-14 pt-10 md:pb-20 md:pt-16`}>
+          <div className="flex flex-col items-center text-center">
+            {banner && (
+              <p className="mb-7 inline-flex max-w-full animate-rise flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full bg-white/70 px-4 py-2 text-sm shadow-sm ring-1 ring-primary/10 backdrop-blur">
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-brand-teal" />
+                <span>{banner.title}</span>
+                {banner.body.startsWith("/") && <Link href={banner.body} className="font-semibold text-brand-teal hover:underline">Learn more</Link>}
+              </p>
+            )}
+            <h1 className="max-w-4xl animate-rise text-balance font-display text-4xl font-medium leading-[1.2] tracking-tight md:text-6xl md:leading-[1.15]">
+              Bridging the Gap Between Education and <span className="inline-block whitespace-nowrap rounded-full bg-brand-teal px-4 pb-[0.1em] text-white">Employment</span>
+            </h1>
+            <p className="mt-5 max-w-3xl animate-rise text-balance text-lg text-muted-foreground [animation-delay:80ms] md:text-xl">Empowering students with industry-ready skills, connecting colleges with career opportunities, and helping corporates discover the right talent.</p>
           </div>
-        </div>
-      )}
 
-      {/* ───── Hero: intro, one sign-in card per audience, closing line ───── */}
-      <section className="mx-auto max-w-[1320px] space-y-3 px-3 pt-6 sm:px-4">
-        <div className="dot-grid flex flex-col items-center rounded-[2.5rem] bg-card px-7 py-10 text-center shadow-sm ring-1 ring-black/[0.04] md:px-14">
-          <h1 className="max-w-4xl animate-rise text-balance font-display text-4xl font-medium leading-[1.2] tracking-tight md:text-5xl md:leading-[1.2]">
-            Bridging the Gap Between Education and <span className="inline-block whitespace-nowrap rounded-full bg-brand-teal px-4 pb-[0.1em] text-white">Employment</span>
-          </h1>
-          <p className="mt-4 max-w-3xl animate-rise text-balance text-lg text-muted-foreground [animation-delay:80ms]">Empowering students with industry-ready skills, connecting colleges with career opportunities, and helping corporates discover the right talent.</p>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-3">
-          {PORTALS.map((p, i) => (
-            <article key={p.t} className="flex animate-rise pt-3 flex-col items-center text-center" style={{ animationDelay: `${160 + i * 80}ms` }}>
-              <div className="relative z-10 h-36 w-36 overflow-hidden rounded-full bg-primary shadow-lg ring-8 ring-card">
-                <Image src={p.photo.src} alt={p.photo.alt} fill priority sizes="144px" className={`object-cover ${p.focus}`} />
-              </div>
-              <div className="panel -mt-16 flex w-full flex-1 flex-col items-center px-6 pb-6 pt-20">
-                <h2 className="font-display text-2xl font-semibold">{p.t}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{p.d}</p>
-                <div className="mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-4">
-                  <ArrowLink href={p.login}>{p.cta}</ArrowLink>
-                  <Link href={p.register} aria-label={`Register: ${p.t}`} className="py-2 text-sm font-semibold text-brand-teal hover:underline">Register</Link>
+          <div className="mt-12 grid gap-5 md:mt-14 md:grid-cols-3 lg:gap-6">
+            {PORTALS.map((p, i) => (
+              <article key={p.t} className="flex animate-rise flex-col items-center text-center" style={{ animationDelay: `${160 + i * 80}ms` }}>
+                <div className="relative z-10 h-32 w-32 overflow-hidden rounded-full bg-primary shadow-lg ring-[6px] ring-white md:h-36 md:w-36">
+                  <Image src={p.photo.src} alt={p.photo.alt} fill priority sizes="144px" className={`object-cover ${p.focus}`} />
                 </div>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        <div className="flex animate-rise flex-col items-center justify-between gap-5 rounded-[2.5rem] bg-primary px-7 py-7 text-center text-primary-foreground [animation-delay:400ms] md:px-12 lg:flex-row lg:text-left">
-          <p className="max-w-2xl text-lg">A single platform where learning meets opportunity and talent meets industry.</p>
-          <div className="flex flex-wrap items-center justify-center gap-3 lg:shrink-0 lg:flex-nowrap">
-            <ArrowLink href="/student/jobs" tone="teal">Explore Opportunities</ArrowLink>
-            <ArrowLink href="/register?type=COMPANY" tone="light">Partner with Us</ArrowLink>
+                <div className="-mt-16 flex w-full flex-1 flex-col items-center rounded-3xl bg-white/80 px-6 pb-6 pt-20 shadow-[0_18px_40px_-24px_rgba(15,35,90,0.35)] ring-1 ring-primary/[0.07] backdrop-blur transition-shadow duration-300 hover:shadow-[0_24px_50px_-22px_rgba(15,35,90,0.45)]">
+                  <h2 className="font-display text-2xl font-semibold">{p.t}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{p.d}</p>
+                  <div className="mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-5">
+                    <ArrowLink href={p.login}>{p.cta}</ArrowLink>
+                    <Link href={p.register} aria-label={`Register: ${p.t}`} className="py-2 text-sm font-semibold text-brand-teal hover:underline">Register</Link>
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
-        </div>
-      </section>
+
+          <div className="mt-12 flex animate-rise flex-col items-center justify-between gap-5 border-t border-primary/10 pt-8 text-center [animation-delay:400ms] lg:flex-row lg:text-left">
+            <p className="max-w-3xl text-balance text-lg font-medium md:text-xl">A single platform where learning meets opportunity and talent meets industry.</p>
+            <div className="flex flex-wrap items-center justify-center gap-3 lg:shrink-0 lg:flex-nowrap">
+              <ArrowLink href="/student/jobs" tone="teal">Explore Opportunities</ArrowLink>
+              <ArrowLink href="/register?type=COMPANY" tone="light" className="ring-1 ring-primary/15">Partner with Us</ArrowLink>
+            </div>
+          </div>
+        </section>
       </div>
 
       {/* ───── Who we serve ───── */}
