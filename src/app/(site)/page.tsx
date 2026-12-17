@@ -86,7 +86,7 @@ export default async function Home() {
     <>
       {/* ───── Hero: one full-width gradient behind the header, flowing into the next section ───── */}
       <div id="home" className="relative isolate -mt-[4.75rem] overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f1f7ff_45%,hsl(var(--tint))_100%)] pt-[4.75rem]">
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_45%_at_12%_8%,rgba(59,108,240,0.16),transparent_70%),radial-gradient(45%_40%_at_90%_12%,rgba(2,150,130,0.16),transparent_70%),radial-gradient(60%_40%_at_50%_100%,rgba(2,150,130,0.07),transparent_70%)]" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_45%_at_12%_8%,rgba(59,108,240,0.16),transparent_70%),radial-gradient(45%_40%_at_90%_12%,rgba(2,150,130,0.16),transparent_70%)]" />
         <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
 
         <section className={`${WRAP} pb-14 pt-10 md:pb-20 md:pt-16`}>
@@ -122,7 +122,7 @@ export default async function Home() {
             ))}
           </div>
 
-          <div className="mt-12 flex animate-rise flex-col items-center justify-between gap-5 border-t border-primary/10 pt-8 text-center [animation-delay:400ms] lg:flex-row lg:text-left">
+          <div className="mt-10 flex animate-rise flex-col items-center justify-between gap-5 rounded-3xl bg-gradient-to-r from-white/90 via-white/75 to-teal-50/80 px-6 py-7 text-center shadow-[0_18px_40px_-28px_rgba(15,35,90,0.35)] ring-1 ring-primary/[0.07] backdrop-blur [animation-delay:400ms] md:px-10 lg:flex-row lg:py-6 lg:text-left">
             <p className="max-w-3xl text-balance text-lg font-medium md:text-xl">A single platform where learning meets opportunity and talent meets industry.</p>
             <div className="flex flex-wrap items-center justify-center gap-3 lg:shrink-0 lg:flex-nowrap">
               <ArrowLink href="/student/jobs" tone="teal">Explore Opportunities</ArrowLink>
