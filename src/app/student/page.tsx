@@ -157,9 +157,9 @@ export default async function StudentDashboard() {
           {jobs.length > 0 && <ShowAll href="/student/jobs?view=recommended">Show All Recommended Jobs</ShowAll>}
         </Tile>
 
-        <Tile title="Eligible Jobs" icon={BadgeCheck} count={d.eligible.total} href="/student/jobs?view=eligible" linkLabel="See all eligible jobs" className="md:col-span-2 xl:col-span-12">
+        <Tile title="Jobs matching your profile" icon={BadgeCheck} count={d.eligible.total} href="/student/jobs?view=eligible" linkLabel="See all eligible jobs" className="md:col-span-2 xl:col-span-12">
           {d.eligible.total === 0 ? (
-            <Empty href="/student/profile#preferences" action="Edit job preferences">No open jobs you&apos;re eligible for right now. Adding roles and skills to your preferences can bring up more.</Empty>
+            <Empty href="/student/profile#preferences" action="Update job preferences">No matching jobs are available right now. Update your skills and job preferences to discover more opportunities.</Empty>
           ) : eligible.length === 0 ? (
             <p className="text-sm text-muted-foreground">Every open job you&apos;re eligible for is already in your recommended jobs.</p>
           ) : (
@@ -171,7 +171,7 @@ export default async function StudentDashboard() {
 
         <Tile title="My Applications" icon={ClipboardList} href="/student/applications" linkLabel="See all applications" dark className="xl:col-span-6">
           {d.total === 0 ? (
-            <Empty dark href="/student/jobs" action="Find jobs">Apply to a job and follow every step here.</Empty>
+            <Empty dark href="/student/jobs" action="Explore jobs">Track your job applications and follow their progress here.</Empty>
           ) : (
             <>
               <div className="flex items-end gap-2">
@@ -228,10 +228,10 @@ export default async function StudentDashboard() {
           )}
         </Tile>
 
-        <Tile title="Career Journey" icon={TrendingUp} href="/student/profile" linkLabel="Open my profile" className="md:col-span-2 xl:col-span-12">
+        <Tile title="My career journey" icon={TrendingUp} href="/student/profile" linkLabel="Open my profile" className="md:col-span-2 xl:col-span-12">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
             <div className="min-w-0">
-              <h3 className={SUBHEAD}>Application Overview</h3>
+              <h3 className={SUBHEAD}>Application status overview</h3>
               <ApplicationsPie split={d.split} />
             </div>
             <div className="min-w-0 border-t pt-5 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
@@ -244,9 +244,9 @@ export default async function StudentDashboard() {
           </div>
         </Tile>
 
-        <Tile title="Skills & Expertise" tagline="Showcase the skills that define your professional potential." icon={ClipboardCheck} href="/student/profile#skills" linkLabel="Edit my skills" className="xl:col-span-3">
+        <Tile title="Skills & Expertise" tagline="Highlight your skills to help employers understand your strengths." icon={ClipboardCheck} href="/student/profile#skills" linkLabel="Edit my skills" className="xl:col-span-3">
           {skills.length === 0 ? (
-            <Empty href="/student/profile#skills" action="Add skills">Add your skills to be matched to jobs.</Empty>
+            <Empty href="/student/profile#skills" action="Add skills">Add your skills to discover relevant job opportunities.</Empty>
           ) : (
             <ul className="space-y-3.5">
               {skills.map((s) => (
@@ -293,17 +293,17 @@ export default async function StudentDashboard() {
         <Tile title="Achievements" tagline="Your certificates, achievements and the badges you've earned." icon={Trophy} count={d.certificates.length + d.achievements.length + d.badges.length} href="/student/profile#certifications" linkLabel="Edit my certificates and achievements" className="md:col-span-2 xl:col-span-12">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-3">
             <Part title="Certificates" icon={Award} count={d.certificates.length} href="/student/profile#certifications" linkLabel="Edit my certificates">
-              {d.certificates.length === 0 ? <Empty href="/student/profile#certifications" action="Add a certificate">Certificates you add, and the ones you earn at events, appear here.</Empty> : (
+              {d.certificates.length === 0 ? <Empty href="/student/profile#certifications" action="Add a certificate">Your uploaded and earned certifications will appear here.</Empty> : (
                 <ul className="space-y-1">{d.certificates.slice(0, SHOWN).map((c) => <Earned key={c.id} icon={Award} title={c.title} note={[c.by, c.on && formatDate(c.on, "MMM yyyy")].filter(Boolean).join(" · ")} />)}</ul>
               )}
             </Part>
             <Part title="Achievements" icon={Trophy} count={d.achievements.length} href="/student/profile#achievements" linkLabel="Edit my achievements">
-              {d.achievements.length === 0 ? <Empty href="/student/profile#achievements" action="Add an achievement">Awards, hackathons and other wins you add appear here.</Empty> : (
+              {d.achievements.length === 0 ? <Empty href="/student/profile#achievements" action="Add an achievement">Showcase your awards, hackathon achievements, projects and other accomplishments.</Empty> : (
                 <ul className="space-y-1">{d.achievements.slice(0, SHOWN).map((a) => <Earned key={a.id} icon={Trophy} title={a.title} note={a.date ? formatDate(a.date, "MMM yyyy") : ""} />)}</ul>
               )}
             </Part>
             <Part title="Badges" icon={BadgeCheck} count={d.badges.length}>
-              {d.badges.length === 0 ? <Empty>Verify your college, complete your profile or finish an internship to earn badges.</Empty> : (
+              {d.badges.length === 0 ? <Empty>Earn badges by verifying your college, completing your profile and participating in internships.</Empty> : (
                 <ul className="space-y-1">{d.badges.slice(0, SHOWN).map((b) => <Earned key={b.id} icon={BadgeCheck} title={b.title} note={b.note} />)}</ul>
               )}
             </Part>

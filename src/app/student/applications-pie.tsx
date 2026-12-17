@@ -3,13 +3,13 @@ import { cn } from "@/lib/utils";
 
 /** Each part keeps its colour whatever the numbers are; the same hues as the other charts. */
 const PARTS = [
-  { key: "review", label: "In review", color: "#4c7ce0" },
+  { key: "review", label: "Under review", color: "#4c7ce0" },
   { key: "shortlisted", label: "Shortlisted", color: "#e0a10b" },
   { key: "assessment", label: "Assessment Pending", color: "#e8590c" },
   { key: "interview", label: "Interview Scheduled", color: "#7c5cdb" },
   { key: "interviewed", label: "Interview Completed", color: "#b197fc" },
   { key: "selected", label: "Selected", color: "#029583" },
-  { key: "rejected", label: "Rejected", color: "#9f1239" },
+  { key: "rejected", label: "Not selected", color: "#9f1239" },
   { key: "withdrawn", label: "Withdrawn", color: "#94a3b8" },
 ] as const;
 /** Parts that are one stage on My Applications open it filtered to that stage. */

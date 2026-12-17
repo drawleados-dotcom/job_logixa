@@ -101,10 +101,10 @@ describe("Profile strength", () => {
   it("says what is left in one sentence", () => {
     const say = (over: Partial<StrengthInput>) => completionMessage(strength({ ...full, ...over }));
     expect(say({})).toBe("Your profile is complete.");
-    expect(say({ headline: null })).toMatch(/^You're \d+% there! Complete your headline to strengthen your profile\.$/);
+    expect(say({ headline: null })).toMatch(/^Your profile is \d+% complete\. Add your professional headline to improve your profile visibility\.$/);
     // Several missing inputs of one kind are named once.
-    expect(say({ headline: null, bio: null, percentage10: null, percentage12: null })).toContain("Complete your headline, professional summary, and education details to");
-    expect(say({ city: null, state: null, gender: null })).toContain("Complete your personal details and address to");
-    expect(completionMessage(strength(empty))).toContain(", and other details to");
+    expect(say({ headline: null, bio: null, percentage10: null, percentage12: null })).toContain("Add your professional headline, summary and education details to");
+    expect(say({ city: null, state: null, gender: null })).toContain("Add your personal details and address to");
+    expect(completionMessage(strength(empty))).toContain(" and other details to");
   });
 });
