@@ -9,7 +9,7 @@ export default function Privacy() {
     <ProsePage title="Privacy policy" updated="28 November 2026">
       <p className="rounded-xl border border-warning/40 bg-warning/10 p-3">This policy describes how the Logixa platform handles personal data. It is a working draft that must be reviewed by legal counsel before public launch.</p>
       <h2>Who we are</h2>
-      <p>Logixa operates a campus recruitment, employment and career-readiness platform connecting students, educational institutions and employers. For questions about this policy, sign in and write to us from <Link href="/login">Help &amp; Support</Link>.</p>
+      <p>Logixa operates a campus recruitment, employment and career-readiness platform connecting students, educational institutions and employers. For questions about this policy, use the <Link href="/contact">Contact us</Link> form.</p>
       <h2>What we collect</h2>
       <ul>
         <li>Account data: name, email address, mobile number, password (stored only as a secure hash) and sign-in history.</li>

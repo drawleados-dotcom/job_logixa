@@ -32,7 +32,7 @@ export default function Terms() {
       <h2>Liability</h2>
       <p>Logixa provides the platform to connect users and does not guarantee employment, hiring outcomes or the accuracy of information provided by other users.</p>
       <h2>Changes and contact</h2>
-      <p>We may update these terms and will post changes here. Questions: sign in and write to us from <Link href="/login">Help &amp; Support</Link>.</p>
+      <p>We may update these terms and will post changes here. Questions: <Link href="/contact">Contact us</Link>.</p>
     </ProsePage>
   );
 }

@@ -42,7 +42,8 @@ const nextConfig: NextConfig = {
       ...to("/student/internships", "/internships"),
       ...to("/#who", "/for-students", "/for-colleges"),
       ...to("/#corporates", "/for-employers"),
-      ...to("/", "/about", "/faqs", "/help", "/contact"),
+      ...to("/#about", "/about"),
+      ...to("/", "/faqs", "/help"),
     ];
   },
   async rewrites() {

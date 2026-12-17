@@ -4,6 +4,12 @@ export const SITE_BRAND = {
   tagline: "From Classroom to Career.",
   message: "Learn. Build. Connect. Get Hired.",
   parent: "Logixa Technologies",
+  /** Footer social icons. TODO: replace with the real Grad2Prof profile links. */
+  social: {
+    instagram: "https://www.instagram.com/",
+    facebook: "https://www.facebook.com/",
+    x: "https://x.com/",
+  },
   description:
     "Empowering students with industry-ready skills, connecting colleges with career opportunities, and helping corporates discover the right talent.",
 } as const;
