@@ -46,7 +46,6 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     ] },
     { section: "Campus", items: [
       { href: "/company/drives", label: "Campus Drives", icon: Megaphone },
-      { href: "/company/internships", label: "Interns", icon: Layers },
       { href: "/company/events", label: "Event Invites", icon: CalendarDays },
     ] },
     { section: "Organization", items: [

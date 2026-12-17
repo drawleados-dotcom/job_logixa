@@ -175,20 +175,20 @@ export async function respondEventAction(id: string, accept: boolean) {
 }
 
 export async function internshipStatusAction(id: string, status: InternshipStatus) {
-  return run(async () => { await setInternshipStatus(await getActor(), id, status); rp("/company/internships", "/college/internships"); return true; }, "Internship updated");
+  return run(async () => { await setInternshipStatus(await getActor(), id, status); rp("/college/internships"); return true; }, "Internship updated");
 }
 export async function internshipUpdateAction(id: string, values: unknown) {
-  return run(async () => { await addInternshipUpdate(await getActor(), id, values); rp("/company/internships", "/college/internships", "/student/internships"); return true; }, "Update posted");
+  return run(async () => { await addInternshipUpdate(await getActor(), id, values); rp("/college/internships", "/student/internships"); return true; }, "Update posted");
 }
 export async function completeInternshipAction(id: string) {
-  return run(async () => { await completeInternship(await getActor(), id); rp("/company/internships", "/college/internships"); return true; }, "Internship completed & certificate issued");
+  return run(async () => { await completeInternship(await getActor(), id); rp("/college/internships"); return true; }, "Internship completed & certificate issued");
 }
 export async function uploadInternshipCertificateAction(id: string, fd: FormData) {
   return run(async () => {
     const actor = await getActor();
     const f = await saveUpload(fd.get("file") as File, "document", `certificates/internships`);
     await setInternshipCertificate(actor, id, f.key);
-    rp("/company/internships", "/college/internships");
+    rp("/college/internships");
     return true;
   }, "Certificate uploaded");
 }

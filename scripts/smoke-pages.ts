@@ -76,7 +76,7 @@ async function main() {
     studentPending: { email: "pending@student.dev", paths: ["/student", "/student/jobs", "/student/drives", "/student/settings"] },
     company: {
       email: "hr@nimbus.dev",
-      paths: ["/company", "/company/jobs", "/company/jobs/new", `/company/jobs/${job.id}`, `/company/jobs/${job.id}/edit`, `/company/jobs/${job.id}/analytics`, "/company/candidates", "/company/candidates?view=table", `/company/candidates/${app.id}`, "/company/interviews", "/company/offers", "/company/drives", "/company/internships", "/company/events", "/company/analytics", "/company/profile", "/company/team", "/company/settings", "/company/support", "/company/offers/templates", `/company/jobs/${job.id}/preview`],
+      paths: ["/company", "/company/jobs", "/company/jobs/new", `/company/jobs/${job.id}`, `/company/jobs/${job.id}/edit`, `/company/jobs/${job.id}/analytics`, "/company/candidates", "/company/candidates?view=table", `/company/candidates/${app.id}`, "/company/interviews", "/company/offers", "/company/drives", "/company/events", "/company/analytics", "/company/profile", "/company/team", "/company/settings", "/company/support", "/company/offers/templates", `/company/jobs/${job.id}/preview`],
     },
     college: {
       email: "placements@atu.dev",
