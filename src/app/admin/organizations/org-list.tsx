@@ -9,6 +9,8 @@ import { OrgStatusButtons } from "./status-buttons";
 import { ORG_TYPES, orgHref } from "./org-types";
 import { BulkSelect, BulkDeleteBar, SelectAll, RowSelect, DeleteRowButton } from "@/components/app/bulk-delete";
 import { getActor } from "@/lib/auth/current";
+import { IMPORT_TEMPLATES } from "@/lib/services/org-import";
+import { ImportOrgsDialog } from "./import-dialog";
 
 const PAGE = 25;
 /** The Companies and Colleges tables. Without `type` it lists both, with a Type filter and column. */
@@ -25,7 +27,7 @@ export async function OrgList({ type, searchParams }: { type?: OrgType; searchPa
   const isSuper = (await getActor())?.role === "SUPER_ADMIN"; // only Super Admins delete
   return (
     <>
-      <PageHeader title={plural} description={`Verify, suspend and reactivate ${type ? plural.toLowerCase() : "companies and colleges"}.${isSuper ? ` Delete removes one permanently, with its ${type === "COLLEGE" ? "drives and events" : "jobs and applications"}.` : ""}`} />
+      <PageHeader title={plural} description={`Verify, suspend and reactivate ${type ? plural.toLowerCase() : "companies and colleges"}.${isSuper ? ` Delete removes one permanently, with its ${type === "COLLEGE" ? "drives and events" : "jobs and applications"}.` : ""}`} actions={isSuper && type ? <ImportOrgsDialog type={type} template={IMPORT_TEMPLATES[type]} /> : undefined} />
       <FilterBar action={href}>
         <FilterInput label="Search" name="q" defaultValue={sp.q} />
         {!type && <FilterSelect label="Type" name="type" defaultValue={sp.type} options={[{ value: "COMPANY", label: "Company" }, { value: "COLLEGE", label: "College" }]} />}

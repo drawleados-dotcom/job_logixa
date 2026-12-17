@@ -1,7 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import type { ModerationStatus, OrgStatus, TicketPriority, TicketStatus, UserStatus } from "@prisma/client";
+import type { ModerationStatus, OrgStatus, OrgType, TicketPriority, TicketStatus, UserStatus } from "@prisma/client";
 import { run } from "@/lib/action";
+import { AppError } from "@/lib/errors";
+import { fetchGoogleSheetRows, parseSpreadsheetFile } from "@/lib/spreadsheet";
+import { importOrganizations } from "@/lib/services/org-import";
 import { getActor, requestMeta } from "@/lib/auth/current";
 import * as admin from "@/lib/services/admin";
 import * as platform from "@/lib/services/platform";
@@ -11,6 +14,34 @@ import type { AnnouncementInput } from "@/lib/validation/placement";
 
 export async function orgStatusAction(orgId: string, status: OrgStatus, reason?: string) {
   return run(async () => { await admin.setOrgStatus(await getActor(), orgId, status, reason, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, `Organization ${status.toLowerCase()}`);
+}
+/**
+ * Super Admin bulk import of companies or colleges. FormData: type (COMPANY | COLLEGE), source (file | sheet),
+ * file (.csv / .xlsx) or sheetUrl (a Google Sheets link), status (VERIFIED | PENDING), sendInvites (on).
+ */
+export async function importOrganizationsAction(fd: FormData) {
+  return run(async () => {
+    const type = fd.get("type") as OrgType;
+    if (type !== "COMPANY" && type !== "COLLEGE") throw new AppError("Choose companies or colleges");
+    let rows;
+    if (fd.get("source") === "sheet") {
+      const link = String(fd.get("sheetUrl") ?? "").trim();
+      if (!link) throw new AppError("Paste the Google Sheets link");
+      rows = await fetchGoogleSheetRows(link);
+    } else {
+      const file = fd.get("file") as File | null;
+      if (!file || typeof file === "string" || !file.size) throw new AppError("Choose a .csv or .xlsx file");
+      if (file.size > 5 * 1024 * 1024) throw new AppError("File too large (max 5 MB)");
+      rows = await parseSpreadsheetFile(Buffer.from(await file.arrayBuffer()), file.name);
+    }
+    const r = await importOrganizations(await getActor(), type, rows, {
+      status: fd.get("status") === "PENDING" ? "PENDING" : "VERIFIED",
+      sendInvites: fd.get("sendInvites") === "on",
+      ip: (await requestMeta()).ip,
+    });
+    revalidatePath("/admin", "layout");
+    return r;
+  });
 }
 export async function userStatusAction(userId: string, status: UserStatus) {
   return run(async () => { await admin.setUserStatus(await getActor(), userId, status, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, status === "SUSPENDED" ? "User suspended" : "User reactivated");

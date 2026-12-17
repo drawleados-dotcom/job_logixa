@@ -8,6 +8,7 @@ import { emailLayout, sendEmail } from "../email";
 import { requireOrg, ORG_ADMIN_ROLES, PLACEMENT_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { issueToken, portfolioSlug } from "../auth/service";
+import { parseSpreadsheetFile } from "../spreadsheet";
 import { academicYearSchema, collegeStudentSchema, collegeStudentUpdateSchema, courseSchema, departmentSchema, type CollegeStudentInput } from "../validation/college";
 
 const STAFF = [...PLACEMENT_ROLES, "FACULTY" as const];
@@ -146,30 +147,7 @@ const HEADER_ALIASES: Record<string, keyof CollegeStudentInput | "department"> =
 };
 
 export async function parseStudentFile(buffer: Buffer, filename: string): Promise<Record<string, string>[]> {
-  const lower = filename.toLowerCase();
-  if (lower.endsWith(".csv")) {
-    const Papa = (await import("papaparse")).default;
-    const res = Papa.parse<Record<string, string>>(buffer.toString("utf8").replace(/^﻿/, ""), { header: true, skipEmptyLines: true });
-    return res.data;
-  }
-  if (lower.endsWith(".xlsx")) {
-    const ExcelJS = (await import("exceljs")).default;
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buffer as unknown as ArrayBuffer);
-    const ws = wb.worksheets[0];
-    if (!ws) return [];
-    const headers: string[] = [];
-    ws.getRow(1).eachCell((c, i) => (headers[i] = String(c.text ?? "").trim()));
-    const rows: Record<string, string>[] = [];
-    ws.eachRow((row, n) => {
-      if (n === 1) return;
-      const r: Record<string, string> = {};
-      row.eachCell((c, i) => { if (headers[i]) r[headers[i]!] = String(c.text ?? "").trim(); });
-      if (Object.values(r).some(Boolean)) rows.push(r);
-    });
-    return rows;
-  }
-  throw new AppError("Upload a .csv or .xlsx file");
+  return parseSpreadsheetFile(buffer, filename);
 }
 
 /** Bulk import. Each row is validated independently; a summary of failures is returned. */
