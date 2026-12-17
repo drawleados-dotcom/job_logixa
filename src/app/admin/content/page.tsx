@@ -9,7 +9,7 @@ import { ContentDialog, PlatformAnnouncementForm } from "./forms";
 const KINDS = [
   { kind: "BANNER", title: "Home page banner", hint: "The first published banner is shown above the hero on the home page." },
   { kind: "FAQ", title: "FAQs", hint: "Shown on the FAQs and Help Center pages, grouped by audience." },
-  { kind: "TESTIMONIAL", title: "Testimonials", hint: "Shown on the home page and the For Students / Colleges / Employers pages." },
+  { kind: "TESTIMONIAL", title: "Testimonials", hint: "Shown in the Stories section of the home page." },
 ] as const;
 
 export default async function ContentPage() {

@@ -10,7 +10,7 @@ import { ContactForm } from "@/components/site/contact-form";
 import { JobCard } from "@/components/site/job-card";
 import { JOB_FILTERS, JobSearchFields, QuickFilters, type JobFilters } from "@/components/site/job-search";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLink, CheckList, CtaBand, Eyebrow, FaqList, Section, SectionHeading, Testimonials, TextLink } from "@/components/site/marketing";
+import { ArrowLink, CheckList, CtaBand, Eyebrow, FaqList, Section, SectionHeading, Stories, TextLink } from "@/components/site/marketing";
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE_BRAND.name} — ${SITE_BRAND.tagline}` },
@@ -289,12 +289,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         </div>
       </Section>
 
-      {testimonials.length > 0 && (
-        <Section tone="tint" id="stories" labelledBy="stories-title">
-          <SectionHeading id="stories-title" eyebrow="Stories" title="What our users say" />
-          <Testimonials items={testimonials.slice(0, 6)} />
-        </Section>
-      )}
+      {testimonials.length > 0 && <Stories id="stories" eyebrow="Stories" title="What our users say" items={testimonials.slice(0, 8)} />}
 
       {/* ───── FAQs ───── */}
       <Section id="faq" tone={testimonials.length > 0 ? "white" : "tint"} labelledBy="faq-title">

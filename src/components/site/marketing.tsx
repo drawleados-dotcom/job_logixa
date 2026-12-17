@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Plus, Quote } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/site-images";
+import { initials } from "@/lib/utils";
 
 /** Pill-shaped link with a round arrow at the end (the site's main call to action). */
 export function ArrowLink({ href, children, tone = "navy", className = "" }: { href: string; children: React.ReactNode; tone?: "navy" | "teal" | "light"; className?: string }) {
@@ -75,17 +76,49 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
   );
 }
 
-type Quoted = { id: string; body: string; title: string; author: string | null; authorRole: string | null };
-export function Testimonials({ items }: { items: Quoted[] }) {
+type Story = { id: string; body: string; title: string; author: string | null; authorRole: string | null };
+
+function StoryCard({ story: t }: { story: Story }) {
+  const name = t.author ?? t.title;
   return (
-    <div className="grid gap-10 md:grid-cols-3">
-      {items.map((t) => (
-        <figure key={t.id} className="border-l-2 border-brand-teal pl-5">
-          <blockquote className="text-[17px] leading-relaxed">{t.body}</blockquote>
-          <figcaption className="mt-4 text-sm"><div className="font-semibold">{t.author ?? t.title}</div>{t.authorRole && <div className="text-muted-foreground">{t.authorRole}</div>}</figcaption>
-        </figure>
-      ))}
-    </div>
+    <figure className="relative flex h-full w-[19rem] flex-col rounded-2xl bg-card px-6 pb-7 pt-5 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] sm:w-[25rem]">
+      <figcaption className="flex min-h-14 items-center gap-4">
+        <span aria-hidden="true" className="-mt-12 flex h-20 w-[4.5rem] shrink-0 items-center justify-center rounded-2xl bg-primary font-display text-2xl font-semibold text-primary-foreground">{initials(name)}</span>
+        <span className="min-w-0">
+          <span className="block font-display text-lg font-semibold leading-snug">{name}</span>
+          {t.authorRole && <span className="block text-sm text-muted-foreground">{t.authorRole}</span>}
+        </span>
+      </figcaption>
+      <blockquote className="mt-5 text-[17px] leading-relaxed">“{t.body}”</blockquote>
+    </figure>
+  );
+}
+
+/**
+ * Full-width band: the heading on a teal panel and the stories moving past beside it. They stop under
+ * the pointer, while pressed or focused, and for visitors who asked for less motion (who scroll instead).
+ */
+export function Stories({ id, eyebrow, title, items }: { id: string; eyebrow: string; title: string; items: Story[] }) {
+  // One half of the track has to be wider than the window, so a few stories are repeated to fill it.
+  const half = Array.from({ length: Math.ceil(6 / items.length) }, () => items).flat();
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20 overflow-hidden bg-brand-teal/10 lg:grid lg:grid-cols-[minmax(22rem,32%)_1fr]">
+      <div className="relative z-10 flex flex-col justify-center gap-6 bg-brand-teal px-4 py-10 text-white lg:py-24 lg:pl-[max(1rem,calc((100vw-1320px)/2+1rem))] lg:pr-10">
+        <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-white/25 lg:h-24 lg:w-24"><Quote className="h-7 w-7 rotate-180 fill-current lg:h-10 lg:w-10" /></span>
+        <div>
+          <p className="font-semibold">{eyebrow}</p>
+          <h2 id={`${id}-title`} className="mt-2 text-balance text-3xl font-semibold leading-tight tracking-tight md:text-4xl md:leading-tight">{title}</h2>
+        </div>
+      </div>
+      <div tabIndex={0} role="group" aria-label={title} className="group flex min-w-0 items-center overflow-hidden py-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary motion-reduce:overflow-x-auto lg:py-20">
+        <div style={{ animationDuration: `${half.length * 10}s` }} className="flex w-max animate-marquee items-stretch group-hover:[animation-play-state:paused] group-focus:[animation-play-state:paused] group-active:[animation-play-state:paused]">
+          {[...half, ...half].map((t, n) => (
+            // Only the first copy of each story is read out.
+            <div key={n} aria-hidden={n >= items.length || undefined} className={`shrink-0 pl-6 pt-8 lg:pl-8 ${n >= items.length ? "motion-reduce:hidden" : ""}`}><StoryCard story={t} /></div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
