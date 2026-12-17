@@ -26,9 +26,8 @@ export async function PortalLayout({ role, portal, children }: { role: UserRole;
     // Unread conversations, shown on the sidebar's Inbox; a failure here must not break every page either.
     portal === "student" || portal === "company" ? inboxUnreadCount(actor).catch(() => 0) : 0,
   ]);
+  // Pending organizations never get here: requirePortal sends them to /pending-approval.
   let banner: React.ReactNode = null;
-  if (actor.org?.status === "PENDING")
-    banner = <div className="rounded-2xl border border-warning/25 bg-warning/[0.08] px-4 py-2.5 text-sm text-warning">Your organization is <b>pending verification</b> by Logixa. You can set things up now; {actor.org.type === "COMPANY" ? "publishing jobs" : "some features"} unlock once verified.</div>;
   if (maintenance) banner = <>{banner}<div className="rounded-2xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">{maintenance}</div></>;
   const roleLabel = actor.memberRole ? `${ROLE_LABEL[actor.role]} · ${actor.memberRole.replace("_", " ").toLowerCase()}` : ROLE_LABEL[actor.role];
   return (

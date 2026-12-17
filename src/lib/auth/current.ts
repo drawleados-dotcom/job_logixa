@@ -72,6 +72,8 @@ export async function requirePortal(role: UserRole): Promise<Actor> {
     if (!actor.mfaEnabled && (await getSetting("requireMfaForAdmins"))) redirect("/account/security?required=1");
   } else if (!actor.onboarded) redirect("/onboarding");
   if (actor.org && (actor.org.status === "SUSPENDED" || actor.org.status === "REJECTED")) redirect("/suspended");
+  // A company or college opens its portal only once an admin has approved it.
+  if (actor.org?.status === "PENDING") redirect("/pending-approval");
   return actor;
 }
 

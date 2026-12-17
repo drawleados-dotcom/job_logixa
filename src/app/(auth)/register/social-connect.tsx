@@ -3,7 +3,7 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { PROVIDER_NAME, ProviderIcon } from "@/components/auth/provider-buttons";
 import type { ConnectedAccount } from "@/components/auth/provider-popup";
 
-/** Students' first step: Google opens in a popup and fills in their name and confirmed email. */
+/** The first step of every sign-up (student, employer, college): Google opens in a popup and fills in their name and confirmed email. */
 export function ConnectGoogle({ onConnect, busy, error }: { onConnect: () => void; busy: boolean; error: string | null }) {
   return (
     <div className="space-y-3">

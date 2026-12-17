@@ -106,8 +106,8 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
     void cancelProviderSignupAction();
   };
 
-  // Students: nothing to fill in until Google is connected.
-  const connectFirst = student && googleFirst && !social;
+  // Students, employers and colleges: nothing to fill in until Google is connected (where Google sign-in is set up).
+  const connectFirst = googleFirst && !social;
 
   // Email confirmation by code, unless the social account already confirmed the address.
   const needCode = emailCode && !confirmedBy;
@@ -233,7 +233,7 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
         {/* ── Step 1: personal details (employers and colleges: all of their details) ── */}
         {!connectFirst && current.id === "details" && (
           <div className="space-y-4">
-            {social && <SocialConnected account={social} confirmed={!!confirmedBy} onChange={() => openProvider(social.provider)} onRemove={student && googleFirst ? undefined : dropSocial} busy={!!popup.busy} />}
+            {social && <SocialConnected account={social} confirmed={!!confirmedBy} onChange={() => openProvider(social.provider)} onRemove={googleFirst ? undefined : dropSocial} busy={!!popup.busy} />}
             {social && socialError && <p role="alert" className="-mt-2 text-xs text-destructive">{socialError}</p>}
             <FInput form={form} name="name" label="Full name" autoComplete="name" required />
             {!student && <FInput form={form} name="orgName" label={type === "COMPANY" ? "Registered company name" : "Institution name"} required />}

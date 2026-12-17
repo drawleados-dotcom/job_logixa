@@ -50,8 +50,8 @@ export async function registerAction(values: RegisterInput) {
     let pending = unseal<PendingSignup>(store.get(SIGNUP_COOKIE)?.value);
     if (pending && !isOAuthProvider(pending.provider)) pending = null;
     if (input.manual) pending = null;
-    // Students connect Google first, wherever it's set up (the form doesn't open without it).
-    if (input.accountType === "STUDENT" && !pending && enabledProviders().includes("google")) {
+    // Everyone connects Google first, wherever it's set up (the form doesn't open without it).
+    if (!pending && enabledProviders().includes("google")) {
       throw new AppError("Connect your Google account first. If you already did, it has expired: go back to the first step and connect it again.");
     }
     if (!input.password && !pending) throw new AppError("Choose a password");

@@ -12,6 +12,22 @@ import { ORG_ROLES_COLLEGE, ORG_ROLES_COMPANY } from "../constants";
 import { collegeProfileSchema, companyProfileSchema, inviteMemberSchema, memberRoleSchema, type CollegeProfileInput, type CompanyProfileInput } from "../validation/org";
 import { slugify } from "../utils";
 import { isAdminRole } from "../permissions";
+import { notify } from "../notify";
+
+/** A company or college finished onboarding and waits for approval: tell the admins (in the app and by email). */
+async function notifyAdminsAwaitingApproval(actor: Actor) {
+  const org = actor.org;
+  if (!org || org.status !== "PENDING") return;
+  const admins = await db.user.findMany({ where: { role: { in: ["SUPER_ADMIN", "PLATFORM_ADMIN"] }, status: "ACTIVE" }, select: { id: true } });
+  const kind = org.type === "COMPANY" ? "company" : "college";
+  await notify({
+    userIds: admins.map((a) => a.id),
+    type: "org.awaiting_approval",
+    title: `New ${kind} waiting for approval: ${org.name}`,
+    body: `${actor.name} (${actor.email}) finished setting up ${org.name}. Approve or reject it in ${kind === "company" ? "Companies" : "Colleges"}.`,
+    link: `${kind === "company" ? "/admin/companies" : "/admin/colleges"}?status=PENDING`,
+  });
+}
 
 export async function updateCompanyProfile(actor: Actor | null, input: CompanyProfileInput, opts: { completeOnboarding?: boolean } = {}) {
   const { orgId } = requireOrg(actor, "COMPANY", { roles: ORG_ADMIN_ROLES });
@@ -25,6 +41,7 @@ export async function updateCompanyProfile(actor: Actor | null, input: CompanyPr
     if (opts.completeOnboarding) await tx.user.update({ where: { id: actor!.id }, data: { onboardedAt: new Date() } });
     await audit({ actorId: actor!.id, orgId, action: opts.completeOnboarding ? "org.onboarded" : "org.profile_updated", entityType: "Organization", entityId: orgId }, tx);
   });
+  if (opts.completeOnboarding) await notifyAdminsAwaitingApproval(actor!);
 }
 
 export async function updateCollegeProfile(actor: Actor | null, input: CollegeProfileInput, opts: { completeOnboarding?: boolean } = {}) {
@@ -42,6 +59,7 @@ export async function updateCollegeProfile(actor: Actor | null, input: CollegePr
     if (opts.completeOnboarding) await tx.user.update({ where: { id: actor!.id }, data: { onboardedAt: new Date() } });
     await audit({ actorId: actor!.id, orgId, action: opts.completeOnboarding ? "org.onboarded" : "org.profile_updated", entityType: "Organization", entityId: orgId }, tx);
   });
+  if (opts.completeOnboarding) await notifyAdminsAwaitingApproval(actor!);
 }
 
 export async function setOrgLogo(actor: Actor | null, key: string) {
