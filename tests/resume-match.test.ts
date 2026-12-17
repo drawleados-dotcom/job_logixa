@@ -87,7 +87,7 @@ describe("Recommended and eligible jobs", () => {
     expect(r.basis).toMatchObject({ from: "resume", resume: { name: "cv.docx", ai: false } });
     const e = await list("eligible");
     expect(e.ids.sort()).toEqual([ids.full, ids.half, ids.none].sort());
-    expect([r.counts, e.counts]).toEqual(Array(2).fill({ recommended: 2, eligible: 3, applied: 0, rejected: 0, withdrawn: 0 }));
+    expect([r.counts, e.counts]).toEqual(Array(2).fill({ recommended: 2, eligible: 3, applied: 0, withdrawn: 0 }));
   });
 
   it("reads a resume once, and follows the default one", async () => {

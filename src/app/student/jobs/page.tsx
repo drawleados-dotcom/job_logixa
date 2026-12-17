@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { BadgeCheck, Briefcase, CircleCheck, CircleX, MapPin, Sparkles, Star, Undo2 } from "lucide-react";
+import { BadgeCheck, Briefcase, CircleCheck, MapPin, Sparkles, Star, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getActor } from "@/lib/auth/current";
 import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
@@ -19,11 +19,10 @@ const VIEWS = [
   ["recommended", "Recommended for You", Star, "fill-current text-primary"],
   ["eligible", "Eligible Jobs", BadgeCheck, "text-success"],
   ["applied", "Applied Jobs", CircleCheck, "text-blue-500"],
-  ["rejected", "Rejected Jobs", CircleX, "text-destructive"],
   ["withdrawn", "Withdrawn Jobs", Undo2, "text-muted-foreground"],
 ] as const;
 /** Tab labels where the full ones don't fit beside the title. */
-const SHORT = { recommended: "For you", eligible: "Eligible", applied: "Applied", rejected: "Rejected", withdrawn: "Withdrawn" } as const;
+const SHORT = { recommended: "For you", eligible: "Eligible", applied: "Applied", withdrawn: "Withdrawn" } as const;
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -31,7 +30,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // Find Jobs opens on Recommended for you: the open jobs the student is eligible for that match the skills in
   // their resume. Eligible jobs has every one they can apply to. A search (the
   // keyword and city bars here, a saved search or a link) and saved jobs list all open jobs, with no tab picked,
-  // and mark the ones the student is not eligible for. Jobs the student has applied to are under Applied, Rejected and Withdrawn jobs instead.
+  // and mark the ones the student is not eligible for. Jobs the student has applied to are under Applied and Withdrawn jobs
+  // instead; rejected applications are only in My Applications.
   const filterKeys = ["location", "salaryMin", "stipendMin", "mode", "type", "experience"];
   // The dropdowns on this page send the tab they were used on. A location or experience without one
   // comes from a search, which lists every job like a keyword does.
@@ -43,7 +43,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const tab = sp.view === "recommended" || (!sp.view && !searching) ? "recommended" : res.view;
   const recommended = res.view === "recommended";
   const eligible = res.view === "eligible";
-  const mine = res.view === "applied" || res.view === "rejected" || res.view === "withdrawn";
+  const mine = res.view === "applied" || res.view === "withdrawn";
   const filtered = filterKeys.some((k) => current[k]);
   const roles = mine ? `${res.total} ${res.view === "applied" ? "" : `${res.view} `}application${res.total === 1 ? "" : "s"}` : `${res.total} open role${res.total === 1 ? "" : "s"}`;
   const href = (params: Record<string, string | undefined>) => {
@@ -113,8 +113,6 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         ) : res.view === "applied" ? (
           <EmptyState icon={CircleCheck} title="You haven't applied to any jobs yet" description="Jobs you apply to move here from Recommended for You, with where each application stands."
             action={<Button asChild><Link href="/student/jobs">Find jobs</Link></Button>} />
-        ) : res.view === "rejected" ? (
-          <EmptyState icon={CircleCheck} title="No rejected applications" description="If an employer turns an application down, it's listed here." />
         ) : res.view === "withdrawn" ? (
           <EmptyState icon={Undo2} title="No withdrawn applications" description="Applications you withdraw are listed here." />
         ) : recommended && res.counts.eligible > 0 ? (

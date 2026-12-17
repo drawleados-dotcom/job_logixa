@@ -67,10 +67,10 @@ export const jobSearchSchema = z.object({
   sort: z.enum(["recent", "salary", "deadline", "match"]).optional().catch(undefined),
   /**
    * Students: "all", "eligible" (jobs they can apply to) and "recommended" (the eligible ones that
-   * match the skills in their resume) leave out jobs they have applied to; "applied", "rejected" and
-   * "withdrawn" list those, by their application.
+   * match the skills in their resume) leave out jobs they have applied to; "applied" and "withdrawn"
+   * list those, by their application. Rejected ones are only in My Applications.
    */
-  view: z.enum(["recommended", "eligible", "all", "applied", "rejected", "withdrawn"]).optional().catch(undefined),
+  view: z.enum(["recommended", "eligible", "all", "applied", "withdrawn"]).optional().catch(undefined),
   saved: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1).catch(1),
 });
