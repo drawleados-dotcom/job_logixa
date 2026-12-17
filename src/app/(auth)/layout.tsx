@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { BadgeCheck, CalendarClock, Sparkles } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import { getActor } from "@/lib/auth/current";
 import { PORTAL_HOME } from "@/lib/auth/actor";
 import { isAdminRole } from "@/lib/permissions";
@@ -29,19 +29,11 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} {SITE_BRAND.name} · {SITE_BRAND.tagline}</p>
       </div>
 
-      {/* Photo panel with a few floating product cards. It is pinned to the viewport height so a long
+      {/* Photo panel. It is pinned to the viewport height so a long
           form (sign-up, or any form at a high zoom level) scrolls beside it instead of stretching it. */}
       <aside aria-hidden="true" className="relative hidden overflow-hidden rounded-[2rem] bg-primary lg:sticky lg:top-3 lg:block lg:h-[calc(100dvh-1.5rem)] lg:min-h-[32rem]">
         <Image src={photo.src} alt="" fill priority sizes="50vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/30 to-transparent" />
-        <div className="absolute left-8 top-8 flex animate-float items-center gap-3 rounded-full bg-card/95 py-2 pl-2 pr-5 shadow-xl backdrop-blur">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-teal text-white"><Sparkles className="h-5 w-5" /></span>
-          <div><div className="font-display text-lg font-semibold leading-none">96%</div><div className="text-xs text-muted-foreground">Job match</div></div>
-        </div>
-        <div className="absolute right-8 top-36 flex animate-float items-center gap-3 rounded-2xl bg-card/95 p-3 pr-5 shadow-xl backdrop-blur [animation-delay:-3s]">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white"><CalendarClock className="h-5 w-5" /></span>
-          <div><div className="text-sm font-semibold">Interview scheduled</div><div className="text-xs text-muted-foreground">Round 1 · Tomorrow, 10:30 AM</div></div>
-        </div>
         <div className="absolute inset-x-8 bottom-8 text-white">
           <div className="mb-5 flex flex-wrap gap-2">
             {["Applied", "Shortlisted", "Interview", "Offer"].map((s, i) => (
