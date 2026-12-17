@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { placedCount, searchPublicJobs } from "@/lib/services/public-jobs";
-import { ChevronRight } from "lucide-react";
 import { publicContent } from "@/lib/services/platform";
 import { SITE_BRAND } from "@/lib/brand";
 import { DEFAULT_FAQS } from "@/lib/site-content";
@@ -68,8 +67,8 @@ const REASONS = [
 ];
 
 const INDUSTRIES = [
-  { photo: SITE_IMAGES.sectorIt, sector: "it" }, { photo: SITE_IMAGES.sectorPharma, sector: "pharma" }, { photo: SITE_IMAGES.sectorManufacturing, sector: "manufacturing" },
-  { photo: SITE_IMAGES.sectorBanking, sector: "banking" }, { photo: SITE_IMAGES.sectorBusiness, sector: "business" }, { photo: SITE_IMAGES.sectorEngineering, sector: "engineering" },
+  { photo: SITE_IMAGES.sectorIt, sector: "it", tone: "from-sky-200 to-sky-50" }, { photo: SITE_IMAGES.sectorPharma, sector: "pharma", tone: "from-teal-200 to-teal-50" }, { photo: SITE_IMAGES.sectorManufacturing, sector: "manufacturing", tone: "from-amber-200 to-amber-50" },
+  { photo: SITE_IMAGES.sectorBanking, sector: "banking", tone: "from-indigo-200 to-indigo-50" }, { photo: SITE_IMAGES.sectorBusiness, sector: "business", tone: "from-violet-200 to-violet-50" }, { photo: SITE_IMAGES.sectorEngineering, sector: "engineering", tone: "from-emerald-200 to-emerald-50" },
 ] as const;
 
 const FOCUS_AREAS = [
@@ -246,15 +245,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             <p className="mt-4 max-w-md text-muted-foreground md:text-lg">Our platform aims to create career opportunities across multiple sectors.</p>
             <div className="mt-5"><TextLink href="/#jobs">Explore Opportunities</TextLink></div>
           </div>
-          {INDUSTRIES.map(({ photo, sector }) => {
+          {INDUSTRIES.map(({ photo, sector, tone }) => {
             const { label } = SECTORS[sector];
             return (
-              <Link key={sector} href={filterHref({ sector })} className="group relative isolate flex h-48 flex-col overflow-hidden rounded-3xl border bg-gradient-to-b from-card to-card p-6 transition-[border-color,box-shadow] duration-300 hover:border-primary hover:to-tint hover:shadow-xl focus-visible:border-primary focus-visible:to-tint sm:h-64 lg:h-72">
+              <Link key={sector} href={filterHref({ sector })} aria-label={`${label} jobs`} className="group relative isolate flex h-48 flex-col overflow-hidden rounded-3xl border bg-card p-6 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-xl focus-visible:border-primary sm:h-64 lg:h-72">
                 <h3 className="text-xl font-semibold leading-snug transition-colors group-hover:text-primary">{label}</h3>
-                {/* The name again as large outlined letters behind the person */}
-                <span aria-hidden="true" className="pointer-events-none absolute left-10 top-1/2 -z-10 whitespace-nowrap font-display text-5xl font-extrabold text-transparent [-webkit-text-stroke:1.5px_hsl(var(--primary)/0.08)]">{label}</span>
+                {/* A soft circle in the industry's colour behind the people */}
+                <span aria-hidden="true" className={`absolute -bottom-10 -right-10 -z-20 aspect-square h-[78%] rounded-full bg-gradient-to-tr ${tone} transition-transform duration-500 group-hover:scale-110`} />
+                <span aria-hidden="true" className="absolute -bottom-20 -right-20 -z-20 aspect-square h-[115%] rounded-full border border-primary/[0.06]" />
                 <Image src={photo.src} alt="" width={photo.width} height={photo.height} className="absolute bottom-0 right-0 -z-10 h-[70%] w-auto max-w-[63%] sm:h-[62%] object-contain object-right-bottom transition-transform duration-300 group-hover:scale-105 [transform-origin:bottom_right]" />
-                <span className="-ml-3 mt-auto inline-flex w-fit items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground">View jobs <ChevronRight aria-hidden="true" className="h-4 w-4" /></span>
               </Link>
             );
           })}
