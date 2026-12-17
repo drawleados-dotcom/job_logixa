@@ -5,7 +5,9 @@ import { publicContent } from "@/lib/services/platform";
 import { SITE_BRAND } from "@/lib/brand";
 import { SECTORS } from "@/lib/sectors";
 import { SITE_IMAGES } from "@/lib/site-images";
+import { BriefcaseBusiness, GraduationCap, School } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CardCarousel } from "@/components/site/card-carousel";
 import { ArrowLink, CheckList, CtaBand, Eyebrow, Section, SectionHeading, TextLink, WRAP } from "@/components/site/marketing";
 
 export const metadata: Metadata = {
@@ -22,9 +24,9 @@ const PORTALS = [
 ];
 
 const AUDIENCES = [
-  { photo: SITE_IMAGES.studying, t: "Students", d: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", tag: "Learn. Build. Apply. Get Hired.", c: "/student/jobs", cl: "Explore Student Opportunities" },
-  { photo: SITE_IMAGES.lecture, t: "Colleges", d: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", tag: "Empower Students. Enhance Placements.", c: "/register?type=COLLEGE", cl: "Register Your Institution" },
-  { photo: SITE_IMAGES.handshake, t: "Corporates", d: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", tag: "Discover Talent. Hire Smarter.", c: "/register?type=COMPANY", cl: "Hire Talent" },
+  { icon: GraduationCap, ring: "from-violet-400 to-fuchsia-500", iconTone: "text-violet-300", chip: "Free", chipTone: "bg-amber-300", t: "Students", d: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", tag: "Learn. Build. Apply. Get Hired.", c: "/student/jobs", cl: "Explore Student Opportunities" },
+  { icon: School, ring: "from-amber-300 to-orange-500", iconTone: "text-amber-300", chip: "Campus", chipTone: "bg-orange-300", t: "Colleges", d: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", tag: "Empower Students. Enhance Placements.", c: "/register?type=COLLEGE", cl: "Register Your Institution" },
+  { icon: BriefcaseBusiness, ring: "from-emerald-300 to-teal-500", iconTone: "text-emerald-300", chip: "Hiring", chipTone: "bg-emerald-300", t: "Corporates", d: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", tag: "Discover Talent. Hire Smarter.", c: "/register?type=COMPANY", cl: "Hire Talent" },
 ];
 
 const OFFERS = [
@@ -131,21 +133,34 @@ export default async function Home() {
         </section>
       </div>
 
-      {/* ───── Who we serve ───── */}
-      <Section tone="tint" id="who" labelledBy="who-title">
-        <SectionHeading id="who-title" eyebrow="Who We Serve" title="A connected ecosystem for education, skill development and employment." intro={SITE_BRAND.message} />
-        <div className="grid gap-x-8 gap-y-12 md:grid-cols-3">
-          {AUDIENCES.map((c) => (
-            <article key={c.t} className="flex flex-col">
-              <div className="relative aspect-[3/2] overflow-hidden rounded-2xl"><Image src={c.photo.src} alt={c.photo.alt} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover object-[65%_50%]" /></div>
-              <h3 className="mt-5 text-xl font-semibold">For {c.t}</h3>
-              <p className="mt-2 leading-relaxed text-muted-foreground">{c.d}</p>
-              <p className="my-3 text-sm font-semibold text-brand-teal">{c.tag}</p>
-              <div className="mt-auto"><TextLink href={c.c}>{c.cl}</TextLink></div>
-            </article>
-          ))}
+      {/* ───── Who we serve: soft gradient, one card per audience ───── */}
+      <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-20 overflow-hidden bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f4f5f8_25%,#f6f4f2_62%,#ffffff_90%)] py-16 md:py-24">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(38%_24%_at_12%_68%,rgba(253,214,150,0.36),transparent_70%),radial-gradient(34%_22%_at_88%_70%,rgba(253,196,170,0.3),transparent_70%)]" />
+        <div className={WRAP}>
+          <CardCarousel label="Who we serve" heading={<>
+            <h2 id="who-title" className="text-balance text-3xl font-medium leading-tight tracking-tight md:text-5xl md:leading-[1.1]">A connected ecosystem for education, skill development and employment.</h2>
+            <p className="mt-3 font-semibold text-muted-foreground">Who We Serve · {SITE_BRAND.message}</p>
+          </>}>
+            {AUDIENCES.map((c) => (
+              <article key={c.t} role="listitem" className="relative isolate flex w-[85%] shrink-0 snap-start flex-col items-center overflow-hidden rounded-[28px] bg-white/60 px-7 pb-9 pt-14 text-center shadow-[0_24px_48px_-36px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.06] backdrop-blur sm:w-[calc(50%-10px)] lg:w-[calc((100%-40px)/3)]">
+                <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[62%] bg-[linear-gradient(rgba(15,23,42,0.055)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,0.055)_1px,transparent_1px)] bg-[size:46px_46px] bg-[position:center_top] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" />
+                <div className={`relative rounded-full bg-gradient-to-br p-[3px] shadow-lg ${c.ring}`}>
+                  <div className="flex h-32 w-32 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#262a3d,#06070d_70%)]">
+                    <c.icon className={`h-14 w-14 drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)] ${c.iconTone}`} strokeWidth={1.6} aria-hidden="true" />
+                  </div>
+                  <span className={`absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide text-neutral-900 shadow-sm ${c.chipTone}`}>{c.chip}</span>
+                </div>
+                <h3 className="mt-12 text-2xl font-semibold uppercase leading-tight tracking-tight">For<br />{c.t}</h3>
+                <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{c.d}</p>
+                <p className="mt-3 text-sm font-semibold text-brand-teal">{c.tag}</p>
+                <div className="mt-auto pt-7">
+                  <Link href={c.c} className="inline-flex items-center rounded-full border-[1.5px] border-primary px-5 py-2 text-[13px] font-bold uppercase tracking-wide text-primary sm:text-sm shadow-[0_3px_0_hsl(var(--primary))] transition-[transform,box-shadow,background-color,color] hover:translate-y-[1px] hover:bg-primary hover:text-primary-foreground hover:shadow-[0_2px_0_hsl(var(--primary))]">{c.cl}</Link>
+                </div>
+              </article>
+            ))}
+          </CardCarousel>
         </div>
-      </Section>
+      </section>
 
       {/* ───── What we offer ───── */}
       <Section id="offer" labelledBy="offer-title">
