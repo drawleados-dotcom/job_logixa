@@ -38,13 +38,11 @@ const nextConfig: NextConfig = {
     const to = (destination: string, ...sources: string[]) => sources.map((source) => ({ source, destination, permanent: false }));
     return [
       ...to("/student/jobs/:id", "/jobs/:id"),
-      ...to("/#jobs", "/jobs"),
-      ...to("/?type=INTERNSHIP#jobs", "/internships"),
+      ...to("/student/jobs", "/jobs"),
+      ...to("/student/internships", "/internships"),
       ...to("/#who", "/for-students", "/for-colleges"),
       ...to("/#corporates", "/for-employers"),
-      ...to("/#about", "/about"),
-      ...to("/#faq", "/faqs", "/help"),
-      ...to("/#contact", "/contact"),
+      ...to("/", "/about", "/faqs", "/help", "/contact"),
     ];
   },
   async rewrites() {

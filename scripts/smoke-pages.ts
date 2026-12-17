@@ -66,7 +66,7 @@ async function main() {
   const pendingJob = await db.job.findFirst({ where: { status: "PENDING_APPROVAL" } });
 
   const portals: Record<string, { email: string | null; paths: string[] }> = {
-    public: { email: null, paths: ["/", "/?q=python&type=INTERNSHIP&closingWithin=30", "/privacy", "/terms", "/login", "/login?as=company", "/login?as=college", "/register", "/register?type=COMPANY", "/register?type=COLLEGE", "/forgot-password", "/demo", ...(priya.studentProfile!.portfolioSlug ? [`/p/${priya.studentProfile!.portfolioSlug}`, `/portfolio/${priya.studentProfile!.portfolioSlug}`] : [])] },
+    public: { email: null, paths: ["/", "/privacy", "/terms", "/login", "/login?as=company", "/login?as=college", "/register", "/register?type=COMPANY", "/register?type=COLLEGE", "/forgot-password", "/demo", ...(priya.studentProfile!.portfolioSlug ? [`/p/${priya.studentProfile!.portfolioSlug}`, `/portfolio/${priya.studentProfile!.portfolioSlug}`] : [])] },
     student: {
       email: "priya@student.dev",
       paths: ["/student", "/student/jobs", `/student/applications`, `/student/applications/${priyaApp.id}`, "/student/saved-jobs", "/student/interviews", "/student/offers", "/student/drives", "/student/internships", "/student/internships?q=intern&mode=ONSITE", "/student/events", "/student/profile", "/student/resumes", "/student/resumes/ats", "/student/portfolio", "/student/settings", "/student/support", "/student/jobs?eligibleOnly=1&closingWithin=30", "/student/jobs?view=all&sort=match", "/student/jobs?view=recommended&sort=salary&type=FULL_TIME", "/account/security"],

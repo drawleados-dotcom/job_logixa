@@ -41,8 +41,8 @@ export async function SiteHeader() {
 
 export function SiteFooter() {
   const cols: { title: string; links: [string, string][] }[] = [
-    { title: "Explore", links: [["jobs", "Jobs & Internships"], ["who", "Who We Serve"], ["offer", "What We Offer"], ["how", "How It Works"], ["training", "Training & Projects"]] },
-    { title: "Company", links: [["about", "About Us"], ["why", "Why Choose Us"], ["corporates", "For Corporates"], ["faq", "FAQs"], ["contact", "Contact Us"]] },
+    { title: "Explore", links: [["who", "Who We Serve"], ["offer", "What We Offer"], ["how", "How It Works"], ["why", "Why Choose Us"]] },
+    { title: "Grad2Prof", links: [["industries", "Our Industry Connect"], ["training", "Training & Projects"], ["corporates", "For Corporates"]] },
   ];
   return (
     <footer className="bg-primary text-primary-foreground">

@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 /** The sections of the landing page in the menu, in page order (the ids are in app/(site)/page.tsx). */
 const SECTIONS = [
-  ["home", "Home"], ["jobs", "Jobs"], ["who", "Who We Serve"], ["offer", "What We Offer"], ["how", "How It Works"],
-  ["training", "Training"], ["about", "About"], ["faq", "FAQs"], ["contact", "Contact"],
+  ["home", "Home"], ["who", "Who We Serve"], ["offer", "What We Offer"], ["how", "How It Works"], ["why", "Why Us"],
+  ["industries", "Industries"], ["training", "Training"], ["corporates", "Corporates"],
 ] as const;
 
 /** The section in view on the landing page, or "" between menu sections and on other pages. */

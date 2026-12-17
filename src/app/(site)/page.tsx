@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { placedCount, searchPublicJobs } from "@/lib/services/public-jobs";
 import { publicContent } from "@/lib/services/platform";
 import { SITE_BRAND } from "@/lib/brand";
-import { DEFAULT_FAQS } from "@/lib/site-content";
-import { SECTORS, isSector } from "@/lib/sectors";
+import { SECTORS } from "@/lib/sectors";
 import { SITE_IMAGES } from "@/lib/site-images";
-import { ContactForm } from "@/components/site/contact-form";
-import { JobCard } from "@/components/site/job-card";
-import { JOB_FILTERS, filterHref, JobSearchFields, QuickFilters, type JobFilters } from "@/components/site/job-search";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLink, CheckList, CtaBand, Eyebrow, FaqList, Section, SectionHeading, Stories, TextLink } from "@/components/site/marketing";
+import { ArrowLink, CheckList, CtaBand, Eyebrow, Section, SectionHeading, TextLink } from "@/components/site/marketing";
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE_BRAND.name} — ${SITE_BRAND.tagline}` },
@@ -27,7 +22,7 @@ const PORTALS = [
 ];
 
 const AUDIENCES = [
-  { photo: SITE_IMAGES.studying, t: "Students", d: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", tag: "Learn. Build. Apply. Get Hired.", c: "/#jobs", cl: "Explore Student Opportunities" },
+  { photo: SITE_IMAGES.studying, t: "Students", d: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", tag: "Learn. Build. Apply. Get Hired.", c: "/student/jobs", cl: "Explore Student Opportunities" },
   { photo: SITE_IMAGES.lecture, t: "Colleges", d: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", tag: "Empower Students. Enhance Placements.", c: "/register?type=COLLEGE", cl: "Register Your Institution" },
   { photo: SITE_IMAGES.handshake, t: "Corporates", d: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", tag: "Discover Talent. Hire Smarter.", c: "/register?type=COMPANY", cl: "Hire Talent" },
 ];
@@ -81,29 +76,12 @@ const CORPORATE_BENEFITS = [
   "Connect with colleges for campus recruitment", "Manage applications and interview processes", "Discover internship and entry-level talent",
 ];
 
-const OBJECTIVES = [
-  "Simplify and digitize campus recruitment", "Connect students directly with employers", "Help colleges manage placement activities and student outcomes",
-  "Let employers post jobs, screen applicants and conduct interviews", "Track student progress from registration to employment", "Give every stakeholder clear reports and analytics",
-];
-
-const FAQ_GROUPS = [["GENERAL", "General"], ["STUDENT", "Students"], ["COLLEGE", "Colleges"], ["EMPLOYER", "Corporates"]] as const;
-
-/** Jobs shown on the page; the rest are in the student portal. */
-const JOBS_SHOWN = 6;
-
 const H2 = "mt-2 text-balance text-3xl font-semibold leading-tight tracking-tight md:text-4xl md:leading-tight";
 const SPLIT = "grid items-center gap-10 lg:grid-cols-2 lg:gap-16";
 
 /** The whole public website: one page whose sections are the menu (components/site/site-nav.tsx). */
-export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const sp = await searchParams;
-  const text = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() ? v : undefined);
-  const filters: JobFilters = Object.fromEntries(JOB_FILTERS.map((k) => [k, text(sp[k])]));
-  const searching = Object.values(filters).some(Boolean);
-  const [jobs, placed, banners, testimonials, faqItems] = await Promise.all([searchPublicJobs(filters), placedCount(), publicContent("BANNER"), publicContent("TESTIMONIAL"), publicContent("FAQ")]);
-  const faqs = faqItems.length ? faqItems.map((f) => ({ q: f.title, a: f.body, audience: f.audience ?? "GENERAL" })) : DEFAULT_FAQS;
-  const topic = text(sp.topic);
-  const banner = banners[0];
+export default async function Home() {
+  const [banner] = await publicContent("BANNER");
   return (
     <>
       {/* The hero keeps the grey canvas, which continues behind the floating header. */}
@@ -147,27 +125,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <div className="flex animate-rise flex-col items-center justify-between gap-5 rounded-[2.5rem] bg-primary px-7 py-7 text-center text-primary-foreground [animation-delay:400ms] md:px-12 lg:flex-row lg:text-left">
           <p className="max-w-2xl text-lg">A single platform where learning meets opportunity and talent meets industry.</p>
           <div className="flex flex-wrap items-center justify-center gap-3 lg:shrink-0 lg:flex-nowrap">
-            <ArrowLink href="/#jobs" tone="teal">Explore Opportunities</ArrowLink>
-            <ArrowLink href="/?topic=PARTNERSHIP#contact" tone="light">Partner with Us</ArrowLink>
+            <ArrowLink href="/student/jobs" tone="teal">Explore Opportunities</ArrowLink>
+            <ArrowLink href="/register?type=COMPANY" tone="light">Partner with Us</ArrowLink>
           </div>
         </div>
       </section>
       </div>
-
-      {/* ───── Find jobs and internships ───── */}
-      <Section id="jobs" labelledBy="jobs-title">
-        <SectionHeading id="jobs-title" title="Latest opportunities" action={<TextLink href="/student/jobs">View all jobs</TextLink>} />
-        {/* The key refills the fields when a quick filter or a link changes the search. */}
-        <form key={JSON.stringify(filters)} action="/#jobs" role="search" aria-label="Search jobs">
-          <JobSearchFields q={filters.q} location={filters.location} />
-          {JOB_FILTERS.filter((k) => k !== "q" && k !== "location" && filters[k]).map((k) => <input key={k} type="hidden" name={k} value={filters[k]} />)}
-        </form>
-        <QuickFilters filters={filters} className="mt-4" />
-        {searching && <p role="status" className="mt-6 font-semibold">{jobs.total} open role{jobs.total === 1 ? "" : "s"}{filters.q && <> matching “{filters.q}”</>}{isSector(filters.sector) && <> in {SECTORS[filters.sector].label}</>}</p>}
-        {jobs.items.length === 0 ? <p className="mt-6 text-muted-foreground">{filters.sector && jobs.total === 0 && !filters.q ? "No open jobs in this industry right now. Check back soon or clear the filters." : searching ? "Nothing matches your search. Try a different keyword or clear the filters." : "No open jobs yet. Check back soon."}</p>
-          : <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{jobs.items.slice(0, JOBS_SHOWN).map((j) => <JobCard key={j.id} job={j} />)}</div>}
-        {placed > 0 && <p className="mt-5 text-sm text-muted-foreground">{placed} student{placed === 1 ? "" : "s"} hired through {SITE_BRAND.name} so far.</p>}
-      </Section>
 
       {/* ───── Who we serve ───── */}
       <Section tone="tint" id="who" labelledBy="who-title">
@@ -243,18 +206,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             <Eyebrow>Our Industry Connect</Eyebrow>
             <h2 id="industries-title" className="mt-2 text-balance text-4xl font-semibold leading-[1.15] tracking-tight md:text-5xl md:leading-[1.15]">Connecting Talent Across Industries</h2>
             <p className="mt-4 max-w-md text-muted-foreground md:text-lg">Our platform aims to create career opportunities across multiple sectors.</p>
-            <div className="mt-5"><TextLink href="/#jobs">Explore Opportunities</TextLink></div>
+            <div className="mt-5"><TextLink href="/student/jobs">Explore Opportunities</TextLink></div>
           </div>
           {INDUSTRIES.map(({ photo, sector, tone }) => {
             const { label } = SECTORS[sector];
             return (
-              <Link key={sector} href={filterHref({ sector })} aria-label={`${label} jobs`} className="group relative isolate flex h-48 flex-col overflow-hidden rounded-3xl border bg-card p-6 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-xl focus-visible:border-primary sm:h-64 lg:h-72">
+              <div key={sector} className="group relative isolate flex h-48 flex-col overflow-hidden rounded-3xl border bg-card p-6 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-xl focus-visible:border-primary sm:h-64 lg:h-72">
                 <h3 className="text-xl font-semibold leading-snug transition-colors group-hover:text-primary">{label}</h3>
                 {/* A soft circle in the industry's colour behind the people */}
                 <span aria-hidden="true" className={`absolute -bottom-10 -right-10 -z-20 aspect-square h-[78%] rounded-full bg-gradient-to-tr ${tone} transition-transform duration-500 group-hover:scale-110`} />
                 <span aria-hidden="true" className="absolute -bottom-20 -right-20 -z-20 aspect-square h-[115%] rounded-full border border-primary/[0.06]" />
                 <Image src={photo.src} alt="" width={photo.width} height={photo.height} className="absolute bottom-0 right-0 -z-10 h-[70%] w-auto max-w-[63%] sm:h-[62%] object-contain object-right-bottom transition-transform duration-300 group-hover:scale-105 [transform-origin:bottom_right]" />
-              </Link>
+              </div>
             );
           })}
         </div>
@@ -287,51 +250,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         </div>
       </Section>
 
-      {/* ───── About us ───── */}
-      <Section id="about" labelledBy="about-title" className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-        <div>
-          <Eyebrow>About {SITE_BRAND.name}</Eyebrow>
-          <h2 id="about-title" className={H2}>One ecosystem for students, colleges and corporates.</h2>
-          <p className="mt-4 leading-relaxed text-muted-foreground">Grad2Prof is a subsidiary of Logixa Technologies, established with a vision to bridge the gap between education and employment. We connect students, educational institutions, training providers and corporates through an integrated platform focused on skill development, practical learning, internships and recruitment opportunities.</p>
-        </div>
-        <div>
-          <Eyebrow>Our Mission</Eyebrow>
-          <h3 className="mb-6 mt-2 text-2xl font-semibold tracking-tight">What we set out to do</h3>
-          <CheckList items={OBJECTIVES} className="" />
-        </div>
-      </Section>
-
-      {testimonials.length > 0 && <Stories id="stories" eyebrow="Stories" title="What our users say" items={testimonials.slice(0, 8)} />}
-
-      {/* ───── FAQs ───── */}
-      <Section id="faq" tone={testimonials.length > 0 ? "white" : "tint"} labelledBy="faq-title">
-        <SectionHeading id="faq-title" eyebrow="FAQs" title="Frequently asked questions" />
-        <div className="grid gap-x-16 gap-y-10 lg:grid-cols-2">
-          {FAQ_GROUPS.map(([key, label]) => {
-            const list = faqs.filter((f) => f.audience === key);
-            return list.length > 0 && <div key={key}><h3 className="mb-3 text-lg font-semibold">{label}</h3><FaqList items={list} /></div>;
-          })}
-        </div>
-      </Section>
-
       <CtaBand title="Your Journey Starts Here." body="Whether you are a student looking for your first opportunity, a college preparing students for the future, or a corporate searching for talent, we bring everyone together. Let's build a stronger connection between education, skills and employment." href="/#who" label="Join Our Ecosystem" />
 
-      {/* ───── Contact ───── */}
-      <Section id="contact" tone="tint" labelledBy="contact-title" className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
-        <div>
-          <Eyebrow>Contact us</Eyebrow>
-          <h2 id="contact-title" className={H2}>Let&apos;s talk.</h2>
-          <p className="mt-4 max-w-md leading-relaxed text-muted-foreground md:text-lg">Questions about onboarding your college, hiring on Grad2Prof, partnerships or your account? Send us a message and the team will get back to you.</p>
-          <h3 className="mt-8 font-semibold">Already have an account?</h3>
-          <p className="mb-1 mt-1 max-w-md text-[15px] text-muted-foreground">Sign in and raise a ticket under Help &amp; Support for account-specific help.</p>
-          <TextLink href="/login">Sign in</TextLink>
-        </div>
-        <div className="h-fit rounded-2xl border bg-card p-6 sm:p-10">
-          <h3 className="text-2xl font-semibold tracking-tight">How can we help?</h3>
-          <p className="mb-8 mt-2 text-muted-foreground">Fill in the form and we&apos;ll reply to the email address you give us.</p>
-          <ContactForm key={topic} topic={topic} />
-        </div>
-      </Section>
     </>
   );
 }
