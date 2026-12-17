@@ -11,8 +11,12 @@ import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
 import { SaveJobButton } from "./save-button";
 import { ApplyDialog } from "./[id]/apply-dialog";
 
-/** The light blue of the folder: opaque, so the tab and the sleeve join without a seam. */
-const SLEEVE = "bg-[hsl(205_90%_92%)]";
+/**
+ * The folder in the brand gradient, navy to blue to teal. The tab, over the left 40%, is the solid navy the
+ * gradient holds until 45%, so the two join without a seam.
+ */
+const SLEEVE = "bg-gradient-to-r from-primary from-45% via-brand-blue via-80% to-brand-teal";
+const TAB = "bg-primary";
 const WORK_MODE: Record<string, string> = { ONSITE: "In office", REMOTE: "Remote", HYBRID: "Hybrid" };
 
 /** The folder tab's label: a campus drive's job, or an open job or internship. */
@@ -54,12 +58,12 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
         const undisclosed = j.employmentType === "INTERNSHIP" ? !j.stipend : !j.salaryMin && !j.salaryMax;
         return (
           <li key={j.id} className="group relative flex animate-rise flex-col pt-2.5" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
-            {/* A folder: a tab with an orange edge above a light blue sleeve, the job on a white card in it. */}
-            <div aria-hidden="true" className={cn("absolute left-0 top-0 h-9 w-2/5 rounded-t-2xl border-t-[3px] border-warning/80", SLEEVE)} />
+            {/* A folder: a tab with a teal edge above a navy-to-teal sleeve, the job on a white card in it. */}
+            <div aria-hidden="true" className={cn("absolute left-0 top-0 h-9 w-2/5 rounded-t-2xl border-t-[3px] border-brand-teal", TAB)} />
             <div className={cn("relative flex flex-1 flex-col rounded-3xl rounded-tl-none shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-18px_rgba(15,23,42,0.18)] transition-shadow group-hover:shadow-xl", SLEEVE)}>
               <div className="flex items-center justify-between gap-2 py-1.5 pl-4 pr-2">
-                <span className="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-foreground/80"><Briefcase aria-hidden="true" className="h-4 w-4 shrink-0" /><span className="truncate">{folderLabel(j)}</span></span>
-                <SaveJobButton jobId={j.id} saved={j.saved} iconOnly className="relative z-10 h-8 w-8 rounded-lg" />
+                <span className="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-primary-foreground/90"><Briefcase aria-hidden="true" className="h-4 w-4 shrink-0" /><span className="truncate">{folderLabel(j)}</span></span>
+                <SaveJobButton jobId={j.id} saved={j.saved} iconOnly onDark className="relative z-10 h-8 w-8 rounded-lg" />
               </div>
               <div className="flex flex-1 flex-col rounded-3xl bg-card p-5">
                 <div className="flex items-start gap-3.5">
