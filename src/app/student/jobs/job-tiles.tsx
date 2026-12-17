@@ -83,10 +83,13 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
   );
 }
 
-/** How well a job matches, as a ring: teal for a good match, navy for a fair one, red for a poor one. */
-function MatchRing({ percent, label }: { percent: number; label: string }) {
+/**
+ * A percentage as a ring, with its label below. By default it reads as a match: teal for a good one, navy
+ * for a fair one, red for a poor one; `tone` picks the colour instead (an internship's progress).
+ */
+export function MatchRing({ percent, label, tone: fixed }: { percent: number; label: string; tone?: "teal" | "navy" }) {
   const p = Math.max(0, Math.min(100, percent));
-  const tone = p >= 70 ? "stroke-brand-teal" : p >= 40 ? "stroke-primary" : "stroke-destructive";
+  const tone = fixed ? (fixed === "teal" ? "stroke-brand-teal" : "stroke-primary") : p >= 70 ? "stroke-brand-teal" : p >= 40 ? "stroke-primary" : "stroke-destructive";
   return (
     <div className="flex shrink-0 flex-col items-center gap-1" role="img" aria-label={`${label} ${percent}%`}>
       <div className="relative h-16 w-16">

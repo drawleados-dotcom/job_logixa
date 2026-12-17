@@ -7,12 +7,10 @@ import { JOB_PAGE_SIZE, searchJobs } from "@/lib/services/jobs";
 import type { Actor } from "@/lib/auth/actor";
 import { PageHeader, Pagination, StatusBadge, EmptyState, KpiCard } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
-import { HatchBar } from "@/components/ui/misc";
-import { cn, formatDate, humanize, initials, timeAgo } from "@/lib/utils";
-import { companyTile } from "@/components/site/job-card";
+import { formatDate, humanize, initials, timeAgo } from "@/lib/utils";
 import { ProgressUpdate } from "@/components/forms/internship-update";
 import { JobFilters } from "../jobs/job-filters";
-import { JobTiles } from "../jobs/job-tiles";
+import { JobTiles, MatchRing } from "../jobs/job-tiles";
 
 const FILTERS = ["stipendMin", "mode", "experience"];
 
@@ -65,29 +63,29 @@ export default async function StudentInternships({ searchParams }: { searchParam
           <div className="space-y-5">
             {items.map((i, idx) => (
               <article key={i.id} className="panel overflow-hidden">
+                {/* A flat navy header band, like the job tiles. */}
+                <div className="flex items-start gap-4 bg-primary px-4 py-4 text-primary-foreground sm:px-6">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-base font-bold text-primary">{initials(i.companyName)}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-xl font-semibold tracking-tight">{i.title}</h3>
+                      <StatusBadge status={i.status} className="bg-white" />
+                    </div>
+                    <p className="text-sm text-primary-foreground/70">{i.companyName}{i.college && ` · tracked by ${i.college.name}`}</p>
+                  </div>
+                </div>
                 <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                   <div className="min-w-0">
-                    <div className="flex items-start gap-4">
-                      <span className={cn("flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-base font-bold", companyTile(i.companyName))}>{initials(i.companyName)}</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-display text-xl font-semibold tracking-tight">{i.title}</h3>
-                          <StatusBadge status={i.status} />
-                        </div>
-                        <p className="text-sm text-muted-foreground">{i.companyName}{i.college && ` · tracked by ${i.college.name}`}</p>
+                    <div className="flex items-center gap-5">
+                      <div className="grid min-w-0 flex-1 grid-cols-2 gap-3 xl:grid-cols-4">
+                        {([["Start", formatDate(i.startDate), CalendarDays], ["End", formatDate(i.endDate), CalendarDays], ["Mentor", i.mentorName ?? "—", UserRound], ["Completed", formatDate(i.completedAt), Award]] as const).map(([k, v, Icon]) => (
+                          <div key={k} className="rounded-2xl bg-muted px-4 py-3">
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5" />{k}</div>
+                            <div className="mt-1 truncate text-sm font-medium">{v}</div>
+                          </div>
+                        ))}
                       </div>
-                    </div>
-                    <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-                      {([["Start", formatDate(i.startDate), CalendarDays], ["End", formatDate(i.endDate), CalendarDays], ["Mentor", i.mentorName ?? "—", UserRound], ["Completed", formatDate(i.completedAt), Award]] as const).map(([k, v, Icon]) => (
-                        <div key={k} className="rounded-2xl bg-muted px-4 py-3">
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5" />{k}</div>
-                          <div className="mt-1 truncate text-sm font-medium">{v}</div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-5 flex items-center gap-4">
-                      <HatchBar value={i.progress} tone={i.progress >= 100 ? "teal" : "navy"} className="flex-1" label={`${i.progress}% complete`} />
-                      <div className="w-24 text-right leading-tight"><div className="font-display text-2xl font-semibold tabular-nums">{i.progress}%</div><div className="text-[11px] text-muted-foreground">Complete</div></div>
+                      <MatchRing percent={i.progress} label="Complete" tone={i.progress >= 100 ? "teal" : "navy"} />
                     </div>
                     {(certs[idx] || ["APPROVED", "ONGOING"].includes(i.status)) && (
                       <div className="mt-5 space-y-4">
