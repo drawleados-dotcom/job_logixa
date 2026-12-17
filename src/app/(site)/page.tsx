@@ -8,6 +8,7 @@ import { SITE_IMAGES } from "@/lib/site-images";
 import { BriefcaseBusiness, GraduationCap, School } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CardCarousel } from "@/components/site/card-carousel";
+import { WhyShowcase, type Reason } from "@/components/site/why-showcase";
 import { ArrowLink, CheckList, CtaBand, Eyebrow, Section, SectionHeading, TextLink, WRAP } from "@/components/site/marketing";
 
 export const metadata: Metadata = {
@@ -54,13 +55,13 @@ const JOURNEYS = [
   ] },
 ];
 
-const REASONS = [
-  { t: "One Connected Ecosystem", d: "Students, colleges, trainers and corporates under one platform." },
-  { t: "Industry-Relevant Skills", d: "Training programs aligned with evolving industry requirements." },
-  { t: "Practical Learning", d: "Live projects and internships that help students gain hands-on experience." },
-  { t: "Direct Corporate Connections", d: "Connect students with employers and real job opportunities." },
-  { t: "Simplified Recruitment", d: "Help companies manage candidate discovery and hiring." },
-  { t: "Career-Focused Approach", d: "Focus on employability, practical exposure and career progression." },
+const REASONS: Reason[] = [
+  { icon: "network", tone: "violet", t: "One Connected Ecosystem", d: "Students, colleges, trainers and corporates under one platform." },
+  { icon: "sparkles", tone: "amber", t: "Industry-Relevant Skills", d: "Training programs aligned with evolving industry requirements." },
+  { icon: "rocket", tone: "sky", t: "Practical Learning", d: "Live projects and internships that help students gain hands-on experience." },
+  { icon: "handshake", tone: "emerald", t: "Direct Corporate Connections", d: "Connect students with employers and real job opportunities." },
+  { icon: "search", tone: "rose", t: "Simplified Recruitment", d: "Help companies manage candidate discovery and hiring." },
+  { icon: "trend", tone: "indigo", t: "Career-Focused Approach", d: "Focus on employability, practical exposure and career progression." },
 ];
 
 const INDUSTRIES = [
@@ -200,17 +201,18 @@ export default async function Home() {
         </Tabs>
       </Section>
 
-      {/* ───── Why choose us ───── */}
-      <Section id="why" labelledBy="why-title" className={SPLIT}>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Image src={SITE_IMAGES.teamLaptop.src} alt={SITE_IMAGES.teamLaptop.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>
-        <div>
-          <Eyebrow>Why Choose Us?</Eyebrow>
-          <h2 id="why-title" className={H2}>Transforming the Way Talent Meets Opportunity</h2>
-          <dl className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2">
-            {REASONS.map((r) => <div key={r.t}><dt className="font-display font-semibold">{r.t}</dt><dd className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{r.d}</dd></div>)}
-          </dl>
+      {/* ───── Why choose us: pinned intro, reasons scrolling past, on a soft premium gradient ───── */}
+      <section id="why" aria-labelledby="why-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f6f4fb_14%,#f8f6fa_86%,hsl(var(--tint))_100%)] py-20 md:py-28">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(38%_26%_at_82%_22%,rgba(167,139,250,0.24),transparent_70%),radial-gradient(32%_24%_at_12%_55%,rgba(45,212,191,0.14),transparent_70%),radial-gradient(34%_22%_at_70%_80%,rgba(251,191,146,0.2),transparent_70%)]" />
+        <div className={WRAP}>
+          <WhyShowcase items={REASONS} intro={<>
+            <Eyebrow>Why Choose Us?</Eyebrow>
+            <h2 id="why-title" className="mt-3 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">Transforming the Way Talent Meets Opportunity</h2>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">One platform for <strong className="font-semibold text-foreground">students, colleges, trainers and corporates</strong>: from industry-relevant skills and live projects to real jobs.</p>
+            <ArrowLink href="/register" className="mt-8">Join Our Ecosystem</ArrowLink>
+          </>} />
         </div>
-      </Section>
+      </section>
 
       {/* ───── Our industry connect ───── */}
       <Section tone="tint" id="industries" labelledBy="industries-title">
