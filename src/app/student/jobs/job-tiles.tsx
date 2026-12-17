@@ -32,8 +32,8 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
         const score = bySkills && j.skillsMatch ? { percent: j.skillsMatch.percent, label: "Skills match" } : j.match && { percent: j.match.percent, label: "Match rate" };
         return (
           <li key={j.id} className="panel group relative flex animate-rise flex-col overflow-hidden transition-shadow hover:shadow-xl" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
-            {/* A flat navy header band: logo, title and company, and the save button. */}
-            <div className="flex items-start gap-3 bg-primary px-5 py-4 text-primary-foreground">
+            {/* A navy header band with a light brand gradient (navy → blue → a touch of teal): logo, title and company, and the save button. */}
+            <div className="flex items-start gap-3 bg-gradient-to-r from-primary from-45% via-brand-blue via-80% to-brand-teal px-5 py-4 text-primary-foreground">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white text-sm font-bold text-primary">
                 {logos[i] ? <Avatar name={j.org.name} src={logos[i]} className="h-12 w-12 rounded-2xl" /> : j.org.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
               </span>

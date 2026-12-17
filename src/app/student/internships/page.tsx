@@ -63,8 +63,8 @@ export default async function StudentInternships({ searchParams }: { searchParam
           <div className="space-y-5">
             {items.map((i, idx) => (
               <article key={i.id} className="panel overflow-hidden">
-                {/* A flat navy header band, like the job tiles. */}
-                <div className="flex items-start gap-4 bg-primary px-4 py-4 text-primary-foreground sm:px-6">
+                {/* A navy header band with a light brand gradient, like the job tiles. */}
+                <div className="flex items-start gap-4 bg-gradient-to-r from-primary from-45% via-brand-blue via-80% to-brand-teal px-4 py-4 text-primary-foreground sm:px-6">
                   <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-base font-bold text-primary">{initials(i.companyName)}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
