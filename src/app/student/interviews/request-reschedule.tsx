@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { CalendarClock } from "lucide-react";
 import { requestRescheduleAction } from "@/server/actions/student";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/input";
+import { DateTimePicker } from "@/components/app/date-time-picker";
+import { UNFINISHED_DATE } from "@/components/app/date-picker";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -19,6 +21,7 @@ export function RequestReschedule({ interviewId, current, pending: alreadyReques
   const [busy, start] = React.useTransition();
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (times.includes(UNFINISHED_DATE)) return toast.error("Finish the date and time, or clear it");
     const picked = times.filter(Boolean);
     if (!picked.length) return toast.error("Suggest at least one time");
     start(async () => {
@@ -37,11 +40,11 @@ export function RequestReschedule({ interviewId, current, pending: alreadyReques
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3" noValidate>
           {times.map((t, i) => (
-            <label key={i} className="block text-sm font-medium">
-              {i === 0 ? "Preferred time" : `Option ${i + 1} (optional)`}
-              <Input type="datetime-local" min={local(new Date())} value={t} required={i === 0} className="mt-1"
-                onChange={(e) => setTimes((all) => all.map((x, j) => (j === i ? e.target.value : x)))} />
-            </label>
+            <div key={i} className="space-y-1 text-sm font-medium">
+              <span>{i === 0 ? "Preferred time" : `Option ${i + 1} (optional)`}</span>
+              <DateTimePicker label={i === 0 ? "Preferred time" : `Option ${i + 1}`} min={local(new Date())} value={t}
+                onChange={(v) => setTimes((all) => all.map((x, j) => (j === i ? v : x)))} />
+            </div>
           ))}
           <label className="block text-sm font-medium">
             Reason

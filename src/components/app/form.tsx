@@ -9,6 +9,7 @@ import type { ActionResult } from "@/lib/action";
 import { Label } from "@/components/ui/label";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { DatePicker } from "@/components/app/date-picker";
+import { DateTimePicker } from "@/components/app/date-time-picker";
 import { cn } from "@/lib/utils";
 
 /**
@@ -72,6 +73,15 @@ export function FInput<T extends FieldValues>({ form, name, label, hint, classNa
         <Controller control={form.control} name={name as string} render={({ field }) => (
           <DatePicker value={(field.value as string) ?? ""} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref} label={label}
             min={rest.min as string | undefined} max={rest.max as string | undefined} disabled={rest.disabled} invalid={!!error} />
+        )} />
+      </Field>
+    );
+  if (rest.type === "datetime-local")
+    return (
+      <Field label={label} hint={hint} error={error} className={className} required={required}>
+        <Controller control={form.control} name={name as string} render={({ field }) => (
+          <DateTimePicker value={(field.value as string) ?? ""} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref} label={label}
+            min={rest.min as string | undefined} disabled={rest.disabled} invalid={!!error} />
         )} />
       </Field>
     );
