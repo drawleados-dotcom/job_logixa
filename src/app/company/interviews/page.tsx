@@ -6,23 +6,51 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { ROUND_LABEL } from "@/lib/constants";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, timeAgo } from "@/lib/utils";
+import { RECRUITER_ROLES } from "@/lib/auth/guards";
+import { getStageSettings } from "@/lib/services/pipeline";
+import { ScheduleInterview } from "../candidates/[id]/interviews";
 import { CalendarClock } from "lucide-react";
+import type { ApplicationStage, InterviewRound } from "@prisma/client";
+
+/** The interview stages a candidate can be moved into, and the round each one stands for. */
+const STAGE_ROUND = { INTERVIEW_1: "ROUND_1", INTERVIEW_2: "ROUND_2", HR_INTERVIEW: "HR" } as const satisfies Partial<Record<ApplicationStage, InterviewRound>>;
 
 export default async function CompanyInterviews({ searchParams }: { searchParams: Promise<{ when?: string; mine?: string }> }) {
   const sp = await searchParams;
   const actor = await getActor();
+  const orgId = actor!.org!.id;
   const now = new Date();
-  const interviews = await db.interview.findMany({
-    where: {
-      application: { job: { orgId: actor!.org!.id } },
-      ...(sp.when === "past" ? { scheduledAt: { lt: now } } : sp.when === "all" ? {} : { scheduledAt: { gte: now }, status: "SCHEDULED" }),
-      ...(sp.mine ? { panel: { some: { userId: actor!.id } } } : {}),
-    },
-    include: { application: { include: { job: { select: { title: true } }, student: { include: { user: { select: { name: true } } } } } }, panel: { include: { user: { select: { name: true } } } }, _count: { select: { feedback: true } } },
-    orderBy: { scheduledAt: sp.when === "past" ? "desc" : "asc" },
-    take: 200,
-  });
+  const canRecruit = (RECRUITER_ROLES as string[]).includes(actor!.memberRole!);
+  // Candidates moved to an interview stage whose interview has no time yet. They have no panel,
+  // so they're left out of "Where I'm an interviewer", and they aren't past.
+  const showAwaiting = !sp.mine && sp.when !== "past";
+  const [interviews, awaiting, stageSettings, members] = await Promise.all([
+    db.interview.findMany({
+      where: {
+        application: { job: { orgId } },
+        ...(sp.when === "past" ? { scheduledAt: { lt: now } } : sp.when === "all" ? {} : { scheduledAt: { gte: now }, status: "SCHEDULED" }),
+        ...(sp.mine ? { panel: { some: { userId: actor!.id } } } : {}),
+      },
+      include: { application: { include: { job: { select: { title: true } }, student: { include: { user: { select: { name: true } } } } } }, panel: { include: { user: { select: { name: true } } } }, _count: { select: { feedback: true } } },
+      orderBy: { scheduledAt: sp.when === "past" ? "desc" : "asc" },
+      take: 200,
+    }),
+    showAwaiting ? db.application.findMany({
+      where: {
+        job: { orgId },
+        customStage: null,
+        OR: Object.entries(STAGE_ROUND).map(([stage, round]) => ({ stage: stage as ApplicationStage, interviews: { none: { round, status: "SCHEDULED" } } })),
+      },
+      select: { id: true, stage: true, stageChangedAt: true, job: { select: { title: true } }, student: { select: { user: { select: { name: true } } } } },
+      orderBy: { stageChangedAt: "asc" },
+      take: 200,
+    }) : [],
+    getStageSettings(orgId),
+    canRecruit && showAwaiting ? db.orgMember.findMany({ where: { orgId }, include: { user: { select: { id: true, name: true } } } }) : [],
+  ]);
+  const team = members.map((m) => ({ id: m.userId, name: m.user.name, role: m.role }));
+  const roundFor = (stage: ApplicationStage) => STAGE_ROUND[stage as keyof typeof STAGE_ROUND];
   return (
     <>
       <PageHeader title="Interviews" description="All interviews across your jobs." />
@@ -30,7 +58,27 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
         <FilterSelect label="When" name="when" defaultValue={sp.when} allLabel="Upcoming" options={[{ value: "past", label: "Past" }, { value: "all", label: "All" }]} />
         <FilterSelect label="Panel" name="mine" defaultValue={sp.mine} allLabel="Everyone" options={[{ value: "1", label: "Where I'm an interviewer" }]} />
       </FilterBar>
-      {interviews.length === 0 ? <EmptyState icon={CalendarClock} title="No interviews" description="Schedule interviews from a candidate's page." /> : (
+      {awaiting.length > 0 && (
+        <section className="mb-6">
+          <h2 className="mb-1 text-base font-semibold">Needs a time ({awaiting.length})</h2>
+          <p className="mb-3 text-sm text-muted-foreground">Candidates moved to an interview stage. Schedule the interview to add it to the board and notify the candidate.</p>
+          <Card><ul className="divide-y">
+            {awaiting.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <Link href={`/company/candidates/${a.id}`} className="block truncate font-medium hover:text-primary">{a.student.user.name}</Link>
+                  <p className="truncate text-sm text-muted-foreground">{a.job.title} · {stageSettings.labels[a.stage] ?? ROUND_LABEL[roundFor(a.stage)]} · moved {timeAgo(a.stageChangedAt)}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="warning">not scheduled</Badge>
+                  {canRecruit && <ScheduleInterview applicationId={a.id} team={team} round={roundFor(a.stage)} label="Schedule" title={`Schedule ${ROUND_LABEL[roundFor(a.stage)]} · ${a.student.user.name}`} />}
+                </div>
+              </li>
+            ))}
+          </ul></Card>
+        </section>
+      )}
+      {interviews.length === 0 ? <EmptyState icon={CalendarClock} title="No interviews" description={awaiting.length ? "Schedule one of the candidates above to see it here." : "Move a candidate to an interview stage, then schedule the interview here."} /> : (
         <>
         {/* Phones and tablets: one card per interview (two per row on tablets), since eight table columns can't fit. */}
         <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">

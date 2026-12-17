@@ -60,7 +60,7 @@ export async function deleteJobAction(id: string) {
 
 /** `stage`: a built-in stage, or "custom:<key>" for one the company added. */
 export async function moveStageAction(id: string, stage: string, note?: string) {
-  return run(async () => { await apps.moveStage(await getActor(), id, stage, note); rp("/company/candidates", `/company/candidates/${id}`, "/company"); return true; }, "Stage updated");
+  return run(async () => { await apps.moveStage(await getActor(), id, stage, note); rp("/company/candidates", `/company/candidates/${id}`, "/company", "/company/interviews"); return true; }, "Stage updated");
 }
 /** The move dialog: a stage change with the stage's message (text, link, template document, new documents). */
 export async function moveStageWithMessageAction(fd: FormData) {
@@ -71,12 +71,12 @@ export async function moveStageWithMessageAction(fd: FormData) {
       ? { body: text("body"), linkUrl: text("linkUrl"), linkLabel: text("linkLabel"), useTemplateDocument: fd.get("useTemplateDocument") === "1", files: fd.getAll("files").filter((f): f is File => typeof f !== "string") }
       : null;
     await apps.moveStage(await getActor(), id, text("to"), text("note") || undefined, message);
-    rp("/company/candidates", `/company/candidates/${id}`, "/company", "/company/inbox", `/company/inbox/${id}`);
+    rp("/company/candidates", `/company/candidates/${id}`, "/company", "/company/inbox", `/company/inbox/${id}`, "/company/interviews");
     return true;
   }, fd.get("send") === "1" ? "Stage updated and message sent" : "Stage updated");
 }
 export async function bulkMoveAction(ids: string[], stage: string, sendTemplate = false) {
-  return run(async () => { const r = await apps.bulkMoveStage(await getActor(), ids, stage, { sendTemplate }); rp("/company/candidates", "/company/inbox"); return r; });
+  return run(async () => { const r = await apps.bulkMoveStage(await getActor(), ids, stage, { sendTemplate }); rp("/company/candidates", "/company/inbox", "/company/interviews"); return r; });
 }
 export async function saveStageTemplateAction(fd: FormData) {
   const kind = String(fd.get("kind") ?? "") as StageMessageKind;

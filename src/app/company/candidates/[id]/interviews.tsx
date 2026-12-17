@@ -16,18 +16,24 @@ const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000)
 export const TIMEZONES = ["Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Europe/London", "Europe/Berlin", "America/New_York", "America/Los_Angeles", "Australia/Sydney", "UTC"];
 const MODES = [{ value: "ONLINE", label: "Online (video)" }, { value: "ONSITE", label: "In person (office)" }, { value: "CAMPUS", label: "Campus interview" }, { value: "PHONE", label: "Phone" }];
 
-export function ScheduleInterview({ applicationId, team }: { applicationId: string; team: Member[] }) {
+export function ScheduleInterview({ applicationId, team, round = "ROUND_1", label = "Schedule interview", title = "Schedule interview" }: {
+  applicationId: string; team: Member[];
+  /** The round the form starts on, e.g. the one matching the candidate's stage. */
+  round?: "ASSESSMENT" | "ROUND_1" | "ROUND_2" | "HR";
+  label?: string;
+  title?: string;
+}) {
   const [open, setOpen] = React.useState(false);
   const { form, onSubmit, pending } = useActionForm(interviewSchema, scheduleInterviewAction, {
-    defaultValues: { applicationId, round: "ROUND_1", mode: "ONLINE", durationMinutes: 45, panelistIds: [], timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata" } as never,
+    defaultValues: { applicationId, round, mode: "ONLINE", durationMinutes: 45, panelistIds: [], timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata" } as never,
     onSuccess: () => setOpen(false), reset: true,
   });
   const mode = form.watch("mode");
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><CalendarPlus /> Schedule interview</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><CalendarPlus /> {label}</Button></DialogTrigger>
       <DialogContent wide>
-        <DialogHeader><DialogTitle>Schedule interview</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form onSubmit={(e) => { form.setValue("applicationId", applicationId); onSubmit(e); }} className="grid gap-3 sm:grid-cols-2" noValidate>
           <FSelect form={form} name="round" label="Round" options={[{ value: "ASSESSMENT", label: "Assessment" }, { value: "ROUND_1", label: "Interview Round 1" }, { value: "ROUND_2", label: "Interview Round 2" }, { value: "HR", label: "HR Interview" }]} />
           <FInput form={form} name="scheduledAt" label="Date & time" type="datetime-local" min={local(new Date())} required />
