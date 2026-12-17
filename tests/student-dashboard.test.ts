@@ -34,6 +34,36 @@ describe("Student dashboard", () => {
     expect(d.eligible.items.map((j) => j.id)).toEqual([jobs.open]);
   });
 
+  it("recommends internships, and lists what closes within two weeks, the first to close first", async () => {
+    const intern = async (days: number, over: object = {}) => {
+      const { id } = await createJob(company, { ...jobInput({ title: "Software Engineer Intern", employmentType: "INTERNSHIP", salaryMin: undefined, salaryMax: undefined, stipend: 20000, durationMonths: 6, ...over }), questions: [] }, { publish: true });
+      await db.job.update({ where: { id }, data: { deadline: new Date(Date.now() + days * 86400_000) } });
+      return id;
+    };
+    const made = [await intern(9), await intern(2), await intern(30), await intern(3, { minCgpa: 9.9 }), await intern(-1)];
+    const closingJob = await intern(5, { title: "Software Engineer", employmentType: "FULL_TIME", stipend: undefined, durationMonths: undefined });
+    made.push(closingJob);
+    try {
+      const d = await studentDashboard(priya);
+      expect(d.closingSoon.items.map((j) => j.id)).toEqual([made[1], closingJob, made[0]]);
+      expect(d.internships.items.map((j) => j.id).sort()).toEqual([made[0], made[1], made[2]].sort());
+    } finally {
+      await db.job.deleteMany({ where: { id: { in: made } } });
+    }
+  });
+
+  it("lists the college's drives still to come, the next one first, for verified students only", async () => {
+    const college = await db.organization.create({ data: { type: "COLLEGE", name: "Drive College", slug: "drive-college", status: "VERIFIED" } });
+    const drive = (title: string, days: number, status: "PUBLISHED" | "ONGOING" | "COMPLETED" | "DRAFT") => db.placementDrive.create({ data: { collegeId: college.id, title, driveDate: new Date(Date.now() + days * 86400_000), status } });
+    await Promise.all([drive("Later", 20, "PUBLISHED"), drive("Next", 3, "PUBLISHED"), drive("Running", -2, "ONGOING"), drive("Past", -9, "PUBLISHED"), drive("Done", 1, "COMPLETED"), drive("Draft", 5, "DRAFT")]);
+    await db.studentProfile.update({ where: { userId: rahul.id }, data: { collegeId: college.id, collegeLinkStatus: "PENDING" } });
+    expect(await studentDashboard(rahul)).toMatchObject({ drives: [], collegeVerified: false });
+    await db.studentProfile.update({ where: { userId: rahul.id }, data: { collegeLinkStatus: "VERIFIED" } });
+    const d = await studentDashboard(rahul);
+    expect(d.drives.map((x) => x.title)).toEqual(["Running", "Next", "Later"]);
+    expect(d.collegeVerified).toBe(true);
+  });
+
   it("lists applications waiting on an assessment", async () => {
     const d = await studentDashboard(priya);
     expect(d.assessments.map((a) => a.id)).toEqual([apps.assessed]);

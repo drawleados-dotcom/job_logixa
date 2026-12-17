@@ -10,6 +10,7 @@ import { format, subDays, startOfDay, startOfWeek, startOfMonth, eachDayOfInterv
 import { profileCompletion } from "./student";
 import { searchJobs } from "./jobs";
 import { resumeSkills } from "./resume-ats";
+import { listDrivesForStudent } from "./drives";
 import { listSavedJobs } from "./saved-jobs";
 
 export type Range = { from?: Date; to?: Date };
@@ -79,13 +80,16 @@ export async function isFirstVisit(userId: string) {
   return signIns.length === 1 && Date.now() - signIns[0]!.createdAt.getTime() < FIRST_VISIT_MS;
 }
 
+/** "Opportunities Closing Soon" on the dashboard looks this far ahead. */
+export const CLOSING_SOON_DAYS = 14;
+
 /** Everything on the student dashboard. Each tile shows the first few; the page behind it has the rest. */
 export async function studentDashboard(actor: Actor | null) {
   const { actor: a, studentId } = requireStudent(actor);
   const now = new Date();
   // The lists below all match jobs to the default resume: a new one is read once here, not by each of them.
   await resumeSkills(studentId);
-  const [apps, upcoming, completion, jobs, eligible, saved, resumes, recent, student, firstVisit] = await Promise.all([
+  const [apps, upcoming, completion, jobs, eligible, internships, closingSoon, { drives }, saved, resumes, recent, student, firstVisit] = await Promise.all([
     db.application.findMany({
       where: { studentId },
       orderBy: { stageChangedAt: "desc" },
@@ -100,6 +104,9 @@ export async function studentDashboard(actor: Actor | null) {
     // The same lists as Find Jobs → Recommended for You and Eligible Jobs, so the counts and the order match them.
     searchJobs(actor, { view: "recommended" }),
     searchJobs(actor, { view: "eligible" }),
+    searchJobs(actor, { view: "eligible", type: "INTERNSHIP" }),
+    searchJobs(actor, { view: "eligible", closingWithin: CLOSING_SOON_DAYS, sort: "deadline" }),
+    listDrivesForStudent(actor),
     listSavedJobs(actor),
     db.resume.findMany({ where: { studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, fileKey: true, isDefault: true, atsScore: true, createdAt: true } }),
     db.notification.findMany({ where: { userId: a.id }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, title: true, body: true, link: true, readAt: true, createdAt: true } }),
@@ -130,6 +137,13 @@ export async function studentDashboard(actor: Actor | null) {
     upcomingInterviews: upcoming,
     jobs,
     eligible,
+    /** Internships the student can apply to, the best match first. */
+    internships,
+    /** Jobs and internships the student can apply to that close within CLOSING_SOON_DAYS, the first to close first. */
+    closingSoon,
+    /** Their college's drives that are running or still to come, the next one first. */
+    drives: drives.filter((x) => x.status === "ONGOING" || (x.status === "PUBLISHED" && x.driveDate >= subDays(now, 1))).sort((x, y) => +x.driveDate - +y.driveDate),
+    collegeVerified: student.collegeLinkStatus === "VERIFIED",
     saved,
     resumes,
     skills: student.skillDetails.length ? student.skillDetails : student.skills.map((name) => ({ name, level: null })),
