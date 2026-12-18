@@ -17,7 +17,7 @@ export default async function CompanyDashboard({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader title="Employer Dashboard"
-        actions={<div className="flex items-center gap-2"><PeriodSelect value={range} basePath="/company" /><Button asChild variant="accent"><Link href="/company/jobs/new"><Plus /> Post a Job</Link></Button></div>} />
+        actions={<div className="flex items-center gap-2"><PeriodSelect value={range} basePath="/company" /><Button asChild><Link href="/company/jobs/new"><Plus /> Post a Job</Link></Button></div>} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
         <StatTile label="Active Jobs" value={d.activeJobs} icon={Briefcase} href="/company/jobs?status=PUBLISHED" />
         <StatTile label="Applications" value={d.total} icon={Users} href={candidates()} />

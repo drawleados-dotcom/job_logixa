@@ -12,11 +12,11 @@ import { cn } from "@/lib/utils";
 type Data = Awaited<ReturnType<typeof companyDashboard>>;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-const linkClass = "inline-flex items-center gap-1 rounded-md text-sm font-semibold text-brand-teal hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const linkClass = "inline-flex items-center gap-1 rounded-md text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const MoreLink = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className={linkClass}>{children}<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>;
 
 const IconTile = ({ icon: Icon }: { icon: LucideIcon }) => (
-  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-teal/[0.12] text-brand-teal"><Icon className="h-5 w-5" /></span>
+  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.12] text-primary"><Icon className="h-5 w-5" /></span>
 );
 
 const Nothing = ({ children }: { children: React.ReactNode }) => <p className="flex flex-1 items-center justify-center py-8 text-center text-sm text-muted-foreground">{children}</p>;
@@ -51,7 +51,7 @@ export function StatTile({ label, value, icon, href }: { label: string; value: n
   );
 }
 
-const RING = { success: "stroke-brand-teal", warning: "stroke-warning", destructive: "stroke-destructive" } as const;
+const RING = { success: "stroke-primary", warning: "stroke-warning", destructive: "stroke-destructive" } as const;
 
 export function HealthPanel({ health, period }: { health: Data["health"]; period: string }) {
   const { score, previous, parts } = health;
@@ -72,10 +72,10 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
           </div>
         </div>
         <div className="flex flex-col items-center gap-2 sm:items-start sm:self-stretch sm:border-l sm:pl-6 sm:justify-center">
-          {band ? <Badge variant={band.tone} className="px-3 py-1 text-sm">{band.label}</Badge> : <p className="max-w-[15rem] text-center text-sm text-muted-foreground sm:text-left">Nothing to score for this period yet. The score builds as you review candidates.</p>}
+          {band ? <Badge variant={band.tone === "success" ? "default" : band.tone} className="px-3 py-1 text-sm">{band.label}</Badge> : <p className="max-w-[15rem] text-center text-sm text-muted-foreground sm:text-left">Nothing to score for this period yet. The score builds as you review candidates.</p>}
           {change != null && (
             <div>
-              <div className={cn("flex items-center justify-center gap-1 font-semibold sm:justify-start", change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground")}>
+              <div className={cn("flex items-center justify-center gap-1 font-semibold sm:justify-start", change > 0 ? "text-primary" : change < 0 ? "text-destructive" : "text-muted-foreground")}>
                 <ChangeIcon aria-hidden="true" className="h-4 w-4" />{change ? `${change > 0 ? "+" : "−"}${plural(Math.abs(change), "point")}` : "No change"}
               </div>
               <div className="text-xs text-muted-foreground">vs. previous {period} ({previous})</div>
@@ -92,7 +92,7 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
                 {parts.map((p) => (
                   <li key={p.label}>
                     <div className="flex items-baseline justify-between gap-3 text-sm"><span className="font-medium">{p.label}</span><span className="font-semibold tabular-nums">{p.percent == null ? "No data" : `${p.percent}%`}</span></div>
-                    <div className="my-1.5 h-2 overflow-hidden rounded-full bg-foreground/[0.07]"><div className="h-full rounded-full bg-brand-teal" style={{ width: `${p.percent ?? 0}%` }} /></div>
+                    <div className="my-1.5 h-2 overflow-hidden rounded-full bg-foreground/[0.07]"><div className="h-full rounded-full bg-primary" style={{ width: `${p.percent ?? 0}%` }} /></div>
                     <p className="text-xs text-muted-foreground">{p.hint}{p.total > 0 && ` · ${p.met} of ${p.total}`}</p>
                   </li>
                 ))}
@@ -130,7 +130,7 @@ export function BottlenecksPanel({ rows }: { rows: Data["bottlenecks"] }) {
 }
 
 /** One colour getting lighter along the pipeline: the stages are steps of one thing. */
-const STEP = ["bg-brand-teal", "bg-brand-teal/85", "bg-brand-teal/70", "bg-brand-teal/60", "bg-brand-teal/50", "bg-brand-teal/40"];
+const STEP = ["bg-primary", "bg-primary/85", "bg-primary/70", "bg-primary/60", "bg-primary/50", "bg-primary/40"];
 
 export function PipelinePanel({ rows, inProgress }: { rows: Data["pipeline"]; inProgress: number }) {
   return (
@@ -160,7 +160,7 @@ export function ActionPanel({ actions: a }: { actions: Data["actions"] }) {
   ].filter((r) => r.n > 0);
   return (
     <Panel title="Action Center">
-      {rows.length === 0 ? <Nothing><Check aria-hidden="true" className="mr-1.5 h-4 w-4 text-success" />Nothing is waiting for you.</Nothing> : (
+      {rows.length === 0 ? <Nothing><Check aria-hidden="true" className="mr-1.5 h-4 w-4 text-primary" />Nothing is waiting for you.</Nothing> : (
         <ul className="divide-y">
           {rows.map((r) => (
             <li key={r.button} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
@@ -182,13 +182,13 @@ export function RecommendedPanel({ candidates, className }: { candidates: Data["
         <ul className="divide-y">
           {candidates.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
-              <Avatar name={c.name} className="h-10 w-10 bg-brand-teal/[0.12] text-brand-teal" />
+              <Avatar name={c.name} className="h-10 w-10 bg-primary/[0.12] text-primary" />
               <div className="min-w-0 flex-1 basis-28">
                 <div className="truncate text-sm font-semibold">{c.name}</div>
                 <div className="flex text-xs text-muted-foreground" title="Share of the job's required skills the candidate has"><span className="truncate">{c.jobTitle}</span><span className="shrink-0 whitespace-pre"> · {c.percent}% match</span></div>
               </div>
               <div className="flex flex-wrap gap-1.5 max-sm:order-last max-sm:w-full">
-                {c.skills.slice(0, 3).map((s) => <span key={s} className="rounded-md bg-brand-teal/[0.12] px-2 py-0.5 text-xs font-medium text-success">{s}</span>)}
+                {c.skills.slice(0, 3).map((s) => <span key={s} className="rounded-md bg-primary/[0.12] px-2 py-0.5 text-xs font-medium text-primary">{s}</span>)}
               </div>
               <Button asChild size="sm" variant="outline"><Link href={`/company/candidates/${c.id}`} aria-label={`View ${c.name}'s profile`}>View profile</Link></Button>
             </li>
