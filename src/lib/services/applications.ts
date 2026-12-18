@@ -18,6 +18,8 @@ import { checkDriveEligibility } from "./drives";
 import { getSetting } from "./settings";
 import { assertPolicyAllowsApplication, policyFor } from "./placement-policy";
 import { humanize } from "../utils";
+import { periodStart } from "../periods";
+import { delayedCandidates } from "./recruitment-pace";
 
 export const ATS_PAGE_SIZE = 25;
 
@@ -324,7 +326,7 @@ export async function deleteCandidateNote(actor: Actor | null, noteId: string) {
 
 // ───────── Queries ─────────
 
-export type PipelineFilter = { jobId?: string; q?: string; stage?: string; assigned?: string; tag?: string; driveId?: string; source?: string; minRating?: string; page?: number };
+export type PipelineFilter = { jobId?: string; q?: string; stage?: string; assigned?: string; tag?: string; driveId?: string; source?: string; minRating?: string; /** A dashboard period (lib/periods.ts): applied since it began. */ applied?: string; /** "1": only candidates past their stage's time limit. */ delayed?: string; page?: number };
 
 /**
  * The candidates a filter selects. A built-in stage lists only candidates in that stage itself, not in
@@ -341,6 +343,7 @@ async function pipelineWhere(orgId: string, actorId: string, f: Omit<PipelineFil
     const students = await db.studentProfile.findMany({ where: { OR: [{ userId: { in: users.map((u) => u.id) } }, { skills: { has: q } }] }, select: { id: true } });
     studentIds = students.map((x) => x.id);
   }
+  const since = periodStart(f.applied);
   return {
     job: { orgId, ...(f.jobId ? { id: f.jobId } : {}) },
     ...(f.stage ? (f.stage.startsWith("custom:") ? { customStage: f.stage.slice(7) } : { stage: f.stage as ApplicationStage, AND: [notCustom] }) : {}),
@@ -349,6 +352,8 @@ async function pipelineWhere(orgId: string, actorId: string, f: Omit<PipelineFil
     ...(f.driveId ? { driveId: f.driveId } : {}),
     ...(f.source ? { source: f.source as never } : {}),
     ...(f.minRating ? { rating: { gte: Number(f.minRating) } } : {}),
+    ...(since ? { appliedAt: { gte: since } } : {}),
+    ...(f.delayed ? { id: { in: (await delayedCandidates(orgId)).map((d) => d.id) } } : {}),
     ...(q ? { OR: [{ studentId: { in: studentIds } }, { job: { title: { contains: q, mode: "insensitive" } } }] } : {}),
   };
 }

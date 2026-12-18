@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { getStageSettings } from "@/lib/services/pipeline";
 import { getStageTemplates } from "@/lib/services/stage-messages";
 import { orderedStages } from "@/lib/pipeline";
+import { TREND_RANGES } from "@/lib/periods";
 import { CandidateTable } from "./table";
 import { StageTabs } from "./stage-tabs";
 import { Download, Users } from "lucide-react";
@@ -14,7 +15,7 @@ import { Download, Users } from "lucide-react";
 export default async function CandidatesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const actor = await getActor();
-  const f = { jobId: sp.jobId, q: sp.q, stage: sp.stage, assigned: sp.assigned, driveId: sp.driveId, source: sp.source, minRating: sp.minRating, page: pageParam(sp.page) };
+  const f = { jobId: sp.jobId, q: sp.q, stage: sp.stage, assigned: sp.assigned, driveId: sp.driveId, source: sp.source, minRating: sp.minRating, applied: sp.applied, delayed: sp.delayed, page: pageParam(sp.page) };
   const [res, counts, jobs, members, drives, stages, templates] = await Promise.all([
     listPipeline(actor, f),
     pipelineStageCounts(actor, f),
@@ -48,6 +49,8 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         <FilterSelect label="Source" name="source" defaultValue={sp.source} options={[{ value: "DIRECT", label: "Direct" }, { value: "CAMPUS_DRIVE", label: "Campus drive" }, { value: "COLLEGE_SHARE", label: "College share" }]} />
         {drives.length > 0 && <FilterSelect label="Drive" name="driveId" defaultValue={sp.driveId} options={drives.map((d) => ({ value: d.drive.id, label: d.drive.title }))} />}
         <FilterSelect label="Min rating" name="minRating" defaultValue={sp.minRating} options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n}★+` }))} />
+        <FilterSelect label="Applied" name="applied" defaultValue={sp.applied} allLabel="Any time" options={TREND_RANGES.filter((r) => r.days).map((r) => ({ value: r.key, label: r.option }))} />
+        <FilterSelect label="Waiting" name="delayed" defaultValue={sp.delayed} options={[{ value: "1", label: "Delayed in stage" }]} />
       </FilterBar>
 
       <StageTabs tabs={tabs.map((t) => ({ ...t, href: tabHref(t.id) }))} current={current} />

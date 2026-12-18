@@ -9,6 +9,7 @@ import { ROUND_LABEL } from "@/lib/constants";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { RECRUITER_ROLES } from "@/lib/auth/guards";
 import { getStageSettings } from "@/lib/services/pipeline";
+import { scorecardsDueWhere } from "@/lib/services/recruitment-pace";
 import { ScheduleInterview } from "../candidates/[id]/interviews";
 import { CalendarClock } from "lucide-react";
 import type { ApplicationStage, InterviewRound } from "@prisma/client";
@@ -24,16 +25,16 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
   const canRecruit = (RECRUITER_ROLES as string[]).includes(actor!.memberRole!);
   // Candidates moved to an interview stage whose interview has no time yet. They have no panel,
   // so they're left out of "Where I'm an interviewer", and they aren't past.
-  const showAwaiting = !sp.mine && sp.when !== "past";
+  const showAwaiting = !sp.mine && sp.when !== "past" && sp.when !== "feedback";
   const [interviews, awaiting, stageSettings, members] = await Promise.all([
     db.interview.findMany({
       where: {
         application: { job: { orgId } },
-        ...(sp.when === "past" ? { scheduledAt: { lt: now } } : sp.when === "all" ? {} : { scheduledAt: { gte: now }, status: "SCHEDULED" }),
+        ...(sp.when === "feedback" ? scorecardsDueWhere(orgId, now) : sp.when === "past" ? { scheduledAt: { lt: now } } : sp.when === "all" ? {} : { scheduledAt: { gte: now }, status: "SCHEDULED" }),
         ...(sp.mine ? { panel: { some: { userId: actor!.id } } } : {}),
       },
       include: { application: { include: { job: { select: { title: true } }, student: { include: { user: { select: { name: true } } } } } }, panel: { include: { user: { select: { name: true } } } }, _count: { select: { feedback: true } } },
-      orderBy: { scheduledAt: sp.when === "past" ? "desc" : "asc" },
+      orderBy: { scheduledAt: sp.when === "past" || sp.when === "feedback" ? "desc" : "asc" },
       take: 200,
     }),
     showAwaiting ? db.application.findMany({
@@ -55,7 +56,7 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
     <>
       <PageHeader title="Interviews" description="All interviews across your jobs." />
       <FilterBar action="/company/interviews">
-        <FilterSelect label="When" name="when" defaultValue={sp.when} allLabel="Upcoming" options={[{ value: "past", label: "Past" }, { value: "all", label: "All" }]} />
+        <FilterSelect label="When" name="when" defaultValue={sp.when} allLabel="Upcoming" options={[{ value: "past", label: "Past" }, { value: "feedback", label: "Scorecard pending" }, { value: "all", label: "All" }]} />
         <FilterSelect label="Panel" name="mine" defaultValue={sp.mine} allLabel="Everyone" options={[{ value: "1", label: "Where I'm an interviewer" }]} />
       </FilterBar>
       {awaiting.length > 0 && (
@@ -78,7 +79,7 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
           </ul></Card>
         </section>
       )}
-      {interviews.length === 0 ? <EmptyState icon={CalendarClock} title="No interviews" description={awaiting.length ? "Schedule one of the candidates above to see it here." : "Move a candidate to an interview stage, then schedule the interview here."} /> : (
+      {interviews.length === 0 ? <EmptyState icon={CalendarClock} title="No interviews" description={sp.when === "feedback" ? "Every interview that has taken place has a scorecard." : awaiting.length ? "Schedule one of the candidates above to see it here." : "Move a candidate to an interview stage, then schedule the interview here."} /> : (
         <>
         {/* Phones and tablets: one card per interview (two per row on tablets), since eight table columns can't fit. */}
         <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">

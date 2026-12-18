@@ -12,6 +12,11 @@ import { searchJobs } from "./jobs";
 import { resumeSkills } from "./resume-ats";
 import { listDrivesForStudent } from "./drives";
 import { listSavedJobs } from "./saved-jobs";
+import { skillKey } from "./job-match";
+import { delayedCandidates, healthApplications, scorecardsDueWhere } from "./recruitment-pace";
+import { recruitmentHealth, severity } from "../recruitment-health";
+import { periodStart, TREND_RANGES, type TrendRangeKey } from "../periods";
+import { positionOf, stageName } from "../pipeline";
 
 export type Range = { from?: Date; to?: Date };
 export function parseRange(sp: { from?: string; to?: string }, defaultDays = 30): Required<Range> {
@@ -29,20 +34,6 @@ function dailySeries<T extends { date: Date }>(rows: T[], range: Required<Range>
     if (bucket) bucket[keyFn(r)] = (bucket[keyFn(r)] ?? 0) + 1;
   }
   return [...map.entries()].map(([d, v]) => ({ date: format(new Date(d), "dd MMM"), ...v }));
-}
-
-/** Periods offered by the dashboard trend filter. */
-export const TREND_RANGES = [
-  { key: "7d", label: "7 days", days: 7 },
-  { key: "1m", label: "1 month", days: 30 },
-  { key: "3m", label: "3 months", days: 90 },
-  { key: "6m", label: "6 months", days: 182 },
-  { key: "12m", label: "12 months", days: 365 },
-  { key: "all", label: "All", days: null },
-] as const;
-export type TrendRangeKey = (typeof TREND_RANGES)[number]["key"];
-export function toTrendRange(v?: string): TrendRangeKey {
-  return (TREND_RANGES.find((r) => r.key === v)?.key ?? "1m") as TrendRangeKey;
 }
 
 /**
@@ -166,56 +157,118 @@ export async function studentDashboard(actor: Actor | null) {
 
 // ───────── Company ─────────
 
-export async function companyDashboard(actor: Actor | null) {
+/** Stages shown as one bar on the dashboard; the rest keep the company's own name for them. */
+const PIPELINE_GROUPS: { stages: ApplicationStage[]; name?: string; href: string }[] = [
+  { stages: ["NEW"], href: "/company/candidates?stage=NEW" },
+  { stages: ["SCREENING"], href: "/company/candidates?stage=SCREENING" },
+  { stages: ["SHORTLISTED"], href: "/company/candidates?stage=SHORTLISTED" },
+  { stages: ["ASSESSMENT"], href: "/company/candidates?stage=ASSESSMENT" },
+  { stages: ["INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW"], name: "Interview", href: "/company/interviews" },
+  { stages: ["SELECTED", "OFFER_RELEASED"], name: "Offer", href: "/company/offers" },
+];
+
+/**
+ * The employer dashboard. Applications, new, shortlisted, offers sent and the health score are for
+ * the chosen period; jobs, interviews, the pipeline, bottlenecks and actions are as of now.
+ */
+export async function companyDashboard(actor: Actor | null, range: TrendRangeKey = "1m") {
   const { orgId } = requireOrg(actor, "COMPANY");
-  const { labels } = await getStageSettings(orgId);
   const where = { job: { orgId } };
   const now = new Date();
-  const [jobsByStatus, expiredJobs, total, byStage, interviewsUpcoming, interviewsCompleted, offersByStatus, offersIssued, recent, appDates] = await Promise.all([
-    db.job.groupBy({ by: ["status"], where: { orgId }, _count: true }),
+  const since = periodStart(range, now);
+  // The period just before this one, equally long, to compare the score with.
+  const before = since && new Date(+since - (+now - +since));
+  const [settings, published, expired, apps, interviewCount, upcoming, offersSent, draftOffers, scorecards, delayed, health, recommended] = await Promise.all([
+    getStageSettings(orgId),
+    db.job.count({ where: { orgId, status: "PUBLISHED" } }),
     // MongoDB/Prisma: lt also matches null, so jobs without a deadline must be excluded explicitly
     db.job.count({ where: { orgId, status: "PUBLISHED", deadline: { lt: now, not: null } } }),
-    db.application.count({ where }),
-    db.application.groupBy({ by: ["stage"], where, _count: true }),
+    db.application.findMany({ where, select: { stage: true, customStage: true, appliedAt: true, jobId: true } }),
     db.interview.count({ where: { application: where, status: "SCHEDULED", scheduledAt: { gte: now } } }),
-    db.interview.count({ where: { application: where, status: "COMPLETED" } }),
-    db.offer.groupBy({ by: ["status"], where: { application: where }, _count: true }),
-    db.offer.count({ where: { application: where, sentAt: { not: null } } }),
-    db.activity.findMany({ where: { orgId }, orderBy: { createdAt: "desc" }, take: 10, include: { actor: { select: { name: true } } } }),
-    db.application.findMany({ where, select: { appliedAt: true, hiredAt: true } }),
+    db.interview.findMany({
+      where: { application: where, status: "SCHEDULED", scheduledAt: { gte: now } }, orderBy: { scheduledAt: "asc" }, take: 3,
+      select: { id: true, applicationId: true, scheduledAt: true, durationMinutes: true, timezone: true, application: { select: { job: { select: { title: true } }, student: { select: { user: { select: { name: true } } } } } } },
+    }),
+    db.offer.count({ where: { application: where, sentAt: since ? { gte: since } : { not: null } } }),
+    db.offer.count({ where: { application: where, status: "DRAFT" } }),
+    db.interview.count({ where: scorecardsDueWhere(orgId, now) }),
+    delayedCandidates(orgId, now),
+    healthApplications(orgId, before),
+    recommendedCandidates(orgId),
   ]);
-  const count = (s: ApplicationStage) => byStage.find((b) => b.stage === s)?._count ?? 0;
-  const jobs = (s: string) => jobsByStatus.find((b) => b.status === s)?._count ?? 0;
-  const offers = (s: string) => offersByStatus.find((b) => b.status === s)?._count ?? 0;
-  const hires = count("HIRED");
-  const shortlistedPlus = ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"].reduce((n, s) => n + count(s as ApplicationStage), 0);
-  // Every period is worked out here, so the chart can switch period in the browser without a reload.
-  const applied = appDates.map((a) => a.appliedAt);
-  const hired = appDates.flatMap((a) => (a.hiredAt ? [a.hiredAt] : []));
-  const monthBack = subDays(now, 29);
-  const first = applied.reduce<Date | null>((m, d) => (!m || d < m ? d : m), null);
-  const trends = Object.fromEntries(TREND_RANGES.map((r) => {
-    // "All" starts at the company's first application (or a month back when there is none).
-    const since = startOfDay(r.days ? subDays(now, r.days - 1) : first && first < monthBack ? first : monthBack);
-    return [r.key, bucketSeries({ count: applied.filter((d) => d >= since), hires: hired.filter((d) => d >= since) }, since, now)];
-  })) as Record<TrendRangeKey, ReturnType<typeof bucketSeries>>;
+  const received = apps.filter((a) => !since || a.appliedAt >= since);
+  // Moved into a stage the company added after the first one: someone has looked at it.
+  const unreviewed = (a: (typeof apps)[number]) => a.stage === "NEW" && !a.customStage;
+  const waiting = apps.filter(unreviewed);
+
+  const groups = PIPELINE_GROUPS.map((g) => ({ ...g, name: g.name ?? settings.labels[g.stages[0]!], value: apps.filter((a) => g.stages.includes(a.stage)).length }));
+  const inProgress = groups.reduce((n, g) => n + g.value, 0);
+
+  const stuck = new Map<string, { name: string; href: string; overdue: number; daysLate: number; limitDays: number }>();
+  for (const d of delayed) {
+    const key = positionOf(d);
+    const row = stuck.get(key) ?? { name: stageName(settings, d), href: `/company/candidates?stage=${encodeURIComponent(key)}&delayed=1`, overdue: 0, daysLate: 0, limitDays: d.limitDays };
+    stuck.set(key, { ...row, overdue: row.overdue + 1, daysLate: Math.max(row.daysLate, d.daysLate) });
+  }
+  const score = recruitmentHealth(health, since, now);
   return {
-    activeJobs: jobs("PUBLISHED") - expiredJobs, draftJobs: jobs("DRAFT"), pendingJobs: jobs("PENDING_APPROVAL"), expiredJobs, pausedJobs: jobs("PAUSED"),
-    total, newApps: count("NEW"), underReview: count("SCREENING") + count("ON_HOLD"), shortlisted: count("SHORTLISTED"),
-    interviews: interviewsUpcoming, interviewsCompleted,
-    offersReleased: offersIssued, offersAccepted: offers("ACCEPTED"), offersDeclined: offers("DECLINED"), offersPending: offers("SENT"),
-    hires,
-    conversion: pct(hires, total),
-    shortlistRate: pct(shortlistedPlus, total),
-    offerAcceptance: pct(offers("ACCEPTED"), offers("ACCEPTED") + offers("DECLINED")),
-    // In pipeline order (New Application first), not whatever order the database returns.
-    pipeline: [...byStage].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage)).map((b) => ({ name: labels[b.stage], value: b._count })),
-    trends,
-    recent,
+    activeJobs: published - expired,
+    total: received.length,
+    newApps: received.filter(unreviewed).length,
+    shortlisted: received.filter((a) => a.stage === "SHORTLISTED").length,
+    interviews: interviewCount,
+    offersSent,
+    /** `previous` is null for all time, and when there was nothing to score in the period before. */
+    health: { ...score, previous: before ? recruitmentHealth(health, before, since).score : null },
+    bottlenecks: [...stuck.values()].map((r) => ({ ...r, severity: severity(r.overdue, r.daysLate, r.limitDays) })).sort((a, b) => b.overdue - a.overdue || b.daysLate - a.daysLate),
+    inProgress,
+    // A stage the company turned off is left out once it is empty.
+    pipeline: groups.filter((g) => g.value || g.stages.some((s) => settings.enabled.includes(s))).map((g) => ({ name: g.name, value: g.value, href: g.href, percent: pct(g.value, inProgress, 0) })),
+    actions: { review: waiting.length, reviewJobs: new Set(waiting.map((a) => a.jobId)).size, scorecards, draftOffers },
+    recommended,
+    upcoming,
   };
 }
 
-const STAGE_ORDER = Object.keys(STAGE_LABEL) as ApplicationStage[];
+/** Applicants to open jobs nobody has decided on yet who have at least half of the job's required skills, best match first. */
+async function recommendedCandidates(orgId: string, take = 3) {
+  const apps = await db.application.findMany({
+    where: { job: { orgId, status: "PUBLISHED" }, stage: { in: ["NEW", "SCREENING"] } },
+    select: { id: true, studentId: true, rating: true, appliedAt: true, job: { select: { title: true, skills: true } }, student: { select: { skills: true, user: { select: { name: true } } } } },
+  });
+  const seen = new Set<string>();
+  return apps
+    .flatMap((a) => {
+      const has = new Set(a.student.skills.map(skillKey));
+      const skills = a.job.skills.filter((s) => has.has(skillKey(s)));
+      const percent = pct(skills.length, a.job.skills.length, 0);
+      return percent >= 50 ? [{ id: a.id, studentId: a.studentId, name: a.student.user.name, jobTitle: a.job.title, skills, percent, rating: a.rating ?? 0, appliedAt: a.appliedAt }] : [];
+    })
+    .sort((a, b) => b.percent - a.percent || b.rating - a.rating || +a.appliedAt - +b.appliedAt)
+    .filter((a) => !seen.has(a.studentId) && seen.add(a.studentId)) // a student who applied to several jobs shows once
+    .slice(0, take);
+}
+
+/** Applications and hires over time, and what the team did lately (Analytics page, whole company). */
+export async function companyActivity(actor: Actor | null) {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  const now = new Date();
+  const [recent, appDates] = await Promise.all([
+    db.activity.findMany({ where: { orgId }, orderBy: { createdAt: "desc" }, take: 10, include: { actor: { select: { name: true } } } }),
+    db.application.findMany({ where: { job: { orgId } }, select: { appliedAt: true, hiredAt: true } }),
+  ]);
+  // Every period is worked out here, so the chart can switch period in the browser without a reload.
+  const applied = appDates.map((a) => a.appliedAt);
+  const hired = appDates.flatMap((a) => (a.hiredAt ? [a.hiredAt] : []));
+  const monthBack = startOfDay(subDays(now, 29));
+  const first = applied.reduce<Date | null>((m, d) => (!m || d < m ? d : m), null);
+  const trends = Object.fromEntries(TREND_RANGES.map((r) => {
+    // "All" starts at the company's first application (or a month back when there is none).
+    const from = periodStart(r.key, now) ?? (first && first < monthBack ? startOfDay(first) : monthBack);
+    return [r.key, bucketSeries({ count: applied.filter((d) => d >= from), hires: hired.filter((d) => d >= from) }, from, now)];
+  })) as Record<TrendRangeKey, ReturnType<typeof bucketSeries>>;
+  return { trends, recent };
+}
 
 /** The part of the student dashboard's pie that an application is counted in. */
 const SPLIT: Record<StudentStage, "review" | "shortlisted" | "assessment" | "interview" | "interviewed" | "selected" | "rejected" | "withdrawn"> = {

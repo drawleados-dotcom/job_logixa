@@ -99,7 +99,7 @@ describe("15. Dashboard analytics match database records", () => {
     expect(dash.activeJobs).toBe(await db.job.count({ where: { orgId, status: "PUBLISHED", OR: [{ deadline: null }, { deadline: { gte: new Date() } }] } }));
     expect(dash.shortlisted).toBe(await db.application.count({ where: { job: { orgId }, stage: "SHORTLISTED" } }));
     expect(dash.newApps).toBe(0);
-    expect(dash.hires).toBe(0);
+    expect(dash.offersSent).toBe(0);
 
     const ra = await recruitmentAnalytics(companyA, { range: parseRange({}) });
     expect(ra.funnel.applied).toBe(2);
