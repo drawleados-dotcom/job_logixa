@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { healthBand } from "@/lib/recruitment-health";
+import { HEALTH_BANDS, healthBand } from "@/lib/recruitment-health";
 import type { companyDashboard } from "@/lib/services/analytics";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +51,8 @@ export function StatTile({ label, value, icon, href }: { label: string; value: n
   );
 }
 
-const RING = { success: "stroke-primary", warning: "stroke-warning", destructive: "stroke-destructive" } as const;
+const RING = { success: "stroke-success", warning: "stroke-warning", destructive: "stroke-destructive" } as const;
+const HEALTH_COLOR = { success: "text-success", warning: "text-warning", destructive: "text-destructive" } as const;
 
 export function HealthPanel({ health, period }: { health: Data["health"]; period: string }) {
   const { score, previous, parts } = health;
@@ -67,12 +68,12 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
             {!!score && <circle cx="60" cy="60" r="52" fill="none" strokeWidth="13" strokeLinecap="round" pathLength={100} strokeDasharray={100} strokeDashoffset={100 - score} className={cn("animate-ring", RING[band!.tone])} />}
           </svg>
           <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-            <span className="font-display text-4xl font-semibold tracking-tight">{score ?? "–"}</span>
+            <span className={cn("font-display text-4xl font-semibold tracking-tight", band && HEALTH_COLOR[band.tone])}>{score ?? "–"}</span>
             <span className="ml-1 mt-2 text-sm text-muted-foreground">/ 100</span>
           </div>
         </div>
         <div className="flex flex-col items-center gap-2 sm:items-start sm:self-stretch sm:border-l sm:pl-6 sm:justify-center">
-          {band ? <Badge variant={band.tone === "success" ? "default" : band.tone} className="px-3 py-1 text-sm">{band.label}</Badge> : <p className="max-w-[15rem] text-center text-sm text-muted-foreground sm:text-left">Nothing to score for this period yet. The score builds as you review candidates.</p>}
+          {band ? <Badge variant={band.tone} className="px-3 py-1 text-sm">{band.label}</Badge> : <p className="max-w-[15rem] text-center text-sm text-muted-foreground sm:text-left">Nothing to score for this period yet. The score builds as recruitment activity is recorded.</p>}
           {change != null && (
             <div>
               <div className={cn("flex items-center justify-center gap-1 font-semibold sm:justify-start", change > 0 ? "text-primary" : change < 0 ? "text-destructive" : "text-muted-foreground")}>
@@ -86,14 +87,26 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Recruitment health report</DialogTitle>
-                <DialogDescription>{score == null ? "There is no score for this period yet." : `${score} out of 100: the average of the measures below that have data for this period.`}</DialogDescription>
+                <DialogDescription>{score == null ? "There is no score for this period yet." : `${score} out of 100: Recruitment Health Score is calculated using the weighted indicators below.`}</DialogDescription>
               </DialogHeader>
+              <p className="text-xs text-muted-foreground">
+                Recruitment Health Score = (Screening Speed × 0.25) + (Candidate Response × 0.20) + (Interview Progress × 0.20) + (Pipeline Movement × 0.20) + (Offer Follow-through × 0.15)
+              </p>
               <ul className="space-y-4">
                 {parts.map((p) => (
                   <li key={p.label}>
-                    <div className="flex items-baseline justify-between gap-3 text-sm"><span className="font-medium">{p.label}</span><span className="font-semibold tabular-nums">{p.percent == null ? "No data" : `${p.percent}%`}</span></div>
+                    <div className="flex items-baseline justify-between gap-3 text-sm"><span className="font-medium">{p.label}</span><span className="font-semibold tabular-nums">{p.percent == null ? "No data" : `${p.percent}%`} · Weight: {Math.round(p.weight * 100)}%</span></div>
                     <div className="my-1.5 h-2 overflow-hidden rounded-full bg-foreground/[0.07]"><div className="h-full rounded-full bg-primary" style={{ width: `${p.percent ?? 0}%` }} /></div>
                     <p className="text-xs text-muted-foreground">{p.hint}{p.total > 0 && ` · ${p.met} of ${p.total}`}</p>
+                  </li>
+                ))}
+                <li className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total</span><span>100%</span></li>
+              </ul>
+              <ul className="space-y-2 border-t pt-4">
+                {HEALTH_BANDS.map((item) => (
+                  <li key={item.label} className="flex gap-3 text-xs">
+                    <span className={cn("w-28 shrink-0 font-semibold", HEALTH_COLOR[item.tone])}>{item.min}-{item.max} · {item.label}</span>
+                    <span className="text-muted-foreground">{item.meaning}</span>
                   </li>
                 ))}
               </ul>

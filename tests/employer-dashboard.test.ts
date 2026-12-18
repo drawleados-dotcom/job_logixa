@@ -6,33 +6,58 @@ import { applyToJob, listPipeline, moveStage } from "@/lib/services/applications
 import { scheduleInterview, submitFeedback } from "@/lib/services/hiring";
 import { createJob } from "@/lib/services/jobs";
 import { addUploadedResume } from "@/lib/services/student";
-import { recruitmentHealth, severity, stageDue, type HealthApplication } from "@/lib/recruitment-health";
+import { healthBand, recruitmentHealth, severity, stageDue, type HealthApplication } from "@/lib/recruitment-health";
 import { backdateInterview, future, jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
 
 const DAY = 86_400_000;
 const now = new Date("2026-06-30T12:00:00Z");
 const ago = (days: number) => new Date(+now - days * DAY);
-const app = (over: Partial<HealthApplication>): HealthApplication => ({ stage: "NEW", stageChangedAt: now, history: [], interviews: [], offer: null, ...over });
+const app = (over: Partial<HealthApplication>): HealthApplication => ({ stage: "NEW", stageChangedAt: now, history: [], messages: [], interviews: [], offer: null, ...over });
 
 describe("Recruitment health", () => {
-  it("has no score until something is settled", () => {
+  it("waits for all five indicators before calculating the weighted score", () => {
     expect(recruitmentHealth([], ago(30), now).score).toBeNull();
-    expect(recruitmentHealth([app({ stageChangedAt: ago(2) })], ago(30), now).score).toBeNull(); // still within the limit
+    const reviewed = app({ stage: "REJECTED", stageChangedAt: ago(8), history: [{ toStage: "NEW", createdAt: ago(10) }, { toStage: "REJECTED", createdAt: ago(8) }] });
+    expect(recruitmentHealth([reviewed], ago(30), now).score).toBeNull();
   });
 
-  it("scores on-time reviews, scorecards and accepted offers, each in the period it was settled", () => {
-    const onTime = app({ stage: "REJECTED", stageChangedAt: ago(8), history: [{ toStage: "NEW", createdAt: ago(10) }, { toStage: "REJECTED", createdAt: ago(8) }] });
-    const late = app({ stage: "NEW", stageChangedAt: ago(20) });
-    const older = app({ stage: "REJECTED", stageChangedAt: ago(49), history: [{ toStage: "NEW", createdAt: ago(50) }, { toStage: "REJECTED", createdAt: ago(49) }] });
-    const r = recruitmentHealth([onTime, late, older], ago(30), now);
-    expect(r.parts[0]).toMatchObject({ met: 1, total: 2, percent: 50 });
-    expect(r.score).toBe(50); // measures without data don't count
-    expect(recruitmentHealth([onTime, late, older], ago(60), ago(30)).score).toBe(100);
+  it("uses the five indicators and their fixed weights", () => {
+    const screening = app({ stage: "REJECTED", stageChangedAt: ago(8), history: [{ toStage: "NEW", createdAt: ago(10) }, { toStage: "REJECTED", createdAt: ago(8) }] });
+    const response = app({ messages: [
+      { fromCompany: false, createdAt: ago(10) }, { fromCompany: true, createdAt: ago(9) },
+      { fromCompany: false, createdAt: ago(8) },
+    ] });
+    const interview = app({ interviews: [{ round: "ROUND_1", status: "SCHEDULED", scheduledAt: ago(10), durationMinutes: 60, updatedAt: ago(10), events: [] }] });
+    const movement = app({
+      stage: "SHORTLISTED",
+      stageChangedAt: ago(14),
+      history: [{ toStage: "SCREENING", createdAt: ago(20) }, { toStage: "SHORTLISTED", createdAt: ago(14) }],
+    });
+    const offerOnTime = app({ offer: { status: "ACCEPTED", sentAt: ago(8), expiresAt: ago(4), respondedAt: ago(5) } });
+    const offerLate = app({ offer: { status: "SENT", sentAt: ago(8), expiresAt: ago(3), respondedAt: null } });
 
-    const offer = app({ stage: "OFFER_RELEASED", stageChangedAt: ago(90), offer: { status: "ACCEPTED", respondedAt: ago(3) }, interviews: [{ round: "HR", status: "COMPLETED", scheduledAt: ago(10), feedback: [] }] });
-    const o = recruitmentHealth([offer], ago(30), now);
-    expect(o.parts.map((p) => p.percent)).toEqual([null, null, 0, 100]);
-    expect(o.score).toBe(50);
+    const result = recruitmentHealth([screening, response, interview, movement, offerOnTime, offerLate], ago(30), now);
+    expect(result.parts.map(({ label, weight, percent }) => [label, weight, percent])).toEqual([
+      ["Screening Speed", 0.25, 100],
+      ["Candidate Response", 0.2, 50],
+      ["Interview Progress", 0.2, 0],
+      ["Pipeline Movement", 0.2, 50],
+      ["Offer Follow-through", 0.15, 50],
+    ]);
+    expect(result.score).toBe(53);
+  });
+
+  it("classifies score boundaries with the requested statuses and colors", () => {
+    expect([100, 85, 84, 70, 69, 50, 49, 0].map((score) => healthBand(score))).toMatchObject([
+      { label: "Excellent", tone: "success" },
+      { label: "Excellent", tone: "success" },
+      { label: "Good", tone: "success" },
+      { label: "Good", tone: "success" },
+      { label: "Needs Attention", tone: "warning" },
+      { label: "Needs Attention", tone: "warning" },
+      { label: "Critical", tone: "destructive" },
+      { label: "Critical", tone: "destructive" },
+    ]);
   });
 
   it("doesn't hold it against the company when a candidate withdraws in time", () => {

@@ -30,8 +30,9 @@ export async function healthApplications(orgId: string, since: Date | null): Pro
     select: {
       stage: true, stageChangedAt: true,
       history: { select: { toStage: true, createdAt: true }, orderBy: { createdAt: "asc" } },
-      interviews: { select: { round: true, status: true, scheduledAt: true, feedback: { select: { createdAt: true } } } },
-      offer: { select: { status: true, respondedAt: true } },
+      messages: { select: { fromCompany: true, createdAt: true }, orderBy: { createdAt: "asc" } },
+      interviews: { select: { round: true, status: true, scheduledAt: true, durationMinutes: true, updatedAt: true, events: { where: { action: "COMPLETED" }, select: { action: true, createdAt: true }, orderBy: { createdAt: "asc" } } } },
+      offer: { select: { status: true, sentAt: true, expiresAt: true, respondedAt: true } },
     },
   });
 }
