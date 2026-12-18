@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Award, Briefcase, CalendarDays, Download, Layers, Search } from "lucide-react";
+import { Briefcase, CalendarDays, Download, Layers, Search } from "lucide-react";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
 import { JOB_PAGE_SIZE, searchJobs } from "@/lib/services/jobs";
 import type { Actor } from "@/lib/auth/actor";
-import { PageHeader, Pagination, StatusBadge, EmptyState, KpiCard } from "@/components/app/page";
+import { PageHeader, Pagination, StatusBadge, EmptyState } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { formatDate, initials } from "@/lib/utils";
 import { JobFilters } from "../jobs/job-filters";
@@ -42,8 +42,6 @@ export default async function StudentInternships({ searchParams }: { searchParam
     orderBy: { createdAt: "desc" },
   });
   const certs = await Promise.all(items.map((i) => (i.certificateKey ? privateUrl(i.certificateKey, `internship-certificate-${i.id}.pdf`) : null)));
-  const ongoing = items.filter((i) => ["APPROVED", "ONGOING"].includes(i.status)).length;
-  const completed = items.filter((i) => i.status === "COMPLETED").length;
 
   return (
     <>
@@ -54,11 +52,6 @@ export default async function StudentInternships({ searchParams }: { searchParam
         <section id="yours" aria-labelledby="yours-title" className="scroll-mt-24 border-t pt-8">
           <h2 id="yours-title" className="font-display text-2xl font-medium tracking-tight">Your internships</h2>
           <p className="mb-5 mt-1 text-sm text-muted-foreground">Internships you&apos;ve been hired for or that your college recorded.</p>
-          <div className="mb-6 grid gap-4 sm:grid-cols-3">
-            <KpiCard label="Internships" value={items.length} icon={Layers} />
-            <KpiCard label="In progress" value={ongoing} icon={CalendarDays} tone="warning" />
-            <KpiCard label="Completed" value={completed} icon={Award} tone="success" />
-          </div>
           <div className="space-y-5">
             {items.map((i, idx) => (
               <article key={i.id} className="panel overflow-hidden">
