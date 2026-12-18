@@ -10,7 +10,7 @@ import { BrainCircuit, BriefcaseBusiness, Check, Code, Cpu, FolderKanban, Gradua
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CardCarousel } from "@/components/site/card-carousel";
 import { WhyShowcase, type Reason } from "@/components/site/why-showcase";
-import { ArrowLink, CtaBand, Eyebrow, Section, TextLink, WRAP } from "@/components/site/marketing";
+import { ArrowLink, CtaBand, Eyebrow, Section, WRAP } from "@/components/site/marketing";
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE_BRAND.name} — ${SITE_BRAND.tagline}` },
@@ -267,7 +267,6 @@ export default async function Home() {
             <Eyebrow>Why Choose Us?</Eyebrow>
             <h2 id="why-title" className="mt-3 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">Transforming the Way Talent Meets Opportunity</h2>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">One platform for <strong className="font-semibold text-foreground">students, colleges, trainers and corporates</strong>: from industry-relevant skills and live projects to real jobs.</p>
-            <ArrowLink href="/register" className="mt-8">Join Our Ecosystem</ArrowLink>
           </>} />
         </div>
       </section>
@@ -279,7 +278,6 @@ export default async function Home() {
             <Eyebrow>Our Industry Connect</Eyebrow>
             <h2 id="industries-title" className="mt-2 text-balance text-4xl font-semibold leading-[1.15] tracking-tight md:text-5xl md:leading-[1.15]">Connecting Talent Across Industries</h2>
             <p className="mt-4 max-w-md text-muted-foreground md:text-lg">Our platform aims to create career opportunities across multiple sectors.</p>
-            <div className="mt-5"><TextLink href="/student/jobs">Explore Opportunities</TextLink></div>
           </div>
           {INDUSTRIES.map(({ photo, sector, tone }) => {
             const { label } = SECTORS[sector];
