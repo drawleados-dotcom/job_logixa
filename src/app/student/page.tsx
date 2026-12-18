@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Award, Bell, Bookmark, CalendarClock, Check, ClipboardCheck, ClipboardList, Compass, FileText, GraduationCap, Hourglass, Layers, MapPin, Search, Sparkles, TrendingUp, Trophy, Video, BadgeCheck } from "lucide-react";
+import { ArrowUpRight, Award, Bell, Bookmark, CalendarClock, Check, ClipboardCheck, ClipboardList, Compass, FileText, GraduationCap, Hourglass, Layers, MapPin, Search, Sparkles, TrendingUp, Trophy, UserCheck, Video, BadgeCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { CLOSING_SOON_DAYS, studentDashboard } from "@/lib/services/analytics";
@@ -169,17 +169,45 @@ export default async function StudentDashboard() {
       {!actor.phoneVerified && <VerifyMobile />}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-12">
+        {/* In order of priority: profile completion, profile and applications, opportunities, then skills, saved jobs and resumes. */}
+        <Tile title="Profile completion" icon={UserCheck} href="/student/profile" linkLabel="Open my profile" className="md:col-span-2 xl:col-span-12">
+          <div className="flex flex-col gap-x-6 gap-y-3 md:flex-row md:items-center">
+            <div className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.completion.percent}%</div>
+            <div className="min-w-0 flex-1">
+              <HatchBar value={d.completion.percent} tone={d.completion.percent === 100 ? "teal" : "navy"} label={`Profile completion ${d.completion.percent}%`} />
+              <p className="mt-2 text-sm text-muted-foreground">{completionMessage(d.completion)}</p>
+            </div>
+            {d.completion.missing.length > 0 && <Button asChild size="sm" className="self-start md:self-center"><Link href="/student/profile">Complete my profile</Link></Button>}
+          </div>
+        </Tile>
+
         <ProfileCard p={p} name={actor.name} avatar={avatar} plain={JSON.parse(JSON.stringify({ ...p, name: actor.name }))} linksHref="/student/profile#links" className="xl:col-span-5 2xl:col-span-4" />
 
-        <Tile title="Recommended jobs" icon={Sparkles} count={d.jobs.total} href="/student/jobs" linkLabel="See all recommended jobs" className="md:col-span-2 xl:col-span-7 2xl:col-span-8">
-          {jobs.length === 0 ? (
-            <Empty href="/student/resumes" action="Upload / Update resume">{d.jobs.basis.resume ? "No open jobs match the skills in your resume closely right now. Listing more of your skills in it can bring up more." : "Upload your resume to see jobs matched to your skills."}</Empty>
+        <Tile title="My applications" icon={ClipboardList} href="/student/applications" linkLabel="See all applications" dark className="xl:col-span-7 2xl:col-span-8">
+          {d.total === 0 ? (
+            <Empty dark href="/student/jobs" action="Explore jobs">Track your job applications and follow their progress here.</Empty>
           ) : (
-            <ul className="space-y-1">
-              {jobs.map((j) => <JobRow key={j.id} job={j} logo={logos.get(j.id)} badge={j.skillsMatch && d.jobs.basis.from ? { percent: j.skillsMatch.percent, label: "skills match" } : j.match && { percent: j.match.percent, label: "match" }} />)}
-            </ul>
+            <>
+              <div className="flex items-end gap-2">
+                <span className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.active}</span>
+                <span className="pb-1 text-sm text-primary-foreground/75">Active application{d.active === 1 ? "" : "s"}</span>
+              </div>
+              {/* Three rows tall; more scroll, with a scrollbar that stays visible so it's clear there are more. */}
+              <ul className={cn("mt-5 space-y-1", d.applications.length > 3 && "max-h-[10.25rem] overflow-y-auto overscroll-contain pr-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/30 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar]:w-1.5")}>
+                {d.applications.map((a) => (
+                  <li key={a.id}>
+                    <Link href={`/student/applications/${a.id}`} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{a.job.title}</span>
+                        <span className="block truncate text-xs text-primary-foreground/70">{a.job.org.name}</span>
+                      </span>
+                      <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium", a.studentStage === "ASSESSMENT" ? "bg-amber-300 text-amber-950" : "bg-white/10")}>{STUDENT_STAGE_LABEL[a.studentStage]}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
-          {jobs.length > 0 && <ShowAll href="/student/jobs?view=recommended">Show all recommended jobs</ShowAll>}
         </Tile>
 
         <Tile title="Opportunities for you" tagline="Jobs, internships and hiring drives selected for your profile." icon={Compass} href="/student/jobs" linkLabel="Explore jobs" className="md:col-span-2 xl:col-span-12">
@@ -234,34 +262,74 @@ export default async function StudentDashboard() {
           </div>
         </Tile>
 
-        <Tile title="My applications" icon={ClipboardList} href="/student/applications" linkLabel="See all applications" dark className="xl:col-span-6">
-          {d.total === 0 ? (
-            <Empty dark href="/student/jobs" action="Explore jobs">Track your job applications and follow their progress here.</Empty>
+        <Tile title="Skills & expertise" tagline="Highlight your skills to help employers understand your strengths." icon={ClipboardCheck} href="/student/profile#skills" linkLabel="Edit my skills" className="xl:col-span-5">
+          {skills.length === 0 ? (
+            <Empty href="/student/profile#skills" action="Add skills">Add your skills to discover relevant job opportunities.</Empty>
           ) : (
-            <>
-              <div className="flex items-end gap-2">
-                <span className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.active}</span>
-                <span className="pb-1 text-sm text-primary-foreground/75">Active application{d.active === 1 ? "" : "s"}</span>
-              </div>
-              {/* Three rows tall; more scroll, with a scrollbar that stays visible so it's clear there are more. */}
-              <ul className={cn("mt-5 space-y-1", d.applications.length > 3 && "max-h-[10.25rem] overflow-y-auto overscroll-contain pr-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/30 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar]:w-1.5")}>
-                {d.applications.map((a) => (
-                  <li key={a.id}>
-                    <Link href={`/student/applications/${a.id}`} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{a.job.title}</span>
-                        <span className="block truncate text-xs text-primary-foreground/70">{a.job.org.name}</span>
-                      </span>
-                      <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium", a.studentStage === "ASSESSMENT" ? "bg-amber-300 text-amber-950" : "bg-white/10")}>{STUDENT_STAGE_LABEL[a.studentStage]}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
+            <ul className="space-y-3.5">
+              {skills.map((s) => (
+                <li key={s.name} className="text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 truncate" title={s.name}>{s.name}</span>
+                    {s.level && <span className="shrink-0 text-xs text-muted-foreground">{humanize(s.level)}</span>}
+                  </div>
+                  {s.level && <span aria-hidden="true" className="mt-1.5 flex gap-1">{[1, 2, 3, 4].map((n) => <span key={n} className={cn("h-1.5 flex-1 rounded-full", n <= LEVEL[s.level!]! ? "bg-brand-teal" : "bg-foreground/10")} />)}</span>}
+                </li>
+              ))}
+            </ul>
           )}
         </Tile>
 
-        <Tile title="Upcoming interviews" icon={CalendarClock} count={d.upcomingInterviews.length} href="/student/interviews" linkLabel="See all interviews" className="md:col-span-2 xl:col-span-6">
+        <Tile title="Saved jobs" icon={Bookmark} count={d.saved.total} href="/student/saved-jobs" linkLabel="See all saved jobs" className="xl:col-span-7">
+          {d.saved.items.length === 0 ? (
+            <Empty title="No saved jobs yet" href="/student/jobs" action="Explore jobs">Save jobs that interest you and revisit them whenever you&apos;re ready to apply.</Empty>
+          ) : (
+            <ul className="space-y-1">
+              {d.saved.items.slice(0, 3).map((j) => (
+                <li key={j.jobId}>
+                  <Link href={`/student/jobs/${j.jobId}`} className={ROW}>
+                    <CompanyLogo name={j.company} src={j.logoUrl} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{j.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{j.company} · {j.location}</span>
+                    </span>
+                    <span className={cn("shrink-0 text-xs", j.open ? "text-muted-foreground" : "font-medium text-destructive")}>{!j.open ? "Closed" : j.deadline ? `Apply by ${formatDate(j.deadline, "dd MMM")}` : `Saved ${timeAgo(j.savedAt)}`}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tile>
+
+        <Tile title="Resume manager" tagline="Manage your resumes and present your experience with confidence." icon={FileText} count={d.resumes.length} href="/student/resumes" linkLabel="Manage resumes" className="md:col-span-2 xl:col-span-12">
+          <ul className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3">
+            {resumes.map((r) => (
+              <li key={r.id} className="flex min-w-0 flex-col rounded-2xl bg-muted/60 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary"><FileText className="h-4 w-4" /></span>
+                  <PreviewResumeButton resumeId={r.id} name={r.name} size="sm" variant="outline" />
+                </div>
+                <div className="mt-3 line-clamp-2 break-words text-sm font-medium" title={r.name}>{r.name}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">Added {formatDate(r.createdAt)}</div>
+                <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs">
+                  {r.isDefault && <Badge variant="success">Default</Badge>}
+                  <Link href={`/student/resumes/ats?resumeId=${r.id}`} className="rounded-full font-medium text-primary hover:underline">
+                    {r.atsScore === null ? "Check ATS score" : <Badge variant={scoreTone(r.atsScore)}>ATS {r.atsScore} · {scoreLabel(r.atsScore)}</Badge>}
+                  </Link>
+                </div>
+              </li>
+            ))}
+            <li className={cn("flex min-h-32 min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-4 text-center", resumes.length === 0 && "md:col-span-3", resumes.length === 1 && "md:col-span-2")}>
+              <h3 className="text-sm font-medium">Add new resume</h3>
+              <div className="flex flex-wrap justify-center gap-2">
+                <UploadResumeButton size="sm" />
+                <BuildResumeButton size="sm" variant="outline" />
+              </div>
+            </li>
+          </ul>
+        </Tile>
+
+        <Tile title="Upcoming interviews" icon={CalendarClock} count={d.upcomingInterviews.length} href="/student/interviews" linkLabel="See all interviews" className="md:col-span-2 xl:col-span-5">
           {d.upcomingInterviews.length === 0 ? (
             <div className="flex flex-1 flex-col justify-between gap-4 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
               <p>Your scheduled interviews will appear here. Keep exploring opportunities and stay ready for your next career milestone.</p>
@@ -293,86 +361,20 @@ export default async function StudentDashboard() {
           )}
         </Tile>
 
-        <Tile title="My career journey" icon={TrendingUp} href="/student/profile" linkLabel="Open my profile" className="md:col-span-2 xl:col-span-12">
-          <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
-            <div className="min-w-0">
-              <h3 className={SUBHEAD}>Application status overview</h3>
-              <ApplicationsPie split={d.split} />
-            </div>
-            <div className="min-w-0 border-t pt-5 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
-              <h3 className={SUBHEAD}>Profile completion</h3>
-              <div className="font-display text-4xl font-medium leading-none tabular-nums">{d.completion.percent}%</div>
-              <HatchBar value={d.completion.percent} tone={d.completion.percent === 100 ? "teal" : "navy"} className="mt-3" label={`Profile completion ${d.completion.percent}%`} />
-              <p className="mt-3 text-sm text-muted-foreground">{completionMessage(d.completion)}</p>
-              {d.completion.missing.length > 0 && <Button asChild size="sm" variant="outline" className="mt-3"><Link href="/student/profile">Complete my profile</Link></Button>}
-            </div>
-          </div>
-        </Tile>
-
-        <Tile title="Skills & expertise" tagline="Highlight your skills to help employers understand your strengths." icon={ClipboardCheck} href="/student/profile#skills" linkLabel="Edit my skills" className="xl:col-span-3">
-          {skills.length === 0 ? (
-            <Empty href="/student/profile#skills" action="Add skills">Add your skills to discover relevant job opportunities.</Empty>
+        <Tile title="Recommended jobs" icon={Sparkles} count={d.jobs.total} href="/student/jobs" linkLabel="See all recommended jobs" className="md:col-span-2 xl:col-span-7">
+          {jobs.length === 0 ? (
+            <Empty href="/student/resumes" action="Upload / Update resume">{d.jobs.basis.resume ? "No open jobs match the skills in your resume closely right now. Listing more of your skills in it can bring up more." : "Upload your resume to see jobs matched to your skills."}</Empty>
           ) : (
-            <ul className="space-y-3.5">
-              {skills.map((s) => (
-                <li key={s.name} className="text-sm">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate" title={s.name}>{s.name}</span>
-                    {s.level && <span className="shrink-0 text-xs text-muted-foreground">{humanize(s.level)}</span>}
-                  </div>
-                  {s.level && <span aria-hidden="true" className="mt-1.5 flex gap-1">{[1, 2, 3, 4].map((n) => <span key={n} className={cn("h-1.5 flex-1 rounded-full", n <= LEVEL[s.level!]! ? "bg-brand-teal" : "bg-foreground/10")} />)}</span>}
-                </li>
-              ))}
+            <ul className="space-y-1">
+              {jobs.map((j) => <JobRow key={j.id} job={j} logo={logos.get(j.id)} badge={j.skillsMatch && d.jobs.basis.from ? { percent: j.skillsMatch.percent, label: "skills match" } : j.match && { percent: j.match.percent, label: "match" }} />)}
             </ul>
           )}
+          {jobs.length > 0 && <ShowAll href="/student/jobs?view=recommended">Show all recommended jobs</ShowAll>}
         </Tile>
 
-        <Tile title="Resume manager" tagline="Manage your resumes and present your experience with confidence." icon={FileText} count={d.resumes.length} href="/student/resumes" linkLabel="Manage resumes" className="xl:col-span-9">
-          <ul className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-3">
-            {resumes.map((r) => (
-              <li key={r.id} className="flex min-w-0 flex-col rounded-2xl bg-muted/60 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary"><FileText className="h-4 w-4" /></span>
-                  <PreviewResumeButton resumeId={r.id} name={r.name} size="sm" variant="outline" />
-                </div>
-                <div className="mt-3 line-clamp-2 break-words text-sm font-medium" title={r.name}>{r.name}</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">Added {formatDate(r.createdAt)}</div>
-                <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs">
-                  {r.isDefault && <Badge variant="success">Default</Badge>}
-                  <Link href={`/student/resumes/ats?resumeId=${r.id}`} className="rounded-full font-medium text-primary hover:underline">
-                    {r.atsScore === null ? "Check ATS score" : <Badge variant={scoreTone(r.atsScore)}>ATS {r.atsScore} · {scoreLabel(r.atsScore)}</Badge>}
-                  </Link>
-                </div>
-              </li>
-            ))}
-            <li className={cn("flex min-h-32 min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-4 text-center", resumes.length === 0 && "xl:col-span-3", resumes.length === 1 && "xl:col-span-2")}>
-              <h3 className="text-sm font-medium">Add new resume</h3>
-              <div className="flex flex-wrap justify-center gap-2">
-                <UploadResumeButton size="sm" />
-                <BuildResumeButton size="sm" variant="outline" />
-              </div>
-            </li>
-          </ul>
-        </Tile>
-
-        <Tile title="Achievements" tagline="Your certificates, achievements and the badges you've earned." icon={Trophy} count={d.certificates.length + d.achievements.length + d.badges.length} href="/student/profile#certifications" linkLabel="Edit my certificates and achievements" className="md:col-span-2 xl:col-span-12">
-          <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-3">
-            <Part title="Certificates" icon={Award} count={d.certificates.length} href="/student/profile#certifications" linkLabel="Edit my certificates">
-              {d.certificates.length === 0 ? <Empty href="/student/profile#certifications" action="Add a certificate">Your uploaded and earned certifications will appear here.</Empty> : (
-                <ul className="space-y-1">{d.certificates.slice(0, SHOWN).map((c) => <Earned key={c.id} icon={Award} title={c.title} note={[c.by, c.on && formatDate(c.on, "MMM yyyy")].filter(Boolean).join(" · ")} />)}</ul>
-              )}
-            </Part>
-            <Part title="Achievements" icon={Trophy} count={d.achievements.length} href="/student/profile#achievements" linkLabel="Edit my achievements">
-              {d.achievements.length === 0 ? <Empty href="/student/profile#achievements" action="Add an achievement">Showcase your awards, hackathon achievements, projects and other accomplishments.</Empty> : (
-                <ul className="space-y-1">{d.achievements.slice(0, SHOWN).map((a) => <Earned key={a.id} icon={Trophy} title={a.title} note={a.date ? formatDate(a.date, "MMM yyyy") : ""} />)}</ul>
-              )}
-            </Part>
-            <Part title="Badges" icon={BadgeCheck} count={d.badges.length}>
-              {d.badges.length === 0 ? <Empty>Earn badges by verifying your college, completing your profile and participating in internships.</Empty> : (
-                <ul className="space-y-1">{d.badges.slice(0, SHOWN).map((b) => <Earned key={b.id} icon={BadgeCheck} title={b.title} note={b.note} />)}</ul>
-              )}
-            </Part>
-          </div>
+        <Tile title="My career journey" icon={TrendingUp} href="/student/applications" linkLabel="See all applications" className="md:col-span-2 xl:col-span-5">
+          <h3 className={SUBHEAD}>Application status overview</h3>
+          <ApplicationsPie split={d.split} />
         </Tile>
 
         <Tile title="Activity & assessments" icon={Bell} href="/student/inbox" linkLabel="Open my inbox" className="md:col-span-2 xl:col-span-7">
@@ -403,25 +405,24 @@ export default async function StudentDashboard() {
           </div>
         </Tile>
 
-        <Tile title="Saved jobs" icon={Bookmark} count={d.saved.total} href="/student/saved-jobs" linkLabel="See all saved jobs" className="md:col-span-2 xl:col-span-5">
-          {d.saved.items.length === 0 ? (
-            <Empty title="No saved jobs yet" href="/student/jobs" action="Explore jobs">Save jobs that interest you and revisit them whenever you&apos;re ready to apply.</Empty>
-          ) : (
-            <ul className="space-y-1">
-              {d.saved.items.slice(0, 3).map((j) => (
-                <li key={j.jobId}>
-                  <Link href={`/student/jobs/${j.jobId}`} className={ROW}>
-                    <CompanyLogo name={j.company} src={j.logoUrl} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{j.title}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{j.company} · {j.location}</span>
-                    </span>
-                    <span className={cn("shrink-0 text-xs", j.open ? "text-muted-foreground" : "font-medium text-destructive")}>{!j.open ? "Closed" : j.deadline ? `Apply by ${formatDate(j.deadline, "dd MMM")}` : `Saved ${timeAgo(j.savedAt)}`}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+        <Tile title="Achievements" tagline="Your certificates, achievements and the badges you've earned." icon={Trophy} count={d.certificates.length + d.achievements.length + d.badges.length} href="/student/profile#certifications" linkLabel="Edit my certificates and achievements" className="md:col-span-2 xl:col-span-12">
+          <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-3">
+            <Part title="Certificates" icon={Award} count={d.certificates.length} href="/student/profile#certifications" linkLabel="Edit my certificates">
+              {d.certificates.length === 0 ? <Empty href="/student/profile#certifications" action="Add a certificate">Your uploaded and earned certifications will appear here.</Empty> : (
+                <ul className="space-y-1">{d.certificates.slice(0, SHOWN).map((c) => <Earned key={c.id} icon={Award} title={c.title} note={[c.by, c.on && formatDate(c.on, "MMM yyyy")].filter(Boolean).join(" · ")} />)}</ul>
+              )}
+            </Part>
+            <Part title="Achievements" icon={Trophy} count={d.achievements.length} href="/student/profile#achievements" linkLabel="Edit my achievements">
+              {d.achievements.length === 0 ? <Empty href="/student/profile#achievements" action="Add an achievement">Showcase your awards, hackathon achievements, projects and other accomplishments.</Empty> : (
+                <ul className="space-y-1">{d.achievements.slice(0, SHOWN).map((a) => <Earned key={a.id} icon={Trophy} title={a.title} note={a.date ? formatDate(a.date, "MMM yyyy") : ""} />)}</ul>
+              )}
+            </Part>
+            <Part title="Badges" icon={BadgeCheck} count={d.badges.length}>
+              {d.badges.length === 0 ? <Empty>Earn badges by verifying your college, completing your profile and participating in internships.</Empty> : (
+                <ul className="space-y-1">{d.badges.slice(0, SHOWN).map((b) => <Earned key={b.id} icon={BadgeCheck} title={b.title} note={b.note} />)}</ul>
+              )}
+            </Part>
+          </div>
         </Tile>
       </div>
     </>
