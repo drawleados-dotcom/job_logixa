@@ -6,11 +6,11 @@ import { publicContent } from "@/lib/services/platform";
 import { SITE_BRAND } from "@/lib/brand";
 import { SECTORS } from "@/lib/sectors";
 import { SITE_IMAGES } from "@/lib/site-images";
-import { BriefcaseBusiness, GraduationCap, School } from "lucide-react";
+import { BrainCircuit, BriefcaseBusiness, Check, Code, Cpu, FolderKanban, GraduationCap, MessagesSquare, Puzzle, School } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CardCarousel } from "@/components/site/card-carousel";
 import { WhyShowcase, type Reason } from "@/components/site/why-showcase";
-import { ArrowLink, CheckList, CtaBand, Eyebrow, Section, SectionHeading, TextLink, WRAP } from "@/components/site/marketing";
+import { ArrowLink, CtaBand, Eyebrow, Section, TextLink, WRAP } from "@/components/site/marketing";
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE_BRAND.name} — ${SITE_BRAND.tagline}` },
@@ -71,8 +71,10 @@ const INDUSTRIES = [
 ] as const;
 
 const FOCUS_AREAS = [
-  "Technical skills and emerging technologies", "Artificial Intelligence, Machine Learning and Data Science", "Programming and software development",
-  "Communication and interpersonal skills", "Aptitude and logical reasoning", "Interview preparation and workplace readiness", "Industry-oriented live projects",
+  { icon: Cpu, t: "Technical skills and emerging technologies" }, { icon: BrainCircuit, t: "Artificial Intelligence, Machine Learning and Data Science" },
+  { icon: Code, t: "Programming and software development" }, { icon: MessagesSquare, t: "Communication and interpersonal skills" },
+  { icon: Puzzle, t: "Aptitude and logical reasoning" }, { icon: BriefcaseBusiness, t: "Interview preparation and workplace readiness" },
+  { icon: FolderKanban, t: "Industry-oriented live projects" },
 ];
 
 const CORPORATE_BENEFITS = [
@@ -98,8 +100,6 @@ function Laurel({ className = "" }: { className?: string }) {
   );
 }
 
-const H2 = "mt-2 text-balance text-3xl font-semibold leading-tight tracking-tight md:text-4xl md:leading-tight";
-const SPLIT = "grid items-center gap-10 lg:grid-cols-2 lg:gap-16";
 
 /** The whole public website: one page whose sections are the menu (components/site/site-nav.tsx). */
 export default async function Home() {
@@ -222,30 +222,46 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ───── How it works ───── */}
-      <Section tone="tint" id="how" labelledBy="how-title">
-        <Tabs defaultValue={JOURNEYS[0]!.t}>
-          <SectionHeading id="how-title" eyebrow="How It Works" title="One Platform. Three Stakeholders. Endless Opportunities."
-            action={<TabsList aria-label="How it works for">{JOURNEYS.map((g) => <TabsTrigger key={g.t} value={g.t} className="sm:px-6">{g.t}</TabsTrigger>)}</TabsList>} />
-          {JOURNEYS.map((g) => (
-            // Every tab stays in the page, so search engines find its text.
-            <TabsContent key={g.t} value={g.t} forceMount className="mt-0 grid items-center gap-8 data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-0 lg:grid-cols-2 lg:gap-16">
-              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl lg:aspect-[5/4]"><Image src={g.photo.src} alt={g.photo.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className={`object-cover ${g.focus}`} /></div>
-              <div>
-                <ol className="divide-y divide-primary/10">
+      {/* ───── How it works: deep navy band, glass tabs and a five-step journey ───── */}
+      <section id="how" aria-labelledby="how-title" className="relative isolate scroll-mt-20 overflow-clip py-20 text-white md:py-28">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(45%_40%_at_12%_8%,rgba(2,149,131,0.38),transparent_70%),radial-gradient(40%_40%_at_92%_28%,rgba(124,58,237,0.3),transparent_70%),radial-gradient(55%_45%_at_50%_100%,rgba(37,99,235,0.32),transparent_70%),linear-gradient(180deg,#06133a,#0a2266)]" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(60%_55%_at_50%_0%,black,transparent)]" />
+        <div className={WRAP}>
+          <Tabs defaultValue={JOURNEYS[0]!.t}>
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="text-sm font-semibold text-teal-300">How It Works</p>
+              <h2 id="how-title" className="mt-3 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">One Platform. Three Stakeholders. Endless Opportunities.</h2>
+            </div>
+            <div className="mt-10 flex justify-center">
+              <TabsList aria-label="How it works for" className="h-auto bg-white/10 p-1.5 text-white/75 ring-1 ring-white/15 backdrop-blur">
+                {JOURNEYS.map((g) => (
+                  <TabsTrigger key={g.t} value={g.t} className="h-11 gap-2.5 px-4 before:hidden hover:text-white sm:pl-1.5 data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:before:hidden sm:pr-5">
+                    <span className="relative hidden h-8 w-8 shrink-0 overflow-hidden rounded-full ring-2 ring-white/30 sm:block"><Image src={g.photo.src} alt="" fill sizes="32px" className={`object-cover ${g.focus}`} /></span>
+                    {g.t}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+            {JOURNEYS.map((g) => (
+              // Every tab stays in the page, so search engines find its text.
+              <TabsContent key={g.t} value={g.t} forceMount className="mt-14 data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-0">
+                <ol className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:gap-5">
+                  <span aria-hidden="true" className="absolute left-[8%] right-[8%] top-14 hidden h-px bg-gradient-to-r from-teal-300/0 via-teal-300/60 to-violet-300/0 lg:block" />
                   {g.steps.map((st, i) => (
-                    <li key={st} className="flex items-center gap-4 py-4 first:pt-0 md:gap-6 md:py-5">
-                      <span aria-hidden="true" className="w-7 shrink-0 font-display text-2xl font-semibold tabular-nums text-brand-teal md:text-3xl">{i + 1}</span>
-                      <p className="font-medium leading-relaxed md:text-lg">{st}</p>
+                    <li key={st} className="relative flex items-center gap-4 rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10 backdrop-blur-md transition-colors hover:bg-white/[0.1] lg:flex-col lg:gap-0 lg:px-5 lg:pb-7 lg:pt-7 lg:text-center">
+                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-300 via-sky-400 to-violet-500 p-[2px] shadow-[0_0_32px_-6px_rgba(45,212,191,0.7)]">
+                        <span className="flex h-full w-full items-center justify-center rounded-full bg-[#0b1d52] font-display text-lg font-semibold tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                      </span>
+                      <p className="font-medium leading-relaxed text-white/90 lg:mt-5">{st}</p>
                     </li>
                   ))}
                 </ol>
-                <ArrowLink href={g.href} className="mt-6">{g.cta}</ArrowLink>
-              </div>
-            </TabsContent>
-          ))}
-        </Tabs>
-      </Section>
+                <div className="mt-12 flex justify-center"><ArrowLink href={g.href} tone="teal">{g.cta}</ArrowLink></div>
+              </TabsContent>
+            ))}
+          </Tabs>
+        </div>
+      </section>
 
       {/* ───── Why choose us: pinned intro, reasons scrolling past, on a soft premium gradient ───── */}
       <section id="why" aria-labelledby="why-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f6f4fb_14%,#f8f6fa_86%,hsl(var(--tint))_100%)] py-20 md:py-28">
@@ -284,32 +300,70 @@ export default async function Home() {
         </div>
       </Section>
 
-      {/* ───── Training & skill development ───── */}
-      <Section id="training" labelledBy="training-title" className={SPLIT}>
-        <div>
-          <Eyebrow>Training &amp; Skill Development</Eyebrow>
-          <h2 id="training-title" className={H2}>Don&apos;t Just Earn a Degree. Build a Career.</h2>
-          <p className="mt-4 leading-relaxed text-muted-foreground">Academic knowledge is important, but industry-ready skills make the difference.</p>
-          <p className="mt-3 leading-relaxed text-muted-foreground">We facilitate structured training and development programs to help students bridge the gap between academic learning and corporate expectations.</p>
-          <h3 className="mb-4 mt-8 text-lg font-semibold">Our focus areas</h3>
-          <CheckList items={FOCUS_AREAS} />
-          <ArrowLink href="/register?type=STUDENT" className="mt-8">Explore Training Programs</ArrowLink>
+      {/* ───── Training & skill development: mint gradient, glass chips, framed photo with floating glass ───── */}
+      <section id="training" aria-labelledby="training-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#eefaf6_30%,#f2f9f8_70%,#f8f7fb_100%)] py-20 md:py-28">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(34%_26%_at_86%_32%,rgba(45,212,191,0.22),transparent_70%),radial-gradient(30%_24%_at_8%_68%,rgba(125,211,252,0.24),transparent_70%)]" />
+        <div className={`${WRAP} grid items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-16`}>
+          <div>
+            <Eyebrow>Training &amp; Skill Development</Eyebrow>
+            <h2 id="training-title" className="mt-3 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">Don&apos;t Just Earn a Degree. <span className="text-brand-teal">Build a Career.</span></h2>
+            <p className="mt-5 text-lg leading-relaxed text-foreground/80">Academic knowledge is important, but industry-ready skills make the difference.</p>
+            <p className="mt-3 leading-relaxed text-muted-foreground">We facilitate structured training and development programs to help students bridge the gap between academic learning and corporate expectations.</p>
+            <h3 className="mt-9 text-xs font-semibold uppercase tracking-[0.2em] text-foreground/60">Our focus areas</h3>
+            <ul className="mt-4 flex flex-wrap gap-2.5">
+              {FOCUS_AREAS.map(({ t, icon: Icon }) => (
+                <li key={t} className="inline-flex items-center gap-2.5 rounded-full bg-white/70 py-1.5 pl-1.5 pr-4 text-sm font-medium shadow-[0_12px_24px_-18px_rgba(15,23,42,0.5)] ring-1 ring-white backdrop-blur">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-teal to-sky-500 text-white"><Icon aria-hidden="true" className="h-4 w-4" /></span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <ArrowLink href="/register?type=STUDENT" className="mt-9">Explore Training Programs</ArrowLink>
+          </div>
+          <div className="relative mx-2 sm:mx-6 lg:mx-0">
+            <div className="rounded-[32px] bg-white/50 p-2.5 shadow-[0_40px_80px_-50px_rgba(15,60,80,0.55)] ring-1 ring-white backdrop-blur">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[26px] lg:aspect-[5/4]"><Image src={SITE_IMAGES.classroom.src} alt={SITE_IMAGES.classroom.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>
+            </div>
+            <div aria-hidden="true" className="absolute -right-2 -top-6 rounded-full bg-gradient-to-br from-teal-200 via-emerald-400 to-teal-600 p-[3px] shadow-[0_16px_32px_-14px_rgba(0,0,0,0.55)] sm:-right-5">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_28%,#2d3148,#07080f_68%)] ring-1 ring-inset ring-white/10"><GraduationCap className="h-9 w-9 text-teal-200" strokeWidth={1.7} /></div>
+            </div>
+            <div className="absolute -bottom-7 left-3 max-w-[12.5rem] rounded-2xl bg-white/80 px-4 py-3 sm:max-w-[16rem] sm:px-5 sm:py-4 shadow-[0_24px_48px_-24px_rgba(15,23,42,0.45)] ring-1 ring-white backdrop-blur-xl sm:-left-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-teal">{SITE_BRAND.name}</p>
+              <p className="mt-1 font-display text-[15px] font-semibold leading-snug sm:text-lg">{SITE_BRAND.message}</p>
+            </div>
+          </div>
         </div>
-        <div className="relative order-first aspect-[4/3] overflow-hidden rounded-2xl lg:order-none"><Image src={SITE_IMAGES.classroom.src} alt={SITE_IMAGES.classroom.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>
-      </Section>
+      </section>
 
-      {/* ───── Corporate section ───── */}
-      <Section tone="tint" id="corporates" labelledBy="corporates-title" className={SPLIT}>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Image src={SITE_IMAGES.corporateTeam.src} alt={SITE_IMAGES.corporateTeam.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover object-[65%_50%]" /></div>
-        <div>
-          <Eyebrow>For Corporates</Eyebrow>
-          <h2 id="corporates-title" className={H2}>Find the Right Talent. Build Your Future Workforce.</h2>
-          <p className="mt-4 leading-relaxed text-muted-foreground">Simplify your recruitment journey by connecting directly with emerging talent from colleges and across the industry.</p>
-          <h3 className="mb-4 mt-8 text-lg font-semibold">Corporate benefits</h3>
-          <CheckList items={CORPORATE_BENEFITS} />
-          <ArrowLink href="/register?type=COMPANY" className="mt-8">Register Your Company</ArrowLink>
+      {/* ───── For corporates: the team photo fills the panel, a frosted glass card holds the pitch ───── */}
+      <section id="corporates" aria-labelledby="corporates-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,#f8f7fb_0%,#f6f4fb_50%,#ffffff_100%)] py-20 md:py-28">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(34%_26%_at_12%_30%,rgba(167,139,250,0.18),transparent_70%),radial-gradient(30%_24%_at_88%_70%,rgba(251,191,146,0.2),transparent_70%)]" />
+        <div className={WRAP}>
+          <div className="relative overflow-hidden rounded-[36px] bg-card shadow-[0_50px_100px_-60px_rgba(15,23,42,0.6)] ring-1 ring-black/[0.04]">
+            <div className="relative aspect-[16/10] lg:absolute lg:inset-0 lg:aspect-auto">
+              <Image src={SITE_IMAGES.corporateTeam.src} alt={SITE_IMAGES.corporateTeam.alt} fill sizes="(min-width: 1024px) 1320px, 100vw" className="object-cover object-[30%_50%]" />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#071a4d]/35 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-[#071a4d]/10 lg:to-[#071a4d]/50" />
+            </div>
+            <div className="relative lg:flex lg:min-h-[640px] lg:items-center lg:justify-end lg:p-8">
+              <div className="p-7 sm:p-10 lg:max-w-[580px] lg:rounded-[28px] lg:bg-white/75 lg:shadow-[0_30px_60px_-30px_rgba(7,26,77,0.6)] lg:ring-1 lg:ring-white/70 lg:backdrop-blur-2xl">
+                <Eyebrow>For Corporates</Eyebrow>
+                <h2 id="corporates-title" className="mt-3 text-balance text-3xl font-semibold leading-[1.12] tracking-tight md:text-4xl">Find the Right Talent. Build Your Future Workforce.</h2>
+                <p className="mt-4 leading-relaxed text-foreground/75">Simplify your recruitment journey by connecting directly with emerging talent from colleges and across the industry.</p>
+                <h3 className="mt-7 text-xs font-semibold uppercase tracking-[0.2em] text-foreground/60">Corporate benefits</h3>
+                <ul className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                  {CORPORATE_BENEFITS.map((b) => (
+                    <li key={b} className="flex gap-3 text-[15px] leading-snug">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-teal to-sky-500 text-white"><Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} /></span>
+                      {b}
+                    </li>
+                  ))}
+                </ul>
+                <ArrowLink href="/register?type=COMPANY" className="mt-8">Register Your Company</ArrowLink>
+              </div>
+            </div>
+          </div>
         </div>
-      </Section>
+      </section>
 
       <CtaBand kicker="Students · Colleges · Corporates" title="Your Journey Starts Here." body="Whether you are a student looking for your first opportunity, a college preparing students for the future, or a corporate searching for talent, we bring everyone together. Let's build a stronger connection between education, skills and employment." href="/#who" label="Join Our Ecosystem" />
 
