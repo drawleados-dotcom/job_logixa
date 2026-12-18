@@ -1,17 +1,38 @@
 import { getActor } from "@/lib/auth/current";
 import { recruitmentAnalytics, parseRange } from "@/lib/services/analytics";
+import { bottlenecks } from "@/lib/services/bottlenecks";
+import { bottleneckInsights, performanceInsights, type Insight } from "@/lib/recruitment-insights";
 import { KpiCard } from "./page";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatTile } from "./employer-dashboard";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
-import { TrendChart, FunnelViz, DonutChart, BarsChart } from "./charts";
+import { FunnelViz, DonutChart, BarsChart } from "./charts";
 import { format } from "date-fns";
-import { Download } from "lucide-react";
+import Link from "next/link";
+import { BadgeCheck, CalendarClock, Download, Timer, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const DOT = { success: "bg-success", warning: "bg-warning", destructive: "bg-destructive" } as const;
+
+function InsightList({ items, empty }: { items: Insight[]; empty: string }) {
+  if (items.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  return (
+    <ul className="space-y-4">{items.map((i) => (
+      <li key={i.title} className="flex gap-3 text-sm">
+        <span aria-hidden="true" className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", DOT[i.tone])} />
+        <div className="min-w-0">{i.href ? <Link href={i.href} className="font-medium hover:text-primary">{i.title}</Link> : <span className="font-medium">{i.title}</span>}<p className="text-muted-foreground">{i.text}</p></div>
+      </li>
+    ))}</ul>
+  );
+}
 
 /** Shared by the company-wide and per-job analytics pages. */
 export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }: { jobId?: string; sp: Record<string, string | undefined>; basePath: string; extraFilters?: React.ReactNode }) {
   const range = parseRange(sp, 90);
-  const a = await recruitmentAnalytics(await getActor(), { jobId, range });
+  const actor = await getActor();
+  const a = await recruitmentAnalytics(actor, { jobId, range });
+  const { list } = await bottlenecks(actor!.org!.id, new Date(), jobId);
   const from = format(range.from, "yyyy-MM-dd"), to = format(range.to, "yyyy-MM-dd");
   return (
     <>
@@ -24,18 +45,24 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
         <Button asChild variant="outline"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}&format=xlsx`}><Download /> Excel</a></Button>
       </form>
       <p className="mb-3 text-xs text-muted-foreground">Cohort: applications submitted between {from} and {to}.</p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-7">
-        <KpiCard label="Applications" value={a.total} />
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatTile label="Total Applications" value={a.total} icon={Users} />
+        <StatTile label="Time to Hire" value={a.avgTimeToHire != null ? `${a.avgTimeToHire} ${a.avgTimeToHire === 1 ? "day" : "days"}` : "—"} icon={Timer} />
+        <StatTile label="Interview Rate" value={a.total ? `${a.rates.interviewed}%` : "—"} icon={CalendarClock} />
+        <StatTile label="Offers Accepted" value={a.offersSent ? `${a.rates.offersAccepted}%` : "—"} icon={BadgeCheck} />
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
         <KpiCard label="Screening rate" value={`${a.rates.screening}%`} hint="screened ÷ applied" />
         <KpiCard label="Shortlisting" value={`${a.rates.shortlisting}%`} hint="shortlisted ÷ applied" />
         <KpiCard label="Interview conv." value={`${a.rates.interview}%`} hint="interviewed ÷ shortlisted" />
         <KpiCard label="Offer conv." value={`${a.rates.offer}%`} hint="offered ÷ interviewed" />
         <KpiCard label="Hiring conv." value={`${a.rates.hiring}%`} hint="hired ÷ offered" tone="success" />
-        <KpiCard label="Avg time to hire" value={a.avgTimeToHire != null ? `${a.avgTimeToHire} d` : "—"} />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card><CardHeader><CardTitle>Recruitment funnel</CardTitle></CardHeader><CardContent><FunnelViz data={a.funnelChart} /></CardContent></Card>
-        <Card><CardHeader><CardTitle>Applications by date</CardTitle></CardHeader><CardContent><TrendChart data={a.byDate} series={[{ key: "count", label: "Applications" }]} height={280} /></CardContent></Card>
+        <Card><CardHeader><CardTitle>Hiring funnel</CardTitle></CardHeader><CardContent><FunnelViz data={a.funnelChart} /></CardContent></Card>
+        <Card><CardHeader><CardTitle>Applications by week</CardTitle></CardHeader><CardContent><BarsChart data={a.byWeek.map((w) => ({ name: w.week, count: w.count }))} series={[{ key: "count", label: "Applications" }]} height={280} /></CardContent></Card>
+        <Card><CardHeader><CardTitle>Performance insights</CardTitle><CardDescription>For the dates selected above.</CardDescription></CardHeader><CardContent><InsightList items={performanceInsights(a)} empty="Insights appear once there are at least 5 applications in this period." /></CardContent></Card>
+        <Card><CardHeader><CardTitle>Hiring bottleneck insights</CardTitle><CardDescription>Candidates past your recruitment SLAs today.</CardDescription></CardHeader><CardContent><InsightList items={bottleneckInsights(list)} empty="No candidate is past your recruitment SLAs." /></CardContent></Card>
         <Card><CardHeader><CardTitle>Candidate sources</CardTitle></CardHeader><CardContent><DonutChart data={a.sources} /></CardContent></Card>
         <Card><CardHeader><CardTitle>Current stage distribution</CardTitle></CardHeader><CardContent><BarsChart data={a.currentStages} series={[{ key: "value", label: "Candidates" }]} horizontal height={300} /></CardContent></Card>
       </div>

@@ -76,7 +76,7 @@ async function main() {
     studentPending: { email: "pending@student.dev", paths: ["/student", "/student/jobs", "/student/drives", "/student/settings"] },
     company: {
       email: "hr@nimbus.dev",
-      paths: ["/company", "/company/jobs", "/company/jobs/new", `/company/jobs/${job.id}`, `/company/jobs/${job.id}/edit`, `/company/jobs/${job.id}/analytics`, "/company/candidates", "/company/candidates?view=table", `/company/candidates/${app.id}`, "/company/interviews", "/company/offers", "/company/drives", "/company/events", "/company/analytics", "/company/profile", "/company/team", "/company/settings", "/company/support", "/company/offers/templates", `/company/jobs/${job.id}/preview`],
+      paths: ["/company", "/company/jobs", "/company/jobs/new", `/company/jobs/${job.id}`, `/company/jobs/${job.id}/edit`, `/company/jobs/${job.id}/analytics`, "/company/candidates", "/company/candidates?view=board", "/company/candidates?skill=React", `/company/candidates/${app.id}`, `/company/candidates/${app.id}?tab=history`, "/company/bottlenecks", "/company/tasks", "/company/tasks?when=overdue", "/company/talent", "/company/talent?saved=1", `/company/talent/${priya.studentProfile!.id}`, "/company/interviews", "/company/interviews?when=week", "/company/interviews?when=feedback", "/company/interviews?when=completed", "/company/interviews?when=all", "/company/jobs?status=CLOSING_SOON&q=eng", "/company/drives?tab=colleges", "/company/offers", "/company/drives", "/company/events", "/company/analytics", "/company/profile", "/company/team", "/company/settings", "/company/support", "/company/templates?tab=offers", `/company/jobs/${job.id}/preview`],
     },
     college: {
       email: "placements@atu.dev",
@@ -101,6 +101,7 @@ async function main() {
     { email: "admin@logixa.dev", path: `/admin/companies/${atu.id}`, to: `/admin/colleges/${atu.id}` },
     { email: "priya@student.dev", path: "/admin", to: "/student" },
     { email: "priya@student.dev", path: "/company", to: "/student" },
+    { email: "hr@nimbus.dev", path: "/company/offers/templates", to: "/company/templates?tab=offers" },
     { email: "hr@nimbus.dev", path: "/college", to: "/company" },
   ];
   for (const [name, p] of Object.entries(portals)) {

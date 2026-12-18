@@ -1,9 +1,9 @@
 import type { OrgMemberRole, OrgType } from "@prisma/client";
 import { ForbiddenError, UnauthorizedError } from "../errors";
 import type { Actor } from "./actor";
-import { isAdminRole, ORG_ADMIN_ROLES, RECRUITER_ROLES, PLACEMENT_ROLES, EVALUATOR_ROLES, COLLEGE_STAFF_ROLES } from "../permissions";
+import { isAdminRole, ORG_ADMIN_ROLES, RECRUITER_ROLES, HR_APPROVER_ROLES, PLACEMENT_ROLES, EVALUATOR_ROLES, COLLEGE_STAFF_ROLES } from "../permissions";
 
-export { ORG_ADMIN_ROLES, RECRUITER_ROLES, PLACEMENT_ROLES, EVALUATOR_ROLES, COLLEGE_STAFF_ROLES };
+export { ORG_ADMIN_ROLES, RECRUITER_ROLES, HR_APPROVER_ROLES, PLACEMENT_ROLES, EVALUATOR_ROLES, COLLEGE_STAFF_ROLES };
 
 export function requireActor(actor: Actor | null | undefined): Actor {
   if (!actor) throw new UnauthorizedError();

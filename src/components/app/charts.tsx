@@ -46,17 +46,13 @@ export function BarsChart({ data, xKey = "name", series, height = 260, horizonta
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} layout={horizontal ? "vertical" : "horizontal"} margin={{ left: horizontal ? 10 : -20, right: 8, top: 8 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={!!horizontal} horizontal={!horizontal} stroke="hsl(220 20% 91%)" />
-        {horizontal ? (
-          <>
-            <XAxis type="number" allowDecimals={false} tick={axis} tickLine={false} axisLine={false} />
-            <YAxis type="category" dataKey={xKey} tick={axis} tickLine={false} axisLine={false} width={110} />
-          </>
-        ) : (
-          <>
-            <XAxis dataKey={xKey} tick={axis} tickLine={false} axisLine={false} interval={0} />
-            <YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} />
-          </>
-        )}
+        {/* The axes must be direct children: Recharts doesn't find them inside a fragment. */}
+        {horizontal
+          ? <XAxis type="number" allowDecimals={false} tick={axis} tickLine={false} axisLine={false} />
+          : <XAxis dataKey={xKey} tick={axis} tickLine={false} axisLine={false} interval={data.length > 8 ? "preserveStartEnd" : 0} />}
+        {horizontal
+          ? <YAxis type="category" dataKey={xKey} tick={axis} tickLine={false} axisLine={false} width={110} />
+          : <YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} />}
         <Tooltip {...tooltip} />
         {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />}
         {series.map((s, i) => <Bar key={s.key} dataKey={s.key} name={s.label} fill={PALETTE[i]} radius={horizontal ? [0, 10, 10, 0] : [10, 10, 10, 10]} maxBarSize={34} />)}

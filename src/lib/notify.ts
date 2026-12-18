@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "./db";
 import { env } from "./env";
 import { emailLayout, escapeHtml, sendEmail } from "./email";
+import { notificationKind } from "./notification-prefs";
 
 type NotifyInput = {
   userIds: string[];
@@ -18,8 +19,16 @@ type NotifyInput = {
  * business data; email failures are recorded in EmailOutbox rather than swallowed.
  */
 export async function notify({ userIds, type, title, body, link, email = true }: NotifyInput) {
-  const ids = [...new Set(userIds.filter(Boolean))];
+  let ids = [...new Set(userIds.filter(Boolean))];
   if (!ids.length) return;
+  // Team members who turned this kind of notification off (Settings → Notifications) don't get it.
+  const kind = notificationKind(type);
+  if (kind) {
+    const muted = await db.orgMember.findMany({ where: { userId: { in: ids }, mutedNotifications: { has: kind } }, select: { userId: true } });
+    const off = new Set(muted.map((m) => m.userId));
+    ids = ids.filter((id) => !off.has(id));
+    if (!ids.length) return;
+  }
   await db.notification.createMany({ data: ids.map((userId) => ({ userId, type, title, body, link })) });
   if (!email) return;
   const users = await db.user.findMany({ where: { id: { in: ids }, status: { not: "SUSPENDED" } }, select: { email: true } });

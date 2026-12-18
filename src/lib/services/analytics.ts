@@ -13,10 +13,11 @@ import { resumeSkills } from "./resume-ats";
 import { listDrivesForStudent } from "./drives";
 import { listSavedJobs } from "./saved-jobs";
 import { skillKey } from "./job-match";
-import { delayedCandidates, healthApplications, scorecardsDueWhere } from "./recruitment-pace";
-import { recruitmentHealth, severity } from "../recruitment-health";
+import { getRecruitmentSla, healthApplications, scorecardsDueWhere } from "./recruitment-pace";
+import { healthAdvice, recruitmentHealth } from "../recruitment-health";
+import { bottlenecks as detectBottlenecks } from "./bottlenecks";
+import { taskCounts } from "./tasks";
 import { periodStart, TREND_RANGES, type TrendRangeKey } from "../periods";
-import { positionOf, stageName } from "../pipeline";
 
 export type Range = { from?: Date; to?: Date };
 export function parseRange(sp: { from?: string; to?: string }, defaultDays = 30): Required<Range> {
@@ -34,6 +35,15 @@ function dailySeries<T extends { date: Date }>(rows: T[], range: Required<Range>
     if (bucket) bucket[keyFn(r)] = (bucket[keyFn(r)] ?? 0) + 1;
   }
   return [...map.entries()].map(([d, v]) => ({ date: format(new Date(d), "dd MMM"), ...v }));
+}
+
+/** How many dates fall in each week (Monday to Sunday) of the range, labelled by the Monday. */
+function weeklySeries(dates: Date[], range: Required<Range>) {
+  if (range.to < range.from) return [];
+  const key = (d: Date) => format(startOfWeek(d, { weekStartsOn: 1 }), "yyyy-MM-dd");
+  const map = new Map(eachWeekOfInterval({ start: range.from, end: range.to }, { weekStartsOn: 1 }).map((d) => [key(d), 0]));
+  for (const d of dates) if (map.has(key(d))) map.set(key(d), map.get(key(d))! + 1);
+  return [...map].map(([d, count]) => ({ week: format(new Date(`${d}T00:00:00`), "dd MMM"), count }));
 }
 
 /**
@@ -178,7 +188,7 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
   const since = periodStart(range, now);
   // The period just before this one, equally long, to compare the score with.
   const before = since && new Date(+since - (+now - +since));
-  const [settings, published, expired, apps, interviewCount, upcoming, offersSent, draftOffers, scorecards, delayed, health, recommended] = await Promise.all([
+  const [settings, published, expired, apps, interviewCount, upcoming, offersSent, draftOffers, scorecards, found, health, recommended, sla, tasks] = await Promise.all([
     getStageSettings(orgId),
     db.job.count({ where: { orgId, status: "PUBLISHED" } }),
     // MongoDB/Prisma: lt also matches null, so jobs without a deadline must be excluded explicitly
@@ -192,9 +202,11 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
     db.offer.count({ where: { application: where, sentAt: since ? { gte: since } : { not: null } } }),
     db.offer.count({ where: { application: where, status: "DRAFT" } }),
     db.interview.count({ where: scorecardsDueWhere(orgId, now) }),
-    delayedCandidates(orgId, now),
+    detectBottlenecks(orgId, now),
     healthApplications(orgId, before),
     recommendedCandidates(orgId),
+    getRecruitmentSla(orgId),
+    taskCounts(orgId, now),
   ]);
   const received = apps.filter((a) => !since || a.appliedAt >= since);
   // Moved into a stage the company added after the first one: someone has looked at it.
@@ -204,13 +216,8 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
   const groups = PIPELINE_GROUPS.map((g) => ({ ...g, name: g.name ?? settings.labels[g.stages[0]!], value: apps.filter((a) => g.stages.includes(a.stage)).length }));
   const inProgress = groups.reduce((n, g) => n + g.value, 0);
 
-  const stuck = new Map<string, { name: string; href: string; overdue: number; daysLate: number; limitDays: number }>();
-  for (const d of delayed) {
-    const key = positionOf(d);
-    const row = stuck.get(key) ?? { name: stageName(settings, d), href: `/company/candidates?stage=${encodeURIComponent(key)}&delayed=1`, overdue: 0, daysLate: 0, limitDays: d.limitDays };
-    stuck.set(key, { ...row, overdue: row.overdue + 1, daysLate: Math.max(row.daysLate, d.daysLate) });
-  }
-  const score = recruitmentHealth(health, since, now);
+  const score = recruitmentHealth(health, since, now, sla);
+  const previous = before ? recruitmentHealth(health, before, since, sla) : null;
   return {
     activeJobs: published - expired,
     total: received.length,
@@ -218,13 +225,18 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
     shortlisted: received.filter((a) => a.stage === "SHORTLISTED").length,
     interviews: interviewCount,
     offersSent,
-    /** `previous` is null for all time, and when there was nothing to score in the period before. */
-    health: { ...score, previous: before ? recruitmentHealth(health, before, since).score : null },
-    bottlenecks: [...stuck.values()].map((r) => ({ ...r, severity: severity(r.overdue, r.daysLate, r.limitDays) })).sort((a, b) => b.overdue - a.overdue || b.daysLate - a.daysLate),
+    /**
+     * `previous` is null for all time, and when there was nothing to score in the period before;
+     * `previousParts` are the indicators then, to compare each one.
+     */
+    health: { ...score, previous: previous?.score ?? null, previousParts: previous?.parts ?? null, ...healthAdvice(score.parts) },
+    /** The five bottleneck kinds, as of now, without their candidate lists. */
+    bottlenecks: found.list.map(({ rows: _rows, ...b }) => b),
     inProgress,
     // A stage the company turned off is left out once it is empty.
     pipeline: groups.filter((g) => g.value || g.stages.some((s) => settings.enabled.includes(s))).map((g) => ({ name: g.name, value: g.value, href: g.href, percent: pct(g.value, inProgress, 0) })),
-    actions: { review: waiting.length, reviewJobs: new Set(waiting.map((a) => a.jobId)).size, scorecards, draftOffers },
+    actions: { review: waiting.length, reviewJobs: new Set(waiting.map((a) => a.jobId)).size, scorecards, draftOffers, overdue: found.list.reduce((n, b) => n + b.overdue, 0) },
+    tasks,
     recommended,
     upcoming,
   };
@@ -294,7 +306,7 @@ export async function recruitmentAnalytics(actor: Actor | null, opts: { jobId?: 
   const where: Prisma.ApplicationWhereInput = { job: { orgId, ...(opts.jobId ? { id: opts.jobId } : {}) }, appliedAt: { gte: opts.range.from, lte: opts.range.to } };
   const apps = await db.application.findMany({
     where,
-    select: { id: true, appliedAt: true, hiredAt: true, source: true, stage: true, history: { select: { toStage: true, changedById: true } }, interviews: { select: { createdById: true } } },
+    select: { id: true, appliedAt: true, hiredAt: true, source: true, stage: true, offer: { select: { sentAt: true, status: true } }, history: { select: { toStage: true, changedById: true } }, interviews: { select: { createdById: true } } },
   });
   const reached = (k: keyof typeof REACHED) => apps.filter((a) => a.stage === "HIRED" || a.history.some((h) => REACHED[k]!.includes(h.toStage))).length;
   const total = apps.length;
@@ -303,6 +315,8 @@ export async function recruitmentAnalytics(actor: Actor | null, opts: { jobId?: 
     selected: reached("selected"), offered: reached("offered"), hired: reached("hired"),
   };
   const hiredApps = apps.filter((a) => a.hiredAt);
+  const sentOffers = apps.filter((a) => a.offer?.sentAt);
+  const acceptedOffers = sentOffers.filter((a) => a.offer!.status === "ACCEPTED" || a.stage === "HIRED");
   const avgTimeToHire = hiredApps.length ? Math.round(hiredApps.reduce((s, a) => s + differenceInCalendarDays(a.hiredAt!, a.appliedAt), 0) / hiredApps.length) : null;
 
   const actorIds = new Set<string>();
@@ -320,7 +334,7 @@ export async function recruitmentAnalytics(actor: Actor | null, opts: { jobId?: 
     funnel,
     funnelChart: [
       { name: "Applied", value: funnel.applied }, { name: "Screened", value: funnel.screening }, { name: "Shortlisted", value: funnel.shortlisted },
-      { name: "Interviewed", value: funnel.interviewed }, { name: "Selected", value: funnel.selected }, { name: "Offered", value: funnel.offered }, { name: "Hired", value: funnel.hired },
+      { name: "Interviewed", value: funnel.interviewed }, { name: "Selected", value: funnel.selected }, { name: "Offers Sent", value: funnel.offered }, { name: "Hired", value: funnel.hired },
     ],
     rates: {
       screening: pct(funnel.screening, total),
@@ -329,9 +343,14 @@ export async function recruitmentAnalytics(actor: Actor | null, opts: { jobId?: 
       offer: pct(funnel.offered, funnel.interviewed),
       hiring: pct(funnel.hired, funnel.offered),
       overall: pct(funnel.hired, total),
+      /** Interviewed ÷ applied, and offers accepted ÷ offers sent (the headline figures). */
+      interviewed: pct(funnel.interviewed, total),
+      offersAccepted: pct(acceptedOffers.length, sentOffers.length),
     },
+    offersSent: sentOffers.length,
+    offersAccepted: acceptedOffers.length,
     avgTimeToHire,
-    byDate: dailySeries(apps.map((a) => ({ date: a.appliedAt })), opts.range),
+    byWeek: weeklySeries(apps.map((a) => a.appliedAt), opts.range),
     sources: Object.entries(apps.reduce<Record<string, number>>((m, a) => ((m[a.source] = (m[a.source] ?? 0) + 1), m), {})).map(([name, value]) => ({ name: name.replace("_", " ").toLowerCase(), value })),
     currentStages: Object.entries(apps.reduce<Record<string, number>>((m, a) => ((m[labels[a.stage]] = (m[labels[a.stage]] ?? 0) + 1), m), {})).map(([name, value]) => ({ name, value })),
     recruiterPerformance,

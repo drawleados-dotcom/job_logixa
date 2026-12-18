@@ -20,6 +20,7 @@ import { assertPolicyAllowsApplication, policyFor } from "./placement-policy";
 import { humanize } from "../utils";
 import { periodStart } from "../periods";
 import { delayedCandidates } from "./recruitment-pace";
+import { skillKey } from "./job-match";
 
 export const ATS_PAGE_SIZE = 25;
 
@@ -326,7 +327,7 @@ export async function deleteCandidateNote(actor: Actor | null, noteId: string) {
 
 // ───────── Queries ─────────
 
-export type PipelineFilter = { jobId?: string; q?: string; stage?: string; assigned?: string; tag?: string; driveId?: string; source?: string; minRating?: string; /** A dashboard period (lib/periods.ts): applied since it began. */ applied?: string; /** "1": only candidates past their stage's time limit. */ delayed?: string; page?: number };
+export type PipelineFilter = { jobId?: string; q?: string; stage?: string; assigned?: string; tag?: string; driveId?: string; source?: string; minRating?: string; /** A dashboard period (lib/periods.ts): applied since it began. */ applied?: string; /** "1": only candidates past their stage's time limit. */ delayed?: string; /** Candidates who list this skill, however it is spelled. */ skill?: string; page?: number };
 
 /**
  * The candidates a filter selects. A built-in stage lists only candidates in that stage itself, not in
@@ -344,7 +345,12 @@ async function pipelineWhere(orgId: string, actorId: string, f: Omit<PipelineFil
     studentIds = students.map((x) => x.id);
   }
   const since = periodStart(f.applied);
+  const skill = f.skill?.trim() ? skillKey(f.skill.trim()) : null;
+  const skilled = skill
+    ? (await db.application.findMany({ where: { job: { orgId } }, select: { studentId: true, student: { select: { skills: true } } } })).filter((a) => a.student.skills.some((s) => skillKey(s) === skill)).map((a) => a.studentId)
+    : null;
   return {
+    ...(skilled ? { studentId: { in: [...new Set(skilled)] } } : {}),
     job: { orgId, ...(f.jobId ? { id: f.jobId } : {}) },
     ...(f.stage ? (f.stage.startsWith("custom:") ? { customStage: f.stage.slice(7) } : { stage: f.stage as ApplicationStage, AND: [notCustom] }) : {}),
     ...(f.assigned === "me" ? { assignedToId: actorId } : f.assigned === "none" ? { assignedToId: null } : f.assigned ? { assignedToId: f.assigned } : {}),
@@ -374,9 +380,9 @@ export async function pipelineStageCounts(actor: Actor | null, f: PipelineFilter
   return counts;
 }
 
-export async function listPipeline(actor: Actor | null, f: PipelineFilter, opts: { all?: boolean } = {}) {
+export async function listPipeline(actor: Actor | null, f: PipelineFilter, opts: { all?: boolean; /** Only these stages, with the company's own stages after them (the board). */ stages?: ApplicationStage[] } = {}) {
   const { orgId } = requireOrg(actor, "COMPANY");
-  const where = await pipelineWhere(orgId, actor!.id, f);
+  const where: Prisma.ApplicationWhereInput = { ...(await pipelineWhere(orgId, actor!.id, f)), ...(opts.stages ? { stage: { in: opts.stages } } : {}) };
   const page = f.page ?? 1;
   const [items, total] = await Promise.all([
     db.application.findMany({

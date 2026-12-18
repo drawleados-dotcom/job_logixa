@@ -11,9 +11,11 @@ import type { OrgMemberRole, UserRole } from "@prisma/client";
 // ── Organization member role groups (used by requireOrg guards) ──
 export const ORG_ADMIN_ROLES: OrgMemberRole[] = ["OWNER", "ADMIN"];
 /** Employer roles that post jobs, move candidates, schedule interviews and issue offers. */
-export const RECRUITER_ROLES: OrgMemberRole[] = ["OWNER", "ADMIN", "RECRUITER"];
+export const RECRUITER_ROLES: OrgMemberRole[] = ["OWNER", "ADMIN", "HR_MANAGER", "RECRUITER"];
+/** Employer roles that approve offers, receive escalations and set recruitment SLAs. */
+export const HR_APPROVER_ROLES: OrgMemberRole[] = ["OWNER", "ADMIN", "HR_MANAGER"];
 /** Employer roles that may evaluate candidates (rating, notes, interview feedback). */
-export const EVALUATOR_ROLES: OrgMemberRole[] = ["OWNER", "ADMIN", "RECRUITER", "INTERVIEWER"];
+export const EVALUATOR_ROLES: OrgMemberRole[] = ["OWNER", "ADMIN", "HR_MANAGER", "RECRUITER", "INTERVIEWER"];
 /** College roles that coordinate drives, verify students and confirm placements. */
 export const PLACEMENT_ROLES: OrgMemberRole[] = ["OWNER", "ADMIN", "PLACEMENT_OFFICER"];
 /** All college staff (faculty may maintain student records). */
@@ -25,14 +27,15 @@ export const isAdminRole = (role: UserRole | undefined | null) => !!role && ADMI
 
 export type Principal =
   | "STUDENT"
-  | "EMPLOYER_ADMIN" | "RECRUITER" | "INTERVIEWER"
+  | "EMPLOYER_ADMIN" | "HR_MANAGER" | "RECRUITER" | "INTERVIEWER"
   | "COLLEGE_ADMIN" | "PLACEMENT_OFFICER" | "FACULTY"
   | "PLATFORM_ADMIN" | "SUPER_ADMIN";
 
 export const PRINCIPAL_LABEL: Record<Principal, string> = {
   STUDENT: "Student",
-  EMPLOYER_ADMIN: "Employer Admin",
-  RECRUITER: "Recruiter / HR",
+  EMPLOYER_ADMIN: "Company Administrator",
+  HR_MANAGER: "HR Manager",
+  RECRUITER: "Recruiter",
   INTERVIEWER: "Interviewer",
   COLLEGE_ADMIN: "College Admin",
   PLACEMENT_OFFICER: "Placement Officer",
@@ -43,7 +46,7 @@ export const PRINCIPAL_LABEL: Record<Principal, string> = {
 
 export function principalOf(role: UserRole, memberRole?: OrgMemberRole | null): Principal {
   if (role === "STUDENT" || role === "SUPER_ADMIN" || role === "PLATFORM_ADMIN") return role;
-  if (role === "COMPANY") return memberRole === "INTERVIEWER" ? "INTERVIEWER" : memberRole === "RECRUITER" ? "RECRUITER" : "EMPLOYER_ADMIN";
+  if (role === "COMPANY") return memberRole === "INTERVIEWER" ? "INTERVIEWER" : memberRole === "RECRUITER" ? "RECRUITER" : memberRole === "HR_MANAGER" ? "HR_MANAGER" : "EMPLOYER_ADMIN";
   return memberRole === "PLACEMENT_OFFICER" ? "PLACEMENT_OFFICER" : memberRole === "FACULTY" ? "FACULTY" : "COLLEGE_ADMIN";
 }
 
@@ -62,12 +65,12 @@ export const SCOPE_NOTE: Record<Scope, string> = {
 type Grant = Partial<Record<Action, Scope | true>>;
 export type Capability = { key: string; label: string; grants: Partial<Record<Principal, Grant>> };
 
-const EMPLOYER_RECRUITING: Principal[] = ["EMPLOYER_ADMIN", "RECRUITER"];
+const EMPLOYER_RECRUITING: Principal[] = ["EMPLOYER_ADMIN", "HR_MANAGER", "RECRUITER"];
 const COLLEGE_PLACEMENT: Principal[] = ["COLLEGE_ADMIN", "PLACEMENT_OFFICER"];
 const each = (ps: Principal[], g: Grant) => Object.fromEntries(ps.map((p) => [p, g])) as Partial<Record<Principal, Grant>>;
 
 export const MATRIX: Capability[] = [
-  { key: "profile", label: "Own profile & account", grants: each(["STUDENT", "EMPLOYER_ADMIN", "RECRUITER", "INTERVIEWER", "COLLEGE_ADMIN", "PLACEMENT_OFFICER", "FACULTY", "PLATFORM_ADMIN", "SUPER_ADMIN"], { view: "own", edit: "own" }) },
+  { key: "profile", label: "Own profile & account", grants: each(["STUDENT", "EMPLOYER_ADMIN", "HR_MANAGER", "RECRUITER", "INTERVIEWER", "COLLEGE_ADMIN", "PLACEMENT_OFFICER", "FACULTY", "PLATFORM_ADMIN", "SUPER_ADMIN"], { view: "own", edit: "own" }) },
   {
     key: "application", label: "Job applications",
     grants: {
@@ -122,8 +125,25 @@ export const MATRIX: Capability[] = [
     key: "offerTemplate", label: "Offer letter templates",
     grants: {
       EMPLOYER_ADMIN: { view: "org", create: "org", edit: "org", approve: "org", delete: "org" },
+      HR_MANAGER: { view: "org", create: "org", edit: "org", approve: "org" },
       RECRUITER: { view: "org", create: "org", edit: "org" },
     },
+  },
+  {
+    key: "tasks", label: "Recruitment tasks (Action Center)",
+    grants: {
+      ...each(EMPLOYER_RECRUITING, { view: "org", create: "org", edit: "org" }),
+      EMPLOYER_ADMIN: { view: "org", create: "org", edit: "org", delete: "org" },
+      INTERVIEWER: { view: "org", edit: "own" }, // their own tasks' status
+    },
+  },
+  {
+    key: "talent", label: "Talent discovery & saved candidates",
+    grants: { ...each(EMPLOYER_RECRUITING, { view: "org", create: "org", delete: "org" }) },
+  },
+  {
+    key: "recruitmentSla", label: "Recruitment SLAs & escalations",
+    grants: { EMPLOYER_ADMIN: { view: "org", edit: "org", approve: "org" }, HR_MANAGER: { view: "org", edit: "org", approve: "org" }, RECRUITER: { view: "org" }, INTERVIEWER: { view: "org" } },
   },
   {
     key: "studentRecords", label: "Student records & academic verification",
@@ -160,7 +180,7 @@ export const MATRIX: Capability[] = [
     key: "team", label: "Team members & org roles",
     grants: {
       EMPLOYER_ADMIN: { view: "org", create: "org", edit: "org", delete: "org" },
-      RECRUITER: { view: "org" }, INTERVIEWER: { view: "org" },
+      HR_MANAGER: { view: "org" }, RECRUITER: { view: "org" }, INTERVIEWER: { view: "org" },
       COLLEGE_ADMIN: { view: "org", create: "org", edit: "org", delete: "org" },
       PLACEMENT_OFFICER: { view: "org" }, FACULTY: { view: "org" },
       PLATFORM_ADMIN: { view: "oversight" },
@@ -189,16 +209,24 @@ export const MATRIX: Capability[] = [
   {
     key: "support", label: "Support tickets & contact messages",
     grants: {
-      ...each(["STUDENT", "EMPLOYER_ADMIN", "RECRUITER", "INTERVIEWER", "COLLEGE_ADMIN", "PLACEMENT_OFFICER", "FACULTY"], { view: "own", create: "own" }),
+      ...each(["STUDENT", "EMPLOYER_ADMIN", "HR_MANAGER", "RECRUITER", "INTERVIEWER", "COLLEGE_ADMIN", "PLACEMENT_OFFICER", "FACULTY"], { view: "own", create: "own" }),
       PLATFORM_ADMIN: { view: true, edit: true },
       SUPER_ADMIN: { view: true, edit: true },
     },
   },
-  { key: "audit", label: "Audit logs", grants: { PLATFORM_ADMIN: { view: true }, SUPER_ADMIN: { view: true } } },
-  { key: "subscriptions", label: "Subscriptions & billing", grants: { SUPER_ADMIN: { view: true, edit: true } } },
+  { key: "audit", label: "Audit logs", grants: { EMPLOYER_ADMIN: { view: "org" }, PLATFORM_ADMIN: { view: true }, SUPER_ADMIN: { view: true } } },
+  { key: "subscriptions", label: "Subscriptions & billing", grants: { EMPLOYER_ADMIN: { view: "org" }, SUPER_ADMIN: { view: true, edit: true } } },
   { key: "settings", label: "Platform settings, master data & admin roles", grants: { PLATFORM_ADMIN: { view: true }, SUPER_ADMIN: { view: true, edit: true, create: true, delete: true } } },
 ];
 
 export function can(principal: Principal, capability: string, action: Action): Scope | true | undefined {
   return MATRIX.find((c) => c.key === capability)?.grants[principal]?.[action];
 }
+
+/** The employer roles as Settings → Roles & Permissions lists them, with who holds each one. */
+export const EMPLOYER_PRINCIPALS: { principal: Principal; roles: OrgMemberRole[]; summary: string }[] = [
+  { principal: "EMPLOYER_ADMIN", roles: ["OWNER", "ADMIN"], summary: "Full access: company profile, team, billing, settings and every recruitment action." },
+  { principal: "HR_MANAGER", roles: ["HR_MANAGER"], summary: "Runs recruitment: jobs, candidates, interviews and offers, plus offer approvals, escalations and SLAs." },
+  { principal: "RECRUITER", roles: ["RECRUITER"], summary: "Posts jobs, screens and moves candidates, schedules interviews and drafts offers." },
+  { principal: "INTERVIEWER", roles: ["INTERVIEWER"], summary: "Sees candidates and interviews, rates candidates and submits interview feedback." },
+];

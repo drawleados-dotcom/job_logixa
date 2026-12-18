@@ -17,6 +17,7 @@ import { cn, formatDate, humanize, initials } from "@/lib/utils";
 import { SaveJobButton } from "../save-button";
 import { ApplyDialog } from "./apply-dialog";
 import { JobSections } from "@/components/app/job-sections";
+import { CompanyStory } from "@/components/app/company-story";
 import { companyTile, pay } from "@/components/site/job-card";
 import { atsJobInput, scoreResume } from "@/lib/services/resume-ats";
 import { scoreLabel, skillsMatch } from "@/lib/ats/score";
@@ -29,10 +30,11 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   let data;
   try { data = await getJobForStudent(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { job, eligibility, student } = data;
-  const [resumes, documents, logo] = await Promise.all([
+  const [resumes, documents, logo, banner] = await Promise.all([
     db.resume.findMany({ where: { studentId: actor!.studentId! }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, isDefault: true } }),
     db.studentDocument.findMany({ where: { studentId: actor!.studentId! }, orderBy: { createdAt: "desc" }, select: { id: true, kind: true, name: true } }),
     assetUrl(job.org.logoKey),
+    assetUrl(job.org.bannerKey),
   ]);
   const last = job.applications[0];
   const active = last && !["WITHDRAWN", "REJECTED"].includes(last.stage);
@@ -141,11 +143,14 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             </TabsContent>
             <TabsContent value="company">
               <Card><CardContent className="space-y-4 p-6 text-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {banner && <img src={banner} alt="" className="aspect-[4/1] w-full rounded-2xl object-cover" />}
                 <div className="flex items-center gap-3">
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/[0.07] text-primary"><Building2 className="h-5 w-5" /></span>
                   <div><div className="font-display text-lg font-semibold">{job.org.name}</div><p className="text-muted-foreground">{[job.org.industry, job.org.companySize && `${job.org.companySize} employees`, job.org.city].filter(Boolean).join(" · ")}</p></div>
                 </div>
                 {job.org.description && <p className="whitespace-pre-line text-[15px] leading-relaxed">{job.org.description}</p>}
+                <CompanyStory org={job.org} />
                 {job.org.website && <a href={job.org.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-medium text-brand-teal hover:underline">{job.org.website} <ExternalLink className="h-3.5 w-3.5" /></a>}
               </CardContent></Card>
             </TabsContent>

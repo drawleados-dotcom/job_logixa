@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
+import { RECRUITER_ROLES } from "@/lib/permissions";
 import { listPipeline, pipelineStageCounts, ATS_PAGE_SIZE } from "@/lib/services/applications";
 import { PageHeader, FilterBar, FilterInput, FilterSelect, Pagination, pageParam, EmptyState } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
@@ -10,15 +11,22 @@ import { orderedStages } from "@/lib/pipeline";
 import { TREND_RANGES } from "@/lib/periods";
 import { CandidateTable } from "./table";
 import { StageTabs } from "./stage-tabs";
-import { Download, Users } from "lucide-react";
+import { PipelineBoard } from "./board";
+import { BOARD_COLUMNS } from "./board-columns";
+import { StatTile } from "@/components/app/employer-dashboard";
+import { cn } from "@/lib/utils";
+import { Download, FilePlus2, Hourglass, KanbanSquare, List, Star, Users } from "lucide-react";
 
 export default async function CandidatesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const actor = await getActor();
-  const f = { jobId: sp.jobId, q: sp.q, stage: sp.stage, assigned: sp.assigned, driveId: sp.driveId, source: sp.source, minRating: sp.minRating, applied: sp.applied, delayed: sp.delayed, page: pageParam(sp.page) };
-  const [res, counts, jobs, members, drives, stages, templates] = await Promise.all([
-    listPipeline(actor, f),
+  const f = { jobId: sp.jobId, q: sp.q, stage: sp.stage, assigned: sp.assigned, driveId: sp.driveId, source: sp.source, minRating: sp.minRating, applied: sp.applied, delayed: sp.delayed, skill: sp.skill, page: pageParam(sp.page) };
+  const board = sp.view === "board";
+  const [res, counts, totals, recent, jobs, members, drives, stages, templates] = await Promise.all([
+    board ? listPipeline(actor, { ...f, stage: undefined }, { all: true, stages: BOARD_COLUMNS.flatMap((c) => c.stages) }) : listPipeline(actor, f),
     pipelineStageCounts(actor, f),
+    pipelineStageCounts(actor, {}),
+    pipelineStageCounts(actor, { applied: "7d" }),
     db.job.findMany({ where: { orgId: actor!.org!.id }, select: { id: true, title: true, status: true }, orderBy: { createdAt: "desc" } }),
     db.orgMember.findMany({ where: { orgId: actor!.org!.id }, include: { user: { select: { id: true, name: true } } } }),
     db.driveCompany.findMany({ where: { companyId: actor!.org!.id, status: "ACCEPTED" }, include: { drive: { select: { id: true, title: true } } } }),
@@ -37,14 +45,34 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
     return `/company/candidates${qs ? `?${qs}` : ""}`;
   };
   const current = sp.stage ?? "";
+  const viewHref = (view: "list" | "board") => {
+    const params = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["page", "view", "stage", "tag"].includes(k)) as [string, string][]);
+    if (view === "board") params.set("view", "board");
+    const qs = params.toString();
+    return `/company/candidates${qs ? `?${qs}` : ""}`;
+  };
+  const view = (id: "list" | "board", label: string, Icon: typeof List) => (
+    <Link href={viewHref(id)} aria-current={board === (id === "board") ? "page" : undefined} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium", board === (id === "board") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><Icon aria-hidden="true" className="h-4 w-4" />{label}</Link>
+  );
+  // A column counts everyone in its stages, the company's own stages after them included.
+  const columnCounts = Object.fromEntries(BOARD_COLUMNS.map((c) => [c.key, orderedStages(stages).filter((s) => c.stages.includes(s.stage)).reduce((n, s) => n + (counts[s.id] ?? 0), 0)]));
+  const plain = !Object.entries(sp).some(([k, v]) => v && !["view", "page"].includes(k));
   return (
     <>
       <PageHeader title="Candidates" description="Your recruitment pipeline across all jobs."
-        actions={<Button asChild variant="outline"><a href={`/api/export/applications${sp.jobId ? `?jobId=${sp.jobId}` : ""}`}><Download /> CSV</a></Button>} />
+        actions={<><nav aria-label="View" className="flex gap-1 rounded-full border bg-card p-1">{view("list", "List", List)}{view("board", "Board", KanbanSquare)}</nav><Button asChild variant="outline"><a href={`/api/export/applications${sp.jobId ? `?jobId=${sp.jobId}` : ""}`}><Download /> CSV</a></Button></>} />
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatTile label="All Applications" value={totals.all ?? 0} icon={Users} href="/company/candidates" active={plain && !board} />
+        <StatTile label="New, last 7 days" value={recent.all ?? 0} icon={FilePlus2} href="/company/candidates?applied=7d" active={sp.applied === "7d" && !sp.stage} />
+        <StatTile label="Shortlisted" value={totals.SHORTLISTED ?? 0} icon={Star} href="/company/candidates?stage=SHORTLISTED" active={sp.stage === "SHORTLISTED"} />
+        <StatTile label="Awaiting Review" value={totals.NEW ?? 0} icon={Hourglass} href="/company/candidates?stage=NEW" active={sp.stage === "NEW"} />
+      </div>
       <FilterBar action="/company/candidates" className="mb-4">
-        {sp.stage && <input type="hidden" name="stage" value={sp.stage} />}
+        {board && <input type="hidden" name="view" value="board" />}
         <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Name, email, skill, job" className="sm:min-w-[200px]" />
         <FilterSelect label="Job" name="jobId" defaultValue={sp.jobId} options={jobs.map((j) => ({ value: j.id, label: `${j.title}${j.status !== "PUBLISHED" ? ` (${j.status.toLowerCase()})` : ""}` }))} />
+        <FilterInput label="Skill" name="skill" defaultValue={sp.skill} placeholder="React" />
+        {!board && <FilterSelect label="Status" name="stage" defaultValue={sp.stage} options={tabs.filter((t) => t.id).map((t) => ({ value: t.id, label: t.label }))} />}
         <FilterSelect label="Assigned to" name="assigned" defaultValue={sp.assigned} options={[{ value: "me", label: "Me" }, { value: "none", label: "Unassigned" }, ...members.map((m) => ({ value: m.userId, label: m.user.name }))]} />
         <FilterSelect label="Source" name="source" defaultValue={sp.source} options={[{ value: "DIRECT", label: "Direct" }, { value: "CAMPUS_DRIVE", label: "Campus drive" }, { value: "COLLEGE_SHARE", label: "College share" }]} />
         {drives.length > 0 && <FilterSelect label="Drive" name="driveId" defaultValue={sp.driveId} options={drives.map((d) => ({ value: d.drive.id, label: d.drive.title }))} />}
@@ -53,12 +81,14 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         <FilterSelect label="Waiting" name="delayed" defaultValue={sp.delayed} options={[{ value: "1", label: "Delayed in stage" }]} />
       </FilterBar>
 
-      <StageTabs tabs={tabs.map((t) => ({ ...t, href: tabHref(t.id) }))} current={current} />
+      {!board && <StageTabs tabs={tabs.map((t) => ({ ...t, href: tabHref(t.id) }))} current={current} />}
 
-      {res.total === 0 ? <EmptyState icon={Users} title="No candidates found" description={sp.stage ? "No one is in this stage with these filters." : "Publish a job or relax your filters."} /> : (
-        <CandidateTable items={items} stages={stages} templates={templates} companyName={actor!.org!.name} />
+      {board ? (
+        <PipelineBoard items={items} counts={columnCounts} canMove={RECRUITER_ROLES.includes(actor!.memberRole!)} listHref={viewHref("list")} stages={stages} templates={templates} companyName={actor!.org!.name} />
+      ) : res.total === 0 ? <EmptyState icon={Users} title="No candidates found" description={sp.stage ? "No one is in this stage with these filters." : "Publish a job or relax your filters."} /> : (
+        <CandidateTable items={items} canRecruit={RECRUITER_ROLES.includes(actor!.memberRole!)} stages={stages} templates={templates} companyName={actor!.org!.name} />
       )}
-      {res.total > 0 && <Pagination page={res.page} pageSize={ATS_PAGE_SIZE} total={res.total} searchParams={sp} basePath="/company/candidates" />}
+      {!board && res.total > 0 && <Pagination page={res.page} pageSize={ATS_PAGE_SIZE} total={res.total} searchParams={sp} basePath="/company/candidates" />}
     </>
   );
 }

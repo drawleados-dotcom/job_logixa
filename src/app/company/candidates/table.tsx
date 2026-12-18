@@ -15,9 +15,10 @@ import { Table, THead, TBody, TR, TH, TD, Avatar } from "@/components/ui/misc";
 import { StatusBadge } from "@/components/app/page";
 import { formatDate } from "@/lib/utils";
 import { CandidateQuickView, type PipelineItem } from "./quick-view";
+import { RowActions } from "./row-actions";
 
 /** The candidates list. A click on a row opens a summary of the candidate with Move to stage; the full profile opens from there. */
-export function CandidateTable({ items, stages, templates, companyName }: { items: PipelineItem[]; stages: StageSettings; templates: Record<StageMessageKind, StageTemplate>; companyName: string }) {
+export function CandidateTable({ items, canRecruit, stages, templates, companyName }: { items: PipelineItem[]; canRecruit: boolean; stages: StageSettings; templates: Record<StageMessageKind, StageTemplate>; companyName: string }) {
   const [sel, setSel] = React.useState<string[]>([]);
   const [openId, setOpenId] = React.useState<string | null>(null);
   const open = items.find((i) => i.id === openId) ?? null;
@@ -56,7 +57,7 @@ export function CandidateTable({ items, stages, templates, companyName }: { item
       </div>
       <ul className="divide-y divide-border/70 lg:hidden">
         {items.map((a) => (
-          <li key={a.id} className="flex gap-3 p-4">
+          <li key={a.id} className="flex flex-wrap gap-3 p-4 sm:flex-nowrap">
             <input type="checkbox" className="mt-2 shrink-0" checked={sel.includes(a.id)} onChange={() => setSel((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))} aria-label={`Select ${a.student.user.name}`} />
             <button type="button" onClick={() => setOpenId(a.id)} aria-label={`${a.student.user.name}, ${a.job.title}: show details`} className="min-w-0 flex-1 text-left">
               <div className="flex items-start justify-between gap-2">
@@ -65,15 +66,16 @@ export function CandidateTable({ items, stages, templates, companyName }: { item
               </div>
               <p className="mt-1 truncate text-sm">{a.job.title}</p>
               <p className="truncate text-xs text-muted-foreground">{[a.student.college?.name, a.student.cgpa ? `CGPA ${Number(a.student.cgpa).toFixed(2)}` : null, a.rating ? "★".repeat(a.rating) : null].filter(Boolean).join(" · ") || "—"}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{a.assignedTo?.name ? `${a.assignedTo.name} · ` : ""}Updated {formatDate(a.stageChangedAt)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{a.assignedTo?.name ? `${a.assignedTo.name} · ` : ""}Applied {formatDate(a.appliedAt)}</p>
             </button>
+            <RowActions item={a} stages={stages} templates={templates} companyName={companyName} canRecruit={canRecruit} onReview={() => setOpenId(a.id)} />
           </li>
         ))}
       </ul>
       <Table className="max-lg:hidden">
         <THead><TR>
           <TH className="w-8"><input type="checkbox" checked={all} onChange={() => setSel(all ? [] : items.map((i) => i.id))} aria-label="Select all" /></TH>
-          <TH>Candidate</TH><TH>Job</TH><TH>Stage</TH><TH>College</TH><TH>CGPA</TH><TH>Rating</TH><TH>Assigned</TH><TH>Updated</TH>
+          <TH>Candidate</TH><TH>Job</TH><TH>Stage</TH><TH>College</TH><TH>CGPA</TH><TH>Rating</TH><TH>Assigned</TH><TH>Applied</TH><TH><span className="sr-only">Actions</span></TH>
         </TR></THead>
         <TBody>
           {items.map((a) => (
@@ -83,11 +85,12 @@ export function CandidateTable({ items, stages, templates, companyName }: { item
               <TD><span className="flex items-center gap-2 font-medium"><Avatar name={a.student.user.name} className="h-7 w-7 text-[10px]" />{a.student.user.name}</span></TD>
               <TD>{a.job.title}</TD>
               <TD><StatusBadge status={a.stage} label={stageName(stages, a)} /></TD>
-              <TD className="max-w-[160px] truncate">{a.student.college?.name ?? "—"}</TD>
+              <TD className="max-w-[130px] truncate" title={a.student.college?.name}>{a.student.college?.name ?? "—"}</TD>
               <TD>{a.student.cgpa ? Number(a.student.cgpa).toFixed(2) : "—"}</TD>
-              <TD>{a.rating ? "★".repeat(a.rating) : "—"}</TD>
+              <TD className="whitespace-nowrap">{a.rating ? `★ ${a.rating}` : "—"}</TD>
               <TD>{a.assignedTo?.name ?? "—"}</TD>
-              <TD className="text-muted-foreground">{formatDate(a.stageChangedAt)}</TD>
+              <TD className="whitespace-nowrap">{formatDate(a.appliedAt)}<div className="text-xs text-muted-foreground">Moved {formatDate(a.stageChangedAt, "dd MMM")}</div></TD>
+              <TD><RowActions item={a} stages={stages} templates={templates} companyName={companyName} canRecruit={canRecruit} onReview={() => setOpenId(a.id)} /></TD>
             </TR>
           ))}
         </TBody>

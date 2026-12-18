@@ -13,14 +13,23 @@ import { CollegeProfileForm } from "@/components/forms/college-profile-form";
 import { formatDate } from "@/lib/utils";
 
 export async function OrgProfilePage({ actor }: { actor: Actor }) {
+  const org = await db.organization.findUniqueOrThrow({ where: { id: actor.org!.id }, select: { type: true, status: true, statusReason: true } });
+  return (
+    <>
+      <PageHeader title={org.type === "COMPANY" ? "Company profile" : "Institution profile"} description={<span className="flex items-center gap-2">Verification: <StatusBadge status={org.status} />{org.statusReason && <span className="text-xs">({org.statusReason})</span>}</span>} />
+      <OrgProfileContent actor={actor} />
+    </>
+  );
+}
+
+/** The profile form, logo and verification documents (the profile page, and Settings → Company Details). */
+export async function OrgProfileContent({ actor }: { actor: Actor }) {
   const org = await db.organization.findUniqueOrThrow({ where: { id: actor.org!.id }, include: { documents: { orderBy: { createdAt: "desc" } } } });
   const [logo, docs] = await Promise.all([assetUrl(org.logoKey), Promise.all(org.documents.map(async (d) => ({ ...d, url: await privateUrl(d.fileKey, d.name) })))]);
   const isAdmin = ["OWNER", "ADMIN"].includes(actor.memberRole!);
   return (
-    <>
-      <PageHeader title={org.type === "COMPANY" ? "Company profile" : "Institution profile"} description={<span className="flex items-center gap-2">Verification: <StatusBadge status={org.status} />{org.statusReason && <span className="text-xs">({org.statusReason})</span>}</span>} />
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2"><CardContent className="pt-5">{isAdmin ? (org.type === "COMPANY" ? <CompanyProfileForm org={org} /> : <CollegeProfileForm org={org} />) : <p className="text-sm text-muted-foreground">Only owners and admins can edit the profile.</p>}</CardContent></Card>
+        <Card className="lg:col-span-2"><CardContent className="pt-5">{isAdmin ? (org.type === "COMPANY" ? <CompanyProfileForm key={org.description} org={org} /> : <CollegeProfileForm org={org} />) : <p className="text-sm text-muted-foreground">Only owners and admins can edit the profile.</p>}</CardContent></Card>
         <div className="space-y-6">
           <Card><CardHeader><CardTitle>Logo</CardTitle></CardHeader><CardContent className="space-y-3">
             <Avatar name={org.name} src={logo} className="h-20 w-20 rounded-xl text-xl" />
@@ -33,6 +42,5 @@ export async function OrgProfilePage({ actor }: { actor: Actor }) {
           </CardContent></Card>
         </div>
       </div>
-    </>
   );
 }

@@ -393,7 +393,7 @@ const publicAt = (slug: string) => ({ portfolioSlug: slug, portfolioPublished: t
 
 /** The public profile (/p/…). Only what the student is told is public: no email, phone, date of birth, gender, address or applications. */
 /** What the public profile shows: the student's work, not their contact details, marks or documents. */
-const PUBLIC_PROFILE = {
+export const PUBLIC_PROFILE = {
   portfolioSlug: true, headline: true, bio: true, city: true, degree: true, branch: true, collegeName: true, collegeLinkStatus: true,
   skills: true, skillDetails: true, codingProfiles: true, githubUrl: true, linkedinUrl: true, websiteUrl: true,
   user: { select: { name: true, avatarKey: true } },

@@ -4,7 +4,7 @@ import { getActor } from "@/lib/auth/current";
 import { listOfferTemplates } from "@/lib/services/hiring";
 import { getStageSettings } from "@/lib/services/pipeline";
 import { getStageTemplates } from "@/lib/services/stage-messages";
-import { ORG_ADMIN_ROLES, RECRUITER_ROLES } from "@/lib/permissions";
+import { HR_APPROVER_ROLES, ORG_ADMIN_ROLES, RECRUITER_ROLES } from "@/lib/permissions";
 import { STAGE_MESSAGES } from "@/lib/stage-messages";
 import { PageHeader, EmptyState, StatusBadge } from "@/components/app/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,7 +49,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
       </nav>
       {tab === "messages" && <StageMessages orgId={orgId} canEdit={canRecruit} />}
       {tab === "stages" && <HiringStages orgId={orgId} isOwner={role === "OWNER"} />}
-      {tab === "offers" && <OfferLetters isAdmin={ORG_ADMIN_ROLES.includes(role)} canEdit={canRecruit} />}
+      {tab === "offers" && <OfferLetters isAdmin={HR_APPROVER_ROLES.includes(role)} canDelete={ORG_ADMIN_ROLES.includes(role)} canEdit={canRecruit} />}
     </>
   );
 }
@@ -115,7 +115,7 @@ async function HiringStages({ orgId, isOwner }: { orgId: string; isOwner: boolea
   );
 }
 
-async function OfferLetters({ isAdmin, canEdit }: { isAdmin: boolean; canEdit: boolean }) {
+async function OfferLetters({ isAdmin, canDelete, canEdit }: { isAdmin: boolean; canDelete: boolean; canEdit: boolean }) {
   const templates = await listOfferTemplates(await getActor());
   return (
     <>
@@ -140,7 +140,7 @@ async function OfferLetters({ isAdmin, canEdit }: { isAdmin: boolean; canEdit: b
                 <div className="flex flex-wrap gap-2">
                   {canEdit && <TemplateDialog template={{ id: t.id, name: t.name, title: t.title, body: t.body }} />}
                   {isAdmin && !t.approved && <ActionButton size="sm" action={approveOfferTemplateAction.bind(null, t.id)}>Approve</ActionButton>}
-                  {isAdmin && <ActionButton size="sm" variant="ghost" className="text-destructive" confirm="Delete this template?" action={deleteOfferTemplateAction.bind(null, t.id)}>Delete</ActionButton>}
+                  {canDelete && <ActionButton size="sm" variant="ghost" className="text-destructive" confirm="Delete this template?" action={deleteOfferTemplateAction.bind(null, t.id)}>Delete</ActionButton>}
                 </div>
               </CardContent>
             </Card>

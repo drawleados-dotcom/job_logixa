@@ -9,7 +9,7 @@ import { PIPELINE, RESCHEDULE_REQUEST_CUTOFF_HOURS, ROUND_LABEL, ROUND_TO_STAGE 
 import { getStageSettings } from "./pipeline";
 import { formatDateTime, formatInTz, formatMoney } from "../utils";
 import { feedbackSchema, interviewSchema, offerSchema, offerTemplateSchema, outcomeSchema, rescheduleRequestSchema, rescheduleSchema, type InterviewInput, type OfferInput, type OfferTemplateInput } from "../validation/hiring";
-import { ORG_ADMIN_ROLES } from "../permissions";
+import { HR_APPROVER_ROLES, ORG_ADMIN_ROLES } from "../permissions";
 import { assertPolicyAllowsOfferAcceptance } from "./placement-policy";
 import { generateOfferLetterPdf } from "../pdf";
 import { randomToken } from "../crypto";
@@ -408,8 +408,8 @@ export async function listOfferTemplates(actor: Actor | null) {
 export async function upsertOfferTemplate(actor: Actor | null, id: string | null, input: OfferTemplateInput) {
   const { orgId, memberRole } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
   const v = offerTemplateSchema.parse(input);
-  const approver = ORG_ADMIN_ROLES.includes(memberRole);
-  // Templates created or edited by an org admin are approved; a recruiter's edits need re-approval.
+  const approver = HR_APPROVER_ROLES.includes(memberRole);
+  // Templates created or edited by an org admin or HR manager are approved; a recruiter's edits need re-approval.
   const approval = approver ? { approved: true, approvedById: actor!.id, approvedAt: new Date() } : { approved: false, approvedById: null, approvedAt: null };
   if (id) {
     const r = await db.offerTemplate.updateMany({ where: { id, orgId }, data: { ...v, ...approval } });
@@ -422,7 +422,7 @@ export async function upsertOfferTemplate(actor: Actor | null, id: string | null
 }
 
 export async function approveOfferTemplate(actor: Actor | null, id: string) {
-  const { orgId } = requireOrg(actor, "COMPANY", { roles: ORG_ADMIN_ROLES });
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: HR_APPROVER_ROLES });
   const r = await db.offerTemplate.updateMany({ where: { id, orgId }, data: { approved: true, approvedById: actor!.id, approvedAt: new Date() } });
   if (!r.count) throw new NotFoundError("Template");
 }

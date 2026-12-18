@@ -393,7 +393,7 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
   const job = await db.job.findFirst({
     where: { id: jobId, OR: [marketplaceWhere(student), { driveId: { not: null }, status: "PUBLISHED", drive: { registrations: { some: { studentId } } } }] },
     include: {
-      org: { select: { name: true, logoKey: true, website: true, industry: true, companySize: true, description: true, city: true } },
+      org: { select: { name: true, logoKey: true, bannerKey: true, website: true, industry: true, companySize: true, description: true, city: true, mission: true, culture: true, employeeStories: true, internshipPrograms: true } },
       questions: { orderBy: { sortOrder: "asc" } },
       drive: { select: { id: true, title: true } },
       savedBy: { where: { studentId } },

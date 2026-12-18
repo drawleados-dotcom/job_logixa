@@ -236,7 +236,7 @@ export async function deleteOrganizations(actor: Actor | null, orgIds: string[],
 
 export async function setMemberRoleAsAdmin(actor: Actor | null, memberId: string, role: string) {
   const admin = requireSuperAdmin(actor);
-  const parsed = z.enum(["OWNER", "ADMIN", "RECRUITER", "INTERVIEWER", "PLACEMENT_OFFICER", "FACULTY"]).parse(role);
+  const parsed = z.enum(["OWNER", "ADMIN", "HR_MANAGER", "RECRUITER", "INTERVIEWER", "PLACEMENT_OFFICER", "FACULTY"]).parse(role);
   const m = await db.orgMember.findUnique({ where: { id: memberId } });
   if (!m) throw new NotFoundError("Member");
   await db.orgMember.update({ where: { id: memberId }, data: { role: parsed } });
@@ -252,7 +252,7 @@ export async function moderateJob(actor: Actor | null, jobId: string, status: Mo
     await tx.job.update({ where: { id: jobId }, data: { moderationStatus: status, moderationNote: note ?? null, ...(status === "REMOVED" && job.status === "PUBLISHED" ? { status: "PAUSED" } : {}) } });
     await audit({ actorId: admin.id, orgId: job.orgId, action: `job.moderation_${status.toLowerCase()}`, entityType: "Job", entityId: jobId, meta: { note: note ?? null } }, tx);
   });
-  if (status !== "APPROVED") await notify({ userIds: await orgMemberIds(job.orgId, ["OWNER", "ADMIN", "RECRUITER"]), type: "job.moderation", title: `Job ${status === "REMOVED" ? "removed" : "flagged"}: ${job.title}`, body: note, link: `/company/jobs/${jobId}` });
+  if (status !== "APPROVED") await notify({ userIds: await orgMemberIds(job.orgId, ["OWNER", "ADMIN", "HR_MANAGER", "RECRUITER"]), type: "job.moderation", title: `Job ${status === "REMOVED" ? "removed" : "flagged"}: ${job.title}`, body: note, link: `/company/jobs/${jobId}` });
 }
 
 export async function updateSubscription(actor: Actor | null, orgId: string, input: { plan: SubscriptionPlan; status: SubscriptionStatus; seats: number; renewsAt?: Date | null; notes?: string }) {
@@ -305,7 +305,7 @@ export async function reviewJob(actor: Actor | null, jobId: string, approve: boo
     await audit({ actorId: admin.id, orgId: job.orgId, action: approve ? "job.approved" : "job.returned", entityType: "Job", entityId: jobId, meta: { note: note ?? null }, ip }, tx);
   });
   await notify({
-    userIds: await orgMemberIds(job.orgId, ["OWNER", "ADMIN", "RECRUITER"]),
+    userIds: await orgMemberIds(job.orgId, ["OWNER", "ADMIN", "HR_MANAGER", "RECRUITER"]),
     type: approve ? "job.approved" : "job.returned",
     title: approve ? `Job approved and live: ${job.title}` : `Changes requested: ${job.title}`,
     body: approve ? "Your job is now visible to candidates." : note,

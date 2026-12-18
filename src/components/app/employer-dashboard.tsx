@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, Check, FileText, Handshake, Minus, type LucideIcon } from "lucide-react";
+import { AlarmClock, ArrowDown, ArrowRight, ArrowUp, CalendarDays, Check, FileText, Handshake, Minus, TriangleAlert, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { HEALTH_BANDS, healthBand } from "@/lib/recruitment-health";
+import { HEALTH_BANDS, healthBand, indicatorTone, type HealthPart } from "@/lib/recruitment-health";
+import { SEVERITY_TONE } from "@/lib/bottlenecks";
 import type { companyDashboard } from "@/lib/services/analytics";
 import { cn } from "@/lib/utils";
 
@@ -37,31 +38,47 @@ function Panel({ title, note, action, className, children }: { title: string; no
   );
 }
 
-export function StatTile({ label, value, icon, href }: { label: string; value: number; icon: LucideIcon; href: string }) {
-  return (
-    <Link href={href} className="block h-full rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <Card className="flex h-full items-start gap-3 p-4 transition-shadow hover:shadow-lg">
-        <IconTile icon={icon} />
-        <div className="flex min-w-0 flex-1 flex-col self-stretch">
-          <div className="text-[13px] font-medium leading-tight text-muted-foreground">{label}</div>
-          <div className="mt-auto pt-1.5 font-display text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums">{value.toLocaleString("en-IN")}</div>
-        </div>
-      </Card>
-    </Link>
+/** A figure: small icon and label on one line, the number centred below. With `href` the whole tile is a link. */
+export function StatTile({ label, value, icon: Icon, href, active }: { label: string; value: React.ReactNode; icon: LucideIcon; href?: string; /** The list below is filtered to this figure. */ active?: boolean }) {
+  const tile = (
+    <Card className={cn("flex h-full flex-col gap-3 p-4", href && "transition-shadow hover:shadow-lg", active && "ring-2 ring-primary/40")}>
+      <div className="flex min-h-9 items-center gap-2">
+        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/[0.12] text-primary"><Icon className="h-4 w-4" /></span>
+        <span className="min-w-0 text-[13px] font-medium leading-tight text-muted-foreground">{label}</span>
+      </div>
+      <div className="mt-auto text-center font-display text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums">{typeof value === "number" ? value.toLocaleString("en-IN") : value}</div>
+    </Card>
   );
+  return href ? <Link href={href} aria-current={active ? "true" : undefined} className="block h-full rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{tile}</Link> : tile;
 }
 
 const RING = { success: "stroke-success", warning: "stroke-warning", destructive: "stroke-destructive" } as const;
 const HEALTH_COLOR = { success: "text-success", warning: "text-warning", destructive: "text-destructive" } as const;
+const BAR = { success: "bg-success", warning: "bg-warning", destructive: "bg-destructive" } as const;
+
+const IndicatorBar = ({ percent, label }: { percent: number | null; label: string }) => (
+  <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? undefined} aria-valuetext={percent == null ? "No data" : undefined} className="h-2 overflow-hidden rounded-full bg-foreground/[0.07]">
+    <div className={cn("h-full rounded-full", percent != null && BAR[indicatorTone(percent)])} style={{ width: `${percent ?? 0}%` }} />
+  </div>
+);
+
+/** An indicator's change since the previous period, in points; nothing when either period has no data. */
+function IndicatorTrend({ part, before }: { part: HealthPart; before?: HealthPart }) {
+  if (part.percent == null || before?.percent == null) return null;
+  const change = part.percent - before.percent;
+  return <span className={cn("text-xs font-medium", change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground")}>{change ? `${change > 0 ? "+" : "−"}${plural(Math.abs(change), "pt")}` : "No change"}</span>;
+}
 
 export function HealthPanel({ health, period }: { health: Data["health"]; period: string }) {
-  const { score, previous, parts } = health;
+  const { score, previous, parts, previousParts, recommendations, priorities } = health;
+  const before = (p: HealthPart) => previousParts?.find((x) => x.key === p.key);
   const band = score == null ? null : healthBand(score);
+  const noData = parts.filter((p) => p.percent == null).map((p) => p.label);
   const change = score == null || previous == null ? null : score - previous;
   const ChangeIcon = !change ? Minus : change > 0 ? ArrowUp : ArrowDown;
   return (
     <Panel title="Recruitment Health">
-      <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row">
+      <div className="flex flex-col items-center gap-6 sm:flex-row">
         <div className="relative h-40 w-40 shrink-0" role="img" aria-label={score == null ? "No score yet" : `Recruitment health ${score} out of 100`}>
           <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
             <circle cx="60" cy="60" r="52" fill="none" strokeWidth="13" className="stroke-foreground/[0.07]" />
@@ -73,10 +90,10 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
           </div>
         </div>
         <div className="flex flex-col items-center gap-2 sm:items-start sm:self-stretch sm:border-l sm:pl-6 sm:justify-center">
-          {band ? <Badge variant={band.tone} className="px-3 py-1 text-sm">{band.label}</Badge> : <p className="max-w-[15rem] text-center text-sm text-muted-foreground sm:text-left">Nothing to score for this period yet. The score builds as recruitment activity is recorded.</p>}
+          {band ? <Badge variant={band.tone} className="px-3 py-1 text-sm">{band.label}</Badge> : <p className="max-w-[15rem] text-center text-sm text-muted-foreground sm:text-left">{noData.length === parts.length ? "Nothing to score for this period yet. The score builds as recruitment activity is recorded." : `The score needs all five indicators. No data yet for ${noData.join(", ")}.`}</p>}
           {change != null && (
             <div>
-              <div className={cn("flex items-center justify-center gap-1 font-semibold sm:justify-start", change > 0 ? "text-primary" : change < 0 ? "text-destructive" : "text-muted-foreground")}>
+              <div className={cn("flex items-center justify-center gap-1 font-semibold sm:justify-start", change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground")}>
                 <ChangeIcon aria-hidden="true" className="h-4 w-4" />{change ? `${change > 0 ? "+" : "−"}${plural(Math.abs(change), "point")}` : "No change"}
               </div>
               <div className="text-xs text-muted-foreground">vs. previous {period} ({previous})</div>
@@ -84,7 +101,7 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
           )}
           <Dialog>
             <DialogTrigger className={linkClass}>View health report<ArrowRight aria-hidden="true" className="h-4 w-4" /></DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Recruitment health report</DialogTitle>
                 <DialogDescription>{score == null ? "There is no score for this period yet." : `${score} out of 100: Recruitment Health Score is calculated using the weighted indicators below.`}</DialogDescription>
@@ -95,13 +112,23 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
               <ul className="space-y-4">
                 {parts.map((p) => (
                   <li key={p.label}>
-                    <div className="flex items-baseline justify-between gap-3 text-sm"><span className="font-medium">{p.label}</span><span className="font-semibold tabular-nums">{p.percent == null ? "No data" : `${p.percent}%`} · Weight: {Math.round(p.weight * 100)}%</span></div>
-                    <div className="my-1.5 h-2 overflow-hidden rounded-full bg-foreground/[0.07]"><div className="h-full rounded-full bg-primary" style={{ width: `${p.percent ?? 0}%` }} /></div>
+                    <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm"><span className="font-medium">{p.label}</span><span className="flex items-baseline gap-2 font-semibold tabular-nums"><IndicatorTrend part={p} before={before(p)} /><span>{p.percent == null ? "No data" : `${p.percent}%`} · Weight: {Math.round(p.weight * 100)}%</span></span></div>
+                    <div className="mb-1.5"><IndicatorBar percent={p.percent} label={p.label} /></div>
                     <p className="text-xs text-muted-foreground">{p.hint}{p.total > 0 && ` · ${p.met} of ${p.total}`}</p>
                   </li>
                 ))}
                 <li className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total</span><span>100%</span></li>
               </ul>
+              {recommendations.length > 0 && (
+                <section className="space-y-3 border-t pt-4">
+                  <h3 className="text-sm font-semibold">Recommendations</h3>
+                  <ul className="space-y-3">
+                    {recommendations.map((r) => (
+                      <li key={r.key} className="text-sm"><span className={cn("font-medium", HEALTH_COLOR[r.tone])}>{r.label} · {r.percent}%</span><p className="text-muted-foreground">{r.recommendation}</p></li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               <ul className="space-y-2 border-t pt-4">
                 {HEALTH_BANDS.map((item) => (
                   <li key={item.label} className="flex gap-3 text-xs">
@@ -115,29 +142,51 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
           </Dialog>
         </div>
       </div>
+      <ul className="mt-5 space-y-3 border-t pt-4">
+        {parts.map((p) => (
+          <li key={p.key} title={p.hint}>
+            <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+              <span className="truncate font-medium">{p.label}</span>
+              <span className="flex shrink-0 items-baseline gap-2 tabular-nums"><IndicatorTrend part={p} before={before(p)} /><span className="font-semibold">{p.percent == null ? "No data" : `${p.percent}%`}</span></span>
+            </div>
+            <IndicatorBar percent={p.percent} label={p.label} />
+          </li>
+        ))}
+      </ul>
+      {priorities.length > 0 && (
+        <div className="mt-4 border-t pt-4">
+          <h3 className="mb-2 text-sm font-semibold">Priority actions</h3>
+          <ul className="space-y-2">
+            {priorities.map((r) => (
+              <li key={r.key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                <span className="flex items-center gap-2"><TriangleAlert aria-hidden="true" className={cn("h-4 w-4 shrink-0", HEALTH_COLOR[r.tone])} /><span>{r.label} is at {r.percent}%</span></span>
+                <MoreLink href={r.href}>{r.action}</MoreLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Panel>
   );
 }
 
 export function BottlenecksPanel({ rows }: { rows: Data["bottlenecks"] }) {
   return (
-    <Panel title="Hiring Bottlenecks" note="Candidates waiting longer than the stage allows">
-      {rows.length === 0 ? <Nothing>No one is waiting too long. Every candidate is within the time limit.</Nothing> : (
-        <>
-          <ul className="divide-y rounded-2xl border">
-            {rows.slice(0, 3).map((r) => (
-              <li key={r.href}>
-                <Link href={r.href} className="grid grid-cols-[minmax(0,1fr)_auto_5rem] items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-muted/60">
-                  <span className="min-w-0"><span className="block truncate font-medium">{r.name}</span><span className="block truncate text-xs text-muted-foreground">Limit {plural(r.limitDays, "day")}</span></span>
-                  <span className={cn("font-medium tabular-nums", r.severity === "Critical" ? "text-destructive" : "text-warning")}>{r.overdue} overdue</span>
-                  <Badge variant={r.severity === "Critical" ? "destructive" : "warning"} className="justify-self-end">{r.severity}</Badge>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-auto pt-4"><MoreLink href="/company/candidates?delayed=1">View delayed applications</MoreLink></div>
-        </>
-      )}
+    <Panel title="Hiring Bottlenecks" note="Active candidates past your recruitment SLA, by step">
+      <ul className="divide-y rounded-2xl border">
+        {rows.map((r) => (
+          <li key={r.kind}>
+            <Link href={`/company/bottlenecks#${r.kind}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-sm transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/60">
+              <span className="min-w-0">
+                <span className="block font-medium">{r.title.replace(" Bottleneck", "")}</span>
+                <span className="block text-xs text-muted-foreground">{r.active === 0 ? "No candidates at this step" : `${r.overdue} of ${r.active} overdue · ${r.rate}%`}</span>
+              </span>
+              <Badge variant={SEVERITY_TONE[r.severity]}>{r.severity}</Badge>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto pt-4"><MoreLink href="/company/bottlenecks">View bottleneck report</MoreLink></div>
     </Panel>
   );
 }
@@ -165,18 +214,27 @@ export function PipelinePanel({ rows, inProgress }: { rows: Data["pipeline"]; in
   );
 }
 
-export function ActionPanel({ actions: a }: { actions: Data["actions"] }) {
+export function ActionPanel({ actions: a, tasks: t }: { actions: Data["actions"]; tasks: Data["tasks"] }) {
   const rows = [
+    { n: t.overdue, icon: AlarmClock, title: `Finish ${plural(t.overdue, "overdue task")}`, text: "Past the deadline in the Action Center", button: "Open", href: "/company/tasks?when=overdue" },
     { n: a.review, icon: FileText, title: `Review ${plural(a.review, "application")}`, text: `Waiting for a first look in ${plural(a.reviewJobs, "job")}`, button: "Review", href: "/company/candidates?stage=NEW" },
     { n: a.scorecards, icon: CalendarDays, title: `Collect ${plural(a.scorecards, "interview scorecard")}`, text: "Interviews held, feedback pending", button: "Collect", href: "/company/interviews?when=feedback" },
     { n: a.draftOffers, icon: Handshake, title: `Approve ${plural(a.draftOffers, "offer")}`, text: "Drafts ready for a final check and release", button: "Approve", href: "/company/offers?status=DRAFT" },
   ].filter((r) => r.n > 0);
   return (
-    <Panel title="Action Center">
+    <Panel title="Action Center" action={<MoreLink href="/company/tasks">All tasks</MoreLink>}>
+      <dl className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {([["Overdue", t.overdue, "when=overdue", t.overdue ? "text-destructive" : ""], ["Due today", t.today, "when=today", t.today ? "text-warning" : ""], ["In progress", t.inProgress, "status=IN_PROGRESS", ""], ["Completed", t.completed, "status=COMPLETED", t.completed ? "text-success" : ""]] as const).map(([label, n, qs, tone]) => (
+          <div key={label} className="relative rounded-xl bg-muted/60 px-2 py-2.5 text-center transition-colors hover:bg-muted">
+            <dt className="text-xs text-muted-foreground"><Link href={`/company/tasks?${qs}`} className="after:absolute after:inset-0">{label}</Link></dt>
+            <dd className={cn("mt-1 text-lg font-semibold leading-none tabular-nums", tone)}>{n}</dd>
+          </div>
+        ))}
+      </dl>
       {rows.length === 0 ? <Nothing><Check aria-hidden="true" className="mr-1.5 h-4 w-4 text-primary" />Nothing is waiting for you.</Nothing> : (
         <ul className="divide-y">
           {rows.map((r) => (
-            <li key={r.button} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+            <li key={r.href} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
               <IconTile icon={r.icon} />
               <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{r.title}</div><div className="text-xs text-muted-foreground">{r.text}</div></div>
               <Button asChild size="sm" className="w-20"><Link href={r.href} aria-label={r.title}>{r.button}</Link></Button>

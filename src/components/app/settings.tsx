@@ -17,6 +17,9 @@ import { isAdminRole } from "@/lib/permissions";
 import { AccountForm, PasswordForm, PrivacyForm, RequisitionForm } from "./settings-forms";
 import { getRequisitionSettings, previewNextRequisitionId, requisitionYearOptions } from "@/lib/services/requisition";
 import { SettingsPanel, SettingsTabs } from "./settings-tabs";
+import { AuditSection, BillingSection, BrandingSection, loadCompanySettings, NotificationsSection, RolesSection, SlaSection } from "./company-settings";
+import { OrgProfileContent } from "./org-profile";
+import { TeamContent } from "./team";
 import { formatDateTime } from "@/lib/utils";
 import { enabledProviders, isOAuthProvider, type OAuthProvider } from "@/lib/auth/oauth";
 import { SignInMethods } from "./sign-in-methods";
@@ -35,7 +38,14 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
   const providers = enabledProviders();
   const connected = identities.filter((i): i is { provider: OAuthProvider; email: string | null } => isOAuthProvider(i.provider));
   const company = !!requisition;
-  const tabs = [{ value: "account", label: "Account" }, { value: "security", label: "Security" }, ...(company ? [{ value: "company", label: "Company" }] : [])];
+  const tabs = [{ value: "account", label: "Account" }, { value: "security", label: "Security" }, ];
+  const companyData = company ? await loadCompanySettings(actor) : null;
+  if (companyData) {
+    tabs.splice(1, 1,
+      { value: "company", label: "Company Details" }, { value: "team", label: "Team Members" }, { value: "roles", label: "Roles & Permissions" },
+      { value: "notifications", label: "Notifications" }, { value: "sla", label: "Recruitment SLAs" }, ...(companyData.isAdmin ? [{ value: "billing", label: "Billing & Plans" }] : []),
+      { value: "security", label: "Security & Audit" }, { value: "branding", label: "Profile & Branding" });
+  }
   const passwordCard = env.authProvider === "local" && <Card><CardHeader><CardTitle>{actor.hasPassword ? "Change password" : "Set a password"}</CardTitle></CardHeader><CardContent><PasswordForm hasPassword={actor.hasPassword} /></CardContent></Card>;
   // Administrators sign in with a password only (at /admin), so they have no social sign-in methods.
   const signInCard = env.authProvider === "local" && !isAdminRole(actor.role) && (providers.length > 0 || connected.length > 0) && (
@@ -85,15 +95,23 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
         <SettingsPanel value="security" className="grid items-start gap-6 lg:grid-cols-2">
           <div className="flex flex-col gap-6">{passwordCard}{signInCard}</div>
           <div className="flex flex-col gap-6">{twoFactorCard}{sessionsCard}</div>
+          {companyData?.isAdmin && <AuditSection data={companyData} />}
         </SettingsPanel>
 
         {/* Company: settings that apply to the whole company */}
-        {company && (
-          <SettingsPanel value="company" className="grid items-start gap-6 lg:grid-cols-5">
-            <Card id="requisition-id" className="lg:col-span-3"><CardHeader><CardTitle>Requisition ID</CardTitle><CardDescription>New jobs get an ID automatically, like {nextRequisitionId}.</CardDescription></CardHeader>
+        {companyData && requisition && (<>
+          <SettingsPanel value="company" className="space-y-6">
+            <OrgProfileContent actor={actor} />
+            <Card id="requisition-id" className="max-w-3xl"><CardHeader><CardTitle>Requisition ID</CardTitle><CardDescription>New jobs get an ID automatically, like {nextRequisitionId}.</CardDescription></CardHeader>
               <CardContent><RequisitionForm prefix={requisition.prefix} year={requisition.year} years={[...new Set([requisition.year, ...requisitionYearOptions()])].sort()} nextId={nextRequisitionId!} canEdit={actor.memberRole === "OWNER" || actor.memberRole === "ADMIN"} /></CardContent></Card>
           </SettingsPanel>
-        )}
+          <SettingsPanel value="team"><TeamContent actor={actor} /></SettingsPanel>
+          <SettingsPanel value="roles"><RolesSection data={companyData} /></SettingsPanel>
+          <SettingsPanel value="notifications"><NotificationsSection data={companyData} /></SettingsPanel>
+          <SettingsPanel value="sla"><SlaSection data={companyData} actor={actor} /></SettingsPanel>
+          {companyData.isAdmin && <SettingsPanel value="billing"><BillingSection data={companyData} /></SettingsPanel>}
+          <SettingsPanel value="branding"><BrandingSection data={companyData} /></SettingsPanel>
+        </>)}
       </SettingsTabs>
     </>
   );

@@ -89,7 +89,9 @@ export const PARTNERSHIP_STAGES: PartnershipStage[] = [
   "PROSPECT", "CONTACTED", "MEETING_SCHEDULED", "DISCUSSION", "MOU_PENDING", "ACTIVE_PARTNER", "INACTIVE",
 ];
 
-export const ORG_ROLES_COMPANY = ["OWNER", "ADMIN", "RECRUITER", "INTERVIEWER"] as const;
+export const ORG_ROLES_COMPANY = ["OWNER", "ADMIN", "HR_MANAGER", "RECRUITER", "INTERVIEWER"] as const;
+/** What a company's team roles are called on screen. */
+export const COMPANY_ROLE_LABEL: Record<string, string> = { OWNER: "Owner", ADMIN: "Company Administrator", HR_MANAGER: "HR Manager", RECRUITER: "Recruiter", INTERVIEWER: "Interviewer" };
 export const ORG_ROLES_COLLEGE = ["OWNER", "ADMIN", "PLACEMENT_OFFICER", "FACULTY"] as const;
 
 export const FILE_RULES = {

@@ -1,17 +1,27 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { ACTIVE_STAGES } from "../constants";
-import { LIMITED_STAGES, STAGE_LIMIT_DAYS, stageDue, type HealthApplication } from "../recruitment-health";
+import { LIMITED_STAGES, stageDue, type HealthApplication } from "../recruitment-health";
+import { businessDaysBetween, slaOf, stageSlaDays, type RecruitmentSla } from "../recruitment-sla";
 
-/** Candidates who have been in their stage longer than its time limit, with how many days late they are. */
-export async function delayedCandidates(orgId: string, now = new Date()) {
-  const apps = await db.application.findMany({
-    where: { job: { orgId }, stage: { in: LIMITED_STAGES } },
-    select: { id: true, stage: true, customStage: true, stageChangedAt: true, interviews: { select: { round: true, status: true, scheduledAt: true } } },
-  });
+/** The company's Recruitment SLAs (Settings → Recruitment SLAs), with the defaults for any it hasn't set. */
+export async function getRecruitmentSla(orgId: string): Promise<RecruitmentSla> {
+  const org = await db.organization.findUnique({ where: { id: orgId }, select: { recruitmentSla: true } });
+  return slaOf(org?.recruitmentSla);
+}
+
+/** Candidates who have been in their stage longer than its SLA, with how many business days late they are. */
+export async function delayedCandidates(orgId: string, now = new Date(), sla?: RecruitmentSla) {
+  const [limits, apps] = await Promise.all([
+    sla ?? getRecruitmentSla(orgId),
+    db.application.findMany({
+      where: { job: { orgId }, stage: { in: LIMITED_STAGES } },
+      select: { id: true, stage: true, customStage: true, stageChangedAt: true, interviews: { select: { round: true, status: true, scheduledAt: true } } },
+    }),
+  ]);
   return apps.flatMap((a) => {
-    const late = +now - +stageDue(a.stage, a.stageChangedAt, a.interviews)!;
-    return late > 0 ? [{ id: a.id, stage: a.stage, customStage: a.customStage, daysLate: Math.floor(late / 86_400_000), limitDays: STAGE_LIMIT_DAYS[a.stage]! }] : [];
+    const due = stageDue(a.stage, a.stageChangedAt, a.interviews, limits)!;
+    return +now > +due ? [{ id: a.id, stage: a.stage, customStage: a.customStage, daysLate: businessDaysBetween(due, now), limitDays: stageSlaDays(a.stage, limits)! }] : [];
   });
 }
 

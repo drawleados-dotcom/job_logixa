@@ -17,8 +17,9 @@ const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000)
 export const TIMEZONES = ["Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Europe/London", "Europe/Berlin", "America/New_York", "America/Los_Angeles", "Australia/Sydney", "UTC"];
 const MODES = [{ value: "ONLINE", label: "Online (video)" }, { value: "ONSITE", label: "In person (office)" }, { value: "CAMPUS", label: "Campus interview" }, { value: "PHONE", label: "Phone" }];
 
-export function ScheduleInterview({ applicationId, team, round = "ROUND_1", label = "Schedule interview", title = "Schedule interview" }: {
-  applicationId: string; team: Member[];
+export function ScheduleInterview({ applicationId, candidates, team, round = "ROUND_1", label = "Schedule interview", title = "Schedule interview" }: {
+  /** The candidate, or `candidates` to choose one in the form. */
+  applicationId?: string; candidates?: { value: string; label: string }[]; team: Member[];
   /** The round the form starts on, e.g. the one matching the candidate's stage. */
   round?: "ASSESSMENT" | "ROUND_1" | "ROUND_2" | "HR";
   label?: string;
@@ -26,7 +27,7 @@ export function ScheduleInterview({ applicationId, team, round = "ROUND_1", labe
 }) {
   const [open, setOpen] = React.useState(false);
   const { form, onSubmit, pending } = useActionForm(interviewSchema, scheduleInterviewAction, {
-    defaultValues: { applicationId, round, mode: "ONLINE", durationMinutes: 45, panelistIds: [], timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata" } as never,
+    defaultValues: { applicationId: applicationId ?? "", round, mode: "ONLINE", durationMinutes: 45, panelistIds: [], timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata" } as never,
     onSuccess: () => setOpen(false), reset: true,
   });
   const mode = form.watch("mode");
@@ -35,7 +36,8 @@ export function ScheduleInterview({ applicationId, team, round = "ROUND_1", labe
       <DialogTrigger asChild><Button size="sm"><CalendarPlus /> {label}</Button></DialogTrigger>
       <DialogContent wide>
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
-        <form onSubmit={(e) => { form.setValue("applicationId", applicationId); onSubmit(e); }} className="grid gap-3 sm:grid-cols-2" noValidate>
+        <form onSubmit={(e) => { if (applicationId) form.setValue("applicationId", applicationId); onSubmit(e); }} className="grid gap-3 sm:grid-cols-2" noValidate>
+          {candidates && <FSelect form={form} name="applicationId" label="Candidate" placeholder="Select a candidate" options={candidates} className="sm:col-span-2" required />}
           <FSelect form={form} name="round" label="Round" options={[{ value: "ASSESSMENT", label: "Assessment" }, { value: "ROUND_1", label: "Interview Round 1" }, { value: "ROUND_2", label: "Interview Round 2" }, { value: "HR", label: "HR Interview" }]} />
           <FInput form={form} name="scheduledAt" label="Date & time" type="datetime-local" min={local(new Date())} required />
           <FInput form={form} name="durationMinutes" label="Duration (minutes)" type="number" />
@@ -129,6 +131,7 @@ export function InterviewActions({ interview, appId, canRecruit, isPanelist }: {
       {canRecruit && started && !["CANCELLED", "NO_SHOW"].includes(interview.status) && <Outcome interview={interview} appId={appId} />}
       {interview.status === "SCHEDULED" && canRecruit && !started && <Reschedule interview={interview} appId={appId} />}
       {interview.status === "SCHEDULED" && canRecruit && <ActionButton size="sm" variant="outline" confirm={{ title: "Cancel this interview?", description: "The candidate will be notified.", input: { label: "Reason (shared with the candidate)", multiline: true }, confirmLabel: "Cancel interview" }} action={(reason) => interviewStatusAction(interview.id, "CANCELLED", appId, reason)}>Cancel</ActionButton>}
+      {interview.status === "SCHEDULED" && canRecruit && started && <ActionButton size="sm" variant="outline" action={() => interviewStatusAction(interview.id, "COMPLETED", appId)}>Mark completed</ActionButton>}
       {interview.status === "SCHEDULED" && canRecruit && started && <ActionButton size="sm" variant="outline" action={() => interviewStatusAction(interview.id, "NO_SHOW", appId)}>No-show</ActionButton>}
       {interview.status !== "CANCELLED" && started && (canRecruit || isPanelist) && <Feedback interview={interview} appId={appId} />}
     </div>

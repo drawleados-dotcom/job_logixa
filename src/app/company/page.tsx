@@ -30,7 +30,7 @@ export default async function CompanyDashboard({ searchParams }: { searchParams:
         <HealthPanel health={d.health} period={TREND_RANGES.find((r) => r.key === range)!.option.replace("Last ", "")} />
         <BottlenecksPanel rows={d.bottlenecks} />
         <PipelinePanel rows={d.pipeline} inProgress={d.inProgress} />
-        <ActionPanel actions={d.actions} />
+        <ActionPanel actions={d.actions} tasks={d.tasks} />
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-5">
         <RecommendedPanel candidates={d.recommended} className="xl:col-span-3" />

@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import type { InterviewStatus, InternshipStatus, StageMessageKind } from "@prisma/client";
+import type { InterviewStatus, InternshipStatus, StageMessageKind, TaskStatus } from "@prisma/client";
 import { run } from "@/lib/action";
 import { getActor } from "@/lib/auth/current";
 import { saveUpload } from "@/lib/storage";
@@ -17,6 +17,12 @@ import { updateStageSettings } from "@/lib/services/pipeline";
 import { resetStageTemplate, saveStageTemplate } from "@/lib/services/stage-messages";
 import type { PipelineStagesInput } from "@/lib/pipeline";
 import type { InterviewInput, OfferInput, OfferTemplateInput } from "@/lib/validation/hiring";
+import * as org from "@/lib/services/org";
+import * as tasks from "@/lib/services/tasks";
+import { escalateApproval, remindAssessment, remindEvaluators } from "@/lib/services/bottlenecks";
+import { saveCandidate } from "@/lib/services/talent";
+import type { TaskInput } from "@/lib/validation/task";
+import type { BrandingInput, RecruitmentSlaInput } from "@/lib/validation/org";
 
 const rp = (...p: string[]) => p.forEach((x) => revalidatePath(x));
 
@@ -165,6 +171,60 @@ export async function approveOfferTemplateAction(id: string) {
 }
 export async function deleteOfferTemplateAction(id: string) {
   return run(async () => { await hiring.deleteOfferTemplate(await getActor(), id); rp("/company/templates"); return true; }, "Template deleted");
+}
+
+// Hiring bottlenecks
+export async function remindAssessmentAction(applicationId: string) {
+  return run(async () => { await remindAssessment(await getActor(), applicationId); rp("/company/bottlenecks", "/company/inbox", `/company/candidates/${applicationId}`); return true; }, "Reminder sent to the candidate");
+}
+export async function remindEvaluatorsAction(interviewId: string) {
+  return run(async () => { await remindEvaluators(await getActor(), interviewId); return true; }, "Evaluators reminded");
+}
+export async function escalateApprovalAction(applicationId: string) {
+  return run(async () => { await escalateApproval(await getActor(), applicationId); rp(`/company/candidates/${applicationId}`); return true; }, "Escalated to your HR manager and administrators");
+}
+
+// Action Center
+export async function createTaskAction(values: TaskInput) {
+  return run(async () => { const t = await tasks.createTask(await getActor(), values); rp("/company/tasks", "/company"); return { id: t.id }; }, "Task assigned");
+}
+export async function setTaskStatusAction(id: string, status: TaskStatus) {
+  return run(async () => { await tasks.setTaskStatus(await getActor(), id, status); rp("/company/tasks", "/company"); return true; }, "Task updated");
+}
+export async function reassignTaskAction(id: string, assigneeId: string) {
+  return run(async () => { await tasks.reassignTask(await getActor(), id, assigneeId); rp("/company/tasks"); return true; }, "Task reassigned");
+}
+export async function deleteTaskAction(id: string) {
+  return run(async () => { await tasks.deleteTask(await getActor(), id); rp("/company/tasks", "/company"); return true; }, "Task deleted");
+}
+
+// Talent Discovery
+export async function saveCandidateAction(studentId: string, save: boolean) {
+  return run(async () => { await saveCandidate(await getActor(), studentId, save); rp("/company/talent", `/company/talent/${studentId}`); return true; }, save ? "Candidate saved" : "Removed from saved candidates");
+}
+
+// Settings
+export async function updateRecruitmentSlaAction(values: RecruitmentSlaInput) {
+  return run(async () => { await org.updateRecruitmentSla(await getActor(), values); revalidatePath("/company", "layout"); return true; }, "Recruitment SLAs saved");
+}
+export async function updateBrandingAction(values: BrandingInput) {
+  return run(async () => { await org.updateBranding(await getActor(), values); revalidatePath("/company", "layout"); return true; }, "Company branding saved");
+}
+export async function uploadOrgBannerAction(fd: FormData) {
+  return run(async () => {
+    const actor = await getActor();
+    org.assertCanBrand(actor); // before the file is stored
+    const f = await saveUpload(fd.get("file") as File, "image", `banners/${actor!.org!.id}`);
+    await org.setOrgBanner(actor, f.key);
+    rp("/company/settings");
+    return true;
+  }, "Banner updated");
+}
+export async function removeOrgBannerAction() {
+  return run(async () => { await org.setOrgBanner(await getActor(), null); rp("/company/settings"); return true; }, "Banner removed");
+}
+export async function updateNotificationPrefsAction(enabled: string[]) {
+  return run(async () => { await org.updateNotificationPrefs(await getActor(), { enabled }); rp("/company/settings"); return true; }, "Notification preferences saved");
 }
 
 export async function respondDriveAction(id: string, accept: boolean) {

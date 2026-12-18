@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { SLA_FIELDS, SLA_MAX, SLA_MIN, type SlaKey } from "../recruitment-sla";
+import { NOTIFICATION_KEYS, type NotificationKind } from "../notification-prefs";
 
 const optStr = (max = 300) => z.string().trim().max(max).optional().or(z.literal("").transform(() => undefined));
 const optUrl = z.string().trim().url("Enter a valid URL (https://…)").optional().or(z.literal("").transform(() => undefined));
@@ -49,8 +51,27 @@ export type CollegeProfileInput = z.infer<typeof collegeProfileSchema>;
 
 export const inviteMemberSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
-  role: z.enum(["ADMIN", "RECRUITER", "INTERVIEWER", "PLACEMENT_OFFICER", "FACULTY"]),
+  role: z.enum(["ADMIN", "HR_MANAGER", "RECRUITER", "INTERVIEWER", "PLACEMENT_OFFICER", "FACULTY"]),
 });
-export const memberRoleSchema = z.object({ memberId: z.string(), role: z.enum(["OWNER", "ADMIN", "RECRUITER", "INTERVIEWER", "PLACEMENT_OFFICER", "FACULTY"]) });
+export const memberRoleSchema = z.object({ memberId: z.string(), role: z.enum(["OWNER", "ADMIN", "HR_MANAGER", "RECRUITER", "INTERVIEWER", "PLACEMENT_OFFICER", "FACULTY"]) });
 export const ticketSchema = z.object({ subject: z.string().trim().min(4).max(150), body: z.string().trim().min(10).max(5000), priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM") });
+
+/** Settings → Recruitment SLAs: business days per step (lib/recruitment-sla.ts). */
+const slaDays = z.coerce.number({ invalid_type_error: "Enter a number of days" }).int("Whole days only").min(SLA_MIN, `At least ${SLA_MIN} day`).max(SLA_MAX, `At most ${SLA_MAX} days`);
+export const recruitmentSlaSchema = z.object(Object.fromEntries(SLA_FIELDS.map((f) => [f.key, slaDays])) as Record<SlaKey, typeof slaDays>);
+export type RecruitmentSlaInput = z.input<typeof recruitmentSlaSchema>;
+
+/** Settings → Company Profile & Branding: what students see about the company. */
+export const brandingSchema = z.object({
+  description: z.string().trim().min(20, "Describe the company in at least 20 characters").max(5000),
+  mission: optStr(3000),
+  culture: optStr(3000),
+  employeeStories: z.array(z.object({ name: z.string().trim().min(2, "Name is required").max(80), role: optStr(80), story: z.string().trim().min(10, "Write at least 10 characters").max(1000) })).max(6, "Up to 6 stories"),
+  internshipPrograms: z.array(z.object({ title: z.string().trim().min(2, "Title is required").max(120), duration: optStr(60), description: optStr(1000) })).max(6, "Up to 6 programs"),
+});
+export type BrandingInput = z.input<typeof brandingSchema>;
+
+/** Settings → Notifications: the kinds turned on (the rest are muted). */
+export const notificationPrefsSchema = z.object({ enabled: z.array(z.enum(NOTIFICATION_KEYS as [NotificationKind, ...NotificationKind[]])) });
+
 export { optStr, optUrl, optEmail };

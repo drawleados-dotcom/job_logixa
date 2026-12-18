@@ -9,7 +9,9 @@ import { hashPassword } from "../auth/password";
 import { requireOrg, ORG_ADMIN_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { ORG_ROLES_COLLEGE, ORG_ROLES_COMPANY } from "../constants";
-import { collegeProfileSchema, companyProfileSchema, inviteMemberSchema, memberRoleSchema, type CollegeProfileInput, type CompanyProfileInput } from "../validation/org";
+import { brandingSchema, collegeProfileSchema, companyProfileSchema, inviteMemberSchema, memberRoleSchema, notificationPrefsSchema, recruitmentSlaSchema, type BrandingInput, type CollegeProfileInput, type CompanyProfileInput, type RecruitmentSlaInput } from "../validation/org";
+import { HR_APPROVER_ROLES } from "../permissions";
+import { NOTIFICATION_KEYS } from "../notification-prefs";
 import { slugify } from "../utils";
 import { isAdminRole } from "../permissions";
 import { notify } from "../notify";
@@ -81,6 +83,45 @@ export async function deleteOrgDocument(actor: Actor | null, docId: string) {
   if (!doc) throw new NotFoundError("Document");
   await db.orgDocument.delete({ where: { id: doc.id } });
   await audit({ actorId: actor!.id, orgId, action: "org.document_deleted", entityType: "OrgDocument", entityId: doc.id });
+}
+
+export const assertCanBrand = (actor: Actor | null) => void requireOrg(actor, "COMPANY", { roles: ORG_ADMIN_ROLES });
+
+/** Settings → Company Profile & Branding: the banner students see above the company's jobs. */
+export async function setOrgBanner(actor: Actor | null, key: string | null) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: ORG_ADMIN_ROLES });
+  await db.organization.update({ where: { id: orgId }, data: { bannerKey: key } });
+  await audit({ actorId: actor!.id, orgId, action: key ? "org.banner_updated" : "org.banner_removed", entityType: "Organization", entityId: orgId });
+}
+
+export async function updateBranding(actor: Actor | null, input: BrandingInput) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: ORG_ADMIN_ROLES });
+  const v = brandingSchema.parse(input);
+  await db.organization.update({
+    where: { id: orgId },
+    data: {
+      description: v.description, mission: v.mission || null, culture: v.culture || null,
+      employeeStories: { set: v.employeeStories.map((x) => ({ name: x.name, role: x.role || null, story: x.story })) },
+      internshipPrograms: { set: v.internshipPrograms.map((x) => ({ title: x.title, duration: x.duration || null, description: x.description || null })) },
+    },
+  });
+  await audit({ actorId: actor!.id, orgId, action: "org.branding_updated", entityType: "Organization", entityId: orgId });
+}
+
+/** Settings → Recruitment SLAs. HR managers and administrators set them; the bottleneck detector and health score use them at once. */
+export async function updateRecruitmentSla(actor: Actor | null, input: RecruitmentSlaInput) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: HR_APPROVER_ROLES });
+  const v = recruitmentSlaSchema.parse(input);
+  await db.organization.update({ where: { id: orgId }, data: { recruitmentSla: { set: v } } });
+  await audit({ actorId: actor!.id, orgId, action: "org.sla_updated", entityType: "Organization", entityId: orgId, meta: v });
+}
+
+/** Settings → Notifications: each member chooses for themselves. */
+export async function updateNotificationPrefs(actor: Actor | null, input: { enabled: string[] }) {
+  const { orgId } = requireOrg(actor, actor?.org?.type ?? "COMPANY");
+  const { enabled } = notificationPrefsSchema.parse(input);
+  const muted = NOTIFICATION_KEYS.filter((k) => !enabled.includes(k));
+  await db.orgMember.update({ where: { orgId_userId: { orgId, userId: actor!.id } }, data: { mutedNotifications: { set: muted } } });
 }
 
 // ───────── Team management ─────────

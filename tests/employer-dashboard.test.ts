@@ -6,7 +6,7 @@ import { applyToJob, listPipeline, moveStage } from "@/lib/services/applications
 import { scheduleInterview, submitFeedback } from "@/lib/services/hiring";
 import { createJob } from "@/lib/services/jobs";
 import { addUploadedResume } from "@/lib/services/student";
-import { healthBand, recruitmentHealth, severity, stageDue, type HealthApplication } from "@/lib/recruitment-health";
+import { healthBand, recruitmentHealth, stageDue, type HealthApplication } from "@/lib/recruitment-health";
 import { backdateInterview, future, jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
 
 const DAY = 86_400_000;
@@ -31,7 +31,7 @@ describe("Recruitment health", () => {
     const movement = app({
       stage: "SHORTLISTED",
       stageChangedAt: ago(14),
-      history: [{ toStage: "SCREENING", createdAt: ago(20) }, { toStage: "SHORTLISTED", createdAt: ago(14) }],
+      history: [{ toStage: "SCREENING", createdAt: ago(15) }, { toStage: "SHORTLISTED", createdAt: ago(14) }],
     });
     const offerOnTime = app({ offer: { status: "ACCEPTED", sentAt: ago(8), expiresAt: ago(4), respondedAt: ago(5) } });
     const offerLate = app({ offer: { status: "SENT", sentAt: ago(8), expiresAt: ago(3), respondedAt: null } });
@@ -65,11 +65,12 @@ describe("Recruitment health", () => {
     expect(recruitmentHealth([left], ago(30), now).score).toBeNull();
   });
 
-  it("starts an interview stage's clock at the interview, and ranks severity", () => {
-    expect(stageDue("INTERVIEW_1", ago(20), [{ round: "ROUND_1", status: "SCHEDULED", scheduledAt: ago(1) }])).toEqual(new Date(+ago(1) + 7 * DAY));
-    expect(stageDue("INTERVIEW_1", ago(20), [{ round: "ROUND_1", status: "CANCELLED", scheduledAt: ago(1) }])).toEqual(ago(13));
+  it("starts an interview stage's clock at the interview, in business days", () => {
+    // The interview was on Monday 29 June, so four business days end on Friday 3 July.
+    expect(stageDue("INTERVIEW_1", ago(20), [{ round: "ROUND_1", status: "SCHEDULED", scheduledAt: ago(1) }])).toEqual(new Date(+ago(1) + 4 * DAY));
+    // Without one it runs from Wednesday 10 June, over a weekend, to Tuesday 16 June.
+    expect(stageDue("INTERVIEW_1", ago(20), [{ round: "ROUND_1", status: "CANCELLED", scheduledAt: ago(1) }])).toEqual(ago(14));
     expect(stageDue("ON_HOLD", ago(20))).toBeNull();
-    expect([severity(3, 2, 7), severity(10, 1, 7), severity(1, 8, 7)]).toEqual(["Warning", "Critical", "Critical"]);
   });
 });
 
@@ -92,7 +93,8 @@ describe("Employer dashboard", () => {
 
   it("recommends undecided applicants by skills and counts what is waiting", async () => {
     const d = await companyDashboard(company);
-    expect(d).toMatchObject({ activeJobs: 1, total: 2, newApps: 2, inProgress: 2, bottlenecks: [], actions: { review: 2, reviewJobs: 1, scorecards: 0, draftOffers: 0 } });
+    expect(d).toMatchObject({ activeJobs: 1, total: 2, newApps: 2, inProgress: 2, actions: { review: 2, reviewJobs: 1, scorecards: 0, draftOffers: 0 } });
+    expect(d.bottlenecks.map((b) => b.overdue)).toEqual([0, 0, 0, 0, 0]);
     expect(d.recommended.map((c) => [c.name, c.percent])).toEqual([["Priya Sharma", 100]]);
   });
 
@@ -101,7 +103,7 @@ describe("Employer dashboard", () => {
     const d = await companyDashboard(company);
     expect(d.total).toBe(1); // applied before the last 30 days
     expect((await companyDashboard(company, "all")).total).toBe(2);
-    expect(d.bottlenecks).toMatchObject([{ overdue: 1, severity: "Critical", limitDays: 5 }]);
+    expect(d.bottlenecks.find((b) => b.kind === "screening")).toMatchObject({ overdue: 1, active: 2, severity: "Low sample" });
     expect((await listPipeline(company, { stage: "NEW", delayed: "1" })).items.map((x) => x.id)).toEqual([a2]);
     expect((await listPipeline(company, { applied: "1m" })).items.map((x) => x.id)).toEqual([a1]);
   });
@@ -119,7 +121,7 @@ describe("Employer dashboard", () => {
   });
 
   it("shows another company nothing", async () => {
-    expect(await companyDashboard(other, "all")).toMatchObject({ total: 0, inProgress: 0, bottlenecks: [], recommended: [], upcoming: [], health: { score: null } });
+    expect(await companyDashboard(other, "all")).toMatchObject({ total: 0, inProgress: 0, recommended: [], upcoming: [], health: { score: null } });
     expect((await listPipeline(other, { delayed: "1" })).total).toBe(0);
   });
 });

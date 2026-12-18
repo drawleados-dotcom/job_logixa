@@ -27,7 +27,7 @@ export function SettingsTabs({ tabs, children }: { tabs: { value: string; label:
   }, []);
   return (
     <Tabs value={value} onValueChange={setValue}>
-      <TabsList variant="boxes" aria-label="Settings sections">{tabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}</TabsList>
+      <TabsList variant="boxes" aria-label="Settings sections" className={tabs.length > 5 ? "max-sm:grid-cols-2 sm:flex sm:h-auto sm:w-fit sm:flex-wrap sm:rounded-3xl" : undefined}>{tabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}</TabsList>
       {children}
     </Tabs>
   );

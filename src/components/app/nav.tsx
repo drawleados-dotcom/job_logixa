@@ -38,6 +38,8 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     { section: "Recruitment", items: [
       { href: "/company/jobs", label: "Jobs", icon: Briefcase },
       { href: "/company/candidates", label: "Candidates", icon: KanbanSquare },
+      { href: "/company/talent", label: "Talent Discovery", icon: Search },
+      { href: "/company/tasks", label: "Action Center", icon: ClipboardList },
       { href: "/company/inbox", label: "Inbox", icon: Inbox },
       { href: "/company/interviews", label: "Interviews", icon: CalendarClock },
       { href: "/company/offers", label: "Offers", icon: BadgeCheck },

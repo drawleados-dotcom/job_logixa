@@ -12,6 +12,7 @@ import { deleteJobAction, setJobStatusAction } from "@/server/actions/company";
 import { pay } from "@/components/site/job-card";
 import { DuplicateJobButton } from "./duplicate";
 import { getStageSettings } from "@/lib/services/pipeline";
+import { jobBadge } from "@/lib/job-status";
 import { formatDate, humanize } from "@/lib/utils";
 import { Archive, BarChart3, Eye, Pencil, Send, Users } from "lucide-react";
 
@@ -24,7 +25,7 @@ export default async function CompanyJob({ params }: { params: Promise<{ id: str
   const editable = !["CLOSED", "ARCHIVED"].includes(job.status);
   return (
     <>
-      <PageHeader title={job.title} description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={job.status} />{job.moderationStatus !== "APPROVED" && <StatusBadge status={job.moderationStatus} />} {job.requisitionId && <span className="font-mono text-xs">{job.requisitionId}</span>} {job.location} · {humanize(job.employmentType)}</span>} back={{ href: "/company/jobs", label: "Jobs" }}
+      <PageHeader title={job.title} description={<span className="flex flex-wrap items-center gap-2"><StatusBadge {...jobBadge(job, new Date())} />{job.moderationStatus !== "APPROVED" && <StatusBadge status={job.moderationStatus} />} {job.requisitionId && <span className="font-mono text-xs">{job.requisitionId}</span>} {job.location} · {humanize(job.employmentType)}</span>} back={{ href: "/company/jobs", label: "Jobs" }}
         actions={<>
           <Button asChild variant="outline"><Link href={`/company/candidates?jobId=${job.id}`}><Users /> Candidates ({total})</Link></Button>
           <Button asChild variant="outline"><Link href={`/company/jobs/${job.id}/analytics`}><BarChart3 /> Analytics</Link></Button>
