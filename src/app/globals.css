@@ -32,11 +32,11 @@
     --input: 220 18% 85%;
     --ring: 173 97% 30%;
     --radius: 1rem;
-    /* The portal sidebar sits on the page canvas. */
-    --sidebar: 220 26% 95%;
-    --sidebar-foreground: 224 45% 12%;
-    --sidebar-muted: 222 10% 46%;
-    --sidebar-accent: 220 24% 90%;
+    /* The portal sidebar is a brand navy panel with light text. */
+    --sidebar: 223 90% 24%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-muted: 220 45% 78%;
+    --sidebar-accent: 222 62% 34%;
     /* Logixa brand palette (from the logo) */
     --brand-navy: 223 98% 22%;
     --brand-blue: 220 97% 30%;

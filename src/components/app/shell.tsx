@@ -38,8 +38,8 @@ function useActiveHref(portal: Portal) {
 }
 
 /**
- * Sidebar navigation: groups of pill links; the current page is a navy pill with a chevron, and the
- * group it belongs to sits on a soft tile.
+ * Sidebar navigation: groups of pill links; the current page is a white pill with a chevron, and the
+ * group it belongs to sits on a slightly lighter tile.
  */
 function NavList({ portal, collapsed, onNavigate, superAdmin, badges }: { portal: Portal; collapsed?: boolean; onNavigate?: () => void; superAdmin?: boolean; badges?: Record<string, number> }) {
   const activeHref = useActiveHref(portal);
@@ -49,9 +49,9 @@ function NavList({ portal, collapsed, onNavigate, superAdmin, badges }: { portal
         const items = group.items.filter((item) => !item.superOnly || superAdmin);
         const current = items.some((i) => i.href === activeHref);
         return (
-          <div key={gi} className={cn("rounded-[1.6rem] p-1.5 transition-colors", current && !collapsed && "bg-foreground/[0.045]")}>
+          <div key={gi} className={cn("rounded-[1.6rem] p-1.5 transition-colors", current && !collapsed && "bg-sidebar-foreground/[0.07]")}>
             {group.section && !collapsed && <div className="px-3 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted">{group.section}</div>}
-            {group.section && collapsed && gi > 0 && <div aria-hidden="true" className="mx-auto mb-1.5 h-px w-6 bg-border" />}
+            {group.section && collapsed && gi > 0 && <div aria-hidden="true" className="mx-auto mb-1.5 h-px w-6 bg-sidebar-foreground/20" />}
             <ul className="space-y-0.5">
               {items.map((item) => {
                 const active = item.href === activeHref;
@@ -66,18 +66,18 @@ function NavList({ portal, collapsed, onNavigate, superAdmin, badges }: { portal
                       aria-label={count ? `${item.label}, ${count} unread` : undefined}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[13.5px] text-foreground/70 transition-colors hover:bg-foreground/[0.05] hover:text-foreground",
-                        active && "bg-primary font-medium text-primary-foreground shadow-[0_6px_16px_-8px_hsl(var(--primary)/0.8)] hover:bg-primary hover:text-primary-foreground",
+                        "group flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[13.5px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                        active && "bg-white font-medium text-sidebar shadow-sm hover:bg-white hover:text-sidebar",
                         collapsed && "justify-center px-0",
                       )}
                     >
                       <span className="relative shrink-0">
                         <Icon className="h-[18px] w-[18px]" />
-                        {collapsed && count > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-brand-teal ring-2 ring-background" />}
+                        {collapsed && count > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-brand-teal ring-2 ring-sidebar" />}
                       </span>
                       {!collapsed && <span className="truncate">{item.label}</span>}
                       {!collapsed && count > 0 && (
-                        <span aria-hidden="true" className={cn("ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold", active ? "bg-white text-primary" : "bg-brand-teal text-white")}>{count > 99 ? "99+" : count}</span>
+                        <span aria-hidden="true" className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-teal px-1.5 text-[11px] font-semibold text-white">{count > 99 ? "99+" : count}</span>
                       )}
                       {!collapsed && active && <ChevronRight className={cn("h-4 w-4 shrink-0 opacity-80", !count && "ml-auto")} />}
                     </Link>
@@ -96,9 +96,9 @@ function Brand({ portal, collapsed, sub }: { portal: Portal; collapsed?: boolean
   return (
     <div className={cn("flex h-16 shrink-0 items-center px-3", collapsed && "justify-center px-0")}>
       {collapsed ? (
-        <Link href={`/${portal}`} aria-label="Home" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-card shadow-sm ring-1 ring-black/[0.04]"><LogoMark className="h-5" /></Link>
+        <Link href={`/${portal}`} aria-label="Home" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white"><LogoMark className="h-5" /></Link>
       ) : (
-        <Logo href={`/${portal}`} sub={sub} className="min-w-0 [&_span]:truncate" />
+        <Logo href={`/${portal}`} sub={sub} tone="dark" className="min-w-0 [&_span]:truncate" />
       )}
     </div>
   );
@@ -240,12 +240,12 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
 
   return (
     <div className="flex min-h-screen">
-      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col py-4 pl-4 pr-1 transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : "w-[17.5rem]")}>
+      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar px-3 py-4 text-sidebar-foreground transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : "w-[17.5rem]")}>
         <Brand portal={portal} collapsed={isCollapsed} sub={sub} />
         {/* Continues the header's bottom border under the logo (py-4 + h-16 = the header's h-20). */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-20 h-px bg-border" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-20 h-px bg-sidebar-foreground/15" />
         <NavList portal={portal} collapsed={isCollapsed} superAdmin={user.superAdmin} badges={badges} />
-        <button onClick={toggle} className={cn("mx-1 mt-2 flex h-11 items-center gap-2 rounded-full px-4 text-xs font-medium text-sidebar-muted transition-colors hover:bg-foreground/[0.05] hover:text-foreground", isCollapsed && "justify-center px-0")}>
+        <button onClick={toggle} className={cn("mx-1 mt-2 flex h-11 items-center gap-2 rounded-full px-4 text-xs font-medium text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground", isCollapsed && "justify-center px-0")}>
           {isCollapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse menu</>}
         </button>
       </aside>
@@ -253,7 +253,7 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
       <D.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <D.Portal>
           <D.Overlay className="fixed inset-0 z-40 bg-primary/25 backdrop-blur-[2px] lg:hidden" />
-          <D.Content className="fixed inset-y-0 left-0 z-50 flex w-[19rem] flex-col rounded-r-3xl bg-background px-3 py-4 shadow-2xl lg:hidden">
+          <D.Content className="fixed inset-y-0 left-0 z-50 flex w-[19rem] flex-col rounded-r-3xl bg-sidebar px-3 py-4 shadow-2xl lg:hidden">
             <D.Title className="sr-only">Navigation</D.Title>
             <Brand portal={portal} sub={sub} />
             <D.Close className="icon-btn absolute right-4 top-6 h-9 w-9"><X /><span className="sr-only">Close</span></D.Close>
@@ -264,14 +264,14 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
-          <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center gap-3 px-4 md:px-6 lg:pl-4">
+          <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center gap-3 px-4 md:px-6">
             <button className={cn(TOP_ICON, "flex shrink-0 items-center justify-center lg:hidden")} onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu /></button>
             <div className="lg:hidden"><Logo href={`/${portal}`} className="hidden sm:flex" /></div>
             {actions}
           </div>
         </header>
-        {banner && <div className="mx-auto w-full max-w-[1440px] space-y-2 px-4 pb-2 md:px-6 lg:pl-4">{banner}</div>}
-        <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 pt-3 md:px-6 lg:pl-4">{children}</main>
+        {banner && <div className="mx-auto w-full max-w-[1440px] space-y-2 px-4 pb-2 md:px-6">{banner}</div>}
+        <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 pt-3 md:px-6">{children}</main>
       </div>
     </div>
   );
