@@ -165,7 +165,7 @@ export default async function StudentDashboard() {
   return (
     <>
       <PageHeader title={d.firstVisit ? `Welcome, ${name}` : `Welcome back, ${name}!`} crumb="Career dashboard" description="Stay connected with opportunities that match your skills and aspirations."
-        actions={<Button asChild><Link href="/student/jobs"><Search /> Find jobs</Link></Button>} />
+        actions={<Button asChild><Link href="/student/jobs"><Search /> Explore jobs</Link></Button>} />
       {!actor.phoneVerified && <VerifyMobile />}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-12">
@@ -182,7 +182,7 @@ export default async function StudentDashboard() {
           {jobs.length > 0 && <ShowAll href="/student/jobs?view=recommended">Show all recommended jobs</ShowAll>}
         </Tile>
 
-        <Tile title="Opportunities for you" tagline="Jobs, internships and hiring drives selected for your profile." icon={Compass} href="/student/jobs" linkLabel="Find jobs" className="md:col-span-2 xl:col-span-12">
+        <Tile title="Opportunities for you" tagline="Jobs, internships and hiring drives selected for your profile." icon={Compass} href="/student/jobs" linkLabel="Explore jobs" className="md:col-span-2 xl:col-span-12">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
             <Part title="AI-matched jobs" icon={Sparkles} href="/student/jobs?view=recommended" linkLabel="See all AI-matched jobs">
               {aiMatched.length === 0 ? (

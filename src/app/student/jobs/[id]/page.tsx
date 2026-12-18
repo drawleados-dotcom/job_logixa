@@ -49,7 +49,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
 
   return (
     <div className="pb-24">
-      <PageHeader title={job.title} crumb="Details" description={`${job.org.name} · ${job.location}`} back={job.drive ? { href: `/student/drives/${job.drive.id}`, label: job.drive.title } : { href: "/student/jobs", label: "Find jobs" }} />
+      <PageHeader title={job.title} crumb="Details" description={`${job.org.name} · ${job.location}`} back={job.drive ? { href: `/student/drives/${job.drive.id}`, label: job.drive.title } : { href: "/student/jobs", label: "Explore jobs" }} />
       {!eligibility.eligible && <div className="mb-5 flex items-start gap-3 rounded-3xl bg-destructive/[0.06] px-5 py-4 text-sm text-destructive ring-1 ring-destructive/20"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /><span><b>You&apos;re not eligible:</b> {eligibility.reasons.join("; ")}.</span></div>}
       {closed && <div className="mb-5 rounded-3xl bg-muted px-5 py-4 text-sm">Applications closed on {formatDate(job.deadline)}.</div>}
 

@@ -96,7 +96,7 @@ export function SetupDialog({ steps, percent, auto }: { steps: SetupStep[]; perc
             </DialogHeader>
             <div className="flex flex-wrap justify-center gap-2">
               <Button type="button" variant="outline" onClick={() => change(false)}>View my profile</Button>
-              <Button asChild><Link href="/student/jobs">Find jobs <ArrowRight /></Link></Button>
+              <Button asChild><Link href="/student/jobs">Explore jobs <ArrowRight /></Link></Button>
             </div>
           </div>
         )}

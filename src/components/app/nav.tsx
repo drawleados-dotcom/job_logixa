@@ -14,7 +14,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
   student: [
     { items: [{ href: "/student", label: "Career dashboard", icon: LayoutDashboard }] },
     { section: "Jobs", items: [
-      { href: "/student/jobs", label: "Find jobs", icon: Search },
+      { href: "/student/jobs", label: "Explore jobs", icon: Search },
       { href: "/student/internships", label: "Internships", icon: Layers },
       { href: "/student/drives", label: "Placement drives", icon: Megaphone },
       { href: "/student/events", label: "Events", icon: CalendarDays },
