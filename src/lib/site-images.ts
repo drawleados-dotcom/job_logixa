@@ -23,7 +23,8 @@ export const SITE_IMAGES = {
   offerRecruitment: { src: "/images/site/offer-recruitment.jpg", alt: "A hiring team comparing resumes on a screen", credit: null, width: 642, height: 354 },
   offerReadiness: { src: "/images/site/offer-readiness.jpg", alt: "A mentor talking with a young professional", credit: null, width: 642, height: 354 },
   corporateTeam: { src: "/images/site/corporate-team.jpg", alt: "Recruiters meeting around a table", credit: null, width: 1296, height: 708 },
-  // People cut out of their background (transparent), for the industry cards.
+  // People cut out of their background (transparent): the closing call to action, and the industry cards.
+  ctaStudents: { src: "/images/site/cta-students.webp", alt: "Two students with backpacks reading a book together", credit: "Fotos", width: 622, height: 534 },
   sectorIt: { src: "/images/site/industry-it.webp", alt: "Three young developers at a laptop", credit: null, width: 522, height: 261 },
   sectorPharma: { src: "/images/site/industry-pharma.webp", alt: "Two scientists in lab coats", credit: null, width: 253, height: 316 },
   sectorManufacturing: { src: "/images/site/industry-manufacturing.webp", alt: "Three factory engineers in safety vests", credit: null, width: 242, height: 291 },
