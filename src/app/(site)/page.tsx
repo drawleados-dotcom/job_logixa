@@ -32,12 +32,12 @@ const AUDIENCES = [
 ];
 
 const OFFERS = [
-  { photo: SITE_IMAGES.offerJobs, t: "Job Opportunities", d: "Discover job openings across industries and apply directly.", cta: "Explore Jobs", href: "/student/jobs" },
-  { photo: SITE_IMAGES.offerTraining, t: "Skill Development & Training", d: "Industry-oriented training programs to enhance technical and professional skills.", cta: "Explore Training", href: "/#training" },
-  { photo: SITE_IMAGES.offerProjects, t: "Live Projects & Internships", d: "Gain practical experience through real-world projects and internship opportunities.", cta: "Find Internships", href: "/student/internships" },
-  { photo: SITE_IMAGES.offerRecruitment, t: "Corporate Recruitment", d: "Post vacancies, discover candidates, shortlist profiles and manage hiring.", cta: "Hire Talent", href: "/register?type=COMPANY" },
-  { photo: SITE_IMAGES.graduate, t: "Campus Recruitment", d: "Connect colleges, students and employers through campus hiring initiatives.", cta: "Register Your College", href: "/register?type=COLLEGE" },
-  { photo: SITE_IMAGES.offerReadiness, t: "Career Readiness", d: "Improve communication, interview preparation, workplace readiness and employability.", cta: "Get Started", href: "/register?type=STUDENT" },
+  { photo: SITE_IMAGES.offerJobs, t: "Job Opportunities", d: "Discover job openings across industries and apply directly." },
+  { photo: SITE_IMAGES.offerTraining, t: "Skill Development & Training", d: "Industry-oriented training programs to enhance technical and professional skills." },
+  { photo: SITE_IMAGES.offerProjects, t: "Live Projects & Internships", d: "Gain practical experience through real-world projects and internship opportunities." },
+  { photo: SITE_IMAGES.offerRecruitment, t: "Corporate Recruitment", d: "Post vacancies, discover candidates, shortlist profiles and manage hiring." },
+  { photo: SITE_IMAGES.graduate, t: "Campus Recruitment", d: "Connect colleges, students and employers through campus hiring initiatives." },
+  { photo: SITE_IMAGES.offerReadiness, t: "Career Readiness", d: "Improve communication, interview preparation, workplace readiness and employability." },
 ];
 
 /** How it works: one tab per audience, with its own next step. */
@@ -208,13 +208,9 @@ export default async function Home() {
                   <Image src={o.photo.src} alt={o.photo.alt} fill sizes="(min-width: 1024px) 30vw, (min-width: 640px) 48vw, 100vw" className="object-cover object-[50%_25%] transition-transform duration-500 group-hover:scale-[1.04]" />
                   <span aria-hidden="true" className="absolute right-0 top-0 h-28 w-40 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-[size:22px_22px] [mask-image:radial-gradient(100%_100%_at_100%_0%,black,transparent_75%)]" />
                 </div>
-                <div className="flex flex-1 flex-col items-center px-5 pb-6 pt-7">
+                <div className="flex flex-1 flex-col items-center px-5 pb-8 pt-7">
                   <h3 className="max-w-[16rem] text-balance text-xl font-semibold uppercase leading-tight tracking-tight">{o.t}</h3>
                   <p className="mt-3 max-w-[19rem] text-[15px] leading-relaxed text-foreground/75">{o.d}</p>
-                  <div className="mt-auto flex w-full flex-col items-center pt-7">
-                    <span aria-hidden="true" className="block h-px w-3/4 bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
-                    <Link href={o.href} className="mt-5 inline-flex items-center rounded-lg border-[1.5px] border-primary px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-primary transition-colors hover:bg-primary hover:text-primary-foreground">{o.cta}</Link>
-                  </div>
                 </div>
               </li>
             ))}
