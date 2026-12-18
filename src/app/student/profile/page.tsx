@@ -156,7 +156,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
   return (
     <div id="top" className="grid scroll-mt-28 grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
-      <h1 className="sr-only">My Profile</h1>
+      <h1 className="sr-only">My profile</h1>
       <SetupDialog steps={setupSteps} percent={completion.percent} auto={setup === "1"} />
 
       {/* ───── Full width, above the profile card and the tabs: profile strength, with the popup for what's missing ───── */}
@@ -165,7 +165,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <div className="flex items-center gap-4">
             <StrengthRing percent={completion.percent} />
             <div>
-              <h2 id="strength" className="font-display text-lg font-semibold tracking-tight">Profile Completion</h2>
+              <h2 id="strength" className="font-display text-lg font-semibold tracking-tight">Profile completion</h2>
               <p className="text-sm text-muted-foreground">{completion.percent < 100 ? "Complete profiles get noticed first by recruiters." : "Your profile is complete."}</p>
             </div>
           </div>
@@ -302,7 +302,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </TabsContent>
 
           <TabsContent value="preferences">
-            <Section id="preferences" title="Job preferences" description="Tell us what you're looking for. Find Jobs uses this to recommend the jobs that fit you.">
+            <Section id="preferences" title="Job preferences" description="Tell us what you're looking for. We use this to recommend the jobs that fit you.">
               <PreferencesForm
                 matching={jobPrefs.matching}
                 suggestions={jobPrefs.suggestions}

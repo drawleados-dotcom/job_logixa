@@ -17,13 +17,13 @@ import { listSavedSearches } from "@/lib/services/saved-searches";
  * has no tab: the dashboard and job preferences still link to it (?view=eligible), with no tab picked.
  */
 const VIEWS = [
-  ["recommended", "Recommended for You", Star, "fill-current text-primary"],
-  ["applied", "Applied Jobs", CircleCheck, "text-blue-500"],
-  ["withdrawn", "Withdrawn Jobs", Undo2, "text-muted-foreground"],
-  ["rejected", "Rejected Jobs", CircleX, "text-destructive"],
+  ["recommended", "Recommended for you", Star, "fill-current text-primary"],
+  ["applied", "Applied jobs", CircleCheck, "text-blue-500"],
+  ["withdrawn", "Withdrawn jobs", Undo2, "text-muted-foreground"],
+  ["rejected", "Not selected", CircleX, "text-destructive"],
 ] as const;
 /** Tab labels where the full ones don't fit beside the title. */
-const SHORT = { recommended: "For you", applied: "Applied", withdrawn: "Withdrawn", rejected: "Rejected" } as const;
+const SHORT = { recommended: "For you", applied: "Applied", withdrawn: "Withdrawn", rejected: "Not selected" } as const;
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -45,7 +45,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const eligible = res.view === "eligible";
   const mine = res.view === "applied" || res.view === "rejected" || res.view === "withdrawn";
   const filtered = filterKeys.some((k) => current[k]);
-  const roles = mine ? `${res.total} ${res.view === "applied" ? "" : `${res.view} `}application${res.total === 1 ? "" : "s"}` : `${res.total} open role${res.total === 1 ? "" : "s"}`;
+  const roles = mine ? `${res.total} ${res.view === "withdrawn" ? "withdrawn " : ""}application${res.total === 1 ? "" : "s"}${res.view === "rejected" ? " not selected" : ""}` : `${res.total} open role${res.total === 1 ? "" : "s"}`;
   const href = (params: Record<string, string | undefined>) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...current, ...params })) if (v) q.set(k, v);
@@ -86,7 +86,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader
-        title="Find Jobs"
+        title="Find jobs"
         bold
         tabs={tabs}
         description={recommended || eligible ? `${roles} ${recommended ? "picked for you" : "you're eligible for"}${filtered ? ", matching your filters" : ""}` : searching || filtered ? `${roles} matching your ${searching ? "search" : "filters"}` : roles}
@@ -94,7 +94,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       {!actor!.phoneVerified && <VerifyMobile />}
       {!res.hasPreferences && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-primary px-6 py-5 text-sm text-primary-foreground">
-          <span className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal"><Sparkles className="h-5 w-5" /></span> Tell us the role, location, skills and salary you want, and Find Jobs will show the jobs that fit you first.</span>
+          <span className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal"><Sparkles className="h-5 w-5" /></span> Tell us the role, location, skills and salary you want, and we&apos;ll show the jobs that fit you first.</span>
           <Button asChild variant="accent"><Link href="/student/profile#preferences">Set job preferences</Link></Button>
         </div>
       )}
@@ -107,20 +107,20 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <EmptyState icon={MapPin} title="No jobs match these filters" description="Try another location, salary or job type."
             action={<Button asChild variant="outline"><Link href={href({ q: undefined, location: undefined, salaryMin: undefined, stipendMin: undefined, mode: undefined, type: undefined, experience: undefined, view: res.view, page: undefined })}>Clear filters</Link></Button>} />
         ) : res.view === "applied" ? (
-          <EmptyState icon={CircleCheck} title="You haven't applied to any jobs yet" description="Jobs you apply to move here from Recommended for You, with where each application stands."
-            action={<Button asChild><Link href="/student/jobs">Find jobs</Link></Button>} />
+          <EmptyState icon={CircleCheck} title="You haven't applied to any jobs yet" description="Jobs you apply to move here from Recommended for you, with where each application stands."
+            action={<Button asChild><Link href="/student/jobs">Explore jobs</Link></Button>} />
         ) : res.view === "rejected" ? (
-          <EmptyState icon={CircleX} title="No rejected applications" description="If an employer turns an application down, it's listed here." />
+          <EmptyState icon={CircleX} title="No applications here" description="Applications that employers did not select are listed here." />
         ) : res.view === "withdrawn" ? (
           <EmptyState icon={Undo2} title="No withdrawn applications" description="Applications you withdraw are listed here." />
         ) : recommended && res.counts.eligible > 0 ? (
           <EmptyState icon={Sparkles} title="No open jobs match your skills closely right now" description={`You can still apply to ${res.counts.eligible} open job${res.counts.eligible === 1 ? "" : "s"}. Listing more of your skills in your resume can bring up more here.`}
             action={<Button asChild><Link href="/student/jobs?view=eligible">View eligible jobs</Link></Button>} />
         ) : recommended || eligible ? (
-          <EmptyState icon={Sparkles} title="No open jobs you're eligible for right now" description="Add more roles or skills to your job preferences, or search to see every job, including ones you aren't eligible for."
-            action={<Button asChild><Link href="/student/profile#preferences">Edit job preferences</Link></Button>} />
+          <EmptyState icon={Sparkles} title="No matching jobs are available right now" description="Update your skills and job preferences to discover more opportunities, or search to see every open job."
+            action={<Button asChild><Link href="/student/profile#preferences">Update job preferences</Link></Button>} />
         ) : tab === "recommended" && !searching ? (
-          <EmptyState icon={Sparkles} title="No open jobs you're eligible for right now" description="Search to see every open job, including ones you aren't eligible for." />
+          <EmptyState icon={Sparkles} title="No matching jobs are available right now" description="Search to see every open job, including ones you aren't eligible for." />
         ) : (
           <EmptyState icon={Briefcase} title={searching ? "No jobs match your search" : "No open jobs right now"} description={searching ? "Try other keywords or a wider location." : "Check back soon."}
             action={searching ? <Button asChild variant="outline"><Link href="/student/jobs">Clear search</Link></Button> : undefined} />

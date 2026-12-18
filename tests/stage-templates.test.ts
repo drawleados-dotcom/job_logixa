@@ -165,11 +165,11 @@ describe("Stage message templates", () => {
 });
 
 describe("Inbox status for an assessment", () => {
-  it("reads Assessment to the student, not Interview Scheduled", async () => {
+  it("reads Assessment to the student, not Interview scheduled", async () => {
     const thread = await getThread(arjun, apps.arjun!);
     const statuses = thread.thread.items.filter((i) => i.kind === "status").map((i) => (i as { label: string }).label);
     expect(statuses).toContain("Assessment");
-    expect(statuses).not.toContain("Interview Scheduled");
+    expect(statuses).not.toContain("Interview scheduled");
   });
 });
 

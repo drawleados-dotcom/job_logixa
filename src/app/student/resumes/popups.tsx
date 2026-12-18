@@ -36,10 +36,10 @@ export function UploadResumeButton(props: ButtonProps) {
   const [open, setOpen] = React.useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button type="button" {...props}><FileUp /> Upload Resume</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" {...props}><FileUp /> Upload resume</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Upload Resume</DialogTitle>
+          <DialogTitle>Upload resume</DialogTitle>
           <DialogDescription>You get its ATS score as soon as it is uploaded.</DialogDescription>
         </DialogHeader>
         <UploadForm action={uploadResumeAction} success="Resume uploaded" onDone={() => setOpen(false)} className="grid gap-4">
@@ -58,10 +58,10 @@ export function BuildResumeButton(props: ButtonProps) {
   const start = useOnOpen<ResumeBuilderStart>(open, resumeBuilderStartAction);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button type="button" {...props}><PenLine /> Build Resume</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" {...props}><PenLine /> Build resume</Button></DialogTrigger>
       <DialogContent {...focusPopup} className="max-w-5xl outline-none">
         <DialogHeader>
-          <DialogTitle>Build Resume</DialogTitle>
+          <DialogTitle>Build resume</DialogTitle>
           <DialogDescription>Made from your profile. Pick a CV or a resume, then a template.</DialogDescription>
         </DialogHeader>
         {start?.ok ? <ResumeBuilder {...start.data} onSaved={() => setOpen(false)} /> : <Waiting error={start?.error} />}

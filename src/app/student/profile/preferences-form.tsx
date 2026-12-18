@@ -181,7 +181,7 @@ export function PreferencesForm({ prefs: p, suggestions, matching }: { prefs: Pr
         {matching == null ? (
           <div className="min-w-0 flex-1">
             <div className="font-semibold">Get jobs picked for you</div>
-            <p className="text-sm text-muted-foreground">Add a role, location or a few skills and save. Find Jobs will then show the jobs that fit you first.</p>
+            <p className="text-sm text-muted-foreground">Add a role, location or a few skills and save. We&apos;ll then show the jobs that fit you first.</p>
           </div>
         ) : (
           <>
@@ -194,7 +194,7 @@ export function PreferencesForm({ prefs: p, suggestions, matching }: { prefs: Pr
         )}
       </div>
 
-      <Section title="What you're looking for" description="Find Jobs shows jobs in these roles; other roles count as not eligible. Add every role you'd take.">
+      <Section title="What you're looking for" description="We show you jobs in these roles; other roles count as not eligible. Add every role you'd take.">
         <Field label="Job roles" error={err("preferredRoles")}>{tags("preferredRoles", "Job roles", "e.g. Software Engineer, Data Analyst", suggestions.roles)}</Field>
         <Field label="Job types" error={err("preferredJobTypes")} hint="The types you pick rank higher. Leave all off if you have no preference.">{choices("preferredJobTypes", "Job types", JOB_TYPES)}</Field>
         <Field label="Work mode" error={err("preferredWorkModes")} hint="The modes you pick rank higher. Leave all off if you have no preference.">{choices("preferredWorkModes", "Work mode", WORK_MODES)}</Field>

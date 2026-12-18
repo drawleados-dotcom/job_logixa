@@ -109,7 +109,7 @@ export async function addCollegeStudent(actor: Actor | null, input: CollegeStude
     if (existing.studentProfile.collegeId === orgId) throw new ConflictError(`${v.email} is already linked to your college`);
     if (existing.studentProfile.collegeLinkStatus === "VERIFIED") throw new ConflictError(`${v.email} is verified at another college`);
     await db.studentProfile.update({ where: { id: existing.studentProfile.id }, data: { collegeId: orgId, collegeLinkStatus: "PENDING" } });
-    await notify({ userIds: [existing.id], type: "college.link_invite", title: `${actor!.org!.name} added you as a student`, body: "Confirm your college link in My Profile → Academic details.", link: "/student/profile#academic" });
+    await notify({ userIds: [existing.id], type: "college.link_invite", title: `${actor!.org!.name} added you as a student`, body: "Confirm your college link in My profile → Academic details.", link: "/student/profile#academic" });
     return { status: "linked-existing" as const, userId: existing.id, inviteUrl: null };
   }
 

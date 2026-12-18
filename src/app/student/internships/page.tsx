@@ -27,7 +27,7 @@ async function FindInternships({ sp, actor }: { sp: Record<string, string | unde
       {res.items.length === 0
         ? searching ? <EmptyState icon={Search} title="No internships match your search" description="Try another keyword or city." />
           : filtered ? <EmptyState icon={Search} title="No internships match these filters" description="Try another stipend, work mode or experience." />
-          : <EmptyState icon={Search} title="No open internships you're eligible for right now" description="Search by keyword or city to see every open internship." />
+          : <EmptyState icon={Search} title="No matching internships are available right now" description="Check back for new opportunities, or search by keyword or city to see every open internship." />
         : <JobTiles jobs={res.items} studentId={actor!.studentId!} />}
       {res.total > JOB_PAGE_SIZE && <div className="panel mt-5 overflow-hidden"><Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={current} basePath="/student/internships" /></div>}
     </section>

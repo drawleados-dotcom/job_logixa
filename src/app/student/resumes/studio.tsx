@@ -11,13 +11,13 @@ import { ResumeBuilder } from "./builder";
 export function ResumeStudio({ start, resumeCount, openResumes, children }: { start: ResumeBuilderStart; resumeCount: number; openResumes: boolean; children: React.ReactNode }) {
   return (
     <ResumeBuilder {...start} header={(download) => (
-      <PageHeader title="Resume Manager" crumb="My Resumes" description="Manage your resumes and present your experience with confidence." actions={<>
+      <PageHeader title="Resume manager" crumb="My resumes" description="Manage your resumes and present your experience with confidence." actions={<>
         <Dialog defaultOpen={openResumes}>
-          <DialogTrigger asChild><Button variant="outline"><FileText /> My Resumes{resumeCount > 0 && ` (${resumeCount})`}</Button></DialogTrigger>
+          <DialogTrigger asChild><Button variant="outline"><FileText /> My resumes{resumeCount > 0 && ` (${resumeCount})`}</Button></DialogTrigger>
           {/* Focus the popup itself: by default the first button gets it, and that is a resume's Delete. */}
           <DialogContent wide className="outline-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }}>
             <DialogHeader>
-              <DialogTitle>My Resumes</DialogTitle>
+              <DialogTitle>My resumes</DialogTitle>
               <DialogDescription>The resumes you can send with an application. The default one is picked first.</DialogDescription>
             </DialogHeader>
             {children}

@@ -135,8 +135,8 @@ export async function getThread(actor: Actor | null, applicationId: string) {
   const statuses: ThreadItem[] = [];
   for (const h of app.history) {
     // Students see the stage name only (history notes are internal), and one entry when two
-    // stages read the same to them (e.g. Screening and Shortlisted are both "Under Review").
-    // Interview rounds read "Interview Scheduled" to students; an assessment stays "Assessment".
+    // stages read the same to them (e.g. Screening and Shortlisted are both "Under review").
+    // Interview rounds read "Interview scheduled" to students; an assessment stays "Assessment".
     const label = s.side === "student" ? STUDENT_STEP_LABEL[toStudentStage(h.toStage, h.toStage !== "ASSESSMENT")] : stageLabel(s.side, h.toStage, true, names, h.toCustomLabel);
     if (s.side === "student" && statuses.at(-1)?.kind === "status" && (statuses.at(-1) as { label: string }).label === label) continue;
     statuses.push({ kind: "status", id: h.id, at: h.createdAt, label, note: s.side === "company" ? h.note : null });

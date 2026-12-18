@@ -31,8 +31,8 @@ beforeAll(async () => {
 describe("Inbox", () => {
   it("starts every application's conversation with its status, nothing unread", async () => {
     const [thread] = await listInbox(student);
-    expect(thread).toMatchObject({ id: appId, title: "Frontend Engineer", subtitle: "Nimbus Labs", preview: "Status: Application Submitted", unread: false });
-    expect(await items(student)).toMatchObject([{ kind: "status", label: "Application Submitted" }]);
+    expect(thread).toMatchObject({ id: appId, title: "Frontend Engineer", subtitle: "Nimbus Labs", preview: "Status: Application submitted", unread: false });
+    expect(await items(student)).toMatchObject([{ kind: "status", label: "Application submitted" }]);
     // Recruiters list only conversations someone has written in.
     expect(await listInbox(company)).toEqual([]);
   });
@@ -43,7 +43,7 @@ describe("Inbox", () => {
     const thread = await getThread(student, appId);
     expect(thread.wasUnread).toBe(true);
     // Student-friendly name, and no internal note
-    expect(thread.thread.items.at(-1)).toMatchObject({ kind: "status", label: "Under Review", note: null });
+    expect(thread.thread.items.at(-1)).toMatchObject({ kind: "status", label: "Under review", note: null });
     expect(await inboxUnreadCount(student)).toBe(0);
     // Recruiters see the ATS stage and their note
     expect((await items(company)).at(-1)).toMatchObject({ kind: "status", label: "Screening", note: "Strong React portfolio" });

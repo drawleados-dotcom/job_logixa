@@ -12,26 +12,26 @@ export type Portal = "student" | "company" | "college" | "admin";
 
 export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
   student: [
-    { items: [{ href: "/student", label: "Career Dashboard", icon: LayoutDashboard }] },
+    { items: [{ href: "/student", label: "Career dashboard", icon: LayoutDashboard }] },
     { section: "Jobs", items: [
-      { href: "/student/jobs", label: "Find Jobs", icon: Search },
+      { href: "/student/jobs", label: "Find jobs", icon: Search },
       { href: "/student/internships", label: "Internships", icon: Layers },
-      { href: "/student/drives", label: "Placement Drives", icon: Megaphone },
+      { href: "/student/drives", label: "Placement drives", icon: Megaphone },
       { href: "/student/events", label: "Events", icon: CalendarDays },
     ] },
     { section: "My activity", items: [
-      { href: "/student/applications", label: "My Applications", icon: KanbanSquare },
-      { href: "/student/saved-jobs", label: "Saved Jobs", icon: Bookmark },
+      { href: "/student/applications", label: "My applications", icon: KanbanSquare },
+      { href: "/student/saved-jobs", label: "Saved jobs", icon: Bookmark },
       { href: "/student/inbox", label: "Inbox", icon: Inbox },
       { href: "/student/interviews", label: "Interviews", icon: CalendarClock },
       { href: "/student/offers", label: "Offers", icon: BadgeCheck },
     ] },
     { section: "My career", items: [
-      { href: "/student/profile", label: "My Profile", icon: User },
-      { href: "/student/resumes", label: "Resume Manager", icon: FileText },
+      { href: "/student/profile", label: "My profile", icon: User },
+      { href: "/student/resumes", label: "Resume manager", icon: FileText },
       { href: "/student/portfolio", label: "Portfolio", icon: FolderKanban },
     ] },
-    { items: [{ href: "/student/support", label: "Help & Support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },
+    { items: [{ href: "/student/support", label: "Help & support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },
   ],
   company: [
     { items: [{ href: "/company", label: "Dashboard", icon: LayoutDashboard }] },

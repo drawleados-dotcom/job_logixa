@@ -111,7 +111,7 @@ export function ResumeBuilder({ details: initialDetails, previews: initialPrevie
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => setDialog("edit")}><Pencil /> Edit details</Button>
-              <Button size="sm" variant="outline" onClick={() => whenComplete(() => setDialog("save"))}><Save /> Save to My Resumes</Button>
+              <Button size="sm" variant="outline" onClick={() => whenComplete(() => setDialog("save"))}><Save /> Save to my resumes</Button>
               {!header && downloadButton("sm")}
             </div>
           </div>
@@ -186,7 +186,7 @@ function SaveResume({ details, template, kind, onDone }: { details: ResumeDetail
   return (
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Save to My Resumes</DialogTitle>
+        <DialogTitle>Save to my resumes</DialogTitle>
         <DialogDescription>Saves the {template.name} {kind.name} as a PDF that you can send with job applications.</DialogDescription>
       </DialogHeader>
       <form onSubmit={onSubmit} className="grid gap-4" noValidate>

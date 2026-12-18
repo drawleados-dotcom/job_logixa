@@ -7,11 +7,11 @@ import { NewTicketForm, TicketReply } from "./support-forms";
 import { LifeBuoy } from "lucide-react";
 import { isAdminRole } from "@/lib/permissions";
 
-export async function SupportPage({ actor }: { actor: Actor }) {
+export async function SupportPage({ actor, title = "Help & Support" }: { actor: Actor; title?: string }) {
   const tickets = await db.supportTicket.findMany({ where: { userId: actor.id }, include: { messages: { include: { author: { select: { name: true, role: true } } }, orderBy: { createdAt: "asc" } } }, orderBy: { updatedAt: "desc" } });
   return (
     <>
-      <PageHeader title="Help & Support" description="Raise a ticket with the Logixa support team." />
+      <PageHeader title={title} description="Raise a ticket with the Logixa support team." />
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="h-fit"><CardHeader><CardTitle>New ticket</CardTitle></CardHeader><CardContent><NewTicketForm /></CardContent></Card>
         <div className="space-y-4 lg:col-span-2">

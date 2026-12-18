@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 const PARTS = [
   { key: "review", label: "Under review", color: "#4c7ce0" },
   { key: "shortlisted", label: "Shortlisted", color: "#e0a10b" },
-  { key: "assessment", label: "Assessment Pending", color: "#e8590c" },
-  { key: "interview", label: "Interview Scheduled", color: "#7c5cdb" },
-  { key: "interviewed", label: "Interview Completed", color: "#b197fc" },
+  { key: "assessment", label: "Pending assessment", color: "#e8590c" },
+  { key: "interview", label: "Interview scheduled", color: "#7c5cdb" },
+  { key: "interviewed", label: "Interview completed", color: "#b197fc" },
   { key: "selected", label: "Selected", color: "#029583" },
   { key: "rejected", label: "Not selected", color: "#9f1239" },
   { key: "withdrawn", label: "Withdrawn", color: "#94a3b8" },
@@ -43,7 +43,7 @@ export function ApplicationsPie({ split }: { split: ApplicationSplit }) {
         </div>
       </div>
       <ul className="w-full min-w-0 max-w-xs space-y-0.5">
-        {/* Interview Completed is listed only when there is one. A test waiting for the student stands out. */}
+        {/* Interview completed is listed only when there is one. A test waiting for the student stands out. */}
         {PARTS.filter((p) => p.key !== "interviewed" || split[p.key] > 0).map((p) => (
           <li key={p.key}>
             <Link href={STAGE[p.key] ? `/student/applications?stage=${STAGE[p.key]}` : "/student/applications"} className={cn("flex items-center gap-2.5 rounded-full px-2 py-1.5 text-sm transition-colors", p.key === "assessment" && split[p.key] > 0 ? "bg-warning/[0.14] font-medium text-warning hover:bg-warning/20" : "hover:bg-muted", !split[p.key] && "text-muted-foreground")}>

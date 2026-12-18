@@ -32,9 +32,9 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title="My Applications" crumb="Tracker" description="Every application in one table. When an employer moves you to a new stage, it moves here too." />
+      <PageHeader title="My applications" crumb="Tracker" description="Every application in one table. When an employer moves you to a new stage, it moves here too." />
       {rows.length === 0 ? (
-        <EmptyState icon={Briefcase} title="No applications yet" description="Browse jobs and apply. Your progress will appear here." action={<Button asChild><Link href="/student/jobs">Find jobs</Link></Button>} />
+        <EmptyState icon={Briefcase} title="No applications yet" description="Browse jobs and apply. Your progress will appear here." action={<Button asChild><Link href="/student/jobs">Explore jobs</Link></Button>} />
       ) : (
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-3">

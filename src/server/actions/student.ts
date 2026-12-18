@@ -71,7 +71,7 @@ export async function deleteResumeAction(id: string) {
   return run(async () => { await student.deleteResume(await getActor(), id); rp("/student/resumes"); return true; }, "Resume deleted");
 }
 export async function buildResumeAction(values: ResumeBuilderInput) {
-  return run(async () => { const r = await student.buildResume(await getActor(), values); rp("/student/resumes"); return r.id; }, "Saved to My Resumes");
+  return run(async () => { const r = await student.buildResume(await getActor(), values); rp("/student/resumes"); return r.id; }, "Saved to my resumes");
 }
 export async function resumeBuilderStartAction() {
   return run(async () => student.resumeBuilderStart(await getActor()));
