@@ -35,7 +35,8 @@ function closingSoon(deadline: Date | null) {
 
 /**
  * Search results as tiles (Find Jobs, and Find internships). An eligible job shows its match rate and
- * an Apply button; one the student can't apply to says why instead. `mine`: the student's own
+ * an Apply button; one the student can't apply to says why, and shows 0% when its role or skills don't
+ * match (its own rate when only an employer's rule, like the CGPA, is in the way). `mine`: the student's own
  * applications, which show where they stand. `bySkills`: Recommended for You, which shows the skills match
  * rate it is ranked by, in place of the match with the job preferences (the skills themselves are on the
  * job's page). A job closing within 2 days says so.
@@ -53,7 +54,7 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
         const stage = j.application ? toStudentStage(j.application.stage, false) : null;
         // Applied and withdrawn jobs show where the application stands instead.
         const notEligible = !mine && !j.eligibility.eligible;
-        const score = bySkills && j.skillsMatch ? { percent: j.skillsMatch.percent, label: "skills match" } : j.match && { percent: j.match.percent, label: "match" };
+        const score = bySkills && j.skillsMatch ? { percent: j.skillsMatch.percent, label: "skills match" } : j.match && { percent: notEligible && j.mismatch ? 0 : j.match.percent, label: "match" };
         const closing = !mine && !notEligible ? closingSoon(j.deadline) : null;
         const undisclosed = j.employmentType === "INTERNSHIP" ? !j.stipend : !j.salaryMin && !j.salaryMax;
         return (
@@ -98,8 +99,7 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
                 </p>
                 <div className="mt-auto pt-5">
                   <div className="flex items-center justify-between gap-3 border-t pt-4">
-                    {/* A job the student can't apply to says why above, in place of how well it matches. */}
-                    {!notEligible && score ? <FitRing percent={score.percent} label={score.label} /> : <span />}
+                    {score ? <FitRing percent={score.percent} label={score.label} /> : <span />}
                     {mine || notEligible
                       ? <span aria-hidden="true" className="icon-btn transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"><ArrowUpRight /></span>
                       // Above the title link that covers the card, so it opens the application form right here.
