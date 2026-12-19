@@ -8,7 +8,7 @@ The server (Ubuntu 24.04) also hosts other sites, so Logixa is fully self-contai
 | Containers (`docker compose`, project `logixa`) | `logixa-mongo-1` (replica set, not published), `logixa-app-1` on `127.0.0.1:3100`, one-off `migrate` |
 | Data | Docker volumes `logixa_mongodata`, `logixa_uploads` |
 | nginx site + Let's Encrypt | `/etc/nginx/sites-available/logixa.drawlead.com` (from `nginx-logixa.conf`); certbot renews the certificate. `auto-cert.sh` issued the first one |
-| Scheduled jobs | `/etc/cron.d/logixa` (from `logixa.cron`, refreshed by each deploy): reminders every 15 min, retention 02:30, backup 03:15 |
+| Scheduled jobs | `/etc/cron.d/logixa` (from `logixa.cron`, refreshed by each deploy): reminders every 15 min, backup 03:15 |
 | Backups | `/var/backups/logixa` (database archive + uploads, 14 days) |
 | Releases (pipeline state) | `/var/lib/logixa` (copy of the repo, `current` / `previous` commit), log `/var/log/logixa-deploy.log` |
 
@@ -101,7 +101,7 @@ tail -f /var/log/logixa-deploy.log      # deploy log
 docker compose ps                       # status
 docker compose logs -f app              # app logs
 docker compose run --rm seed            # demo data (refuses on a non-empty database)
-./deploy/cron-call.sh retention         # run a scheduled job now
+./deploy/cron-call.sh reminders         # run a scheduled job now
 ./deploy/backup.sh                      # backup now
 ```
 

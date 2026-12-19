@@ -1,6 +1,6 @@
 #!/bin/sh
 # Calls a Logixa cron endpoint with the bearer secret from /opt/logixa/.env.
-# Usage: cron-call.sh reminders|retention
+# Usage: cron-call.sh reminders
 set -eu
 ENDPOINT="$1"
 SECRET=$(grep '^CRON_SECRET=' /opt/logixa/.env | cut -d= -f2-)
