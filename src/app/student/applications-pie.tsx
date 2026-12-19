@@ -23,8 +23,8 @@ export function ApplicationsPie({ split }: { split: ApplicationSplit }) {
   const gap = parts.length > 1 ? 1 : 0; // a sliver of background between two parts
   let start = 0;
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-4 sm:flex-nowrap sm:justify-start">
-      <div className="relative h-40 w-40 shrink-0 xl:h-32 xl:w-32 2xl:h-40 2xl:w-40">
+    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-4 xl:gap-x-10 sm:flex-nowrap sm:justify-start">
+      <div className="relative h-40 w-40 shrink-0">
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" role="img" aria-label={total ? `${total} ${total === 1 ? "application" : "applications"}: ${parts.map((p) => `${p.label} ${split[p.key]}`).join(", ")}` : "No applications yet"}>
           {total === 0 && <circle cx="50" cy="50" r="40" fill="none" strokeWidth="18" className="stroke-muted" />}
           {parts.map((p) => {
@@ -42,7 +42,7 @@ export function ApplicationsPie({ split }: { split: ApplicationSplit }) {
           <span className="mt-1 text-[11px] text-muted-foreground">{total === 1 ? "application" : "applications"}</span>
         </div>
       </div>
-      <ul className="w-full min-w-0 max-w-xs space-y-0.5">
+      <ul className="grid w-full min-w-0 max-w-xs gap-x-10 gap-y-0.5 xl:max-w-none xl:grid-cols-2">
         {/* Interview completed is listed only when there is one. A test waiting for the student stands out. */}
         {PARTS.filter((p) => p.key !== "interviewed" || split[p.key] > 0).map((p) => (
           <li key={p.key}>

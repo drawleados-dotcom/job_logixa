@@ -133,7 +133,7 @@ export default async function StudentDashboard() {
     assetUrl(actor.avatarKey),
   ]);
   const jobs = d.jobs.items.slice(0, SHOWN);
-  const resumes = d.resumes.slice(0, 2); // the third place is "Add new resume"
+  const resumes = d.resumes.slice(0, 2); // "Add new resume" sits beside one, or below two
   // The ones that match the skills in the resume. None without any skills to match on.
   const aiMatched = d.jobs.basis.from ? jobs.filter((j) => j.skillsMatch?.matched.length) : [];
   const internships = d.internships.items.slice(0, SHOWN);
@@ -281,8 +281,8 @@ export default async function StudentDashboard() {
           )}
         </Tile>
 
-        <Tile title="Resume manager" tagline="Manage your resumes and present your experience with confidence." icon={FileText} count={d.resumes.length} href="/student/resumes" linkLabel="Manage resumes" className="md:col-span-2 xl:col-span-12">
-          <ul className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3">
+        <Tile title="Resume manager" tagline="Manage your resumes and present your experience with confidence." icon={FileText} count={d.resumes.length} href="/student/resumes" linkLabel="Manage resumes" className="md:col-span-2 xl:col-span-8">
+          <ul className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
             {resumes.map((r) => (
               <li key={r.id} className="flex min-w-0 flex-col rounded-2xl bg-muted/60 p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -299,7 +299,7 @@ export default async function StudentDashboard() {
                 </div>
               </li>
             ))}
-            <li className={cn("flex min-h-32 min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-4 text-center", resumes.length === 0 && "md:col-span-3", resumes.length === 1 && "md:col-span-2")}>
+            <li className={cn("flex min-h-32 min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-4 text-center", resumes.length !== 1 && "md:col-span-2")}>
               <h3 className="text-sm font-medium">Add new resume</h3>
               <div className="flex flex-wrap justify-center gap-2">
                 <UploadResumeButton size="sm" />
@@ -309,7 +309,7 @@ export default async function StudentDashboard() {
           </ul>
         </Tile>
 
-        <Tile title="Upcoming interviews" icon={CalendarClock} count={d.upcomingInterviews.length} href="/student/interviews" linkLabel="See all interviews" className="md:col-span-2 xl:col-span-5">
+        <Tile title="Upcoming interviews" icon={CalendarClock} count={d.upcomingInterviews.length} href="/student/interviews" linkLabel="See all interviews" className="md:col-span-2 xl:col-span-4">
           {d.upcomingInterviews.length === 0 ? (
             <div className="flex flex-1 flex-col justify-between gap-4 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
               <p>Your scheduled interviews will appear here. Keep exploring opportunities and stay ready for your next career milestone.</p>
@@ -341,7 +341,7 @@ export default async function StudentDashboard() {
           )}
         </Tile>
 
-        <Tile title="My career journey" icon={TrendingUp} href="/student/applications" linkLabel="See all applications" className="md:col-span-2 xl:col-span-7">
+        <Tile title="My career journey" icon={TrendingUp} href="/student/applications" linkLabel="See all applications" className="md:col-span-2 xl:col-span-12">
           <h3 className={SUBHEAD}>Application status overview</h3>
           <ApplicationsPie split={d.split} />
         </Tile>
