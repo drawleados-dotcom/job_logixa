@@ -121,7 +121,7 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
 
   // College: Logixa partner colleges first, then colleges worldwide, or a name typed by hand.
   const partners: PlaceOption[] = React.useMemo(
-    () => colleges.map((c) => ({ id: c.id, name: c.name, city: c.city, state: c.state, country: c.country ?? "India", cc: "", label: c.name, badge: "On Grad2Prof" })),
+    () => colleges.map((c) => ({ id: c.id, name: c.name, city: c.city, state: c.state, country: c.country ?? "India", cc: "", label: c.name, badge: "On Talentsphere" })),
     [colleges],
   );
   const [collegeText, setCollegeText] = React.useState("");
@@ -251,7 +251,7 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
             </div>
             <div className="space-y-2">
               <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" checkOnBlur required />
-              <PasswordRules />
+              <PasswordRules form={form} />
             </div>
             {student && (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -271,7 +271,7 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
               <PlaceInput kind="college" value={collegeText || form.getValues("collegeName") || colleges.find((c) => c.id === collegeId)?.name || ""} onChange={typeCollege} onPick={pickCollege}
                 extra={partners} remote={!partnerOnly} placeholder="e.g. PSG College of Technology" aria-label="College or institution" invalid={!!errors.collegeId} />
             </Field>
-            {collegeId && <p className="-mt-2 flex items-center gap-1.5 text-xs font-medium text-brand-teal"><Check className="h-3.5 w-3.5" /> On Grad2Prof: your college verifies you before you can join its campus drives.</p>}
+            {collegeId && <p className="-mt-2 flex items-center gap-1.5 text-xs font-medium text-brand-teal"><Check className="h-3.5 w-3.5" /> On Talentsphere: your college verifies you before you can join its campus drives.</p>}
             {/* Full width like the college field: university and place names are long. */}
             <Field label="University" hint="The university your college is affiliated to" error={errors.university?.message}>
               <Controller control={form.control} name="university" render={({ field }) => (

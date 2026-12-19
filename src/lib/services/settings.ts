@@ -11,8 +11,6 @@ export const SETTING_DEFAULTS = {
   requirePhoneVerification: true as boolean,
   requireMfaForAdmins: false as boolean,
   maxActiveApplicationsPerStudent: 50 as number,
-  /** Days to keep read notifications, delivered emails/SMS, handled contact messages and expired tokens. */
-  retentionDays: 365 as number,
   maintenanceBanner: "" as string,
   /** Two different admins must approve a new company or college before it is verified. */
   fourEyesApproval: false as boolean,

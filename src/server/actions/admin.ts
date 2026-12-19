@@ -118,6 +118,3 @@ export async function deletePlatformAnnouncementAction(id: string) {
 export async function overrideAcademicsAction(studentId: string, verified: boolean, reason: string) {
   return run(async () => { await adminOverrideAcademics(await getActor(), studentId, verified, reason, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, "Override recorded in the audit log");
 }
-export async function runRetentionAction() {
-  return run(async () => { const { requireSuperAdmin } = await import("@/lib/auth/guards"); requireSuperAdmin(await getActor()); const r = await platform.runRetention(); return { ...r, message: `Removed ${r.sessions + r.tokens + r.notifications + r.outbox + r.contactMessages} expired records` }; });
-}

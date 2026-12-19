@@ -57,12 +57,12 @@ Mobile OTP codes and email links are written to **Admin → Email & SMS outbox**
 | **Offers (6.6)** — approved templates (generated PDF letters), compensation & joining, documents, versions, accept / decline / request clarification, timestamps, joining confirmation | `company/offers/templates`, `student/offers` |
 | **College (7.1–7.3)** — onboarding (affiliation, accreditation, placement contacts, departments), CSV/XLSX import, academic verification, departments & batches, drives, employer invitations, eligibility-based lists, announcements, offer & joining tracking, placement verification, analytics by department/batch/employer, **placement policy** (multiple-offer limit, dream-offer rule, active-application cap, drive thresholds) | `src/app/college` |
 | **Admin (9.1–9.2)** — 15 sections (Command Center, Students, Colleges, Employers, Jobs & Drives, Applications, Approvals & Trust, AI Control Center, Platform Analytics, Revenue & Billing, Communications, Support & Disputes, Content & CMS, Security & Audit, System Settings), each with live figures and shortcuts into its lists; **landing page editor** (texts, images, section order and visibility, draft → preview → publish, version history); four-eyes approval, editable notice wording, alerts & suggestions; user & org management, job approval & moderation, recruitment monitoring, contact messages, support tickets with topics and a reply time limit, audit logs, reports, settings & master data, **Platform Admin vs Super Admin**, role/permission matrix (view/create/edit/approve/export/delete), audited overrides | `src/app/admin`, `lib/permissions.ts` |
-| **Shared (10)** — email/mobile verification, password reset, **MFA (TOTP) with recovery codes**, per-device session management, suspension; in-app + email + SMS notifications; search with pagination, sorting & saved filters; private documents with size limits, magic-byte checks, **malware scanning**, signed links, **retention job**; reports with date filters, CSV/Excel and metric definitions | `lib/auth`, `lib/storage`, `lib/export.ts`, `lib/metrics.ts` |
+| **Shared (10)** — email/mobile verification, password reset, **MFA (TOTP) with recovery codes**, per-device session management, suspension; in-app + email + SMS notifications; search with pagination, sorting & saved filters; private documents with size limits, magic-byte checks, **malware scanning**, signed links; reports with date filters, CSV/Excel and metric definitions | `lib/auth`, `lib/storage`, `lib/export.ts`, `lib/metrics.ts` |
 | **UI/UX (11)** — Logixa brand (logo, navy/blue/teal palette), role-specific menus, loading/empty/error states, labels & keyboard navigation (skip link, landmarks), responsive layouts | `components/brand`, `app/globals.css` |
 
 **Admin sections.** Each sidebar item opens an overview (`src/components/app/admin-section.tsx`) whose figures come from `lib/services/admin-overview.ts`. The lists behind them sit one level down (`/admin/students/all`, `/admin/jobs/all`, …); old list links that carry filters, such as notification links, redirect there. Rules like "delayed application" (past the employer's own recruitment SLA), "expired listing" or "duplicate student" (a shared mobile number) are defined once in that service, so a figure and its list always agree. The Content & CMS landing editor stores versions in `LandingVersion` (`lib/services/landing.ts`). Images are uploaded to storage under `site/` and served by `/api/site-images`. `/site-preview` shows the draft to admins.
 
-**Open business decisions (section 18)** that are now configurable in *Admin → System settings*: open vs partner-college-only student registration (#1), job approval required (#3), college eligibility/placement policies (#4, #9 via the college's policy), MFA for admins, phone verification, data-retention period, and the degree/branch master data.
+**Open business decisions (section 18)** that are now configurable in *Admin → System settings*: open vs partner-college-only student registration (#1), job approval required (#3), college eligibility/placement policies (#4, #9 via the college's policy), MFA for admins, phone verification, and the degree/branch master data.
 
 ---
 
@@ -83,7 +83,7 @@ Nothing runs these for you: a push to `main` is deployed without checks (see *De
 | `recruitment.test.ts` | Job → apply → stages → interview → offer → hire |
 | `college.test.ts` | CSV import, drives, internships, analytics |
 | `security.test.ts` | Cross-tenant isolation, consent, suspension, signed URLs, dashboard numbers vs DB |
-| `p0.test.ts` | Mobile OTP, MFA, Platform vs Super Admin, job approval/archive, degree eligibility & required documents, placement policy (dream offer, offer limit), interview conflicts & history, offer templates/versions/clarification/joining, placement & academic verification, announcements, content, contact, saved searches, retention |
+| `p0.test.ts` | Mobile OTP, MFA, Platform vs Super Admin, job approval/archive, degree eligibility & required documents, placement policy (dream offer, offer limit), interview conflicts & history, offer templates/versions/clarification/joining, placement & academic verification, announcements, content, contact, saved searches |
 | `mongo.test.ts` | MongoDB specifics: explicit nulls, partial unique indexes, one-active-application key, `lt`/`lte` null behaviour |
 | `events.test.ts`, `public-site.test.ts`, `demo.test.ts` | Events & certificates, public job board, demo login |
 
@@ -138,7 +138,7 @@ See `.env.example` for every variable.
 | SMTP email | `SMTP_*`, `EMAIL_FROM` | Implemented, **not tested** against a real server; failures are recorded in the outbox. |
 | SMS (mobile OTP) | `SMS_PROVIDER=twilio` or `webhook` + credentials | Implemented, **not tested** against a real gateway. Without it, codes go to the outbox. |
 | Malware scanning | `CLAMAV_HOST`, `CLAMAV_PORT` | EICAR signature check tested; ClamAV client implemented, **not tested** against a daemon. |
-| Scheduled jobs | `CRON_SECRET`; call `POST /api/cron/reminders` (~15 min) and `POST /api/cron/retention` (daily) | Tested at service level. Needs an external scheduler. |
+| Scheduled jobs | `CRON_SECRET`; call `POST /api/cron/reminders` (~15 min) | Tested at service level. Needs an external scheduler. |
 | Payments | — | P2, not integrated. Subscriptions are managed manually by the Super Admin. |
 
 ---

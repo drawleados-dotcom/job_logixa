@@ -1,6 +1,6 @@
-/** Public website brand: Grad2Prof is a subsidiary of Logixa Technologies (website and sign-in pages). */
+/** Public website brand: Talentsphere is a subsidiary of Logixa Technologies (website and sign-in pages). */
 export const SITE_BRAND = {
-  name: "Grad2Prof",
+  name: "Talentsphere",
   tagline: "From Classroom to Career.",
   message: "Learn. Build. Connect. Get Hired.",
   parent: "Logixa Technologies",

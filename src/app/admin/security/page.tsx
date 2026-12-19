@@ -28,7 +28,7 @@ export default async function SecurityAndAudit() {
       insights={[
         { title: "Roles & Permissions", note: "What each role may see and do", href: "/admin/permissions" },
         { title: "MFA for Admins", note: s.mfaRequired ? "Required for every admin" : "Recommended, not required", href: "/admin/settings/platform#security" },
-        { title: "Audit Retention", note: `Audit logs are kept; expired sessions, old notices and emails go after ${s.retentionDays} days`, href: "/admin/settings/platform#security" },
+        { title: "Audit Retention", note: "Audit logs are kept and cannot be edited", href: "/admin/audit" },
       ]}
     />
   );

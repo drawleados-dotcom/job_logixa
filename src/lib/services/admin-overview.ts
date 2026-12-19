@@ -310,7 +310,7 @@ export async function aiOverview(actor: Actor | null, now = new Date()) {
 export async function securityOverview(actor: Actor | null, now = new Date()) {
   requireAdmin(actor);
   const admins: Prisma.UserWhereInput = { role: { in: ADMIN_ROLES }, status: { not: "SUSPENDED" } };
-  const [accounts, withMfa, failedCodes, events, requests, adminLogins, roleChanges, exports, mfaRequired, retentionDays] = await Promise.all([
+  const [accounts, withMfa, failedCodes, events, requests, adminLogins, roleChanges, exports, mfaRequired] = await Promise.all([
     db.user.count({ where: admins }),
     db.user.count({ where: { ...admins, mfaEnabledAt: { not: null } } }),
     db.auditLog.count({ where: { action: "user.mfa_failed", createdAt: { gte: subDays(now, 1) } } }),
@@ -319,9 +319,9 @@ export async function securityOverview(actor: Actor | null, now = new Date()) {
     db.auditLog.count({ where: { action: "user.login", actor: { role: { in: ADMIN_ROLES } }, createdAt: { gte: subDays(now, 7) } } }),
     db.auditLog.count({ where: { action: { contains: "role_changed" }, createdAt: { gte: subDays(now, 30) } } }),
     db.auditLog.count({ where: { action: "report.exported", createdAt: { gte: subDays(now, 30) } } }),
-    getSetting("requireMfaForAdmins"), getSetting("retentionDays"),
+    getSetting("requireMfaForAdmins"),
   ]);
-  return { accounts, mfa: accounts ? Math.round((withMfa / accounts) * 100) : 0, failedCodes, events, requests, adminLogins, roleChanges, exports, mfaRequired, retentionDays };
+  return { accounts, mfa: accounts ? Math.round((withMfa / accounts) * 100) : 0, failedCodes, events, requests, adminLogins, roleChanges, exports, mfaRequired };
 }
 
 export type PlatformNote = { title: string; note: string; href: string; action: string };
@@ -331,7 +331,7 @@ export async function platformNotes(actor: Actor | null, now = new Date()) {
   const admin = requireAdmin(actor);
   const isSuper = admin.role === "SUPER_ADMIN";
   const day = subDays(now, 1);
-  const [failed, overdue, failedCodes, ai, approvals, pastDue, expired, duplicateJobs, conflicts, duplicates, delayed, mismatches, withoutMfa, retention] = await Promise.all([
+  const [failed, overdue, failedCodes, ai, approvals, pastDue, expired, duplicateJobs, conflicts, duplicates, delayed, mismatches, withoutMfa] = await Promise.all([
     db.emailOutbox.count({ where: { status: "FAILED", createdAt: { gte: day } } }),
     overdueTicketsWhere(now).then((where) => db.supportTicket.count({ where })),
     db.auditLog.count({ where: { action: "user.mfa_failed", createdAt: { gte: day } } }),
@@ -345,7 +345,6 @@ export async function platformNotes(actor: Actor | null, now = new Date()) {
     delayedApplicationIds(now),
     db.application.count({ where: mismatchWhere }),
     db.user.count({ where: { role: { in: ADMIN_ROLES }, status: "ACTIVE", mfaEnabledAt: null } }),
-    db.auditLog.findFirst({ where: { action: "system.retention_run" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
   ]);
   const alerts: (PlatformNote | false)[] = [
     !env.smtpHost && { title: "Emails are not being delivered", note: "No mail server is set up, so emails are only logged", href: "/admin/emails", action: "View log" },
@@ -355,7 +354,6 @@ export async function platformNotes(actor: Actor | null, now = new Date()) {
     ai.failures > 0 && { title: "AI requests that failed", note: `${ai.failures} of ${ai.calls} in the last 24 hours`, href: "/admin/ai/features", action: "Inspect" },
     approvals.high > 0 && { title: `Reviews waiting more than ${REVIEW_DAYS} days`, note: `${approvals.high} to decide`, href: "/admin/approvals", action: "Review" },
     isSuper && pastDue > 0 && { title: "Plans past due", note: plural(pastDue, "organization"), href: "/admin/subscriptions?due=1", action: "Open" },
-    (!retention || retention.createdAt < subDays(now, 3)) && { title: "The daily clean-up isn't running", note: retention ? "It last ran more than 3 days ago" : "It has never run on this platform", href: "/admin/settings/platform#security", action: "Check" },
   ];
   const suggestions: (PlatformNote | false)[] = [
     expired > 0 && { title: "Archive expired listings", note: `${plural(expired, "job")} over, with no candidate in progress`, href: "/admin/jobs/all?view=expired", action: "Archive" },

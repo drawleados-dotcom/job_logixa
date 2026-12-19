@@ -7,7 +7,7 @@ import { useActionForm, FInput, FSelect, FTextarea } from "@/components/app/form
 import { Button } from "@/components/ui/button";
 
 const TOPICS = [
-  { value: "STUDENT", label: "I'm a student" }, { value: "COLLEGE", label: "College / placements" }, { value: "EMPLOYER", label: "Hiring on Grad2Prof" },
+  { value: "STUDENT", label: "I'm a student" }, { value: "COLLEGE", label: "College / placements" }, { value: "EMPLOYER", label: "Hiring on Talentsphere" },
   { value: "PARTNERSHIP", label: "Partnership" }, { value: "SUPPORT", label: "Account support" }, { value: "OTHER", label: "Something else" },
 ];
 

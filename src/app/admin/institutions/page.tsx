@@ -32,7 +32,7 @@ export default async function InstitutionNames({ searchParams }: { searchParams:
     db.user.findMany({ where: { id: { in: rows.map((r) => r.requestedById).filter((v): v is string => !!v) } }, select: { id: true, name: true } }),
   ]);
   const requester = new Map(requesters.map((u) => [u.id, u.name]));
-  const partners = partnerOrgs.map((c) => ({ id: c.id, name: c.name, city: c.city, state: c.state, country: c.country ?? "India", cc: "", label: c.name, badge: "On Grad2Prof" }));
+  const partners = partnerOrgs.map((c) => ({ id: c.id, name: c.name, city: c.city, state: c.state, country: c.country ?? "India", cc: "", label: c.name, badge: "On Talentsphere" }));
 
   return (
     <>

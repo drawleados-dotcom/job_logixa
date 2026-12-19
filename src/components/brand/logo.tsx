@@ -9,7 +9,7 @@ export function LogoMark({ className, priority }: { className?: string; priority
 }
 
 /**
- * Mark + "Logixa" name, or "Grad2Prof" on the public website (`brand="site"`). `tone="dark"` is for dark backgrounds (portal sidebar, auth panel):
+ * Mark + "Logixa" name, or "Talentsphere" on the public website (`brand="site"`). `tone="dark"` is for dark backgrounds (portal sidebar, auth panel):
  * the mark sits on a white tile and the name is white.
  */
 export function Logo({ href = "/", tone = "light", className, sub, brand = "app" }: { href?: string | null; tone?: "light" | "dark"; className?: string; sub?: string; brand?: "app" | "site" }) {
@@ -21,7 +21,7 @@ export function Logo({ href = "/", tone = "light", className, sub, brand = "app"
       </span>
       <span className="leading-tight">
         <span className={cn("block text-lg font-extrabold tracking-tight", tone === "dark" ? "text-white" : "text-brand-navy")}>
-          {brand === "site" ? <>GRAD<span className="text-brand-teal">2</span>PROF</> : <>LOGI<span className="text-brand-teal">X</span>A</>}
+          {brand === "site" ? <>TALENT<span className="text-brand-teal">SPHERE</span></> : <>LOGI<span className="text-brand-teal">X</span>A</>}
         </span>
         {sub && <span className={cn("block text-[11px] font-medium", tone === "dark" ? "text-sidebar-muted" : "text-muted-foreground")}>{sub}</span>}
       </span>

@@ -232,12 +232,13 @@ const ELIGIBILITY_SELECT = {
  * Whether a student can apply to a marketplace job: the role is one they want, they meet the
  * employer's rules (checkEligibility), and the match rate is above MIN_MATCH. A student who hasn't
  * said which roles or skills they have is held to the employer's rules only. Jobs of a campus drive
- * use checkEligibility: there the college decides who takes part.
+ * use checkEligibility: there the college decides who takes part. `mismatch`: the role or the match rate
+ * rules it out, not just one of the employer's rules.
  */
 export function jobEligibility(job: MatchJob & Parameters<typeof checkEligibility>[0], s: EligibilityStudent & JobPreferences) {
   const rules = checkEligibility(job, s);
   const match = hasPreferences(s) ? preferenceMatch(job, s) : null;
-  if (!match || (!s.preferredRoles.length && !s.skills.length)) return { ...rules, match };
+  if (!match || (!s.preferredRoles.length && !s.skills.length)) return { ...rules, match, mismatch: false };
   const reasons = [...rules.reasons], brief = [...rules.brief];
   const part = (label: string) => match.parts.find((p) => p.label === label)?.percent;
   const wrongRole = part("Role") === 0;
@@ -254,7 +255,7 @@ export function jobEligibility(job: MatchJob & Parameters<typeof checkEligibilit
       reasons.push(why); brief.push(why);
     }
   }
-  return { eligible: reasons.length === 0, reasons, brief, match };
+  return { eligible: reasons.length === 0, reasons, brief, match, mismatch: wrongRole || match.percent <= MIN_MATCH };
 }
 
 /** The Find Jobs tab an application's job is under. */
@@ -298,8 +299,8 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   });
   const skip = (f.page - 1) * JOB_PAGE_SIZE;
   const shape = (jobs: Awaited<ReturnType<typeof find>>) => jobs.map((j) => {
-    const { match, ...eligibility } = jobEligibility(j, student);
-    return { ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility, application: j.applications.find((a) => !mine || listOf(a.stage) === view) ?? j.applications[0] ?? null, match, skillsMatch: skillsMatch(j.skills, basis.skills) };
+    const { match, mismatch, ...eligibility } = jobEligibility(j, student);
+    return { ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility, application: j.applications.find((a) => !mine || listOf(a.stage) === view) ?? j.applications[0] ?? null, match, mismatch, skillsMatch: skillsMatch(j.skills, basis.skills) };
   });
 
   // Applied / Rejected / Withdrawn: the student's own applications, newest first, even once the job has closed.
@@ -322,9 +323,10 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
         return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0, skills, recommended: e.eligible && (!basis.from || skills >= MIN_SKILLS_MATCH) }; });
   };
   const [scored, applied, rejected, withdrawn] = await Promise.all([openJobs(), applicationJobs("applied"), applicationJobs("rejected"), applicationJobs("withdrawn")]);
+  const eligibleCount = scored.filter((r) => r.eligible).length;
   /** How many jobs each Find Jobs tab lists with the current search and filters. */
   const counts = {
-    recommended: scored.filter((r) => r.recommended).length, eligible: scored.filter((r) => r.eligible).length,
+    recommended: scored.filter((r) => r.recommended).length, eligible: eligibleCount, all: f.eligibleOnly ? eligibleCount : scored.length,
     applied: applied.length, rejected: rejected.length, withdrawn: withdrawn.length,
   };
 
@@ -337,7 +339,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   }
 
   // Eligible jobs lists every job the student can apply to; Recommended for you, the ones of those that
-  // match their resume's skills. The jobs they are not eligible for come up in a search (all jobs),
+  // match their resume's skills. The jobs they are not eligible for are under Open jobs (all), searches included,
   // marked "Not eligible", after the eligible ones.
   const rows = f.view === "recommended" ? scored.filter((r) => r.recommended) : f.view === "eligible" || f.eligibleOnly ? scored.filter((r) => r.eligible) : scored;
   const total = rows.length;
@@ -401,7 +403,7 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
     },
   });
   if (!job) throw new NotFoundError("Job");
-  return { job, eligibility: job.driveId ? checkEligibility(job, student) : jobEligibility(job, student), student };
+  return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student), student };
 }
 
 export async function toggleSaveJob(actor: Actor | null, jobId: string) {

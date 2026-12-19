@@ -153,7 +153,7 @@ export function ProsePage({ title, updated, children }: { title: string; updated
   return (
     <Section>
       <div className="max-w-3xl">
-        <Eyebrow>Grad2Prof</Eyebrow>
+        <Eyebrow>Talentsphere</Eyebrow>
         <h1 className="mt-2 text-4xl font-semibold tracking-tight md:text-5xl">{title}</h1>
         {updated && <p className="mt-3 text-sm text-muted-foreground">Last updated {updated}</p>}
         <div className="mt-10 space-y-4 leading-relaxed [&_a]:text-brand-teal [&_a]:underline [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc">{children}</div>

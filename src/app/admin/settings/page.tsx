@@ -16,7 +16,7 @@ export default async function SystemSettings() {
       stats={[
         { label: "Integrations", value: connected, icon: Plug, href: `${PAGE}#integrations`, hint: `Connected, of ${services.length}` },
         { label: "Webhooks", value: 0, icon: Webhook, hint: "The platform sends none" },
-        { label: "Scheduled Jobs", value: 2, icon: Clock, href: `${PAGE}#security`, hint: "Reminders and the daily clean-up" },
+        { label: "Scheduled Jobs", value: 1, icon: Clock, hint: "Interview and hiring reminders" },
         { label: "Feature Switches", value: switches.filter((k) => s[k]).length, icon: ToggleRight, href: `${PAGE}#approvals`, hint: `On, of ${switches.length}` },
       ]}
       rowsLink={{ href: PAGE, label: "All settings" }}

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy policy" };
 
 export default function Privacy() {
   return (
-    <ProsePage title="Privacy policy" updated="28 November 2026">
+    <ProsePage title="Privacy policy" updated="19 December 2026">
       <p className="rounded-xl border border-warning/40 bg-warning/10 p-3">This policy describes how the Logixa platform handles personal data. It is a working draft that must be reviewed by legal counsel before public launch.</p>
       <h2>Who we are</h2>
       <p>Logixa operates a campus recruitment, employment and career-readiness platform connecting students, educational institutions and employers. For questions about this policy, use the <Link href="/contact">Contact us</Link> form.</p>
@@ -34,8 +34,8 @@ export default function Privacy() {
       </ul>
       <h2>Your choices and rights</h2>
       <p>You can view and update your profile, control sharing with your college, download your documents and close your account. You may ask us to access, correct or delete your personal data, subject to records we must keep by law. We intend to comply with applicable Indian data-protection law, including the Digital Personal Data Protection Act, 2023.</p>
-      <h2>Retention and security</h2>
-      <p>Files are stored privately and shared only through short-lived signed links. Uploads are size-limited and scanned. Sessions, verification codes, read notifications and delivery records are deleted after the retention period configured by the platform. Data is encrypted in transit.</p>
+      <h2>Security</h2>
+      <p>Files are stored privately and shared only through short-lived signed links. Uploads are size-limited and scanned. Data is encrypted in transit.</p>
       <h2>Changes</h2>
       <p>We will post changes to this policy on this page and update the date above.</p>
     </ProsePage>

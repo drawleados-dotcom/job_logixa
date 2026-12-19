@@ -98,7 +98,7 @@ function PhoneReset({ config }: { config: FirebaseWebConfig }) {
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <p className="rounded-xl border bg-muted/40 p-3 text-sm">Choose a new password for <b>{verified.email}</b>. You&apos;ll be signed out on every device.</p>
         <FInput form={form} name="password" label="New password" type="password" autoComplete="new-password" checkOnBlur />
-        <PasswordRules />
+        <PasswordRules form={form} />
         <FInput form={form} name="confirm" label="Confirm password" type="password" autoComplete="new-password" />
         <Button type="submit" className="w-full" loading={saving}>Update password</Button>
       </form>
@@ -112,7 +112,7 @@ function PhoneReset({ config }: { config: FirebaseWebConfig }) {
           <Input id="reset-phone" value={number} onChange={(e) => { setNumber(e.target.value); if (otp.sentTo) otp.reset(); }} placeholder="97412 35680" inputMode="tel" autoComplete="tel" />
           <Button type="submit" variant="outline" loading={pending && !otp.sentTo} disabled={!number.trim()}>{otp.sentTo ? "Resend" : "Send code"}</Button>
         </div>
-        <p className="text-xs text-muted-foreground">The mobile number you verified on your Grad2Prof account. Indian numbers can be entered without +91.</p>
+        <p className="text-xs text-muted-foreground">The mobile number you verified on your Talentsphere account. Indian numbers can be entered without +91.</p>
       </form>
       {otp.sentTo && (
         <form onSubmit={check} className="space-y-1.5" noValidate>
