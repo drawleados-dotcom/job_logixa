@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { applyToJob } from "@/lib/services/applications";
 import { createJob, getJobForStudent, getJobPreferences, jobEligibility, searchJobs } from "@/lib/services/jobs";
-import { preferenceMatch, roleMatches } from "@/lib/services/job-match";
+import { matchPoints, preferenceMatch, roleMatches } from "@/lib/services/job-match";
 import { addUploadedResume, updatePreferences } from "@/lib/services/student";
 import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
 
@@ -91,6 +91,15 @@ describe("Job Preferences", () => {
       parts: [{ label: "Role", percent: 100 }, { label: "Location", percent: 0 }, { label: "Experience", percent: 100 }],
     });
     expect(preferenceMatch(job, { ...none, totalExperienceYears: 3 }).percent).toBe(0);
+  });
+
+  it("splits the match into points that add up to its rate", () => {
+    // role 3 of 3, skills half of 3, location 0 of 2, experience 1 of 1: 5.5 of 9
+    const points = matchPoints({ percent: 61, parts: [{ label: "Role", percent: 100 }, { label: "Skills", percent: 50 }, { label: "Location", percent: 0 }, { label: "Experience", percent: 100 }] });
+    const sum = (k: "earned" | "lost" | "max") => points.reduce((n, p) => n + p[k], 0);
+    expect([sum("earned"), sum("lost"), sum("max")]).toEqual([61, 39, 100]);
+    expect(points.map((p) => [p.label, p.lost > 0])).toEqual([["Role", false], ["Skills", true], ["Location", true], ["Experience", false]]);
+    expect(points[2]!.earned).toBe(0);
   });
 });
 
