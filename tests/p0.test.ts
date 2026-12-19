@@ -1,7 +1,7 @@
 /**
  * Logixa P0 requirements (Portal Rqmt doc 2): registration & verification, MFA, roles, job approval,
  * eligibility & documents, placement policies, interviews, offers & joining, placement verification,
- * announcements, website content and data retention. All tests go through the service layer.
+ * announcements and website content. All tests go through the service layer.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
@@ -20,11 +20,11 @@ import { reviewCollegeLink } from "@/lib/services/college";
 import { updatePlacementPolicy } from "@/lib/services/placement-policy";
 import { verifyPlacement, verifyAcademicRecord, listCollegePlacements } from "@/lib/services/placements";
 import { createCollegeAnnouncement, createPlatformAnnouncement, studentAnnouncements } from "@/lib/services/announcements";
-import { invitePlatformAdmin, publicContent, runRetention, submitContactMessage, upsertContent } from "@/lib/services/platform";
+import { invitePlatformAdmin, publicContent, submitContactMessage, upsertContent } from "@/lib/services/platform";
 import { saveSearch, listSavedSearches } from "@/lib/services/saved-searches";
 import { inviteMember } from "@/lib/services/org";
 import { can, MATRIX } from "@/lib/permissions";
-import { actor, backdateInterview, future, jobInput, makeAdmin, makeCollege, makeCompany, makeStudent, resetDb, studentRegistration, verifyPhone, PASSWORD } from "./helpers";
+import { actor, backdateInterview, future, jobInput, makeAdmin, makeCollege, makeCompany, makeStudent, resetDb, studentRegistration, PASSWORD } from "./helpers";
 
 let admin: Actor, company: Actor, college: Actor;
 let cse: string;
@@ -302,7 +302,7 @@ describe("7.2 Academic verification and announcements", () => {
   });
 });
 
-describe("Public website, saved searches and data retention", () => {
+describe("Public website and saved searches", () => {
   it("publishes admin content, accepts contact messages and saves searches", async () => {
     await upsertContent(admin, null, { kind: "FAQ", title: "Visible?", body: "Yes", audience: "GENERAL", sortOrder: 0, published: true });
     await upsertContent(admin, null, { kind: "FAQ", title: "Hidden?", body: "No", audience: "GENERAL", sortOrder: 1, published: false });
@@ -313,16 +313,5 @@ describe("Public website, saved searches and data retention", () => {
     const s = await makeStudent("Searcher", "search@student.test");
     await saveSearch(s, "Remote React", { q: "React", mode: "REMOTE", junk: "ignored" });
     expect((await listSavedSearches(s))[0]!.query).toEqual({ q: "React", mode: "REMOTE" });
-  });
-
-  it("retention deletes only old, read or used records", async () => {
-    const s = await makeStudent("Retention", "ret@student.test");
-    const old = new Date(Date.now() - 400 * 86400_000);
-    await db.notification.create({ data: { userId: s.id, type: "t", title: "old unread", createdAt: old } });
-    await db.notification.create({ data: { userId: s.id, type: "t", title: "old read", createdAt: old, readAt: old } });
-    await verifyPhone(s.id); // creates a used OTP token (recent)
-    const r = await runRetention();
-    expect(r.notifications).toBe(1);
-    expect((await db.notification.findMany({ where: { userId: s.id } })).map((n) => n.title)).toContain("old unread");
   });
 });

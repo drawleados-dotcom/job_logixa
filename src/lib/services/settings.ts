@@ -11,8 +11,6 @@ export const SETTING_DEFAULTS = {
   requirePhoneVerification: true as boolean,
   requireMfaForAdmins: false as boolean,
   maxActiveApplicationsPerStudent: 50 as number,
-  /** Days to keep read notifications, delivered emails/SMS, handled contact messages and expired tokens. */
-  retentionDays: 365 as number,
   maintenanceBanner: "" as string,
   /** Master data used in registration / profile / job eligibility dropdowns. */
   masterDegrees: [

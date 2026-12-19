@@ -4,7 +4,5 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # Interview reminders (one per interview, 24 h ahead)
 */15 * * * * root /opt/logixa/deploy/cron-call.sh reminders >> /var/log/logixa-cron.log 2>&1
-# Data retention clean-up
-30 2 * * * root /opt/logixa/deploy/cron-call.sh retention >> /var/log/logixa-cron.log 2>&1
 # Database + uploads backup (14 days kept in /var/backups/logixa)
 15 3 * * * root /opt/logixa/deploy/backup.sh >> /var/log/logixa-backup.log 2>&1

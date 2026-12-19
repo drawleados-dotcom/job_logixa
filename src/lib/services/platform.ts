@@ -2,7 +2,7 @@ import type { ContentKind } from "@prisma/client";
 import { z } from "zod";
 import { db } from "../db";
 import { env } from "../env";
-import { AppError, ConflictError, NotFoundError } from "../errors";
+import { ConflictError, NotFoundError } from "../errors";
 import { audit } from "../audit";
 import { notify } from "../notify";
 import { emailLayout, sendEmail } from "../email";
@@ -10,7 +10,6 @@ import { rateLimit } from "../rate-limit";
 import { requireAdmin, requireSuperAdmin } from "../auth/guards";
 import { issueToken } from "../auth/service";
 import type { Actor } from "../auth/actor";
-import { getSetting } from "./settings";
 import { contactSchema, contentSchema, type ContactInput, type ContentInput } from "../validation/site";
 
 export type { ContactInput, ContentInput };
@@ -81,27 +80,4 @@ export async function setContactHandled(actor: Actor | null, id: string, handled
   const r = await db.contactMessage.updateMany({ where: { id }, data: { status: handled ? "HANDLED" : "NEW", handledAt: handled ? new Date() : null } });
   if (!r.count) throw new NotFoundError("Message");
   await audit({ actorId: admin.id, action: handled ? "contact.handled" : "contact.reopened", entityType: "ContactMessage", entityId: id });
-}
-
-// ───────── Data retention (cron) ─────────
-
-/**
- * Deletes data that is no longer needed (requirement 13.1 privacy / 10.4 retention policies):
- * expired sessions and tokens, read notifications, delivered email/SMS records and handled contact
- * messages older than the configured retention period. Business records and audit logs are kept.
- */
-export async function runRetention(now = new Date()) {
-  const days = await getSetting("retentionDays");
-  if (!Number.isFinite(days) || days < 30) throw new AppError("Retention period must be at least 30 days");
-  const cutoff = new Date(now.getTime() - days * 86400_000);
-  const [sessions, tokens, notifications, outbox, messages] = await Promise.all([
-    db.session.deleteMany({ where: { expiresAt: { lt: now } } }),
-    db.verificationToken.deleteMany({ where: { OR: [{ expiresAt: { lt: cutoff } }, { usedAt: { lt: cutoff, not: null } }] } }),
-    db.notification.deleteMany({ where: { readAt: { lt: cutoff, not: null } } }), // lt alone would also match unread (null)
-    db.emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff }, status: { in: ["SENT", "LOGGED"] } } }),
-    db.contactMessage.deleteMany({ where: { status: "HANDLED", handledAt: { lt: cutoff, not: null } } }),
-  ]);
-  const result = { days, sessions: sessions.count, tokens: tokens.count, notifications: notifications.count, outbox: outbox.count, contactMessages: messages.count };
-  await audit({ action: "system.retention_run", entityType: "System", meta: result });
-  return result;
 }

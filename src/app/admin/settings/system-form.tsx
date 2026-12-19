@@ -2,7 +2,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { settingAction, runRetentionAction } from "@/server/actions/admin";
+import { settingAction } from "@/server/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,14 +43,11 @@ export function SystemSettingsForm({ values, readOnly }: { values: Settings; rea
         {check("requirePhoneVerification", "Students must verify their mobile number (OTP) before completing their profile")}
       </section>
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold">Security & data</h3>
+        <h3 className="text-sm font-semibold">Security & limits</h3>
         {check("requireMfaForAdmins", "Require two-factor authentication for Super Admins and Platform Admins", "Admins without 2FA are sent to set it up before they can use the admin portal.")}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1"><Label>Max active applications per student</Label><Input type="number" min={1} value={v.maxActiveApplicationsPerStudent} onChange={(e) => set("maxActiveApplicationsPerStudent", Number(e.target.value))} /></div>
-          <div className="space-y-1"><Label>Data retention (days)</Label><Input type="number" min={30} value={v.retentionDays} onChange={(e) => set("retentionDays", Number(e.target.value))} /></div>
         </div>
-        <p className="text-xs text-muted-foreground">Retention removes expired sessions and tokens, read notifications, delivered email/SMS records and handled contact messages older than this. Business records and audit logs are kept. Runs daily via <code>/api/cron/retention</code>.</p>
-        {!readOnly && <Button type="button" variant="outline" size="sm" onClick={() => start(async () => { const r = await runRetentionAction(); if (r.ok) toast.success(r.data.message); else toast.error(r.error); })}>Run retention now</Button>}
       </section>
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Master data</h3>
