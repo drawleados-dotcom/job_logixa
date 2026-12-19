@@ -12,13 +12,13 @@ import type { ApplicationStage } from "@prisma/client";
 /**
  * Big page title (with an optional muted "/ crumb" after it), a description and actions on the right.
  * `back` shows a pill link above the title. `tabs` sit on the right, level with the title itself
- * (not the description, which runs on one line below them); below md they go under it. `bold` sets the title and description in navy.
+ * (not the description, which runs on one line below them); below xl they go under it. `bold` sets the title and description in navy.
  */
 export function PageHeader({ title, description, actions, tabs, back, crumb, bold }: {
   title: string; description?: React.ReactNode; actions?: React.ReactNode; tabs?: React.ReactNode; back?: { href: string; label: string }; crumb?: string; bold?: boolean;
 }) {
   return (
-    <div className={cn("mb-7 flex flex-col gap-4", tabs ? "md:flex-row md:items-start md:justify-between" : "sm:flex-row sm:items-end sm:justify-between")}>
+    <div className={cn("mb-7 flex flex-col gap-4", tabs ? "xl:flex-row xl:items-start xl:justify-between" : "sm:flex-row sm:items-end sm:justify-between")}>
       <div className="min-w-0">
         {back && (
           <Link href={back.href} className="mb-3 inline-flex max-w-full items-center gap-1.5 rounded-full bg-card py-1.5 pl-2 pr-3.5 text-xs font-medium text-muted-foreground shadow-sm ring-1 ring-black/[0.04] transition-colors hover:text-foreground">
@@ -29,11 +29,11 @@ export function PageHeader({ title, description, actions, tabs, back, crumb, bol
           {title}
           {crumb && <span className="ml-2 align-middle text-base font-normal tracking-normal text-muted-foreground">/ {crumb}</span>}
         </h1>
-        {description && <p className={cn("mt-2 max-w-2xl text-sm text-muted-foreground", bold && "font-medium text-primary", tabs && "md:whitespace-nowrap")}>{description}</p>}
+        {description && <p className={cn("mt-2 max-w-2xl text-sm text-muted-foreground", bold && "font-medium text-primary", tabs && "xl:whitespace-nowrap")}>{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       {/* 3rem-high tabs, pulled up to centre on the title's line (2.75rem). */}
-      {tabs && <div className="max-w-full self-start max-sm:w-full md:-mt-0.5 md:shrink-0">{tabs}</div>}
+      {tabs && <div className="max-w-full self-start max-sm:w-full xl:-mt-0.5 xl:shrink-0">{tabs}</div>}
     </div>
   );
 }

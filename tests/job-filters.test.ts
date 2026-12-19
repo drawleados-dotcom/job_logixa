@@ -44,6 +44,10 @@ describe("Find Jobs filters", () => {
         expect(res.items.every((j) => j.eligibility.eligible)).toBe(true);
         expect(res.total).toBe(res.items.length);
       }
+      // Open jobs (the "all" view) lists it too, and counts it.
+      const open = await searchJobs(student, { view: "all" });
+      expect(open.items.map((j) => j.id)).toContain(senior);
+      expect(open.counts.all).toBe(open.total);
       // Searching (a keyword search uses the "all" view) shows it, marked not eligible.
       const searched = (await searchJobs(student, { view: "all", q: "Senior Software" })).items;
       expect(searched.map((j) => j.id)).toEqual([senior]);
@@ -104,10 +108,10 @@ describe("Find Jobs filters", () => {
     // Each tab's count is the number of jobs it lists, whichever tab is open
     const recommended = await searchJobs(student, { view: "recommended" });
     const eligible = await searchJobs(student, { view: "eligible" });
-    const counts = { recommended: recommended.total, eligible: eligible.total, applied: 1, rejected: 0, withdrawn: 1 };
+    const counts = { recommended: recommended.total, eligible: eligible.total, all: all.length, applied: 1, rejected: 0, withdrawn: 1 };
     expect([recommended.counts, applied.counts, withdrawn.counts]).toEqual([counts, counts, counts]);
     const hybrid = await searchJobs(student, { view: "recommended", mode: "HYBRID" });
-    expect(hybrid.counts).toEqual({ recommended: hybrid.total, eligible: (await searchJobs(student, { view: "eligible", mode: "HYBRID" })).total, applied: 1, rejected: 0, withdrawn: 0 });
+    expect(hybrid.counts).toEqual({ recommended: hybrid.total, eligible: (await searchJobs(student, { view: "eligible", mode: "HYBRID" })).total, all: (await listed({ mode: "HYBRID" })).length, applied: 1, rejected: 0, withdrawn: 0 });
     // The filters apply to these lists too
     expect((await searchJobs(student, { view: "withdrawn", mode: "HYBRID" })).total).toBe(0);
     // Once the employer rejects it, it moves from Applied to Rejected

@@ -18,20 +18,22 @@ import { listSavedSearches } from "@/lib/services/saved-searches";
  */
 const VIEWS = [
   ["recommended", "Recommended for you", Star, "fill-current text-primary"],
+  ["all", "Open jobs", Briefcase, "text-brand-teal"],
   ["applied", "Applied jobs", CircleCheck, "text-blue-500"],
   ["withdrawn", "Withdrawn jobs", Undo2, "text-muted-foreground"],
   ["rejected", "Not selected", CircleX, "text-destructive"],
 ] as const;
 /** Tab labels where the full ones don't fit beside the title. */
-const SHORT = { recommended: "For you", applied: "Applied", withdrawn: "Withdrawn", rejected: "Not selected" } as const;
+const SHORT = { recommended: "For you", all: "Open", applied: "Applied", withdrawn: "Withdrawn", rejected: "Not selected" } as const;
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const actor = await getActor();
   // Find Jobs opens on Recommended for you: the open jobs the student is eligible for that match the skills in
-  // their resume. Eligible jobs (no tab; linked from the dashboard) has every one they can apply to. A search (the
-  // keyword and city bars here, a saved search or a link) and saved jobs list all open jobs, with no tab picked,
-  // and mark the ones the student is not eligible for. Jobs the student has applied to are under Applied, Rejected and Withdrawn jobs instead.
+  // their resume. Open jobs has every open job, and marks the ones the student is not eligible for; a search (the
+  // keyword and city bars here, a saved search or a link) and saved jobs are listed there too. Eligible jobs (no tab;
+  // linked from the dashboard) has every one they can apply to. Jobs the student has applied to are under Applied,
+  // Rejected and Withdrawn jobs instead.
   const filterKeys = ["location", "salaryMin", "stipendMin", "mode", "type", "experience"];
   // The dropdowns on this page send the tab they were used on. A location or experience without one
   // comes from a search, which lists every job like a keyword does.
@@ -74,7 +76,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               )}
             >
               <Icon className={cn("h-4 w-4 shrink-0 max-xl:hidden", tone, picked && "text-primary-foreground")} />
-              <span className="min-[1440px]:hidden">{SHORT[view]}</span><span className="hidden min-[1440px]:inline">{label}</span>
+              <span className="min-[1470px]:hidden">{SHORT[view]}</span><span className="hidden min-[1470px]:inline">{label}</span>
               <span className={cn("shrink-0 rounded-full px-0.5 text-[11px] font-semibold leading-5 tabular-nums sm:min-w-5 sm:px-1.5 sm:text-center sm:text-xs sm:leading-5", picked ? "bg-primary-foreground/20" : "bg-primary/10")}>{count}</span>
             </Link>
           </Fragment>
@@ -117,13 +119,14 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <EmptyState icon={Sparkles} title="No open jobs match your skills closely right now" description={`You can still apply to ${res.counts.eligible} open job${res.counts.eligible === 1 ? "" : "s"}. Listing more of your skills in your resume can bring up more here.`}
             action={<Button asChild><Link href="/student/jobs?view=eligible">View eligible jobs</Link></Button>} />
         ) : recommended || eligible ? (
-          <EmptyState icon={Sparkles} title="No matching jobs are available right now" description="Update your skills and job preferences to discover more opportunities, or search to see every open job."
+          <EmptyState icon={Sparkles} title="No matching jobs are available right now" description="Update your skills and job preferences to discover more opportunities, or see every open job under Open jobs."
             action={<Button asChild><Link href="/student/profile#preferences">Update job preferences</Link></Button>} />
         ) : tab === "recommended" && !searching ? (
-          <EmptyState icon={Sparkles} title="No matching jobs are available right now" description="Search to see every open job, including ones you aren't eligible for." />
+          <EmptyState icon={Sparkles} title="No matching jobs are available right now" description="Every open job, including ones you aren't eligible for, is under Open jobs."
+            action={<Button asChild><Link href="/student/jobs?view=all">View open jobs</Link></Button>} />
         ) : (
           <EmptyState icon={Briefcase} title={searching ? "No jobs match your search" : "No open jobs right now"} description={searching ? "Try other keywords or a wider location." : "Check back soon."}
-            action={searching ? <Button asChild variant="outline"><Link href="/student/jobs">Clear search</Link></Button> : undefined} />
+            action={searching ? <Button asChild variant="outline"><Link href="/student/jobs?view=all">Clear search</Link></Button> : undefined} />
         )
       ) : (
         <>
