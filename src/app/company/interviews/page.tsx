@@ -87,8 +87,11 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
         <StatTile label="Feedback Pending" value={feedbackDue} icon={MessageSquareWarning} {...tile("feedback")} />
         <StatTile label="Completed" value={completed} icon={CheckCircle2} {...tile("completed")} />
       </div>
+      {/* From lg up: a small calendar beside the list. Below that they stack, calendar first. */}
+      <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
       <InterviewCalendar month={month} day={day} today={today} href={href}
         items={inMonth.map((i) => ({ id: i.id, name: i.application.student.user.name, scheduledAt: i.scheduledAt, timezone: i.timezone }))} />
+      <div className="min-w-0">
       <FilterBar action="/company/interviews">
         <FilterSelect label="When" name="when" defaultValue={sp.when} allLabel="Upcoming" options={[{ value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "past", label: "Past" }, { value: "feedback", label: "Feedback pending" }, { value: "completed", label: "Completed" }, { value: "all", label: "All" }]} />
         <FilterSelect label="Panel" name="mine" defaultValue={sp.mine} allLabel="Everyone" options={[{ value: "1", label: "Where I'm an interviewer" }]} />
@@ -116,8 +119,8 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-base font-semibold">{title} ({interviews.length})</h2>{day && <Link scroll={false} href={href({ day: null })} className="text-sm font-medium text-primary hover:underline">Clear day</Link>}</div>
       {interviews.length === 0 ? <EmptyState icon={CalendarClock} title="No interviews" description={days ? "Nothing is scheduled for these dates." : sp.when === "completed" ? "Interviews marked completed show here." : sp.when === "feedback" ? "Every interview that has taken place has a scorecard." : awaiting.length ? "Schedule one of the candidates above to see it here." : "Move a candidate to an interview stage, then schedule the interview here."} /> : (
         <>
-        {/* Phones and tablets: one card per interview (two per row on tablets), since eight table columns can't fit. */}
-        <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">
+        {/* Until the column beside the calendar is wide enough for the table: one card per interview. */}
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 min-[1360px]:hidden">
           {interviews.map((i) => (
             <li key={i.id}>
               <Card className="p-4">
@@ -144,23 +147,23 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
             </li>
           ))}
         </ul>
-        <Card className="hidden lg:block"><Table>
-          <THead><TR><TH>When</TH><TH>Candidate</TH><TH>Position</TH><TH>Type</TH><TH>Panel</TH><TH>Status</TH><TH>Feedback</TH><TH>Actions</TH></TR></THead>
+        <Card className="hidden min-[1360px]:block"><Table className="[&_td]:px-3 [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th]:px-3 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5">
+          <THead><TR><TH>When</TH><TH>Candidate</TH><TH>Type</TH><TH>Panel</TH><TH>Status</TH><TH>Actions</TH></TR></THead>
           <TBody>{interviews.map((i) => (
             <TR key={i.id}>
-              <TD className="min-w-[8.5rem]">{formatInTz(i.scheduledAt, i.timezone)}<div className="text-xs text-muted-foreground">{i.durationMinutes} min</div></TD>
-              <TD><Link href={`/company/candidates/${i.applicationId}`} className="font-medium hover:text-primary">{i.application.student.user.name}</Link></TD>
-              <TD>{i.application.job.title}</TD>
+              <TD className="min-w-[7.5rem]">{formatInTz(i.scheduledAt, i.timezone)}<div className="text-xs text-muted-foreground">{i.durationMinutes} min</div></TD>
+              <TD><Link href={`/company/candidates/${i.applicationId}`} className="font-medium hover:text-primary">{i.application.student.user.name}</Link><div className="text-xs text-muted-foreground">{i.application.job.title}</div></TD>
               <TD>{ROUND_LABEL[i.round]}<div className="text-xs text-muted-foreground"><span className="capitalize">{i.mode.toLowerCase()}</span>{i.meetingLink && <> · <a href={i.meetingLink} target="_blank" rel="noreferrer" className="text-primary">join</a></>}</div></TD>
-              <TD className="max-w-[180px] truncate">{i.panel.map((p) => p.user.name).join(", ") || "—"}</TD>
-              <TD><div className="flex flex-wrap gap-1"><StatusBadge status={i.status} />{i.candidateConfirmed && <Badge variant="success">confirmed</Badge>}{i.status === "SCHEDULED" && i.rescheduleRequestedAt && <Badge variant="warning">reschedule requested</Badge>}</div></TD>
-              <TD>{i._count.feedback}</TD>
+              <TD className="max-w-[120px] truncate">{i.panel.map((p) => p.user.name).join(", ") || "—"}</TD>
+              <TD><div className="flex flex-wrap gap-1"><StatusBadge status={i.status} />{i.candidateConfirmed && <Badge variant="success">confirmed</Badge>}{i.status === "SCHEDULED" && i.rescheduleRequestedAt && <Badge variant="warning">reschedule requested</Badge>}</div><div className="mt-1 whitespace-nowrap text-xs text-muted-foreground">Feedback: {i._count.feedback}</div></TD>
               <TD className="max-w-xs">{actions(i)}{request(i)}</TD>
             </TR>
           ))}</TBody>
         </Table></Card>
         </>
       )}
+      </div>
+      </div>
     </>
   );
 }
