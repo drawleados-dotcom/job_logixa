@@ -14,9 +14,9 @@ import { ApplyDialog } from "./[id]/apply-dialog";
 /**
  * The folder in light tints of the brand colours: pale navy to pale blue to pale teal. The tab, over the left
  * 40%, is the pale navy the gradient holds until 45%, so the two join without a seam. The colours are solid
- * (not see-through), as the tab and the sleeve overlap.
+ * (not see-through), as the tab and the sleeve overlap. Your internships uses it for its cards' header band.
  */
-const SLEEVE = "bg-gradient-to-r from-[hsl(223_70%_93%)] from-45% via-[hsl(220_85%_90%)] via-80% to-[hsl(173_50%_86%)]";
+export const SLEEVE = "bg-gradient-to-r from-[hsl(223_70%_93%)] from-45% via-[hsl(220_85%_90%)] via-80% to-[hsl(173_50%_86%)]";
 const TAB = "bg-[hsl(223_70%_93%)]";
 const WORK_MODE: Record<string, string> = { ONSITE: "In office", REMOTE: "Remote", HYBRID: "Hybrid" };
 

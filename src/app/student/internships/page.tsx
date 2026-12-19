@@ -7,9 +7,9 @@ import { JOB_PAGE_SIZE, searchJobs } from "@/lib/services/jobs";
 import type { Actor } from "@/lib/auth/actor";
 import { PageHeader, Pagination, StatusBadge, EmptyState } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
-import { formatDate, initials } from "@/lib/utils";
+import { cn, formatDate, initials } from "@/lib/utils";
 import { JobFilters } from "../jobs/job-filters";
-import { JobTiles } from "../jobs/job-tiles";
+import { JobTiles, SLEEVE } from "../jobs/job-tiles";
 
 const FILTERS = ["stipendMin", "mode", "experience"];
 
@@ -55,15 +55,15 @@ export default async function StudentInternships({ searchParams }: { searchParam
           <div className="space-y-5">
             {items.map((i, idx) => (
               <article key={i.id} className="panel overflow-hidden">
-                {/* A navy header band with a light brand gradient, like the job tiles. */}
-                <div className="flex items-start gap-4 bg-gradient-to-r from-primary from-45% via-brand-blue via-80% to-brand-teal px-4 py-4 text-primary-foreground sm:px-6">
+                {/* A header band in the job tiles' light brand gradient, pale navy to pale teal. */}
+                <div className={cn("flex items-start gap-4 px-4 py-4 text-primary sm:px-6", SLEEVE)}>
                   <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-base font-bold text-primary">{initials(i.companyName)}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-display text-xl font-semibold tracking-tight">{i.companyName}</h3>
                       <StatusBadge status={i.status} className="bg-white" />
                     </div>
-                    {i.college && <p className="text-sm text-primary-foreground/70">Tracked by {i.college.name}</p>}
+                    {i.college && <p className="text-sm text-primary/70">Tracked by {i.college.name}</p>}
                   </div>
                 </div>
                 <div className="p-4 sm:p-6">
