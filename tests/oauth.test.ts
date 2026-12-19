@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createSign, generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { beginMfaEnrollment, confirmMfaEnrollment, disableMfa, totp } from "@/lib/auth/mfa";
@@ -7,6 +7,7 @@ import {
   OAuthError, enabledProviders, finishOAuth, oauthSignIn, profileFromFacebook, profileFromGitHub, profileFromIdToken, profileFromLinkedIn, profileFromX, resolveOAuthAccount, seal, startOAuth, unlinkIdentity, unseal,
   type OAuthFlow, type OAuthProfile,
 } from "@/lib/auth/oauth";
+import { verifyGoogleIdToken } from "@/lib/auth/google-id";
 import { registerSchema } from "@/lib/validation/auth";
 import { PASSWORD, resetDb, studentRegistration } from "./helpers";
 
@@ -55,6 +56,31 @@ describe("ID tokens", () => {
     expect(ms({ email: undefined, preferred_username: "Ravi@Contoso.com" })).toMatchObject({ email: "ravi@contoso.com", emailVerified: false });
     // The issuer must name the token's own tenant
     expect(() => ms({ iss: "https://login.microsoftonline.com/other-tenant/v2.0" })).toThrow(/Invalid/);
+  });
+});
+
+describe("Google's in-page sign-in", () => {
+  // The token comes through the browser there, so it must carry Google's signature.
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const signed = (claims: object, key = privateKey) => {
+    const body = `${b64({ alg: "RS256", kid: "k1" })}.${b64(claims)}`;
+    return `${body}.${createSign("RSA-SHA256").update(body).sign(key, "base64url")}`;
+  };
+  const certs = () => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }] }), { headers: { "cache-control": "max-age=60" } })));
+  const opts = { clientId: "google-client", nonce: "n1" };
+
+  it("accepts a token Google signed, for this app and this try", async () => {
+    certs();
+    await expect(verifyGoogleIdToken(signed(google()), opts)).resolves.toMatchObject({ provider: "google", subject: "g-1", email: "priya@gmail.com", emailVerified: true });
+  });
+
+  it("rejects an unsigned or forged token, one signed by another key, and another try's nonce", async () => {
+    certs();
+    await expect(verifyGoogleIdToken(jwt(google()), opts)).rejects.toThrow(/Invalid/);
+    const [head, , sig] = signed(google()).split(".");
+    await expect(verifyGoogleIdToken(`${head}.${b64(google({ email: "admin@logixa.test" }))}.${sig}`, opts)).rejects.toThrow(/Invalid/);
+    await expect(verifyGoogleIdToken(signed(google(), generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey), opts)).rejects.toThrow(/Invalid/);
+    await expect(verifyGoogleIdToken(signed(google({ nonce: "old" })), opts)).rejects.toThrow(/Invalid/);
   });
 });
 
