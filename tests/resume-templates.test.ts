@@ -4,7 +4,7 @@ import type { Actor } from "@/lib/auth/actor";
 import { analyzeResume } from "@/lib/ats/analyze";
 import { extractResume } from "@/lib/ats/extract";
 import { generateResumePdf, layoutResume, type ResumeData } from "@/lib/pdf";
-import { RESUME_KIND_IDS, RESUME_PAGE, RESUME_TEMPLATE_IDS } from "@/lib/resume-templates";
+import { RESUME_KIND_IDS, RESUME_PAGE, RESUME_TEMPLATES, templatesFor } from "@/lib/resume-templates";
 import { buildResume, downloadResume, previewResume, resumeBuilderStart, resumeLinks } from "@/lib/services/student";
 import { makeStudent, resetDb } from "./helpers";
 
@@ -19,30 +19,25 @@ const resume = (over: Partial<ResumeData> = {}): ResumeData => ({
 });
 const texts = (l: Awaited<ReturnType<typeof layoutResume>>) => l.flat().filter((o) => o.kind === "text");
 
-describe.each(RESUME_TEMPLATE_IDS)("%s template", (template) => {
-  it("is ATS friendly: every detail is readable, in one column", async () => {
-    const extracted = await extractResume(await generateResumePdf(resume(), template), "application/pdf");
+// A 1×1 PNG, as a profile photo.
+const PHOTO = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC", "base64"));
+
+describe.each(RESUME_TEMPLATES)("$id template", ({ id: template, kinds, photo }) => {
+  it("has every detail as readable text, in one column unless it has a side column", async () => {
+    const extracted = await extractResume(await generateResumePdf(resume(), template, kinds[0]), "application/pdf");
     for (const s of ["Rahul Verma", "Front-end developer", "Nimbus Labs", "Anna Tech University", "Campus Map", "AWS Cloud Practitioner", "Hackathon winner"]) expect(extracted.text).toContain(s);
-    expect(extracted).toMatchObject({ pages: 1, layout: { multiColumn: false, images: 0 } });
+    expect(extracted).toMatchObject({ pages: 1, layout: { images: 0 } });
+    // The ones marked ATS friendly have no photo and one column.
+    if (!photo) expect(extracted.layout.multiColumn).toBe(false);
     expect(extracted.layout.links).toEqual(expect.arrayContaining(["mailto:rahul@student.test", "https://linkedin.com/in/rahul", "https://github.com/rahul"]));
     const report = analyzeResume(extracted, { id: "r1", name: template });
     expect(report.contact).toMatchObject({ email: "rahul@student.test" });
   });
 
-  it("has a line between sections, and none between a heading and its details", async () => {
-    const [page] = await layoutResume(resume(), template);
-    const y = (text: string) => page!.find((o) => o.kind === "text" && o.text === text)!.y;
-    const lines = page!.flatMap((o) => (o.kind === "rect" && o.height < 2 ? [o.y] : []));
-    const between = (top: number, bottom: number) => lines.filter((l) => l < top && l > bottom).length;
-    expect(between(y("SKILLS"), y("React, TypeScript, SQL"))).toBe(0);
-    expect(between(y("React, TypeScript, SQL"), y("EXPERIENCE"))).toBe(1);
-    const headings = ["SUMMARY", "SKILLS", "EXPERIENCE", "PROJECTS", "EDUCATION", "CERTIFICATIONS", "ACHIEVEMENTS"].map(y);
-    for (let i = 1; i < headings.length; i++) expect(between(headings[i - 1]!, headings[i]!)).toBe(1);
-  });
-
-  it("puts education and projects before experience in a CV", async () => {
-    const extracted = await extractResume(await generateResumePdf(resume(), template, "cv"), "application/pdf");
-    const at = ["SUMMARY", "EDUCATION", "SKILLS", "PROJECTS", "EXPERIENCE", "CERTIFICATIONS", "ACHIEVEMENTS"].map((h) => extracted.text.indexOf(h));
+  it.each(kinds)("puts the sections in the order of a %s", async (kind) => {
+    const extracted = await extractResume(await generateResumePdf(resume(), template, kind), "application/pdf");
+    const order = kind === "cv" ? ["EDUCATION", "PROJECTS", "EXPERIENCE"] : ["EXPERIENCE", "PROJECTS", "EDUCATION"];
+    const at = order.map((h) => extracted.text.indexOf(h));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
   });
@@ -50,9 +45,9 @@ describe.each(RESUME_TEMPLATE_IDS)("%s template", (template) => {
   it("keeps everything on the page, over several pages", async () => {
     const long = `https://example.com/${"a".repeat(300)}`;
     const layout = await layoutResume(resume({
-      fullName: "Venkatanarasimharajuvaripeta Subramaniam Krishnamoorthy", links: long, summary: long,
+      fullName: "Venkatanarasimharajuvaripeta Subramaniam Krishnamoorthy", links: long, summary: long, skills: Array.from({ length: 40 }, (_, i) => `Skill number ${i}`),
       experience: Array.from({ length: 12 }, (_, i) => ({ title: `Role ${i}`, company: "Nimbus Labs", period: "2025", description: "Built and shipped features for recruiters. ".repeat(12) })),
-    }), template);
+    }), template, kinds[0]);
     expect(layout.length).toBeGreaterThan(1);
     for (const t of texts(layout)) {
       expect(t.x).toBeGreaterThanOrEqual(0);
@@ -60,6 +55,30 @@ describe.each(RESUME_TEMPLATE_IDS)("%s template", (template) => {
       expect(t.y).toBeGreaterThan(0);
       expect(t.y + t.size).toBeLessThanOrEqual(RESUME_PAGE.height);
     }
+  });
+
+  it(photo ? "shows the photo, or the initials without one" : "never shows a photo", async () => {
+    const withPhoto = await layoutResume(resume({ photo: { data: PHOTO, url: "/photo.png" } }), template, kinds[0]);
+    const photos = withPhoto.flat().filter((o) => o.kind === "photo");
+    expect(photos).toHaveLength(photo ? 1 : 0);
+    if (!photo) return;
+    expect(photos[0]).toMatchObject({ src: "/photo.png" });
+    const extracted = await extractResume(await generateResumePdf(resume({ photo: { data: PHOTO, url: null } }), template, kinds[0]), "application/pdf");
+    expect(extracted.layout.images).toBe(1);
+    expect(texts(await layoutResume(resume(), template, kinds[0])).map((t) => t.text)).toContain("RV");
+  });
+});
+
+describe("Classic template", () => {
+  it("has a line between sections, and none between a heading and its details", async () => {
+    const [page] = await layoutResume(resume(), "classic");
+    const y = (text: string) => texts([page!]).find((o) => o.text === text)!.y;
+    const lines = page!.flatMap((o) => (o.kind === "rect" && o.height < 2 ? [o.y] : []));
+    const between = (top: number, bottom: number) => lines.filter((l) => l < top && l > bottom).length;
+    expect(between(y("SKILLS"), y("React, TypeScript, SQL"))).toBe(0);
+    expect(between(y("React, TypeScript, SQL"), y("EXPERIENCE"))).toBe(1);
+    const headings = ["SUMMARY", "SKILLS", "EXPERIENCE", "PROJECTS", "EDUCATION", "CERTIFICATIONS", "ACHIEVEMENTS"].map(y);
+    for (let i = 1; i < headings.length; i++) expect(between(headings[i - 1]!, headings[i]!)).toBe(1);
   });
 });
 
@@ -73,7 +92,12 @@ describe("Resume builder", () => {
 
   it("previews every template while details are still missing", async () => {
     const previews = await previewResume(student, { fullName: "Priya Sharma" });
-    for (const kind of RESUME_KIND_IDS) for (const id of RESUME_TEMPLATE_IDS) expect(texts(previews[kind][id]).map((t) => t.text)).toContain("Priya Sharma");
+    for (const kind of RESUME_KIND_IDS) {
+      // Each kind has its own five templates, Classic in both.
+      expect(Object.keys(previews[kind])).toEqual(templatesFor(kind).map((t) => t.id));
+      expect(Object.keys(previews[kind])).toHaveLength(5);
+      for (const { id } of templatesFor(kind)) expect(texts(previews[kind][id]!).map((t) => t.text)).toContain("Priya Sharma");
+    }
   });
 
   it("starts freshers on the CV and students with work experience on the resume", async () => {
@@ -86,14 +110,16 @@ describe("Resume builder", () => {
   });
 
   it("downloads without saving, and only when the details are complete", async () => {
-    expect((await downloadResume(student, { ...details, template: "modern" })).subarray(0, 5).toString()).toBe("%PDF-");
+    expect((await downloadResume(student, { ...details, template: "executive" })).subarray(0, 5).toString()).toBe("%PDF-");
+    // A CV template isn't offered for a resume.
+    await expect(downloadResume(student, { ...details, template: "campus", kind: "resume" })).rejects.toThrow(/isn't available for a Resume/);
     await expect(downloadResume(student, { ...details, summary: "" })).rejects.toThrow();
     expect(await db.resume.count({ where: { studentId: student.studentId! } })).toBe(0);
   });
 
   it("saves the chosen template as one of the student's resumes", async () => {
-    const saved = await buildResume(student, { ...details, name: "Modern resume", template: "modern" });
-    expect(saved).toMatchObject({ name: "Modern resume", source: "BUILDER", isDefault: true, builderData: { template: "modern", kind: "resume" } });
+    const saved = await buildResume(student, { ...details, name: "Profile resume", template: "profile" });
+    expect(saved).toMatchObject({ name: "Profile resume", source: "BUILDER", isDefault: true, builderData: { template: "profile", kind: "resume" } });
   });
 
   it("links only to the student's own resumes", async () => {

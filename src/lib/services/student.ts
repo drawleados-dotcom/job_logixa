@@ -7,11 +7,11 @@ import { notify, orgMemberIds } from "../notify";
 import { requireStudent } from "../auth/guards";
 import { portfolioSlug } from "../auth/service";
 import type { Actor } from "../auth/actor";
-import { privateUrl, storage } from "../storage";
+import { assetUrl, privateUrl, storage } from "../storage";
 import { randomToken } from "../crypto";
-import { generateResumePdf, layoutAllTemplates, type ResumeData } from "../pdf";
+import { generateResumePdf, layoutAllTemplates, photoFormat, type ResumeData } from "../pdf";
 import { formatDate, resumeFileName, slugify } from "../utils";
-import type { ResumeKind } from "../resume-templates";
+import { RESUME_KINDS, RESUME_TEMPLATES, templateFits, type ResumeKind, type ResumeTemplateId } from "../resume-templates";
 import {
   academicSchema, achievementSchema, certificationSchema, educationSchema, experienceSchema, personalFields, personalSchema, preferencesSchema,
   privacySchema, projectSchema, resumeBuilderSchema, resumeDownloadSchema, resumeDraftSchema, skillsSchema, studentOnboardingSchema,
@@ -284,10 +284,29 @@ export async function deleteResume(actor: Actor | null, resumeId: string) {
 }
 
 /** Fills a resume with the given details and the student's profile sections. */
+/** The profile photo for the templates that show one, if it is a JPEG or PNG; otherwise they show the initials. */
+async function resumePhoto(key: string | null) {
+  if (!key) return null;
+  try {
+    const data = await storage().get(key);
+    return photoFormat(data) ? { data, url: await assetUrl(key) } : null;
+  } catch {
+    return null; // a missing file shows the initials rather than failing the resume
+  }
+}
+
+/** Each kind has its own templates (Classic is in both). */
+function checkTemplate(template: ResumeTemplateId, kind: ResumeKind) {
+  if (!templateFits(template, kind)) {
+    const name = RESUME_TEMPLATES.find((t) => t.id === template)?.name ?? template;
+    throw new AppError(`The ${name} template isn't available for a ${RESUME_KINDS.find((k) => k.id === kind)!.name}`);
+  }
+}
+
 async function resumeContent(studentId: string, v: z.output<typeof resumeDraftSchema>): Promise<ResumeData> {
   const p = await db.studentProfile.findUniqueOrThrow({
     where: { id: studentId },
-    include: { educations: { orderBy: { endYear: "desc" } }, experiences: { orderBy: { startDate: "desc" } }, projects: { where: { published: true }, orderBy: { sortOrder: "asc" } }, certifications: true, achievements: true },
+    include: { educations: { orderBy: { endYear: "desc" } }, experiences: { orderBy: { startDate: "desc" } }, projects: { where: { published: true }, orderBy: { sortOrder: "asc" } }, certifications: true, achievements: true, user: { select: { avatarKey: true } } },
   });
   const period = (s?: Date | null, e?: Date | null, cur?: boolean) => [s ? formatDate(s, "MMM yyyy") : null, cur ? "Present" : e ? formatDate(e, "MMM yyyy") : null].filter(Boolean).join(" - ");
   return {
@@ -298,6 +317,7 @@ async function resumeContent(studentId: string, v: z.output<typeof resumeDraftSc
     projects: v.includeProjects ? p.projects.map((pr) => ({ title: pr.title, description: pr.description, skills: pr.skills, links: [pr.githubUrl, pr.liveUrl].filter(Boolean).join("  ") })) : [],
     certifications: v.includeCertifications ? p.certifications.map((c) => ({ name: c.name, issuer: c.issuer, year: c.issuedOn ? String(c.issuedOn.getFullYear()) : undefined })) : [],
     achievements: v.includeAchievements ? p.achievements : [],
+    photo: await resumePhoto(p.user.avatarKey),
   };
 }
 
@@ -343,6 +363,7 @@ export async function previewResume(actor: Actor | null, input: z.input<typeof r
 export async function downloadResume(actor: Actor | null, input: ResumeDownloadInput) {
   const { studentId } = requireStudent(actor);
   const v = resumeDownloadSchema.parse(input);
+  checkTemplate(v.template, v.kind);
   return generateResumePdf(await resumeContent(studentId, v), v.template, v.kind);
 }
 
@@ -350,6 +371,7 @@ export async function downloadResume(actor: Actor | null, input: ResumeDownloadI
 export async function buildResume(actor: Actor | null, input: ResumeBuilderInput) {
   const { studentId } = requireStudent(actor);
   const v = resumeBuilderSchema.parse(input);
+  checkTemplate(v.template, v.kind);
   const pdf = await generateResumePdf(await resumeContent(studentId, v), v.template, v.kind);
   const key = `resumes/${studentId}/${Date.now()}-${randomToken(6)}-${slugify(v.name) || "resume"}.pdf`;
   await storage().put(key, pdf, "application/pdf");
