@@ -150,16 +150,19 @@ export default async function StudentDashboard() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-12">
         {/* In order of priority: profile completion, profile and applications, opportunities, then skills, saved jobs and resumes. */}
-        <Tile title="Profile completion" icon={UserCheck} href="/student/profile" linkLabel="Open my profile" className="md:col-span-2 xl:col-span-12">
-          <div className="flex flex-col gap-x-6 gap-y-3 md:flex-row md:items-center">
-            <div className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.completion.percent}%</div>
-            <div className="min-w-0 flex-1">
-              <HatchBar value={d.completion.percent} tone={d.completion.percent === 100 ? "teal" : "navy"} label={`Profile completion ${d.completion.percent}%`} />
-              <p className="mt-2 text-sm text-muted-foreground">{completionMessage(d.completion)}</p>
+        {/* Gone once the profile is complete. */}
+        {d.completion.percent < 100 && (
+          <Tile title="Profile completion" icon={UserCheck} href="/student/profile" linkLabel="Open my profile" className="md:col-span-2 xl:col-span-12">
+            <div className="flex flex-col gap-x-6 gap-y-3 md:flex-row md:items-center">
+              <div className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.completion.percent}%</div>
+              <div className="min-w-0 flex-1">
+                <HatchBar value={d.completion.percent} tone="navy" label={`Profile completion ${d.completion.percent}%`} />
+                <p className="mt-2 text-sm text-muted-foreground">{completionMessage(d.completion)}</p>
+              </div>
+              {d.completion.missing.length > 0 && <Button asChild size="sm" className="self-start md:self-center"><Link href="/student/profile">Complete my profile</Link></Button>}
             </div>
-            {d.completion.missing.length > 0 && <Button asChild size="sm" className="self-start md:self-center"><Link href="/student/profile">Complete my profile</Link></Button>}
-          </div>
-        </Tile>
+          </Tile>
+        )}
 
         <ProfileCard p={p} name={actor.name} avatar={avatar} plain={JSON.parse(JSON.stringify({ ...p, name: actor.name }))} linksHref="/student/profile#links" className="xl:col-span-5 2xl:col-span-4" />
 
