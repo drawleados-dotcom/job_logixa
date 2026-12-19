@@ -23,6 +23,9 @@ const useUi = create<{ collapsed: boolean; toggle: () => void }>()(
   persist((set) => ({ collapsed: false, toggle: () => set((s) => ({ collapsed: !s.collapsed })) }), { name: "logixa-ui" }),
 );
 
+/** Counts beside sidebar items, by link; `label` says what is counted ("unread"). */
+type NavBadges = Record<string, { count: number; label: string }>;
+
 type ShellUser = {
   name: string; email: string; avatarUrl?: string | null; orgName?: string; orgStatus?: string; roleLabel: string; superAdmin?: boolean;
   /** Students: profile card at the top of the account menu. */
@@ -43,7 +46,7 @@ function useActiveHref(portal: Portal) {
  * Sidebar navigation: groups of pill links; the current page is a white pill with a chevron, and the
  * group it belongs to sits on a slightly lighter tile.
  */
-function NavList({ portal, collapsed, onNavigate, superAdmin, badges }: { portal: Portal; collapsed?: boolean; onNavigate?: () => void; superAdmin?: boolean; badges?: Record<string, number> }) {
+function NavList({ portal, collapsed, onNavigate, superAdmin, badges }: { portal: Portal; collapsed?: boolean; onNavigate?: () => void; superAdmin?: boolean; badges?: NavBadges }) {
   const activeHref = useActiveHref(portal);
   return (
     <nav aria-label="Main" className="flex-1 space-y-2 overflow-y-auto px-1 py-2 scrollbar-none">
@@ -58,14 +61,16 @@ function NavList({ portal, collapsed, onNavigate, superAdmin, badges }: { portal
               {items.map((item) => {
                 const active = item.href === activeHref;
                 const Icon = item.icon;
-                const count = badges?.[item.href] ?? 0;
+                const badge = badges?.[item.href];
+                const count = badge?.count ?? 0;
+                const counted = count ? `${item.label}, ${count} ${badge!.label}` : undefined;
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
                       onClick={onNavigate}
-                      title={collapsed ? item.label : undefined}
-                      aria-label={count ? `${item.label}, ${count} unread` : undefined}
+                      title={counted ?? (collapsed ? item.label : undefined)}
+                      aria-label={counted}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-[13.5px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
@@ -222,7 +227,7 @@ function AccountMenu({ portal, user }: { portal: Portal; user: ShellUser }) {
   );
 }
 
-export function AppShell({ portal, user, unread, badges, banner, children }: { portal: Portal; user: ShellUser; unread: number; badges?: Record<string, number>; banner?: React.ReactNode; children: React.ReactNode }) {
+export function AppShell({ portal, user, unread, badges, banner, children }: { portal: Portal; user: ShellUser; unread: number; badges?: NavBadges; banner?: React.ReactNode; children: React.ReactNode }) {
   const { collapsed, toggle } = useUi();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);

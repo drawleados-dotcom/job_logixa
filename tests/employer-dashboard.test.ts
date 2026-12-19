@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { companyDashboard } from "@/lib/services/analytics";
 import { applyToJob, listPipeline, moveStage } from "@/lib/services/applications";
-import { scheduleInterview, submitFeedback } from "@/lib/services/hiring";
+import { scheduleInterview, setInterviewStatus, submitFeedback } from "@/lib/services/hiring";
+import { interviewsToScheduleCount } from "@/lib/services/recruitment-pace";
 import { createJob } from "@/lib/services/jobs";
 import { addUploadedResume } from "@/lib/services/student";
 import { healthBand, recruitmentHealth, stageDue, type HealthApplication } from "@/lib/recruitment-health";
@@ -118,6 +119,23 @@ describe("Employer dashboard", () => {
     expect((await companyDashboard(company)).actions.scorecards).toBe(1);
     await submitFeedback(company, iv.id, { score: 8, recommendation: "HIRE" });
     expect((await companyDashboard(company)).actions.scorecards).toBe(0);
+  });
+
+  it("counts interviews to schedule until they have a time, and again after a no-show", async () => {
+    const waiting = async () => [(await companyDashboard(company)).toSchedule.total, await interviewsToScheduleCount(company)];
+    // Priya's first interview was held above: that needs a decision, not a time.
+    expect((await db.application.findUniqueOrThrow({ where: { id: a1 } })).stage).toBe("INTERVIEW_1");
+    expect(await waiting()).toEqual([0, 0]);
+    await moveStage(company, a2, "INTERVIEW_2");
+    expect((await companyDashboard(company)).toSchedule).toMatchObject({ total: 1, first: [{ id: a2, name: "Karan Mehta", round: "ROUND_2" }] });
+    expect(await waiting()).toEqual([1, 1]);
+    expect(await interviewsToScheduleCount({ ...company, memberRole: "INTERVIEWER" })).toBe(0); // can't schedule
+    expect(await interviewsToScheduleCount(other)).toBe(0);
+    const iv = await scheduleInterview(company, { applicationId: a2, round: "ROUND_2", scheduledAt: future(3), durationMinutes: 45, mode: "PHONE", panelUserIds: [company.id] } as never);
+    expect(await waiting()).toEqual([0, 0]);
+    await backdateInterview(iv.id);
+    await setInterviewStatus(company, iv.id, "NO_SHOW");
+    expect(await waiting()).toEqual([1, 1]);
   });
 
   it("shows another company nothing", async () => {
