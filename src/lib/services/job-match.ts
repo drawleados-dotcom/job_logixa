@@ -11,6 +11,9 @@ export type MatchJob = Pick<Job, "title" | "skills" | "location" | "workMode" | 
 /** One criterion of the match and how far the job meets it (job detail page). */
 export type MatchPart = { label: string; percent: number };
 
+/** How much each criterion counts towards the match. */
+const WEIGHT: Record<string, number> = { Role: 3, Skills: 3, Location: 2, "Job type": 1, "Work mode": 1, Salary: 1, Experience: 1 };
+
 export const isRemote = (location: string) => /^remote$/i.test(location.trim());
 
 /** True when the student has set anything to recommend on (experience alone is not enough). */
@@ -68,30 +71,49 @@ export function preferenceMatch(job: MatchJob, p: JobPreferences): { percent: nu
   let score = 0, possible = 0;
   const matched: string[] = [];
   const parts: MatchPart[] = [];
-  const add = (weight: number, share: number, label?: string | string[], part?: string) => {
+  const add = (part: string, share: number, label?: string | string[]) => {
+    const weight = WEIGHT[part]!;
     possible += weight;
     score += weight * share;
-    if (part) parts.push({ label: part, percent: Math.round(share * 100) });
+    parts.push({ label: part, percent: Math.round(share * 100) });
     if (share > 0 && label) matched.push(...(Array.isArray(label) ? label : [label]));
   };
   if (p.preferredRoles.length) {
     const role = p.preferredRoles.find((r) => roleMatches(r, job.title));
-    add(3, role ? 1 : 0, role, "Role");
+    add("Role", role ? 1 : 0, role);
   }
   if (p.skills.length && job.skills.length) {
     const mine = new Set(p.skills.map(skillKey));
     const hits = job.skills.filter((s) => mine.has(skillKey(s)));
-    add(3, hits.length / job.skills.length, hits, "Skills");
+    add("Skills", hits.length / job.skills.length, hits);
   }
   if (p.preferredLocations.length) {
     const place = p.preferredLocations.find((l) => !isRemote(l) && job.location.toLowerCase().includes(l.toLowerCase()));
-    add(2, place || job.workMode === "REMOTE" ? 1 : 0, place ?? "Remote", "Location");
+    add("Location", place || job.workMode === "REMOTE" ? 1 : 0, place ?? "Remote");
   }
-  if (p.preferredJobTypes?.length) add(1, p.preferredJobTypes.includes(job.employmentType) ? 1 : 0, undefined, "Job type");
-  if (p.preferredWorkModes.length) add(1, p.preferredWorkModes.includes(job.workMode) ? 1 : 0, undefined, "Work mode");
+  if (p.preferredJobTypes?.length) add("Job type", p.preferredJobTypes.includes(job.employmentType) ? 1 : 0);
+  if (p.preferredWorkModes.length) add("Work mode", p.preferredWorkModes.includes(job.workMode) ? 1 : 0);
   const top = job.salaryMax ?? job.salaryMin;
-  if (p.expectedSalaryMin != null && top != null && job.salaryPeriod === "YEAR") add(1, top >= p.expectedSalaryMin ? 1 : 0, undefined, "Salary");
+  if (p.expectedSalaryMin != null && top != null && job.salaryPeriod === "YEAR") add("Salary", top >= p.expectedSalaryMin ? 1 : 0);
   const years = Number(p.totalExperienceYears ?? 0);
-  add(1, job.experienceMin <= years && (job.experienceMax == null || job.experienceMax >= Math.floor(years)) ? 1 : 0, undefined, "Experience");
+  add("Experience", job.experienceMin <= years && (job.experienceMax == null || job.experienceMax >= Math.floor(years)) ? 1 : 0);
   return { percent: Math.round((score / possible) * 100), matched, parts };
+}
+
+/**
+ * The match as points out of 100 (job detail page): what each criterion earned, the most it could, and so what
+ * it costs. Rounded so that the points earned add up to the match rate and the most to 100.
+ */
+export function matchPoints({ percent, parts }: { percent: number; parts: MatchPart[] }) {
+  const possible = parts.reduce((n, p) => n + WEIGHT[p.label]!, 0);
+  const split = (total: number, share: (p: MatchPart) => number) => {
+    const exact = parts.map((p) => (100 * WEIGHT[p.label]! * share(p)) / possible);
+    const points = exact.map(Math.floor);
+    // The points lost to rounding down go to the largest remainders.
+    const order = exact.map((v, i) => i).filter((i) => exact[i]! > 0).sort((a, b) => exact[b]! - points[b]! - (exact[a]! - points[a]!));
+    for (let left = total - points.reduce((a, b) => a + b, 0), i = 0; left > 0 && i < order.length; left--, i++) points[order[i]!]!++;
+    return points;
+  };
+  const earned = split(percent, (p) => p.percent / 100), lost = split(100 - percent, (p) => 1 - p.percent / 100);
+  return parts.map((p, i) => ({ ...p, earned: earned[i]!, lost: lost[i]!, max: earned[i]! + lost[i]! }));
 }

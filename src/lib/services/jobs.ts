@@ -403,7 +403,7 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
     },
   });
   if (!job) throw new NotFoundError("Job");
-  return { job, eligibility: job.driveId ? checkEligibility(job, student) : jobEligibility(job, student), student };
+  return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student), student };
 }
 
 export async function toggleSaveJob(actor: Actor | null, jobId: string) {
