@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { differenceInCalendarDays } from "date-fns";
-import { BadgeCheck, Briefcase, Building2, CircleAlert, FileSearch, LifeBuoy, Mail, Phone, Timer } from "lucide-react";
-import { SUPPORT_EMAIL, SUPPORT_PHONES, phoneHref, phoneLabel } from "@/lib/support-contact";
+import { BadgeCheck, Briefcase, Building2, CircleAlert, FileSearch, Timer } from "lucide-react";
+import { SupportContacts } from "@/components/app/support-contacts";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { getJobForStudent } from "@/lib/services/jobs";
@@ -144,13 +144,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             <div className="p-5">
               <h2 className="font-semibold">Need help?</h2>
               <p className="mt-1 text-xs text-muted-foreground">Questions about this job? Contact Logixa support.</p>
-              <ul className="mt-4 space-y-3 text-sm">
-                <li className="flex items-center gap-3"><HelpIcon><LifeBuoy /></HelpIcon><span className="font-medium">Logixa support</span></li>
-                <li className="flex items-center gap-3"><HelpIcon><Phone /></HelpIcon>
-                  <span className="flex min-w-0 flex-col gap-1">{SUPPORT_PHONES.map((n) => <a key={n} href={phoneHref(n)} className="whitespace-nowrap font-medium text-brand-teal hover:underline">{phoneLabel(n)}</a>)}</span>
-                </li>
-                <li className="flex items-center gap-3"><HelpIcon><Mail /></HelpIcon><a href={`mailto:${SUPPORT_EMAIL}`} className="min-w-0 break-all font-medium text-brand-teal hover:underline">{SUPPORT_EMAIL}</a></li>
-              </ul>
+              <SupportContacts className="mt-4" />
             </div>
           </section>
 
@@ -172,5 +166,3 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
     </div>
   );
 }
-
-const HelpIcon = ({ children }: { children: React.ReactNode }) => <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/[0.07] text-primary [&_svg]:h-4 [&_svg]:w-4">{children}</span>;
