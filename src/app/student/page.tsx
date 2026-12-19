@@ -59,26 +59,6 @@ function CompanyLogo({ name, src }: { name: string; src: string | null | undefin
     : <span aria-hidden="true" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold", companyTile(name))}>{initials(name)}</span>;
 }
 
-/** An open job in a list: company, pay, the date to apply by and how well it matches. */
-function JobRow({ job: j, logo, badge }: { job: Job; logo: string | null | undefined; badge?: { percent: number; label: string } | null }) {
-  return (
-    <li>
-      <Link href={`/student/jobs/${j.id}`} className={ROW}>
-        <CompanyLogo name={j.org.name} src={logo} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{j.title}</span>
-          <span className="block truncate text-xs text-muted-foreground">{j.org.name} · {j.location} · {humanize(j.employmentType)}</span>
-        </span>
-        <span className="hidden shrink-0 text-right sm:block">
-          <span className="block text-sm font-medium">{pay(j)}</span>
-          {j.deadline && <span className="block text-xs text-muted-foreground">Apply by {formatDate(j.deadline, "dd MMM")}</span>}
-        </span>
-        {badge && <Badge variant={badge.percent >= 70 ? "success" : "default"} className="shrink-0">{badge.percent}% {badge.label}</Badge>}
-      </Link>
-    </li>
-  );
-}
-
 /** One part of a tile that has several: its own title, link to the full list and up to SHOWN rows. */
 function Part({ title, icon: Icon, count, href, linkLabel, children }: { title: string; icon: LucideIcon; count?: number; href?: string; linkLabel?: string; children: React.ReactNode }) {
   return (
@@ -361,23 +341,12 @@ export default async function StudentDashboard() {
           )}
         </Tile>
 
-        <Tile title="Recommended jobs" icon={Sparkles} count={d.jobs.total} href="/student/jobs" linkLabel="See all recommended jobs" className="md:col-span-2 xl:col-span-7">
-          {jobs.length === 0 ? (
-            <Empty href="/student/resumes" action="Upload / Update resume">{d.jobs.basis.resume ? "No open jobs match the skills in your resume closely right now. Listing more of your skills in it can bring up more." : "Upload your resume to see jobs matched to your skills."}</Empty>
-          ) : (
-            <ul className="space-y-1">
-              {jobs.map((j) => <JobRow key={j.id} job={j} logo={logos.get(j.id)} badge={j.skillsMatch && d.jobs.basis.from ? { percent: j.skillsMatch.percent, label: "skills match" } : j.match && { percent: j.match.percent, label: "match" }} />)}
-            </ul>
-          )}
-          {jobs.length > 0 && <ShowAll href="/student/jobs?view=recommended">Show all recommended jobs</ShowAll>}
-        </Tile>
-
-        <Tile title="My career journey" icon={TrendingUp} href="/student/applications" linkLabel="See all applications" className="md:col-span-2 xl:col-span-5">
+        <Tile title="My career journey" icon={TrendingUp} href="/student/applications" linkLabel="See all applications" className="md:col-span-2 xl:col-span-7">
           <h3 className={SUBHEAD}>Application status overview</h3>
           <ApplicationsPie split={d.split} />
         </Tile>
 
-        <Tile title="Activity & assessments" icon={Bell} href="/student/inbox" linkLabel="Open my inbox" className="md:col-span-2 xl:col-span-7">
+        <Tile title="Activity & assessments" icon={Bell} href="/student/inbox" linkLabel="Open my inbox" className="md:col-span-2 xl:col-span-12">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2">
             <div className="min-w-0">
               <h3 className={SUBHEAD}>Recent activity</h3>
