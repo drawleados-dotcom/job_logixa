@@ -1,22 +1,16 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import { Check, GraduationCap } from "lucide-react";
 import { SITE_BRAND } from "@/lib/brand";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CardCarousel } from "./card-carousel";
+import { Hero } from "./hero";
 import { ArrowLink, CtaBand, Eyebrow, Section, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
 import { WhyShowcase } from "./why-showcase";
-
-/** Hero: each audience goes straight to its own sign-in. The cards' texts and photos are content; these links aren't. */
-const PORTALS = [
-  { login: "/login?as=student", register: "/register?type=STUDENT" },
-  { login: "/login?as=college", register: "/register?type=COLLEGE" },
-  { login: "/login?as=company", register: "/register?type=COMPANY" },
-];
+import { displayItalic } from "./fonts";
 
 /** Colours by position, repeated when there are more cards. */
 const AUDIENCE_LOOKS = [
@@ -26,8 +20,6 @@ const AUDIENCE_LOOKS = [
 ];
 const INDUSTRY_TONES = ["from-sky-200 to-sky-50", "from-teal-200 to-teal-50", "from-amber-200 to-amber-50", "from-indigo-200 to-indigo-50", "from-violet-200 to-violet-50", "from-emerald-200 to-emerald-50"];
 
-/** Plus Jakarta Sans italic (the site's heading font) for the accent words in the What We Offer heading. */
-const displayItalic = Plus_Jakarta_Sans({ subsets: ["latin"], style: "italic", preload: false });
 
 /** A small laurel branch beside a section eyebrow; mirror it with -scale-x-100. */
 function Laurel({ className = "" }: { className?: string }) {
@@ -48,59 +40,6 @@ function Laurel({ className = "" }: { className?: string }) {
 const withBold = (text: string) => text.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? <strong key={i} className="font-semibold text-foreground">{part}</strong> : part));
 
 type Props<K extends MovableId> = { s: LandingSections[K] };
-
-/** Hero: one full-width gradient behind the header, flowing into the next section. */
-function Home({ s, banner, first }: Props<"home"> & { banner?: string; first: boolean }) {
-  return (
-    <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f1f7ff_45%,hsl(var(--tint))_100%)] ${first ? "-mt-[4.75rem] pt-[4.75rem]" : "scroll-mt-20"}`}>
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_45%_at_12%_8%,rgba(59,108,240,0.16),transparent_70%),radial-gradient(45%_40%_at_90%_12%,rgba(2,150,130,0.16),transparent_70%)]" />
-      <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 [mask-image:radial-gradient(70%_60%_at_50%_25%,black,transparent)]" />
-
-      <section className={`${WRAP} pb-14 pt-10 md:pb-20 md:pt-16`}>
-        <div className="flex flex-col items-center text-center">
-          {banner && (
-            <p className="mb-7 inline-flex max-w-full animate-rise flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full bg-white/70 px-4 py-2 text-sm shadow-sm ring-1 ring-primary/10 backdrop-blur">
-              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-brand-teal" />
-              <span>{banner}</span>
-            </p>
-          )}
-          <h1 className="max-w-4xl animate-rise text-balance font-display text-4xl font-medium leading-[1.2] tracking-tight md:text-6xl md:leading-[1.15]">
-            {s.title}{s.highlight && <> <span className="inline-block whitespace-nowrap rounded-full bg-brand-teal px-4 pb-[0.1em] text-white">{s.highlight}</span></>}
-          </h1>
-          {s.text && <p className="mt-5 max-w-3xl animate-rise text-balance text-lg text-muted-foreground [animation-delay:80ms] md:text-xl">{s.text}</p>}
-        </div>
-
-        <div className="mt-12 grid gap-5 md:mt-14 md:grid-cols-3 lg:gap-6">
-          {s.portals.map((p, i) => (
-            <article key={i} className="flex animate-rise flex-col items-center text-center" style={{ animationDelay: `${160 + i * 80}ms` }}>
-              <div className="relative z-10 h-32 w-32 overflow-hidden rounded-full bg-primary shadow-lg ring-[6px] ring-white md:h-36 md:w-36">
-                <Image src={p.image.src} alt={p.image.alt} fill priority sizes="144px" className="object-cover" style={{ objectPosition: p.image.focus }} />
-              </div>
-              <div className="-mt-16 flex w-full flex-1 flex-col items-center rounded-3xl bg-white/80 px-6 pb-6 pt-20 shadow-[0_18px_40px_-24px_rgba(15,35,90,0.35)] ring-1 ring-primary/[0.07] backdrop-blur transition-shadow duration-300 hover:shadow-[0_24px_50px_-22px_rgba(15,35,90,0.45)]">
-                <h2 className="font-display text-2xl font-semibold">{p.title}</h2>
-                {p.text && <p className="mt-1 text-sm text-muted-foreground">{p.text}</p>}
-                <div className="mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-5">
-                  <ArrowLink href={PORTALS[i]!.login}>{p.button}</ArrowLink>
-                  <Link href={PORTALS[i]!.register} aria-label={`Register: ${p.title}`} className="py-2 text-sm font-semibold text-brand-teal hover:underline">Register</Link>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {(s.strip || s.button || s.button2) && (
-          <div className="mt-10 flex animate-rise flex-col items-center justify-between gap-5 rounded-3xl bg-gradient-to-r from-white/90 via-white/75 to-teal-50/80 px-6 py-7 text-center shadow-[0_18px_40px_-28px_rgba(15,35,90,0.35)] ring-1 ring-primary/[0.07] backdrop-blur [animation-delay:400ms] md:px-10 lg:flex-row lg:py-6 lg:text-left">
-            <p className="max-w-3xl text-balance text-lg font-medium md:text-xl">{s.strip}</p>
-            <div className="flex flex-wrap items-center justify-center gap-3 lg:shrink-0 lg:flex-nowrap">
-              {s.button && <ArrowLink href={s.href} tone="teal">{s.button}</ArrowLink>}
-              {s.button2 && <ArrowLink href={s.href2} tone="light" className="ring-1 ring-primary/15">{s.button2}</ArrowLink>}
-            </div>
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
 
 /** Who we serve: soft gradient, one card per audience. */
 function Who({ s }: Props<"who">) {
@@ -347,7 +286,7 @@ function Corporates({ s }: Props<"corporates">) {
 export function LandingPage({ content, banner }: { content: LandingContent; banner?: string }) {
   const c = content.sections;
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
-    home: (first) => <Home key="home" s={c.home} banner={banner} first={first} />,
+    home: (first) => <Hero key="home" s={c.home} banner={banner} first={first} />,
     who: () => <Who key="who" s={c.who} />,
     offer: () => <Offer key="offer" s={c.offer} />,
     how: () => <How key="how" s={c.how} />,

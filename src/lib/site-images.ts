@@ -24,6 +24,8 @@ export const SITE_IMAGES = {
   offerReadiness: { src: "/images/site/offer-readiness.jpg", alt: "A mentor talking with a young professional", credit: null, width: 642, height: 354 },
   corporateTeam: { src: "/images/site/corporate-team.jpg", alt: "Recruiters meeting around a table", credit: null, width: 1296, height: 708 },
   // People cut out of their background (transparent): the closing call to action, and the industry cards.
+  heroStudent: { src: "/images/site/hero-student-cut.webp", alt: "A smiling student with headphones and a notebook", credit: "Oluwaseyi Akinlolu", width: 556, height: 760 },
+  heroGraduate: { src: "/images/site/hero-graduate-cut.webp", alt: "A smiling graduate holding his graduation cap", credit: "Muhammad Rizwan", width: 851, height: 622 },
   ctaStudents: { src: "/images/site/cta-students.webp", alt: "Two students with backpacks reading a book together", credit: "Fotos", width: 622, height: 534 },
   sectorIt: { src: "/images/site/industry-it.webp", alt: "Three young developers at a laptop", credit: null, width: 522, height: 261 },
   sectorPharma: { src: "/images/site/industry-pharma.webp", alt: "Two scientists in lab coats", credit: null, width: 253, height: 316 },
