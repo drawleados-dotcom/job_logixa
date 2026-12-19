@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { differenceInCalendarDays } from "date-fns";
-import { BadgeCheck, Briefcase, Building2, CircleAlert, ExternalLink, FileSearch, Globe, LifeBuoy, Timer } from "lucide-react";
+import { BadgeCheck, Briefcase, Building2, CircleAlert, FileSearch, LifeBuoy, Mail, Phone, Timer } from "lucide-react";
+import { SUPPORT_EMAIL, SUPPORT_PHONES, phoneHref, phoneLabel } from "@/lib/support-contact";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { getJobForStudent } from "@/lib/services/jobs";
@@ -142,11 +143,13 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             <div aria-hidden="true" className="h-1.5 bg-gradient-to-r from-brand-teal to-primary" />
             <div className="p-5">
               <h2 className="font-semibold">Need help?</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Questions about this job.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Questions about this job? Contact Logixa support.</p>
               <ul className="mt-4 space-y-3 text-sm">
-                <li className="flex items-center gap-3"><HelpIcon><Building2 /></HelpIcon><span className="min-w-0 break-words font-medium">{job.org.name}</span></li>
-                {job.org.website && <li className="flex items-center gap-3"><HelpIcon><Globe /></HelpIcon><a href={job.org.website} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1.5 font-medium text-brand-teal hover:underline">Company website <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /></a></li>}
-                <li className="flex items-center gap-3"><HelpIcon><LifeBuoy /></HelpIcon><Link href="/student/support" className="font-medium text-brand-teal hover:underline">Help &amp; support</Link></li>
+                <li className="flex items-center gap-3"><HelpIcon><LifeBuoy /></HelpIcon><span className="font-medium">Logixa support</span></li>
+                <li className="flex items-center gap-3"><HelpIcon><Phone /></HelpIcon>
+                  <span className="flex min-w-0 flex-col gap-1">{SUPPORT_PHONES.map((n) => <a key={n} href={phoneHref(n)} className="whitespace-nowrap font-medium text-brand-teal hover:underline">{phoneLabel(n)}</a>)}</span>
+                </li>
+                <li className="flex items-center gap-3"><HelpIcon><Mail /></HelpIcon><a href={`mailto:${SUPPORT_EMAIL}`} className="min-w-0 break-all font-medium text-brand-teal hover:underline">{SUPPORT_EMAIL}</a></li>
               </ul>
             </div>
           </section>
