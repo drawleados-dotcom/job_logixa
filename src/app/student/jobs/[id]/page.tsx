@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { differenceInCalendarDays } from "date-fns";
-import { BadgeCheck, Briefcase, Building2, CircleAlert, ExternalLink, FileSearch, Globe, LifeBuoy, Timer } from "lucide-react";
+import { BadgeCheck, Briefcase, Building2, CircleAlert, FileSearch, Timer } from "lucide-react";
+import { SupportContacts } from "@/components/app/support-contacts";
 import { db } from "@/lib/db";
 import { getActor } from "@/lib/auth/current";
 import { getJobForStudent } from "@/lib/services/jobs";
@@ -142,12 +143,8 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             <div aria-hidden="true" className="h-1.5 bg-gradient-to-r from-brand-teal to-primary" />
             <div className="p-5">
               <h2 className="font-semibold">Need help?</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Questions about this job.</p>
-              <ul className="mt-4 space-y-3 text-sm">
-                <li className="flex items-center gap-3"><HelpIcon><Building2 /></HelpIcon><span className="min-w-0 break-words font-medium">{job.org.name}</span></li>
-                {job.org.website && <li className="flex items-center gap-3"><HelpIcon><Globe /></HelpIcon><a href={job.org.website} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1.5 font-medium text-brand-teal hover:underline">Company website <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /></a></li>}
-                <li className="flex items-center gap-3"><HelpIcon><LifeBuoy /></HelpIcon><Link href="/student/support" className="font-medium text-brand-teal hover:underline">Help &amp; support</Link></li>
-              </ul>
+              <p className="mt-1 text-xs text-muted-foreground">Questions about this job? Contact Logixa support.</p>
+              <SupportContacts className="mt-4" />
             </div>
           </section>
 
@@ -169,5 +166,3 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
     </div>
   );
 }
-
-const HelpIcon = ({ children }: { children: React.ReactNode }) => <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/[0.07] text-primary [&_svg]:h-4 [&_svg]:w-4">{children}</span>;

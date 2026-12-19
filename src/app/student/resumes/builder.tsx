@@ -3,7 +3,7 @@ import * as React from "react";
 import { Check, ChevronLeft, ChevronRight, Download, Maximize2, Pencil, Save } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { RESUME_KINDS, RESUME_TEMPLATES, type ResumeKind, type ResumePreviews, type ResumeTemplateId } from "@/lib/resume-templates";
+import { DEFAULT_RESUME_TEMPLATE, RESUME_KINDS, RESUME_TEMPLATES, templateFits, templatesFor, type ResumeKind, type ResumePreviews, type ResumeTemplateId } from "@/lib/resume-templates";
 import { resumeDetailsSchema, type ResumeDetails } from "@/lib/validation/student";
 import { buildResumeAction, downloadResumeAction, previewResumeAction } from "@/server/actions/student";
 import { useActionForm, FCheckbox, FInput, FTextarea } from "@/components/app/form";
@@ -17,7 +17,8 @@ import { ResumeSheet } from "./resume-sheet";
 const FIELD_LABEL: Record<string, string> = { fullName: "full name", email: "email", phone: "phone", location: "location", links: "links", summary: "summary", skills: "skills" };
 
 /**
- * CV or resume, then a short list of templates beside the selected one, sized to fit the screen.
+ * CV or resume, then that kind's templates beside the selected one, sized to fit the screen. Each kind has
+ * its own templates; Classic is in both, and is picked again when the other kind doesn't have the template.
  * `header` places the Download button above the builder; without it the button sits with the others.
  */
 export function ResumeBuilder({ details: initialDetails, previews: initialPreviews, kind: initialKind, header, onSaved }: {
@@ -26,7 +27,8 @@ export function ResumeBuilder({ details: initialDetails, previews: initialPrevie
   const [details, setDetails] = React.useState(initialDetails);
   const [previews, setPreviews] = React.useState(initialPreviews);
   const [kindId, setKind] = React.useState(initialKind);
-  const [selected, setSelected] = React.useState<ResumeTemplateId>("classic");
+  const [picked, setSelected] = React.useState<ResumeTemplateId>(DEFAULT_RESUME_TEMPLATE);
+  const selected = templateFits(picked, kindId) ? picked : DEFAULT_RESUME_TEMPLATE;
   const [dialog, setDialog] = React.useState<"edit" | "save" | "view" | null>(null);
   const [downloading, startDownload] = React.useTransition();
   const [pageIndex, setPage] = React.useState(0);
@@ -34,7 +36,7 @@ export function ResumeBuilder({ details: initialDetails, previews: initialPrevie
   const template = RESUME_TEMPLATES.find((t) => t.id === selected)!;
   const kind = RESUME_KINDS.find((k) => k.id === kindId)!;
   const title = `${template.name} ${kind.name}`;
-  const layout = previews[kindId][selected];
+  const layout = previews[kindId][selected] ?? [[]];
   const page = Math.min(pageIndex, layout.length - 1); // edited details can leave fewer pages
   const pageLabel = (i: number) => `${title} with your details, page ${i + 1} of ${layout.length}`;
   const check = resumeDetailsSchema.safeParse(details);
@@ -70,7 +72,7 @@ export function ResumeBuilder({ details: initialDetails, previews: initialPrevie
         {RESUME_KINDS.map((k) => {
           const active = k.id === kindId;
           return (
-            <button key={k.id} type="button" aria-pressed={active} onClick={() => { setKind(k.id); setPage(0); }}
+            <button key={k.id} type="button" aria-pressed={active} onClick={() => { setKind(k.id); if (!templateFits(picked, k.id)) setSelected(DEFAULT_RESUME_TEMPLATE); setPage(0); }}
               className={cn("panel p-3 text-left transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4", active && "ring-2 ring-primary")}>
               <span className="flex items-start justify-between gap-2 text-sm font-medium"><span>{k.name} <span className="font-normal text-muted-foreground">· {k.audience}</span></span>{active && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />}</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">{k.description}</span>
@@ -81,16 +83,18 @@ export function ResumeBuilder({ details: initialDetails, previews: initialPrevie
 
       <div className="grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-5">
         <section aria-label="Templates" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-1">
-          {RESUME_TEMPLATES.map((t) => {
+          {templatesFor(kindId).map((t) => {
             const active = t.id === selected;
             return (
               <button key={t.id} type="button" aria-pressed={active} onClick={() => { setSelected(t.id); setPage(0); }}
                 className={cn("panel flex items-center gap-2 p-2.5 text-left transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-3 sm:p-3", active && "ring-2 ring-primary")}>
-                <ResumeSheet layout={previews[kindId][t.id]} className="block w-8 shrink-0 sm:w-11 rounded-sm shadow-sm ring-1 ring-black/10" />
+                <ResumeSheet layout={previews[kindId][t.id] ?? [[]]} className="block w-8 shrink-0 sm:w-11 rounded-sm shadow-sm ring-1 ring-black/10" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2 text-sm font-medium">{t.name}{active && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />}</span>
                   <span className="mt-0.5 hidden text-xs text-muted-foreground sm:block">{t.description}</span>
-                  <Badge variant="success" className="mt-1.5 whitespace-nowrap px-1.5 sm:px-2.5">ATS friendly</Badge>
+                  {t.photo
+                    ? <Badge variant="default" className="mt-1.5 whitespace-nowrap px-1.5 sm:px-2.5">With photo</Badge>
+                    : <Badge variant="success" className="mt-1.5 whitespace-nowrap px-1.5 sm:px-2.5">ATS friendly</Badge>}
                 </span>
               </button>
             );

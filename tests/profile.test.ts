@@ -125,14 +125,14 @@ describe("Profile sections", () => {
   });
 
   it("downloads a resume without saving it, and saves the generated one with its template", async () => {
-    const input = { template: "modern" as const, name: "Modern resume", fullName: "Priya N", email: "priya@student.test", phone: "9876543210", location: "Chennai", links: "https://github.com/priya", summary: "Student who builds web apps with React.", skills: "React, SQL", includeEducation: true, includeExperience: true, includeProjects: true, includeCertifications: true, includeAchievements: true, makeDefault: false };
+    const input = { template: "executive" as const, name: "Executive resume", fullName: "Priya N", email: "priya@student.test", phone: "9876543210", location: "Chennai", links: "https://github.com/priya", summary: "Student who builds web apps with React.", skills: "React, SQL", includeEducation: true, includeExperience: true, includeProjects: true, includeCertifications: true, includeAchievements: true, makeDefault: false };
     const where = { studentId: student.studentId! };
     const before = await db.resume.count({ where });
     expect((await downloadResume(student, input)).subarray(0, 5).toString()).toBe("%PDF-");
     expect(await db.resume.count({ where })).toBe(before);
     const saved = await buildResume(student, input);
-    expect(saved).toMatchObject({ name: "Modern resume", source: "BUILDER", mimeType: "application/pdf" });
-    expect(saved.builderData).toMatchObject({ template: "modern" });
+    expect(saved).toMatchObject({ name: "Executive resume", source: "BUILDER", mimeType: "application/pdf" });
+    expect(saved.builderData).toMatchObject({ template: "executive" });
     await expect(buildResume(student, { ...input, template: "unknown" as never })).rejects.toThrow();
   });
 });
