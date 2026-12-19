@@ -5,17 +5,19 @@ import { toast } from "sonner";
 import { DndContext, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
 import type { StageMessageKind } from "@prisma/client";
-import { checkMove, orderedStages, stageName, type StageColumn, type StageSettings } from "@/lib/pipeline";
+import { checkMove, positionOf, stageName, type StageColumn, type StageSettings } from "@/lib/pipeline";
 import type { StageTemplate } from "@/lib/stage-messages";
 import { Avatar } from "@/components/ui/misc";
 import { StatusBadge } from "@/components/app/page";
 import { cn, timeAgo } from "@/lib/utils";
 import { StageControl } from "./[id]/controls";
-import { BOARD_COLUMNS } from "./board-columns";
 import { MoveStageDialog } from "./move-dialog";
 import { CandidateQuickView, type PipelineItem } from "./quick-view";
 
 const SHOWN = 50;
+
+/** One of the company's hiring stages, how many candidates it holds, and the list of them. */
+export type BoardColumn = StageColumn & { count: number; href: string };
 
 type Shared = { stages: StageSettings; templates: Record<StageMessageKind, StageTemplate>; companyName: string };
 
@@ -43,8 +45,8 @@ function CandidateCard({ item, canMove, onOpen, stages, templates, companyName }
 function Column({ id, label, count, href, hidden, children }: { id: string; label: string; count: number; href: string; hidden: number; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
-    <section ref={setNodeRef} aria-label={`${label}, ${count}`} className={cn("flex w-72 shrink-0 flex-col rounded-2xl bg-muted/60 p-2 xl:w-auto xl:min-w-0", isOver && "ring-2 ring-primary/40")}>
-      <div className="flex items-center justify-between px-2 py-1.5 text-sm font-semibold"><h2>{label}</h2><span className="min-w-6 rounded-full bg-primary px-1.5 py-0.5 text-center text-[11px] text-primary-foreground tabular-nums">{count}</span></div>
+    <section ref={setNodeRef} aria-label={`${label}, ${count}`} className={cn("flex w-64 shrink-0 flex-col rounded-2xl bg-muted/60 p-2", isOver && "ring-2 ring-primary/40")}>
+      <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-sm font-semibold"><h2 className="truncate" title={label}>{label}</h2><span className="min-w-6 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-center text-[11px] text-primary-foreground tabular-nums">{count}</span></div>
       <ul className="mt-1 flex min-h-24 flex-col gap-2">{children}</ul>
       {count === 0 && <p className="-mt-16 pb-10 text-center text-xs text-muted-foreground">No candidates</p>}
       {hidden > 0 && <Link href={href} className="mt-2 px-2 py-1 text-xs font-medium text-primary hover:underline">{hidden} more in the list</Link>}
@@ -53,11 +55,12 @@ function Column({ id, label, count, href, hidden, children }: { id: string; labe
 }
 
 /**
- * The recruitment pipeline as a board. Dropping a card on a column opens the same move dialog as
+ * The recruitment pipeline as a board, with a column for each of the company's hiring stages; they scroll
+ * sideways when there are more than fit. Dropping a card on a column opens the same move dialog as
  * everywhere else (it can send the stage's message), so nothing changes until it is confirmed.
  */
-export function PipelineBoard({ items, counts, canMove, listHref, ...shared }: Shared & {
-  items: PipelineItem[]; /** Candidates per column, including any past the number loaded. */ counts: Record<string, number>; canMove: boolean; listHref: string;
+export function PipelineBoard({ items, columns, canMove, ...shared }: Shared & {
+  items: PipelineItem[]; columns: BoardColumn[]; canMove: boolean;
 }) {
   const { stages } = shared;
   const [move, setMove] = React.useState<{ item: PipelineItem; target: StageColumn } | null>(null);
@@ -65,23 +68,20 @@ export function PipelineBoard({ items, counts, canMove, listHref, ...shared }: S
   const open = items.find((i) => i.id === openId) ?? null;
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const onDragEnd = (e: DragEndEvent) => {
-    const column = BOARD_COLUMNS.find((c) => c.key === e.over?.id);
+    const target = columns.find((c) => c.id === e.over?.id);
     const item = items.find((i) => i.id === e.active.id);
-    if (!column || !item || column.stages.includes(item.stage)) return;
-    // The first of the column's stages the company uses and the candidate may move to.
-    const choices = orderedStages(stages).filter((c) => !c.custom && c.enabled && column.stages.includes(c.stage));
-    const target = choices.find((c) => checkMove(stages, item, c.id).ok);
-    if (target) setMove({ item, target });
-    else toast.error(choices[0] ? checkMove(stages, item, choices[0].id).reason! : `${column.label} is turned off in your company's hiring stages`);
+    if (!target || !item || positionOf(item) === target.id) return;
+    const check = checkMove(stages, item, target.id);
+    if (check.ok) setMove({ item, target });
+    else toast.error(check.reason);
   };
   return (
     <DndContext id="pipeline-board" sensors={sensors} collisionDetection={pointerWithin} onDragEnd={onDragEnd}>
-      <div className="-mx-4 overflow-x-auto px-4 pb-4"><div className="flex gap-3 xl:grid xl:grid-cols-5">
-        {BOARD_COLUMNS.map((c) => {
-          const mine = items.filter((i) => c.stages.includes(i.stage));
-          const count = counts[c.key] ?? mine.length;
+      <div className="-mx-4 overflow-x-auto px-4 pb-4"><div className="flex gap-3">
+        {columns.map((c) => {
+          const mine = items.filter((i) => positionOf(i) === c.id);
           return (
-            <Column key={c.key} id={c.key} label={c.label} count={count} href={listHref} hidden={count - Math.min(mine.length, SHOWN)}>
+            <Column key={c.id} id={c.id} label={c.label} count={c.count} href={c.href} hidden={c.count - Math.min(mine.length, SHOWN)}>
               {mine.slice(0, SHOWN).map((i) => <CandidateCard key={i.id} item={i} canMove={canMove} onOpen={() => setOpenId(i.id)} {...shared} />)}
             </Column>
           );
