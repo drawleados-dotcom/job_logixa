@@ -1,30 +1,15 @@
-import { Fragment } from "react";
 import Link from "next/link";
-import { Briefcase, CircleCheck, CircleX, MapPin, Sparkles, Star, Undo2 } from "lucide-react";
+import { Briefcase, CircleCheck, CircleX, MapPin, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getActor } from "@/lib/auth/current";
 import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
 import { PageHeader, Pagination, EmptyState } from "@/components/app/page";
-import { cn } from "@/lib/utils";
 import { JobTiles } from "./job-tiles";
 import { VerifyMobile } from "../verify-mobile";
 import { SavedSearches } from "./saved-searches";
 import { JobFilters } from "./job-filters";
+import { ListTabs } from "./list-tabs";
 import { listSavedSearches } from "@/lib/services/saved-searches";
-
-/**
- * The tabs: value, label, icon and the icon's colour while the tab isn't picked (white when it is). Eligible jobs
- * has no tab: the dashboard and job preferences still link to it (?view=eligible), with no tab picked.
- */
-const VIEWS = [
-  ["recommended", "Recommended for you", Star, "fill-current text-primary"],
-  ["all", "Open jobs", Briefcase, "text-brand-teal"],
-  ["applied", "Applied jobs", CircleCheck, "text-blue-500"],
-  ["withdrawn", "Withdrawn jobs", Undo2, "text-muted-foreground"],
-  ["rejected", "Not selected", CircleX, "text-destructive"],
-] as const;
-/** Tab labels where the full ones don't fit beside the title. */
-const SHORT = { recommended: "For you", all: "Open", applied: "Applied", withdrawn: "Withdrawn", rejected: "Not selected" } as const;
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -54,36 +39,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     return `/student/jobs?${q.toString()}`;
   };
 
-  // One straight row at every width: full labels where they fit beside the title, short ones below that.
-  // Each tab shows how many jobs it lists with the current search and filters; tablets and phones drop the icons, and the
-  // narrowest phones scroll the row sideways.
-  const tabs = (
-    <nav aria-label="Job lists" className="flex items-center gap-0.5 overflow-x-auto rounded-full bg-card/50 p-1 ring-2 ring-primary [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden">
-      {VIEWS.map(([view, label, Icon, tone], i) => {
-        const params = new URLSearchParams(Object.entries({ ...current, view }));
-        const picked = tab === view;
-        const count = res.counts[view];
-        return (
-          <Fragment key={view}>
-            {i > 0 && <span aria-hidden="true" className="h-4 w-px shrink-0 bg-primary/40 max-sm:hidden" />}
-            <Link
-              href={`/student/jobs?${params.toString()}`}
-              aria-label={`${label}, ${count} job${count === 1 ? "" : "s"}`}
-              aria-current={picked ? "page" : undefined}
-              className={cn(
-                "flex h-10 flex-auto items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-1 text-[11px] font-medium shadow-sm transition-colors sm:flex-none sm:gap-1 sm:px-2 sm:text-[13px] xl:gap-1.5 xl:px-3 xl:text-sm",
-                picked ? "bg-primary text-primary-foreground" : "bg-card text-primary hover:bg-muted",
-              )}
-            >
-              <Icon className={cn("h-4 w-4 shrink-0 max-xl:hidden", tone, picked && "text-primary-foreground")} />
-              <span className="min-[1470px]:hidden">{SHORT[view]}</span><span className="hidden min-[1470px]:inline">{label}</span>
-              <span className={cn("shrink-0 rounded-full px-0.5 text-[11px] font-semibold leading-5 tabular-nums sm:min-w-5 sm:px-1.5 sm:text-center sm:text-xs sm:leading-5", picked ? "bg-primary-foreground/20" : "bg-primary/10")}>{count}</span>
-            </Link>
-          </Fragment>
-        );
-      })}
-    </nav>
-  );
+  const tabs = <ListTabs basePath="/student/jobs" current={current} picked={tab} counts={res.counts} />;
 
   return (
     <>

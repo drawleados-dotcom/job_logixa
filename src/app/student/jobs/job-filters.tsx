@@ -25,7 +25,7 @@ const select = (on: boolean) => cn(pill, "h-11 w-full min-w-0 border-0 pl-4 sm:w
  * experience. They keep the rest of the search and apply at once: a picked option or suggestion, or
  * Enter. A keyword or city searches all open jobs, under Open jobs; clearing both stays there. The
  * dropdowns narrow the list the student is on, as everything does on Applied, Rejected and Withdrawn jobs.
- * `internships`: the same search on the Internships page, for internships only.
+ * `internships`: the same search and tabs on the Internships page, for internships only.
  */
 export function JobFilters({ current, view, internships }: { current: Record<string, string>; view: string; internships?: boolean }) {
   const router = useRouter();
@@ -48,14 +48,11 @@ export function JobFilters({ current, view, internships }: { current: Record<str
       if (v.trim()) q.set(k, v.trim());
       else q.delete(k);
     }
-    if (internships) {
-      router.push(`/student/internships?${q.toString()}`, { scroll: false });
-      return;
-    }
     const mine = ["applied", "rejected", "withdrawn"].includes(view);
     if (!mine && (q.get("q") || q.get("location"))) q.delete("view");
     else q.set("view", !mine && view !== "all" && ("q" in changes || "location" in changes) ? "recommended" : view);
-    router.push(`/student/jobs?${q.toString()}`);
+    if (internships) router.push(`/student/internships?${q.toString()}`, { scroll: false });
+    else router.push(`/student/jobs?${q.toString()}`);
   }
   /** Both bars at once, so a keyword typed before picking a city isn't lost. */
   function search(picked: { q?: string; location?: string } = {}) {
