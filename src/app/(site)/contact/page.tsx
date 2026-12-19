@@ -12,7 +12,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
       <div>
         <Eyebrow>Contact us</Eyebrow>
         <h1 id="contact-title" className="mt-2 text-balance text-4xl font-semibold leading-tight tracking-tight md:text-5xl">Let&apos;s talk.</h1>
-        <p className="mt-4 max-w-md leading-relaxed text-muted-foreground md:text-lg">Questions about onboarding your college, hiring on Grad2Prof, partnerships or your account? Send us a message and the team will get back to you.</p>
+        <p className="mt-4 max-w-md leading-relaxed text-muted-foreground md:text-lg">Questions about onboarding your college, hiring on Talentsphere, partnerships or your account? Send us a message and the team will get back to you.</p>
         <h2 className="mt-8 font-semibold">Already have an account?</h2>
         <p className="mb-1 mt-1 max-w-md text-[15px] text-muted-foreground">Sign in and raise a ticket under Help &amp; Support for account-specific help.</p>
         <TextLink href="/login">Sign in</TextLink>

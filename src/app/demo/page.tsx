@@ -5,7 +5,7 @@ import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo";
 import { DemoAccountGrid } from "@/components/app/demo-login";
 import { Logo } from "@/components/brand/logo";
 
-export const metadata: Metadata = { title: { absolute: "Demo access · Grad2Prof" } };
+export const metadata: Metadata = { title: { absolute: "Demo access · Talentsphere" } };
 export const dynamic = "force-dynamic";
 
 export default function DemoPage() {

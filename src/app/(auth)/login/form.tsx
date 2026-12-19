@@ -40,7 +40,7 @@ export function LoginForm({ notice, error, type = "STUDENT", next, providers, ph
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">{admin ? "Admin sign in" : TITLE[type]}</h1>
-        <p className="text-sm text-muted-foreground">{admin ? "For Grad2Prof Super Admins and Platform Admins" : byPhone ? "We'll text a 6-digit code to your verified mobile number" : "Enter your details to sign in"}</p>
+        <p className="text-sm text-muted-foreground">{admin ? "For Talentsphere Super Admins and Platform Admins" : byPhone ? "We'll text a 6-digit code to your verified mobile number" : "Enter your details to sign in"}</p>
       </div>
       {notice && <div className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}

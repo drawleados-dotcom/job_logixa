@@ -9,7 +9,7 @@ export default function RefundPolicy() {
     <ProsePage title="Refund policy" updated="17 December 2026">
       <p className="rounded-xl border border-warning/40 bg-warning/10 p-3">This policy is a working draft that must be reviewed by legal counsel and confirmed by the business before public launch.</p>
       <h2>Free for students to apply</h2>
-      <p>Creating a student account, building a profile and applying for jobs and internships on Grad2Prof is free. Employers may not charge candidates any fee, and buying training is never a condition of applying for a job.</p>
+      <p>Creating a student account, building a profile and applying for jobs and internships on Talentsphere is free. Employers may not charge candidates any fee, and buying training is never a condition of applying for a job.</p>
       <h2>Paid training programs</h2>
       <ul>
         <li>Some optional training and skill development programs may be paid. The price, schedule and what is included are shown before you pay.</li>

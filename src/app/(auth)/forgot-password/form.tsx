@@ -112,7 +112,7 @@ function PhoneReset({ config }: { config: FirebaseWebConfig }) {
           <Input id="reset-phone" value={number} onChange={(e) => { setNumber(e.target.value); if (otp.sentTo) otp.reset(); }} placeholder="97412 35680" inputMode="tel" autoComplete="tel" />
           <Button type="submit" variant="outline" loading={pending && !otp.sentTo} disabled={!number.trim()}>{otp.sentTo ? "Resend" : "Send code"}</Button>
         </div>
-        <p className="text-xs text-muted-foreground">The mobile number you verified on your Grad2Prof account. Indian numbers can be entered without +91.</p>
+        <p className="text-xs text-muted-foreground">The mobile number you verified on your Talentsphere account. Indian numbers can be entered without +91.</p>
       </form>
       {otp.sentTo && (
         <form onSubmit={check} className="space-y-1.5" noValidate>
