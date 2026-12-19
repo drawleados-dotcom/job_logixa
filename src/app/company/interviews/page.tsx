@@ -11,14 +11,11 @@ import { addDays, addMonths, aroundDays, dayKey, dayLabel, parseDay, parseMonth,
 import { StatTile } from "@/components/app/employer-dashboard";
 import { RECRUITER_ROLES } from "@/lib/auth/guards";
 import { getStageSettings } from "@/lib/services/pipeline";
-import { scorecardsDueWhere } from "@/lib/services/recruitment-pace";
+import { interviewRoundFor as roundFor, needsInterviewTimeWhere, scorecardsDueWhere } from "@/lib/services/recruitment-pace";
 import { InterviewActions, RescheduleRequest, ScheduleInterview } from "../candidates/[id]/interviews";
 import { InterviewCalendar } from "./calendar";
 import { CalendarCheck, CalendarClock, CalendarRange, CheckCircle2, MessageSquareWarning } from "lucide-react";
-import type { ApplicationStage, InterviewRound, Prisma } from "@prisma/client";
-
-/** The interview stages a candidate can be moved into, and the round each one stands for. */
-const STAGE_ROUND = { INTERVIEW_1: "ROUND_1", INTERVIEW_2: "ROUND_2", HR_INTERVIEW: "HR" } as const satisfies Partial<Record<ApplicationStage, InterviewRound>>;
+import type { Prisma } from "@prisma/client";
 
 export default async function CompanyInterviews({ searchParams }: { searchParams: Promise<{ when?: string; mine?: string; day?: string; month?: string }> }) {
   const sp = await searchParams;
@@ -54,11 +51,7 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
     db.interview.count({ where: { ...inOrg, status: "COMPLETED" } }),
     canRecruit ? db.application.findMany({ where: { job: { orgId }, stage: { in: ACTIVE_STAGES.filter((s) => s !== "OFFER_RELEASED") } }, orderBy: { stageChangedAt: "desc" }, take: 200, select: { id: true, job: { select: { title: true } }, student: { select: { user: { select: { name: true } } } } } }) : [],
     showAwaiting ? db.application.findMany({
-      where: {
-        job: { orgId },
-        customStage: null,
-        OR: Object.entries(STAGE_ROUND).map(([stage, round]) => ({ stage: stage as ApplicationStage, interviews: { none: { round, status: "SCHEDULED" } } })),
-      },
+      where: needsInterviewTimeWhere(orgId),
       select: { id: true, stage: true, stageChangedAt: true, job: { select: { title: true } }, student: { select: { user: { select: { name: true } } } } },
       orderBy: { stageChangedAt: "asc" },
       take: 200,
@@ -74,7 +67,6 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
   };
   const tile = (when: string) => ({ href: href({ when, day: null }), active: !day && sp.when === when });
   const title = day ? dayLabel(day) : { today: "Today", week: "This week", feedback: "Feedback pending", completed: "Completed", past: "Past interviews", all: "All interviews" }[sp.when ?? ""] ?? "Upcoming interviews";
-  const roundFor = (stage: ApplicationStage) => STAGE_ROUND[stage as keyof typeof STAGE_ROUND];
   type Row = (typeof interviews)[number];
   const actions = (i: Row) => <InterviewActions interview={i} appId={i.applicationId} canRecruit={canRecruit} isPanelist={i.panel.some((p) => p.userId === actor!.id)} />;
   const request = (i: Row) => <RescheduleRequest interview={{ ...i, rescheduleRequestTimes: i.rescheduleRequestTimes.map((t) => t.toISOString()) }} appId={i.applicationId} canRecruit={canRecruit} format={i.rescheduleRequestTimes.map((t) => formatInTz(t, i.timezone))} />;
@@ -97,7 +89,7 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
         <FilterSelect label="Panel" name="mine" defaultValue={sp.mine} allLabel="Everyone" options={[{ value: "1", label: "Where I'm an interviewer" }]} />
       </FilterBar>
       {awaiting.length > 0 && (
-        <section className="mb-6">
+        <section id="needs-time" className="mb-6 scroll-mt-24">
           <h2 className="mb-1 text-base font-semibold">Needs a time ({awaiting.length})</h2>
           <p className="mb-3 text-sm text-muted-foreground">Candidates moved to an interview stage. Schedule the interview to add it to the board and notify the candidate.</p>
           <Card><ul className="divide-y">

@@ -1,6 +1,8 @@
-import type { Prisma } from "@prisma/client";
+import type { ApplicationStage, InterviewRound, Prisma } from "@prisma/client";
+import type { Actor } from "../auth/actor";
 import { db } from "../db";
 import { ACTIVE_STAGES } from "../constants";
+import { RECRUITER_ROLES } from "../permissions";
 import { LIMITED_STAGES, stageDue, type HealthApplication } from "../recruitment-health";
 import { businessDaysBetween, slaOf, stageSlaDays, type RecruitmentSla } from "../recruitment-sla";
 
@@ -23,6 +25,26 @@ export async function delayedCandidates(orgId: string, now = new Date(), sla?: R
     const due = stageDue(a.stage, a.stageChangedAt, a.interviews, limits)!;
     return +now > +due ? [{ id: a.id, stage: a.stage, customStage: a.customStage, daysLate: businessDaysBetween(due, now), limitDays: stageSlaDays(a.stage, limits)! }] : [];
   });
+}
+
+/** The interview stages a candidate can be moved into, and the round each one stands for. */
+const STAGE_ROUND = { INTERVIEW_1: "ROUND_1", INTERVIEW_2: "ROUND_2", HR_INTERVIEW: "HR" } as const satisfies Partial<Record<ApplicationStage, InterviewRound>>;
+export const interviewRoundFor = (stage: ApplicationStage) => STAGE_ROUND[stage as keyof typeof STAGE_ROUND];
+
+/**
+ * Candidates moved to an interview stage whose interview has no time yet. One already held needs
+ * a decision, not a time; after a cancelled one or a no-show the candidate needs a new time.
+ */
+export const needsInterviewTimeWhere = (orgId: string): Prisma.ApplicationWhereInput => ({
+  job: { orgId },
+  customStage: null,
+  OR: Object.entries(STAGE_ROUND).map(([stage, round]) => ({ stage: stage as ApplicationStage, interviews: { none: { round, status: { in: ["SCHEDULED", "COMPLETED"] } } } })),
+});
+
+/** How many interviews the recruiter still has to schedule (the sidebar's Interviews); 0 for anyone who can't schedule them. */
+export async function interviewsToScheduleCount(actor: Actor): Promise<number> {
+  if (actor.role !== "COMPANY" || !actor.org || !actor.memberRole || !RECRUITER_ROLES.includes(actor.memberRole)) return 0;
+  return db.application.count({ where: needsInterviewTimeWhere(actor.org.id) });
 }
 
 /** Interviews that have taken place, for candidates still in progress, with no feedback from anyone yet. */

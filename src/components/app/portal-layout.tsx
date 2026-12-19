@@ -5,6 +5,7 @@ import { assetUrl } from "@/lib/storage";
 import { getSetting } from "@/lib/services/settings";
 import { profileCompletion } from "@/lib/services/student";
 import { inboxUnreadCount } from "@/lib/services/inbox";
+import { interviewsToScheduleCount } from "@/lib/services/recruitment-pace";
 import { AppShell } from "./shell";
 import type { Portal } from "./nav";
 
@@ -13,7 +14,7 @@ const ROLE_LABEL: Record<UserRole, string> = { SUPER_ADMIN: "Super Admin", PLATF
 export async function PortalLayout({ role, portal, children }: { role: UserRole; portal: Portal; children: React.ReactNode }) {
   const actor = await requirePortal(role);
   const studentId = role === "STUDENT" ? actor.studentId : undefined;
-  const [unread, avatarUrl, maintenance, profile, inbox] = await Promise.all([
+  const [unread, avatarUrl, maintenance, profile, inbox, toSchedule] = await Promise.all([
     db.notification.count({ where: { userId: actor.id, readAt: null } }),
     assetUrl(actor.avatarKey),
     getSetting("maintenanceBanner"),
@@ -25,13 +26,15 @@ export async function PortalLayout({ role, portal, children }: { role: UserRole;
       : undefined,
     // Unread conversations, shown on the sidebar's Inbox; a failure here must not break every page either.
     portal === "student" || portal === "company" ? inboxUnreadCount(actor).catch(() => 0) : 0,
+    // Interviews without a time yet, shown on the recruiter's Interviews in the same way.
+    portal === "company" ? interviewsToScheduleCount(actor).catch(() => 0) : 0,
   ]);
   // Pending organizations never get here: requirePortal sends them to /pending-approval.
   let banner: React.ReactNode = null;
   if (maintenance) banner = <>{banner}<div className="rounded-2xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">{maintenance}</div></>;
   const roleLabel = actor.memberRole ? `${ROLE_LABEL[actor.role]} · ${actor.memberRole.replace("_", " ").toLowerCase()}` : ROLE_LABEL[actor.role];
   return (
-    <AppShell portal={portal} unread={unread} badges={{ [`/${portal}/inbox`]: inbox }} banner={banner} user={{ name: actor.name, email: actor.email, avatarUrl, orgName: actor.org?.name, orgStatus: actor.org?.status, roleLabel, superAdmin: actor.role === "SUPER_ADMIN", profile }}>
+    <AppShell portal={portal} unread={unread} badges={{ [`/${portal}/inbox`]: { count: inbox, label: "unread" }, "/company/interviews": { count: toSchedule, label: "to schedule" } }} banner={banner} user={{ name: actor.name, email: actor.email, avatarUrl, orgName: actor.org?.name, orgStatus: actor.org?.status, roleLabel, superAdmin: actor.role === "SUPER_ADMIN", profile }}>
       {children}
     </AppShell>
   );
