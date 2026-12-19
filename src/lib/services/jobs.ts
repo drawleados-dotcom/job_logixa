@@ -322,9 +322,10 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
         return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0, skills, recommended: e.eligible && (!basis.from || skills >= MIN_SKILLS_MATCH) }; });
   };
   const [scored, applied, rejected, withdrawn] = await Promise.all([openJobs(), applicationJobs("applied"), applicationJobs("rejected"), applicationJobs("withdrawn")]);
+  const eligibleCount = scored.filter((r) => r.eligible).length;
   /** How many jobs each Find Jobs tab lists with the current search and filters. */
   const counts = {
-    recommended: scored.filter((r) => r.recommended).length, eligible: scored.filter((r) => r.eligible).length,
+    recommended: scored.filter((r) => r.recommended).length, eligible: eligibleCount, all: f.eligibleOnly ? eligibleCount : scored.length,
     applied: applied.length, rejected: rejected.length, withdrawn: withdrawn.length,
   };
 
@@ -337,7 +338,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   }
 
   // Eligible jobs lists every job the student can apply to; Recommended for you, the ones of those that
-  // match their resume's skills. The jobs they are not eligible for come up in a search (all jobs),
+  // match their resume's skills. The jobs they are not eligible for are under Open jobs (all), searches included,
   // marked "Not eligible", after the eligible ones.
   const rows = f.view === "recommended" ? scored.filter((r) => r.recommended) : f.view === "eligible" || f.eligibleOnly ? scored.filter((r) => r.eligible) : scored;
   const total = rows.length;
