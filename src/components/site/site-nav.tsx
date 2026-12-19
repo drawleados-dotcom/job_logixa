@@ -4,11 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-/** The sections of the landing page in the menu, in page order (the ids are in app/(site)/page.tsx). */
-const SECTIONS = [
-  ["home", "Home"], ["who", "Who We Serve"], ["offer", "What We Offer"], ["how", "How It Works"], ["why", "Why Us"],
-  ["industries", "Industries"], ["training", "Training"], ["corporates", "Corporates"],
-] as const;
+/** The sections of the landing page in the menu, in page order: [id, name] (landingMenu in lib/landing/schema.ts). */
+export type MenuSection = [id: string, name: string];
 
 /** The section in view on the landing page, or "" between menu sections and on other pages. */
 function useCurrentSection(path: string) {
@@ -26,14 +23,15 @@ function useCurrentSection(path: string) {
 }
 
 /** Links that scroll to the sections of the landing page. */
-export function SiteNav({ label, className, linkClassName, onNavigate }: { label: string; className: string; linkClassName: string; onNavigate?: () => void }) {
+export function SiteNav({ sections, label, className, linkClassName, onNavigate }: { sections: MenuSection[]; label: string; className: string; linkClassName: string; onNavigate?: () => void }) {
   const path = usePathname();
   const current = useCurrentSection(path);
+  const onPage = path === "/" || path === "/site-preview";
   return (
     <nav aria-label={label} className={className}>
-      {SECTIONS.map(([id, name]) => (
+      {sections.map(([id, name]) => (
         // On the landing page only the hash changes, so a job search in the address is kept.
-        <Link key={id} href={path === "/" ? `#${id}` : `/#${id}`} onClick={onNavigate} aria-current={current === id ? "location" : undefined}
+        <Link key={id} href={onPage ? `#${id}` : `/#${id}`} onClick={onNavigate} aria-current={current === id ? "location" : undefined}
           className={cn("whitespace-nowrap rounded-full transition-colors hover:bg-muted hover:text-foreground", linkClassName, current === id ? "font-semibold text-primary" : "text-foreground/75")}>{name}</Link>
       ))}
     </nav>

@@ -1,11 +1,10 @@
 "use client";
 import * as React from "react";
-import { Handshake, Network, Rocket, Sparkles, TrendingUp, UserRoundSearch, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { IconName } from "@/lib/landing/schema";
+import { SITE_ICONS } from "./site-icons";
 
-const ICONS = { network: Network, sparkles: Sparkles, rocket: Rocket, handshake: Handshake, search: UserRoundSearch, trend: TrendingUp } satisfies Record<string, LucideIcon>;
-
-/** Badge colours: ring gradient, soft glow behind the badge, and the icon's gradient stroke. */
+/** Badge colours, one after the other: ring gradient, soft glow behind the badge, and the icon's gradient stroke. */
 const TONES = {
   violet: { ring: "from-violet-200 via-fuchsia-400 to-violet-600", glow: "bg-violet-400/45", stops: ["#ddd6fe", "#a855f7"] },
   amber: { ring: "from-amber-100 via-amber-400 to-orange-500", glow: "bg-amber-300/50", stops: ["#fef3c7", "#f59e0b"] },
@@ -15,7 +14,9 @@ const TONES = {
   indigo: { ring: "from-indigo-100 via-indigo-400 to-indigo-700", glow: "bg-indigo-400/45", stops: ["#e0e7ff", "#818cf8"] },
 } as const;
 
-export type Reason = { t: string; d: string; icon: keyof typeof ICONS; tone: keyof typeof TONES };
+const TONE_NAMES = Object.keys(TONES) as (keyof typeof TONES)[];
+
+export type Reason = { title: string; text: string; icon: IconName };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -63,10 +64,11 @@ export function WhyShowcase({ intro, items }: { intro: React.ReactNode; items: R
 
       <ol ref={list} className="space-y-5">
         {items.map((r, i) => {
-          const Icon = ICONS[r.icon];
-          const tone = TONES[r.tone];
+          const Icon = SITE_ICONS[r.icon];
+          const toneName = TONE_NAMES[i % TONE_NAMES.length]!;
+          const tone = TONES[toneName];
           return (
-            <li key={r.t} data-i={i} className={cn(
+            <li key={i} data-i={i} className={cn(
               "relative isolate flex flex-col gap-7 overflow-hidden rounded-[28px] bg-white/60 p-7 shadow-[0_30px_60px_-42px_rgba(76,29,149,0.45)] ring-1 ring-white backdrop-blur-xl transition-[transform,background-color,box-shadow] duration-500 sm:flex-row sm:items-center sm:gap-9 sm:p-9",
               i === active ? "lg:-translate-y-0.5 lg:bg-white/80 lg:shadow-[0_34px_70px_-40px_rgba(76,29,149,0.55)]" : "lg:scale-[0.985]",
             )}>
@@ -76,14 +78,14 @@ export function WhyShowcase({ intro, items }: { intro: React.ReactNode; items: R
                 <div className={`rounded-full bg-gradient-to-br p-[3px] shadow-[0_16px_32px_-14px_rgba(0,0,0,0.55)] ${tone.ring}`}>
                   <div className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full ring-1 ring-inset ring-white/10 bg-[radial-gradient(circle_at_35%_28%,#2d3148,#07080f_68%)]">
                     <span aria-hidden="true" className="absolute -left-5 -top-7 h-16 w-28 -rotate-[20deg] rounded-full bg-white/[0.12] blur-md" />
-                    <Icon aria-hidden="true" className="relative h-[52px] w-[52px] drop-shadow-[0_6px_14px_rgba(0,0,0,0.6)]" stroke={`url(#why-${r.tone})`} strokeWidth={1.9} />
+                    <Icon aria-hidden="true" className="relative h-[52px] w-[52px] drop-shadow-[0_6px_14px_rgba(0,0,0,0.6)]" stroke={`url(#why-${toneName})`} strokeWidth={1.9} />
                   </div>
                 </div>
               </div>
               <div className={cn("transition-opacity duration-500", i === active ? "lg:opacity-100" : "lg:opacity-55")}>
                 <p className="text-xs font-semibold tracking-[0.25em] text-muted-foreground">{pad(i + 1)}</p>
-                <h3 className="mt-1.5 text-2xl font-semibold tracking-tight">{r.t}</h3>
-                <p className="mt-2 text-[17px] leading-relaxed text-muted-foreground">{r.d}</p>
+                <h3 className="mt-1.5 text-2xl font-semibold tracking-tight">{r.title}</h3>
+                {r.text && <p className="mt-2 text-[17px] leading-relaxed text-muted-foreground">{r.text}</p>}
               </div>
             </li>
           );

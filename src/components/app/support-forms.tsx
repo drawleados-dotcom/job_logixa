@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import { ticketSchema } from "@/lib/validation/org";
 import { createTicketAction, replyTicketAction } from "@/server/actions/org";
 import { useActionForm, FInput, FSelect, FTextarea } from "./form";
+import { TICKET_CATEGORIES, TICKET_CATEGORY_LABEL } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 
 export function NewTicketForm() {
-  const { form, onSubmit, pending } = useActionForm(ticketSchema, createTicketAction, { defaultValues: { priority: "MEDIUM" } as never, reset: true });
+  const { form, onSubmit, pending } = useActionForm(ticketSchema, createTicketAction, { defaultValues: { priority: "MEDIUM", category: "GENERAL" } as never, reset: true });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <FInput form={form} name="subject" label="Subject" required />
+      <FSelect form={form} name="category" label="Topic" options={TICKET_CATEGORIES.map((v) => ({ value: v, label: TICKET_CATEGORY_LABEL[v] }))} />
       <FSelect form={form} name="priority" label="Priority" options={["LOW", "MEDIUM", "HIGH", "URGENT"].map((v) => ({ value: v, label: v.toLowerCase() }))} />
       <FTextarea form={form} name="body" label="Describe the issue" rows={5} required />
       <Button type="submit" loading={pending} className="w-full">Submit ticket</Button>

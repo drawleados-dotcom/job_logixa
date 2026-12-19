@@ -89,6 +89,14 @@ export const PARTNERSHIP_STAGES: PartnershipStage[] = [
   "PROSPECT", "CONTACTED", "MEETING_SCHEDULED", "DISCUSSION", "MOU_PENDING", "ACTIVE_PARTNER", "INACTIVE",
 ];
 
+/** What a support ticket is about. The form asks for it, and the admin's support queues are grouped by it. Unset = GENERAL. */
+export const TICKET_CATEGORIES = ["GENERAL", "ACCOUNT", "JOB_DISPUTE", "DATA_CORRECTION", "INTERVIEW", "BILLING", "DATA_REQUEST"] as const;
+export type TicketCategory = (typeof TICKET_CATEGORIES)[number];
+export const TICKET_CATEGORY_LABEL: Record<TicketCategory, string> = {
+  GENERAL: "General question", ACCOUNT: "Account or sign-in", JOB_DISPUTE: "Job posting or application", DATA_CORRECTION: "Correct my data",
+  INTERVIEW: "Interview scheduling", BILLING: "Plan, refund or credit", DATA_REQUEST: "Export or delete my data",
+};
+
 export const ORG_ROLES_COMPANY = ["OWNER", "ADMIN", "HR_MANAGER", "RECRUITER", "INTERVIEWER"] as const;
 /** What a company's team roles are called on screen. */
 export const COMPANY_ROLE_LABEL: Record<string, string> = { OWNER: "Owner", ADMIN: "Company Administrator", HR_MANAGER: "HR Manager", RECRUITER: "Recruiter", INTERVIEWER: "Interviewer" };

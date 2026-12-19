@@ -11,7 +11,7 @@ export default async function AdminJobReview({ params }: { params: Promise<{ id:
   if (!job) notFound();
   return (
     <>
-      <PageHeader title={job.title} back={{ href: "/admin/jobs", label: "Jobs" }} description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={job.status} /><StatusBadge status={job.moderationStatus} /> {job.org.name}</span>}
+      <PageHeader title={job.title} back={{ href: "/admin/jobs/all", label: "All jobs" }} description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={job.status} /><StatusBadge status={job.moderationStatus} /> {job.org.name}</span>}
         actions={job.status === "PENDING_APPROVAL" ? <ReviewButtons id={job.id} /> : <ModerationButtons id={job.id} status={job.moderationStatus} />} />
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <JobPreview job={job} orgName={job.org.name} />

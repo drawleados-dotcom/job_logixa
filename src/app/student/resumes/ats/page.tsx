@@ -5,7 +5,7 @@ import { getActor } from "@/lib/auth/current";
 import { getJobForStudent } from "@/lib/services/jobs";
 import { atsJobInput, atsJobText, scoreResume } from "@/lib/services/resume-ats";
 import type { JobInput } from "@/lib/ats/analyze";
-import { env } from "@/lib/env";
+import { aiResumeToolsOn } from "@/lib/services/ai";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/app/page";
 import { AtsReviewer } from "./reviewer";
@@ -27,7 +27,7 @@ export default async function AtsPage({ searchParams }: { searchParams: Promise<
       jobText = atsJobText(found);
     } catch { /* An unavailable job can still be checked by pasted text. */ }
   }
-  const initialReport = await scoreResume(resume, job);
+  const [initialReport, aiEnabled] = await Promise.all([scoreResume(resume, job), aiResumeToolsOn()]);
   const href = (resumeId: string) => `/student/resumes/ats?${new URLSearchParams({ resumeId, ...(jobId ? { jobId } : {}) })}`;
   return <>
     <PageHeader title="ATS resume check" description={resume.name} back={jobId ? { href: `/student/jobs/${jobId}`, label: job!.title } : { href: "/student/resumes", label: "Resumes" }} actions={<Link href="/student/resumes?open=resumes" className="text-sm text-primary hover:underline">All resumes</Link>} />
@@ -41,6 +41,6 @@ export default async function AtsPage({ searchParams }: { searchParams: Promise<
         ))}
       </nav>
     )}
-    <AtsReviewer key={resume.id} resumeId={resume.id} initialReport={initialReport} jobId={jobId} jobTitle={job?.title} jobText={jobText} aiEnabled={!!env.anthropicApiKey} />
+    <AtsReviewer key={resume.id} resumeId={resume.id} initialReport={initialReport} jobId={jobId} jobTitle={job?.title} jobText={jobText} aiEnabled={aiEnabled} />
   </>;
 }

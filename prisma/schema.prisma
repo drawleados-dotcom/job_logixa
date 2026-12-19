@@ -540,6 +540,7 @@ model Organization {
   placementEmail    String?
   status            OrgStatus @default(PENDING)
   statusReason      String?
+  firstApprovedById String? // four-eyes approval (System settings): the admin who gave the first of two approvals
   verifiedAt        DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
@@ -1493,6 +1494,7 @@ model SupportTicket {
   orgId     String?
   subject   String
   body      String
+  category  String? // TICKET_CATEGORIES (lib/constants.ts); unset = general
   status    TicketStatus    @default(OPEN)
   priority  TicketPriority  @default(MEDIUM)
   createdAt DateTime        @default(now())
@@ -1610,6 +1612,7 @@ model AuditLog {
 model Announcement {
   id              String        @id @default(cuid()) @map("_id")
   orgId           String?
+  audience        String? // platform-wide only: ALL | STUDENT | COMPANY | COLLEGE (unset = students)
   title           String
   body            String
   departmentIds   String[]
@@ -1636,6 +1639,26 @@ model ContentItem {
   updatedAt  DateTime    @updatedAt
 
   @@index([kind, published, sortOrder])
+}
+
+enum LandingStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// The landing page as admins edit it (lib/landing/schema.ts). One DRAFT at most; the newest PUBLISHED one is
+/// live, older ones are its version history. With none, the website shows its built-in content.
+model LandingVersion {
+  id          String        @id @default(cuid()) @map("_id")
+  status      LandingStatus
+  content     Json
+  note        String? // what changed, or which version was restored
+  createdById String?
+  authorName  String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, createdAt])
 }
 
 /// Messages sent through the public Contact Us form.

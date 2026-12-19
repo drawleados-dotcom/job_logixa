@@ -166,7 +166,7 @@ export async function createAnnouncementAction(values: announcements.Announcemen
   return run(async () => { const r = await announcements.createCollegeAnnouncement(await getActor(), values); rp("/college/announcements"); return { ...r, message: `Announcement posted to ${r.audience} student${r.audience === 1 ? "" : "s"}` }; });
 }
 export async function deleteAnnouncementAction(id: string) {
-  return run(async () => { await announcements.deleteAnnouncement(await getActor(), id); rp("/college/announcements", "/admin/content"); return true; }, "Announcement deleted");
+  return run(async () => { await announcements.deleteAnnouncement(await getActor(), id); rp("/college/announcements", "/admin/communications/announcements"); return true; }, "Announcement deleted");
 }
 export async function placementPolicyAction(values: PlacementPolicyInput) {
   return run(async () => { await updatePlacementPolicy(await getActor(), values); rp("/college/policy"); return true; }, "Placement policy saved");

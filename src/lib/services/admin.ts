@@ -7,7 +7,13 @@ import { notify, orgMemberIds } from "../notify";
 import { requireAdmin, requireSuperAdmin } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { storage } from "../storage";
-import { coerceSetting, SETTING_DEFAULTS, type SettingKey } from "./settings";
+import { coerceSetting, getSetting, SETTING_DEFAULTS, type SettingKey } from "./settings";
+import { noticeText } from "./notices";
+import { unknownPlaceholders } from "../notices";
+import { emailLayout, sendEmail } from "../email";
+import { issueToken } from "../auth/service";
+import { env } from "../env";
+import { expiredJobsWhere } from "./admin-overview";
 
 const ORG_FLOW: Record<OrgStatus, OrgStatus[]> = {
   PENDING: ["VERIFIED", "REJECTED"],
@@ -16,20 +22,63 @@ const ORG_FLOW: Record<OrgStatus, OrgStatus[]> = {
   REJECTED: ["VERIFIED"],
 };
 
-export async function setOrgStatus(actor: Actor | null, orgId: string, status: OrgStatus, reason?: string, ip?: string) {
+/** Returns "first" when this was the first of the two approvals the four-eyes rule asks for: the organization still waits. */
+export async function setOrgStatus(actor: Actor | null, orgId: string, status: OrgStatus, reason?: string, ip?: string): Promise<"done" | "first"> {
   const admin = requireAdmin(actor);
   const org = await db.organization.findUnique({ where: { id: orgId } });
   if (!org) throw new NotFoundError("Organization");
   if (!ORG_FLOW[org.status].includes(status)) throw new AppError(`Cannot change ${org.status.toLowerCase()} → ${status.toLowerCase()}`);
   if ((status === "SUSPENDED" || status === "REJECTED") && !reason?.trim()) throw new AppError("A reason is required");
+  if (org.status === "PENDING" && status === "VERIFIED" && (await getSetting("fourEyesApproval"))) {
+    if (org.firstApprovedById === admin.id) throw new AppError("You gave the first approval. Another admin has to give the second one.");
+    if (!org.firstApprovedById) {
+      // Two admins approving at the same moment: only one of them is the first.
+      const r = await db.organization.updateMany({ where: { id: orgId, status: "PENDING", OR: [{ firstApprovedById: null }, { firstApprovedById: { isSet: false } }] }, data: { firstApprovedById: admin.id } });
+      if (!r.count) throw new AppError("Another admin has just approved this. Reload the page.");
+      await audit({ actorId: admin.id, orgId, action: "org.first_approval", entityType: "Organization", entityId: orgId, ip });
+      return "first";
+    }
+  }
   await db.$transaction(async (tx) => {
-    await tx.organization.update({ where: { id: orgId }, data: { status, statusReason: reason ?? null, ...(status === "VERIFIED" && !org.verifiedAt ? { verifiedAt: new Date() } : {}) } });
+    await tx.organization.update({ where: { id: orgId }, data: { status, statusReason: reason ?? null, firstApprovedById: null, ...(status === "VERIFIED" && !org.verifiedAt ? { verifiedAt: new Date() } : {}) } });
     // Suspension: pause the company's live jobs so they disappear from the marketplace
     if (status === "SUSPENDED" && org.type === "COMPANY") await tx.job.updateMany({ where: { orgId, status: "PUBLISHED" }, data: { status: "PAUSED" } });
     await audit({ actorId: admin.id, orgId, action: `org.${status.toLowerCase()}`, entityType: "Organization", entityId: orgId, meta: { from: org.status, reason: reason ?? null }, ip }, tx);
   });
   const verb = { VERIFIED: org.status === "PENDING" ? "verified" : "reactivated", SUSPENDED: "suspended", REJECTED: "rejected", PENDING: "updated" }[status];
-  await notify({ userIds: await orgMemberIds(orgId), type: "org.status", title: `${org.name} has been ${verb}`, body: reason ?? (status === "VERIFIED" ? "You now have full access to Logixa." : undefined), link: org.type === "COMPANY" ? "/company" : "/college" });
+  const text = status === "VERIFIED" && org.status === "PENDING"
+    ? await noticeText("verified", { organization: org.name })
+    : { title: `${org.name} has been ${verb}`, body: status === "VERIFIED" ? "You now have full access to Logixa." : undefined };
+  await notify({ userIds: await orgMemberIds(orgId), type: "org.status", title: text.title, body: reason ?? text.body, link: org.type === "COMPANY" ? "/company" : "/college" });
+  return "done";
+}
+
+/** Emails the user a link to set a new password and signs them out everywhere (a lost or shared account). */
+export async function resetUserAccess(actor: Actor | null, userId: string, ip?: string) {
+  const admin = requireAdmin(actor);
+  if (env.authProvider !== "local") throw new AppError("Passwords are managed by Supabase Auth");
+  const u = await db.user.findUnique({ where: { id: userId } });
+  if (!u) throw new NotFoundError("User");
+  if (u.role === "SUPER_ADMIN" || u.role === "PLATFORM_ADMIN") throw new AppError("Admins reset their own password from the sign-in page");
+  if (u.status === "SUSPENDED") throw new AppError("Reactivate the account first");
+  const token = await issueToken(u.id, "PASSWORD_RESET");
+  await db.session.deleteMany({ where: { userId } });
+  await audit({ actorId: admin.id, action: "user.access_reset", entityType: "User", entityId: userId, ip });
+  await sendEmail({ to: u.email, subject: "Set a new Logixa password", html: emailLayout("Set a new password", "Logixa support reset access to your account and signed you out everywhere. Choose a new password with the link below; it expires in 1 hour.", { label: "Set a new password", url: `${env.appUrl}/reset-password?token=${token}` }) });
+}
+
+/** Archives every expired listing (see expiredJobsWhere): they leave the employers' job lists, applications are kept. */
+export async function archiveExpiredJobs(actor: Actor | null, ip?: string) {
+  const admin = requireAdmin(actor);
+  const now = new Date();
+  const jobs = await db.job.findMany({ where: expiredJobsWhere(now), select: { id: true, orgId: true, title: true, status: true, closedAt: true } });
+  for (const j of jobs) {
+    await db.$transaction(async (tx) => {
+      await tx.job.update({ where: { id: j.id }, data: { status: "ARCHIVED", archivedAt: now, closedAt: j.closedAt ?? now } });
+      await audit({ actorId: admin.id, orgId: j.orgId, action: "job.archived", entityType: "Job", entityId: j.id, meta: { title: j.title, from: j.status, reason: "expired" }, ip }, tx);
+    });
+  }
+  return jobs.length;
 }
 
 export async function setUserStatus(actor: Actor | null, userId: string, status: UserStatus, ip?: string) {
@@ -281,6 +330,12 @@ export async function updateSetting(actor: Actor | null, key: string, value: unk
   const coerced = coerceSetting(key as SettingKey, value);
   if (typeof coerced === "number" && (!Number.isFinite(coerced) || coerced < 1)) throw new AppError("Must be a positive number");
   if (key === "studentRegistrationMode" && !["OPEN", "PARTNER_COLLEGES"].includes(coerced as string)) throw new AppError("Invalid registration mode");
+  if (key.startsWith("notice")) {
+    if (!(coerced as string).trim()) throw new AppError("Write the notice's text");
+    if ((coerced as string).length > 500) throw new AppError("Keep it under 500 characters");
+    const unknown = unknownPlaceholders(key, coerced as string);
+    if (unknown.length) throw new AppError(`Unknown placeholder: ${unknown.join(", ")}`);
+  }
   if (Array.isArray(coerced) && coerced.length === 0) throw new AppError("Add at least one value");
   await db.systemSetting.upsert({ where: { key }, update: { value: coerced as never }, create: { key, value: coerced as never } });
   await audit({ actorId: admin.id, action: "settings.updated", entityType: "SystemSetting", entityId: key, meta: { value: coerced as never } });

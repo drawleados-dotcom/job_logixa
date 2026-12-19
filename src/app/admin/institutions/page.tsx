@@ -36,7 +36,7 @@ export default async function InstitutionNames({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title="Institution names" description={`College and university names students typed that aren't in the list. Approve a name to add it to the list, fix it to a listed name, or reject it. The students' accounts work meanwhile. ${pendingCount} waiting for review.`} />
+      <PageHeader title="Institution names" back={{ href: "/admin/colleges", label: "College Management" }} description={`College and university names students typed that aren't in the list. Approve a name to add it to the list, fix it to a listed name, or reject it. The students' accounts work meanwhile. ${pendingCount} waiting for review.`} />
       <FilterBar action="/admin/institutions">
         <FilterInput label="Search" name="q" defaultValue={sp.q} />
         {/* The empty choice is the default, the names waiting for review. */}

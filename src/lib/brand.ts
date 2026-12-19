@@ -4,7 +4,7 @@ export const SITE_BRAND = {
   tagline: "From Classroom to Career.",
   message: "Learn. Build. Connect. Get Hired.",
   parent: "Logixa Technologies",
-  /** Footer social icons. TODO: replace with the real Grad2Prof profile links. */
+  /** Footer social icons, until an admin sets the real links (Content & CMS → Landing page → Footer). */
   social: {
     instagram: "https://www.instagram.com/",
     facebook: "https://www.facebook.com/",

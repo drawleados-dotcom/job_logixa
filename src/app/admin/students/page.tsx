@@ -1,33 +1,36 @@
-import type { Prisma } from "@prisma/client";
-import { db } from "@/lib/db";
-import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
-import { Card } from "@/components/ui/card";
-import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
-import { ActionButton } from "@/components/app/action-button";
-import { userStatusAction } from "@/server/actions/admin";
-import { AcademicOverride } from "./override";
-import { DeleteStudentButton } from "@/components/app/delete-student";
+import { BadgeCheck, Flag, GraduationCap, UserCheck } from "lucide-react";
 import { getActor } from "@/lib/auth/current";
-import { BulkSelect, BulkDeleteBar, SelectAll, RowSelect } from "@/components/app/bulk-delete";
+import { studentOverview } from "@/lib/services/admin-overview";
+import { AdminSection } from "@/components/app/admin-section";
+import { toListIfFiltered } from "@/lib/list-redirect";
+import { plural } from "@/lib/utils";
 
-const PAGE = 30;
-export default async function AdminStudents({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
-  const page = pageParam(sp.page);
-  const where: Prisma.StudentProfileWhereInput = { ...(sp.q ? { user: { OR: [{ name: { contains: sp.q, mode: "insensitive" } }, { email: { contains: sp.q, mode: "insensitive" } }] } } : {}), ...(sp.placement ? { placementStatus: sp.placement as never } : {}) };
-  const [rows, total] = await Promise.all([db.studentProfile.findMany({ where, skip: (page - 1) * PAGE, take: PAGE, orderBy: { createdAt: "desc" }, include: { user: true, college: { select: { name: true } }, _count: { select: { applications: true } } } }), db.studentProfile.count({ where })]);
-  const isSuper = (await getActor())?.role === "SUPER_ADMIN";
+const LIST = "/admin/students/all";
+export default async function StudentManagement({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await toListIfFiltered(searchParams, LIST);
+  const s = await studentOverview(await getActor());
   return (
-    <>
-      <PageHeader title="Students" description={`${total} student accounts`} />
-      <FilterBar action="/admin/students"><FilterInput label="Search" name="q" defaultValue={sp.q} /><FilterSelect label="Placement" name="placement" defaultValue={sp.placement} options={[{ value: "PLACED", label: "Placed" }, { value: "UNPLACED", label: "Unplaced" }]} /></FilterBar>
-      <Card><BulkSelect>{isSuper && <BulkDeleteBar kind="user" noun="student" />}<Table><THead><TR>{isSuper && <TH className="w-10"><SelectAll ids={rows.map((s) => s.userId)} /></TH>}<TH>Student</TH><TH>College</TH><TH>Link</TH><TH>Applications</TH><TH>Placement</TH><TH>Academics</TH><TH>Account</TH><TH></TH></TR></THead>
-        <TBody>{rows.map((s) => <TR key={s.id}>{isSuper && <TD><RowSelect id={s.userId} label={s.user.name} /></TD>}<TD><div className="font-medium">{s.user.name}</div><div className="text-xs text-muted-foreground">{s.user.email}</div></TD><TD>{s.college?.name ?? "—"}</TD><TD><StatusBadge status={s.collegeLinkStatus} /></TD><TD>{s._count.applications}</TD><TD><StatusBadge status={s.placementStatus} /></TD><TD><span className="text-xs">{s.academicVerifiedAt ? "Verified" : "Not verified"}</span>{isSuper && <AcademicOverride studentId={s.id} verified={!!s.academicVerifiedAt} />}</TD><TD><StatusBadge status={s.user.status} /></TD>
-          <TD><div className="flex items-center justify-end gap-1">
-            {s.user.status === "SUSPENDED" ? <ActionButton size="sm" variant="outline" action={userStatusAction.bind(null, s.userId, "ACTIVE")}>Reactivate</ActionButton> : <ActionButton size="sm" variant="ghost" className="text-destructive" confirm="Suspend student?" action={userStatusAction.bind(null, s.userId, "SUSPENDED")}>Suspend</ActionButton>}
-            <DeleteStudentButton userId={s.userId} name={s.user.name} email={s.user.email} applications={s._count.applications} placed={s.placementStatus === "PLACED"} />
-          </div></TD></TR>)}</TBody>
-      </Table></BulkSelect><Pagination page={page} pageSize={PAGE} total={total} searchParams={sp} basePath="/admin/students" /></Card>
-    </>
+    <AdminSection
+      title="Student Management" description="Find students, follow their verification and manage access to their accounts."
+      stats={[
+        { label: "Registered Students", value: s.registered, icon: GraduationCap, href: LIST },
+        { label: "Active This Month", value: s.active, icon: UserCheck, tone: "success", hint: "Signed in during the last 30 days" },
+        { label: "Verified", value: s.verified, icon: BadgeCheck, tone: "success", href: `${LIST}?view=verified`, hint: "Academics confirmed by their college" },
+        { label: "Flagged Records", value: s.flagged, icon: Flag, tone: s.flagged ? "warning" : "default", href: `${LIST}?view=flagged`, hint: "Suspended, or a shared mobile number" },
+      ]}
+      rowsLink={{ href: LIST, label: "All students" }}
+      rows={[
+        { title: "Student Search", note: "Find by name, email, roll number, college, batch or skill", href: LIST, action: "Search" },
+        { title: "Profile Verification", note: s.awaiting ? `${plural(s.awaiting, "student")} waiting for their college to confirm them` : "Nobody is waiting for their college", href: `${LIST}?view=awaiting`, action: "Review" },
+        { title: "Account Access", note: `Suspend, restore or reset access${s.suspended ? ` · ${s.suspended} suspended` : ""}`, href: "/admin/users?role=STUDENT", action: "Manage" },
+        { title: "Data Requests", note: s.requests ? `${plural(s.requests, "open request")} to export or delete data` : "No open export or deletion requests", href: "/admin/tickets?category=DATA_REQUEST", action: "Open" },
+      ]}
+      insights={[
+        { title: "Duplicate Detection", note: s.duplicates ? `${plural(s.duplicates, "account")} sharing a mobile number` : "No two accounts share a mobile number", href: `${LIST}?view=duplicates` },
+        { title: "Consent Status", note: `${s.open} of ${s.registered} let recruiters find their profile`, href: `${LIST}?view=open` },
+        { title: "Bulk Operations", note: "Colleges import their students from a CSV file. See the log", href: "/admin/audit?action=students_imported" },
+        { title: "Internships", note: "Follow the internships students are doing", href: "/admin/internships" },
+      ]}
+    />
   );
 }

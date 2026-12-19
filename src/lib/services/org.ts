@@ -206,7 +206,7 @@ export async function removeMember(actor: Actor | null, memberId: string) {
   });
 }
 
-export async function createTicket(actor: Actor | null, input: { subject: string; body: string; priority?: string }) {
+export async function createTicket(actor: Actor | null, input: { subject: string; body: string; priority?: string; category?: string }) {
   if (!actor) throw new ForbiddenError();
   const { ticketSchema } = await import("../validation/org");
   const v = ticketSchema.parse(input);

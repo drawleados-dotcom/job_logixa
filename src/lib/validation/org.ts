@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TICKET_CATEGORIES } from "../constants";
 import { SLA_FIELDS, SLA_MAX, SLA_MIN, type SlaKey } from "../recruitment-sla";
 import { NOTIFICATION_KEYS, type NotificationKind } from "../notification-prefs";
 
@@ -54,7 +55,7 @@ export const inviteMemberSchema = z.object({
   role: z.enum(["ADMIN", "HR_MANAGER", "RECRUITER", "INTERVIEWER", "PLACEMENT_OFFICER", "FACULTY"]),
 });
 export const memberRoleSchema = z.object({ memberId: z.string(), role: z.enum(["OWNER", "ADMIN", "HR_MANAGER", "RECRUITER", "INTERVIEWER", "PLACEMENT_OFFICER", "FACULTY"]) });
-export const ticketSchema = z.object({ subject: z.string().trim().min(4).max(150), body: z.string().trim().min(10).max(5000), priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM") });
+export const ticketSchema = z.object({ subject: z.string().trim().min(4).max(150), body: z.string().trim().min(10).max(5000), priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"), category: z.enum(TICKET_CATEGORIES).default("GENERAL") });
 
 /** Settings → Recruitment SLAs: business days per step (lib/recruitment-sla.ts). */
 const slaDays = z.coerce.number({ invalid_type_error: "Enter a number of days" }).int("Whole days only").min(SLA_MIN, `At least ${SLA_MIN} day`).max(SLA_MAX, `At most ${SLA_MAX} days`);

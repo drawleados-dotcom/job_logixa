@@ -1,41 +1,37 @@
-import type { ModerationStatus, Prisma } from "@prisma/client";
-import { db } from "@/lib/db";
-import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
-import { Card } from "@/components/ui/card";
-import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
-import { ModerationButtons, ReviewButtons } from "./moderate";
-import Link from "next/link";
-import { getSetting } from "@/lib/services/settings";
-import { formatDate } from "@/lib/utils";
+import { Briefcase, Clock, Layers, Megaphone } from "lucide-react";
+import { getActor } from "@/lib/auth/current";
+import { jobOverview } from "@/lib/services/admin-overview";
+import { AdminSection, type Row } from "@/components/app/admin-section";
+import { toListIfFiltered } from "@/lib/list-redirect";
+import { formatDate, plural } from "@/lib/utils";
 
-const PAGE = 30;
-export default async function JobModeration({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
-  const page = pageParam(sp.page);
-  const where: Prisma.JobWhereInput = { ...(sp.moderation ? { moderationStatus: sp.moderation as ModerationStatus } : {}), ...(sp.status ? { status: sp.status as never } : {}), ...(sp.q ? { OR: [{ title: { contains: sp.q, mode: "insensitive" } }, { org: { name: { contains: sp.q, mode: "insensitive" } } }] } : {}) };
-  const [jobs, total, pending, approvalOn] = await Promise.all([
-    db.job.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE, take: PAGE, include: { org: { select: { name: true } }, _count: { select: { applications: true } } } }),
-    db.job.count({ where }),
-    db.job.findMany({ where: { status: "PENDING_APPROVAL" }, orderBy: { submittedAt: "asc" }, include: { org: { select: { name: true, status: true } } }, take: 50 }),
-    getSetting("requireJobApproval"),
-  ]);
+const LIST = "/admin/jobs/all";
+export default async function JobsAndDrives({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await toListIfFiltered(searchParams, LIST);
+  const j = await jobOverview(await getActor());
+  const job = (x: NonNullable<typeof j.newestJob>, action: string, note?: string): Row => ({ title: x.title, note: `${x.org.name} · ${note ?? plural(x._count.applications, "applicant")}`, href: `/admin/jobs/${x.id}`, action });
+  const live = [j.newestJob, j.newestInternship].filter((x) => x !== null);
   return (
-    <>
-      <PageHeader title="Jobs: approval & moderation" description="Approve submitted postings, and flag or remove postings that violate policy. Removed jobs are paused and cannot be republished." />
-      <Card className="mb-6 p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="font-semibold">Awaiting approval ({pending.length})</h2><p className="text-xs text-muted-foreground">Job approval is <b>{approvalOn ? "required" : "off"}</b> for new postings · change it in System settings.</p></div>
-        </div>
-        {pending.length === 0 ? <p className="text-sm text-muted-foreground">No jobs are waiting for review.</p> : (
-          <Table><THead><TR><TH>Job</TH><TH>Company</TH><TH>Submitted</TH><TH></TH></TR></THead>
-            <TBody>{pending.map((j) => <TR key={j.id}><TD className="font-medium"><Link href={`/admin/jobs/${j.id}`} className="hover:text-primary">{j.title}</Link><div className="max-w-md truncate text-xs text-muted-foreground">{j.location} · {j.description}</div></TD><TD>{j.org.name}{j.org.status !== "VERIFIED" && <div className="text-xs text-warning">Employer not verified</div>}</TD><TD>{formatDate(j.submittedAt)}</TD><TD><div className="flex items-center gap-2"><Link className="text-sm text-primary hover:underline" href={`/admin/jobs/${j.id}`}>Review</Link><ReviewButtons id={j.id} /></div></TD></TR>)}</TBody>
-          </Table>
-        )}
-      </Card>
-      <FilterBar action="/admin/jobs"><FilterInput label="Search" name="q" defaultValue={sp.q} /><FilterSelect label="Moderation" name="moderation" defaultValue={sp.moderation} options={["APPROVED", "FLAGGED", "REMOVED"].map((v) => ({ value: v, label: v.toLowerCase() }))} /><FilterSelect label="Status" name="status" defaultValue={sp.status} options={["DRAFT", "PENDING_APPROVAL", "PUBLISHED", "PAUSED", "CLOSED", "ARCHIVED"].map((v) => ({ value: v, label: v.toLowerCase().replace("_", " ") }))} /></FilterBar>
-      <Card><Table><THead><TR><TH>Job</TH><TH>Company</TH><TH>Status</TH><TH>Moderation</TH><TH>Applications</TH><TH>Created</TH><TH></TH></TR></THead>
-        <TBody>{jobs.map((j) => <TR key={j.id}><TD className="font-medium">{j.title}<div className="max-w-xs truncate text-xs text-muted-foreground">{j.description}</div></TD><TD>{j.org.name}</TD><TD><StatusBadge status={j.status} /></TD><TD><StatusBadge status={j.moderationStatus} />{j.moderationNote && <div className="text-xs text-muted-foreground">{j.moderationNote}</div>}</TD><TD>{j._count.applications}</TD><TD>{formatDate(j.createdAt)}</TD><TD><ModerationButtons id={j.id} status={j.moderationStatus} /></TD></TR>)}</TBody>
-      </Table><Pagination page={page} pageSize={PAGE} total={total} searchParams={sp} basePath="/admin/jobs" /></Card>
-    </>
+    <AdminSection
+      title="Jobs & Campus Drives" description="Review new postings, moderate live ones and follow campus drives."
+      stats={[
+        { label: "Live Jobs", value: j.jobs, icon: Briefcase, href: `${LIST}?status=PUBLISHED` },
+        { label: "Internships", value: j.internships, icon: Layers, href: `${LIST}?status=PUBLISHED&type=INTERNSHIP` },
+        { label: "Active Drives", value: j.drives, icon: Megaphone, href: "/admin/drives?view=active" },
+        { label: "Awaiting Approval", value: j.pending, icon: Clock, tone: j.pending ? "warning" : "default", href: `${LIST}?status=PENDING_APPROVAL` },
+      ]}
+      rowsLink={{ href: LIST, label: "All jobs" }}
+      rows={[
+        ...(j.oldestPending ? [job(j.oldestPending, "Review", "waiting for approval")] : []),
+        ...live.map((x) => job(x, "Moderate")).slice(0, j.oldestPending ? 1 : 2),
+        { title: j.drive?.title ?? "Campus Drives", note: j.drive ? `${j.drive.college.name} · ${formatDate(j.drive.driveDate)}` : "No upcoming drives", href: "/admin/drives", action: "Manage" },
+        { title: "Expired Listings", note: j.expired ? `${plural(j.expired, "job")} ready to archive` : "Nothing to archive", href: `${LIST}?view=expired`, action: "Archive" },
+      ]}
+      insights={[
+        { title: "Job Quality", note: j.quality ? `${plural(j.quality, "flagged or duplicate job")}` : "No flagged or duplicate jobs", href: `${LIST}?view=quality` },
+        { title: "Drive Conflicts", note: j.conflicts ? `${plural(j.conflicts, "drive")} on the same day for one college or company` : "No drives clash", href: "/admin/drives?view=conflicts" },
+        { title: "Publishing Rules", note: j.approvalOn ? "New jobs need approval before going live" : "New jobs go live without approval", href: "/admin/settings/platform#approvals" },
+      ]}
+    />
   );
 }

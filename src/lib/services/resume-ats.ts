@@ -5,6 +5,7 @@ import type { JobInput } from "@/lib/ats/analyze";
 import type { AtsReport } from "@/lib/ats/types";
 import { readSkills, uniqueSkills } from "@/lib/ats/resume-skills";
 import { AppError } from "@/lib/errors";
+import { recordAi } from "./ai";
 
 type AtsJob = Pick<Job, "id" | "title" | "description" | "responsibilities" | "eligibility" | "skills" | "preferredSkills" | "eligibleDegrees" | "experienceMin"> & { org?: { name: string } | null };
 
@@ -67,13 +68,13 @@ export async function resumeSkills(studentId: string) {
 }
 
 /** The student agreed to have Claude read their default resume: adds the skills it finds to the ones we found. Once per resume. */
-export async function addAiResumeSkills(studentId: string) {
+export async function addAiResumeSkills(studentId: string, userId: string | null = null) {
   const resume = await matchingResume(studentId);
   if (!resume) throw new AppError("Add a resume first");
   if (resume.skillsReadBy === "AI") return;
   const { readSkillsWithAi } = await import("@/lib/ats/ai-skills");
   const text = await resumeText(resume);
   if (text.trim().length < 100) throw new AppError("This resume has no text to read. It may be a scan; upload a PDF exported from your editor.");
-  const skills = uniqueSkills([...readSkills(text), ...(await readSkillsWithAi(text))]);
+  const skills = uniqueSkills([...readSkills(text), ...(await recordAi("skills", userId, () => readSkillsWithAi(text)))]);
   await db.resume.update({ where: { id: resume.id }, data: { skills, skillsReadAt: new Date(), skillsReadBy: "AI" } });
 }

@@ -68,7 +68,7 @@ export async function removeMemberAction(memberId: string) {
   return run(async () => { await org.removeMember(await getActor(), memberId); revalidatePath(`${await base()}/team`); return true; }, "Member removed");
 }
 
-export async function createTicketAction(values: { subject: string; body: string; priority?: string }) {
+export async function createTicketAction(values: { subject: string; body: string; priority?: string; category?: string }) {
   return run(async () => { await org.createTicket(await getActor(), values); revalidatePath("/", "layout"); return true; }, "Ticket submitted — our team will reply here.");
 }
 export async function replyTicketAction(ticketId: string, body: string) {

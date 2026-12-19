@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, Plus, Quote } from "lucide-react";
-import { SITE_IMAGES } from "@/lib/site-images";
+import type { LandingImage } from "@/lib/landing/schema";
 import { initials } from "@/lib/utils";
 
 /** Pill-shaped link with a round arrow at the end (the site's main call to action). */
@@ -123,8 +123,7 @@ export function Stories({ id, eyebrow, title, items }: { id: string; eyebrow: st
 }
 
 /** Closing call to action: light panel with a photo. */
-export function CtaBand({ kicker, title, body, href, label }: { kicker?: string; title: string; body?: string; href: string; label: string }) {
-  const photo = SITE_IMAGES.ctaStudents;
+export function CtaBand({ kicker, title, body, href, label, image: photo }: { kicker?: string; title: string; body?: string; href: string; label?: string; image: LandingImage }) {
   return (
     <section aria-labelledby="cta-title" className="bg-card py-16 md:py-20">
       <div className={WRAP}>
@@ -139,9 +138,9 @@ export function CtaBand({ kicker, title, body, href, label }: { kicker?: string;
             {kicker && <p className="rounded-lg bg-brand-teal/10 px-3 py-1.5 text-xs font-bold uppercase text-brand-teal sm:px-3.5 sm:text-sm sm:tracking-wide">{kicker}</p>}
             <h2 id="cta-title" className="mt-6 text-balance text-4xl font-bold leading-[1.1] tracking-tight text-primary md:text-5xl md:leading-[1.08]">{title}</h2>
             {body && <p className="mt-5 max-w-xl leading-relaxed text-foreground/80 md:text-lg">{body}</p>}
-            <Link href={href} className="group mt-8 inline-flex h-14 w-full max-w-sm items-center justify-center gap-2 rounded-xl border-[1.5px] border-brand-teal bg-white text-base font-semibold text-brand-teal transition-colors hover:bg-brand-teal hover:text-white">
+            {label && <Link href={href} className="group mt-8 inline-flex h-14 w-full max-w-sm items-center justify-center gap-2 rounded-xl border-[1.5px] border-brand-teal bg-white text-base font-semibold text-brand-teal transition-colors hover:bg-brand-teal hover:text-white">
               {label} <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
+            </Link>}
           </div>
         </div>
       </div>

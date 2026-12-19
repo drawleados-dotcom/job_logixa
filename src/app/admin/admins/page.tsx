@@ -13,7 +13,7 @@ export default async function PlatformAdminsPage() {
   const admins = await listPlatformAdmins(actor);
   return (
     <>
-      <PageHeader title="Platform admins" description="Platform Admins handle approvals, moderation and support. Only Super Admins can change settings, billing, roles and admin accounts." />
+      <PageHeader title="Platform admins" back={{ href: "/admin/security", label: "Security & Audit" }} description="Platform Admins handle approvals, moderation and support. Only Super Admins can change settings, billing, roles and admin accounts." />
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <Card><Table>
           <THead><TR><TH>Name</TH><TH>Role</TH><TH>Status</TH><TH>2FA</TH><TH>Last sign-in</TH><TH></TH></TR></THead>

@@ -1,0 +1,73 @@
+import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getActor } from "@/lib/auth/current";
+import { PRINCIPAL_LABEL } from "@/lib/permissions";
+import { KpiCard, PageHeader } from "./page";
+
+export type Stat = { label: string; value: React.ReactNode; icon: LucideIcon; href?: string; hint?: string; tone?: "default" | "success" | "warning" | "destructive" };
+/** A line of the overview card: what it is, how things stand, and a pill that opens the screen to work on it. */
+export type Row = { title: string; note: string; href: string; action: string };
+/** Without `href` it only informs. */
+export type Insight = { title: string; note: string; href?: string };
+
+/** The one layout of every admin section: four figures, the section's work, and shortcuts with how things stand. */
+export async function AdminSection({ title, description, actions, stats, rows, rowsLink, empty = "Nothing here yet.", insights }: {
+  title: string; description: string; actions?: React.ReactNode; stats: Stat[]; rows: Row[]; rowsLink?: { href: string; label: string }; empty?: string; insights: Insight[];
+}) {
+  const role = (await getActor())?.role === "SUPER_ADMIN" ? PRINCIPAL_LABEL.SUPER_ADMIN : PRINCIPAL_LABEL.PLATFORM_ADMIN;
+  return (
+    <>
+      <PageHeader title={title} crumb={role} description={description} actions={actions} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{stats.map((s) => <KpiCard key={s.label} {...s} />)}</div>
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
+          <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
+            <CardTitle>{title} Overview</CardTitle>
+            {rowsLink && <Link href={rowsLink.href} className="shrink-0 text-xs font-semibold text-brand-teal hover:underline">{rowsLink.label}</Link>}
+          </CardHeader>
+          <CardContent><SectionRows rows={rows} empty={empty} /></CardContent>
+        </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader><CardTitle>Insights &amp; Actions</CardTitle></CardHeader>
+          <CardContent className="space-y-2">{insights.map((i) => <InsightLine key={i.title} {...i} />)}</CardContent>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+export function SectionRows({ rows, empty }: { rows: Row[]; empty: string }) {
+  if (!rows.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  return (
+    <ul className="divide-y">
+      {rows.map((r) => (
+        <li key={r.title + r.href} className="flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
+          <div className="min-w-0">
+            <div className="break-words text-sm font-medium">{r.title}</div>
+            <p className="mt-0.5 text-xs text-muted-foreground">{r.note}</p>
+          </div>
+          <Link href={r.href} aria-label={`${r.action}: ${r.title}`} className="shrink-0 rounded-full bg-brand-teal/[0.12] px-4 py-1.5 text-xs font-semibold text-brand-teal transition-colors hover:bg-brand-teal hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{r.action}</Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function InsightLine({ title, note, href }: Insight) {
+  const text = <span className="min-w-0 flex-1"><b className="block text-sm font-medium">{title}</b><span className="text-xs text-muted-foreground">{note}</span></span>;
+  const tile = "flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3";
+  if (!href) return <div className={tile}>{text}</div>;
+  return <Link href={href} className={`${tile} transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>{text}<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" /></Link>;
+}
+
+/** A titled list of rows on its own card (alerts, suggestions). */
+export function RowsCard({ title, description, rows, empty, id }: { title: string; description?: string; rows: Row[]; empty: string; id?: string }) {
+  return (
+    <Card id={id} className="scroll-mt-24">
+      <CardHeader><CardTitle>{title}</CardTitle>{description && <CardDescription>{description}</CardDescription>}</CardHeader>
+      <CardContent><SectionRows rows={rows} empty={empty} /></CardContent>
+    </Card>
+  );
+}

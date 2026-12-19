@@ -7,6 +7,8 @@ export const announcementSchema = z.object({
   departmentIds: z.preprocess((v) => (v === false || v == null ? [] : Array.isArray(v) ? v : [v]), z.array(z.string()).max(50)).optional().default([]),
   graduationYears: z.preprocess((v) => (Array.isArray(v) ? v : String(v ?? "").split(",")).map((s) => Number(String(s).trim())).filter((n) => n > 1900), z.array(z.number().int())).optional().default([]),
   notify: z.boolean().optional().default(true),
+  /** Platform announcements only: who gets it. */
+  audience: z.enum(["ALL", "STUDENT", "COMPANY", "COLLEGE"]).optional().default("STUDENT"),
 });
 export type AnnouncementInput = z.input<typeof announcementSchema>;
 

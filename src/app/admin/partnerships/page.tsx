@@ -13,7 +13,7 @@ export default async function AdminPartnerships() {
   ]);
   return (
     <>
-      <PageHeader title="Partnership overview" description="College–company partnerships across the platform." />
+      <PageHeader title="Partnership overview" back={{ href: "/admin/colleges", label: "College Management" }} description="College–company partnerships across the platform." />
       <Card className="mb-6"><CardHeader><CardTitle>Pipeline</CardTitle></CardHeader><CardContent><BarsChart data={PARTNERSHIP_STAGES.map((s) => ({ name: humanize(s), value: by.find((b) => b.stage === s)?._count ?? 0 }))} series={[{ key: "value", label: "Partnerships" }]} /></CardContent></Card>
       <Card><Table><THead><TR><TH>College</TH><TH>Company</TH><TH>Type</TH><TH>Stage</TH><TH>Next follow-up</TH><TH>Expires</TH></TR></THead>
         <TBody>{items.map((p) => <TR key={p.id}><TD>{p.college.name}</TD><TD>{p.companyName}</TD><TD>{humanize(p.type)}</TD><TD><StatusBadge status={p.stage} /></TD><TD>{formatDate(p.nextFollowUpAt)}</TD><TD>{formatDate(p.expiryDate)}</TD></TR>)}</TBody>

@@ -5,7 +5,7 @@ import { audit } from "../audit";
 import { notify } from "../notify";
 import { requireAdmin, requireOrg, requireStudent } from "../auth/guards";
 import { PLACEMENT_ROLES } from "../permissions";
-import type { Actor } from "../auth/actor";
+import { PORTAL_HOME, type Actor } from "../auth/actor";
 
 import { announcementSchema, type AnnouncementInput } from "../validation/placement";
 
@@ -33,11 +33,13 @@ export async function createCollegeAnnouncement(actor: Actor | null, input: Anno
 export async function createPlatformAnnouncement(actor: Actor | null, input: AnnouncementInput) {
   const admin = requireAdmin(actor);
   const v = announcementSchema.parse(input);
-  const a = await db.announcement.create({ data: { orgId: null, title: v.title, body: v.body, createdById: admin.id } });
-  // Students read it in their notifications and in Recent Activity on the dashboard.
-  const students = await db.user.findMany({ where: { role: "STUDENT", status: "ACTIVE" }, select: { id: true } });
-  await notify({ userIds: students.map((s) => s.id), type: "announcement", title: v.title, body: v.body.slice(0, 300), link: "/student", email: false });
-  await audit({ actorId: admin.id, action: "announcement.platform_created", entityType: "Announcement", entityId: a.id });
+  const a = await db.announcement.create({ data: { orgId: null, audience: v.audience, title: v.title, body: v.body, createdById: admin.id } });
+  // Everyone reads it in their notifications; students also in Recent Activity on the dashboard.
+  for (const role of v.audience === "ALL" ? (["STUDENT", "COMPANY", "COLLEGE"] as const) : [v.audience]) {
+    const users = await db.user.findMany({ where: { role, status: "ACTIVE" }, select: { id: true } });
+    await notify({ userIds: users.map((u) => u.id), type: "announcement", title: v.title, body: v.body.slice(0, 300), link: PORTAL_HOME[role], email: false });
+  }
+  await audit({ actorId: admin.id, action: "announcement.platform_created", entityType: "Announcement", entityId: a.id, meta: { audience: v.audience } });
   return { id: a.id };
 }
 

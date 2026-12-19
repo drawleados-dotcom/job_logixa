@@ -7,7 +7,8 @@ import { orgStatusAction } from "@/server/actions/admin";
 import { Button } from "@/components/ui/button";
 import { ask } from "@/components/app/confirm";
 
-export function OrgStatusButtons({ id, status }: { id: string; status: OrgStatus }) {
+/** `approvals`: with the four-eyes rule on, 1 once a first admin has approved it. */
+export function OrgStatusButtons({ id, status, approvals = 0 }: { id: string; status: OrgStatus; approvals?: number }) {
   const router = useRouter();
   const [pending, start] = React.useTransition();
   const go = async (to: OrgStatus, needReason: boolean) => {
@@ -17,7 +18,8 @@ export function OrgStatusButtons({ id, status }: { id: string; status: OrgStatus
     start(async () => { const r = await orgStatusAction(id, to, reason ?? undefined); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); });
   };
   return (
-    <div className="flex gap-1">
+    <div className="flex items-center gap-1">
+      {status === "PENDING" && approvals > 0 && <span className="mr-1 whitespace-nowrap text-xs text-muted-foreground">1 of 2 approvals</span>}
       {status === "PENDING" && <><Button size="sm" loading={pending} onClick={() => go("VERIFIED", false)}>Approve</Button><Button size="sm" variant="outline" disabled={pending} onClick={() => go("REJECTED", true)}>Reject</Button></>}
       {status === "VERIFIED" && <Button size="sm" variant="outline" className="text-destructive" disabled={pending} onClick={() => go("SUSPENDED", true)}>Suspend</Button>}
       {(status === "SUSPENDED" || status === "REJECTED") && <Button size="sm" variant="outline" loading={pending} onClick={() => go("VERIFIED", false)}>Reactivate</Button>}

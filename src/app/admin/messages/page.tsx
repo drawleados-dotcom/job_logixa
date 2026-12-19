@@ -11,7 +11,7 @@ export default async function ContactMessages({ searchParams }: { searchParams: 
   const messages = await db.contactMessage.findMany({ where: status ? { status } : {}, orderBy: { createdAt: "desc" }, take: 200 });
   return (
     <>
-      <PageHeader title="Contact messages" description="Messages sent from the public Contact Us page." />
+      <PageHeader title="Contact messages" back={{ href: "/admin/support", label: "Support & Disputes" }} description="Messages sent from the public Contact Us page." />
       <FilterBar action="/admin/messages"><FilterSelect label="Status" name="status" defaultValue={status} options={[{ value: "NEW", label: "New" }, { value: "HANDLED", label: "Handled" }]} /></FilterBar>
       {messages.length === 0 ? <EmptyState icon={Inbox} title="No messages" /> : (
         <div className="space-y-3">

@@ -1,29 +1,37 @@
-import { getActor } from "@/lib/auth/current";
-import { env } from "@/lib/env";
-import { smsProvider } from "@/lib/sms";
-import { getAllSettings } from "@/lib/services/settings";
-import { PageHeader, DL } from "@/components/app/page";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SettingsPage } from "@/components/app/settings";
-import { SystemSettingsForm } from "./system-form";
+import { Clock, Plug, ToggleRight, Webhook } from "lucide-react";
+import { AdminSection } from "@/components/app/admin-section";
+import { getAllSettings, SETTING_DEFAULTS } from "@/lib/services/settings";
+import { integrations } from "@/lib/services/integrations";
+import { plural } from "@/lib/utils";
 
-export default async function AdminSettings() {
-  const [s, actor] = await Promise.all([getAllSettings(), getActor()]);
+const PAGE = "/admin/settings/platform";
+export default async function SystemSettings() {
+  const s = await getAllSettings();
+  const services = integrations();
+  const connected = services.filter((i) => i.on).length;
+  const switches = (Object.keys(SETTING_DEFAULTS) as (keyof typeof SETTING_DEFAULTS)[]).filter((k) => typeof SETTING_DEFAULTS[k] === "boolean");
   return (
-    <>
-      <PageHeader title="System settings" description="Platform rules, master data and integrations." />
-      <div className="mb-6 grid gap-6 lg:grid-cols-[1fr_380px]">
-        <Card><CardHeader><CardTitle>Platform rules</CardTitle></CardHeader><CardContent><SystemSettingsForm values={s} readOnly={actor!.role !== "SUPER_ADMIN"} /></CardContent></Card>
-        <Card className="h-fit"><CardHeader><CardTitle>Integrations (from environment)</CardTitle></CardHeader><CardContent>
-          <DL className="sm:grid-cols-1" items={[
-            ["Database", "MongoDB (replica set)"], ["Auth provider", env.authProvider], ["Storage provider", env.storageProvider],
-            ["Email", env.smtpHost ? `SMTP ${env.smtpHost}` : "Not configured (outbox only)"], ["SMS", smsProvider() === "log" ? "Not configured (outbox only)" : smsProvider()],
-            ["Malware scanning", process.env.CLAMAV_HOST ? `ClamAV ${process.env.CLAMAV_HOST}` : "Built-in signature check only"],
-            ["App URL", env.appUrl], ["Cron secret", env.cronSecret ? "set" : "NOT SET"],
-          ]} />
-        </CardContent></Card>
-      </div>
-      <SettingsPage actor={actor!} />
-    </>
+    <AdminSection
+      title="System Settings" description="Platform rules, time limits and the services the platform is connected to."
+      stats={[
+        { label: "Integrations", value: connected, icon: Plug, href: `${PAGE}#integrations`, hint: `Connected, of ${services.length}` },
+        { label: "Webhooks", value: 0, icon: Webhook, hint: "The platform sends none" },
+        { label: "Scheduled Jobs", value: 2, icon: Clock, href: `${PAGE}#security`, hint: "Reminders and the daily clean-up" },
+        { label: "Feature Switches", value: switches.filter((k) => s[k]).length, icon: ToggleRight, href: `${PAGE}#approvals`, hint: `On, of ${switches.length}` },
+      ]}
+      rowsLink={{ href: PAGE, label: "All settings" }}
+      rows={[
+        { title: "Platform Configuration", note: "Registration, limits, master data and the maintenance banner", href: PAGE, action: "Configure" },
+        { title: "Integrations", note: services.filter((i) => i.on).map((i) => i.name).join(", ") || "None connected", href: `${PAGE}#integrations`, action: "View" },
+        { title: "SLA Thresholds", note: `Support replies within ${s.supportSlaHours} hours. Employers set their own hiring limits`, href: `${PAGE}#support`, action: "Edit" },
+        { title: "Feature Rollouts", note: `${plural(switches.length, "switch", "switches")}: approvals, verification, security and AI`, href: `${PAGE}#approvals`, action: "Manage" },
+      ]}
+      insights={[
+        { title: "Environment", note: process.env.NODE_ENV === "production" ? "Production" : "Development" },
+        { title: "Backups", note: "A nightly script on the server keeps 14 days" },
+        { title: "API Health", note: "Live check of the app and its database", href: "/api/health" },
+        { title: "Your Account", note: "Photo, password, two-factor and sessions", href: "/admin/settings/account" },
+      ]}
+    />
   );
 }

@@ -19,7 +19,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const q = `from=${from}&to=${to}`;
   return (
     <>
-      <PageHeader title="Reports & exports" description="Download platform reports as CSV or Excel. Every export is recorded in the audit log." />
+      <PageHeader title="Reports & exports" back={{ href: "/admin/analytics", label: "Platform Analytics" }} description="Download platform reports as CSV or Excel. Every export is recorded in the audit log." />
       <FilterBar action="/admin/reports">
         <FilterInput label="From" name="from" type="date" defaultValue={from} className="max-w-[180px]" />
         <FilterInput label="To" name="to" type="date" defaultValue={to} className="max-w-[180px]" />

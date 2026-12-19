@@ -8,6 +8,7 @@ import { requireOrg, requireStudent, PLACEMENT_ROLES, RECRUITER_ROLES } from "..
 import type { Actor } from "../auth/actor";
 import { driveSchema, scheduleItemSchema, type DriveInput } from "../validation/college";
 import { formatDate } from "../utils";
+import { noticeText } from "./notices";
 
 type DriveForElig = Pick<PlacementDrive, "collegeId" | "minCgpa" | "maxBacklogs" | "graduationYears"> & { departments: { departmentId: string }[] };
 type StudentForElig = Pick<StudentProfile, "collegeId" | "collegeLinkStatus" | "placementEligible" | "placementStatus" | "departmentId" | "cgpa" | "activeBacklogs" | "graduationYear">;
@@ -81,7 +82,7 @@ export async function setDriveStatus(actor: Actor | null, driveId: string, statu
   await activity({ orgId, actorId: actor!.id, entityType: "PlacementDrive", entityId: driveId, action: `drive.${status.toLowerCase()}`, summary: `Drive "${drive.title}" is now ${status.toLowerCase()}` });
   if (status === "PUBLISHED") {
     const eligible = await eligibleStudentsForDrive(drive);
-    await notify({ userIds: eligible.map((s) => s.userId), type: "drive.published", title: `Placement drive: ${drive.title}`, body: `You're eligible for ${drive.title} on ${formatDate(drive.driveDate)}.${drive.registrationDeadline ? ` Register by ${formatDate(drive.registrationDeadline)}.` : ""}`, link: `/student/drives/${drive.id}` });
+    await notify({ userIds: eligible.map((s) => s.userId), type: "drive.published", ...(await noticeText("drive", { drive: drive.title, date: formatDate(drive.driveDate), deadline: drive.registrationDeadline ? `Register by ${formatDate(drive.registrationDeadline)}.` : "" })), link: `/student/drives/${drive.id}` });
     return { notified: eligible.length };
   }
   if (status === "CANCELLED") {

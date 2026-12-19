@@ -20,7 +20,16 @@ export async function institutionDecisionAction(id: string, decision: Institutio
 }
 
 export async function orgStatusAction(orgId: string, status: OrgStatus, reason?: string) {
-  return run(async () => { await admin.setOrgStatus(await getActor(), orgId, status, reason, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, `Organization ${status.toLowerCase()}`);
+  const r = await run(async () => { const done = await admin.setOrgStatus(await getActor(), orgId, status, reason, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return done; }, `Organization ${status.toLowerCase()}`);
+  return r.ok && r.data === "first" ? { ...r, message: "First approval saved. Another admin has to approve it too." } : r;
+}
+/** Emails a new-password link and signs the user out everywhere. */
+export async function resetAccessAction(userId: string) {
+  return run(async () => { await admin.resetUserAccess(await getActor(), userId, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, "Signed out everywhere, and a new-password link was emailed");
+}
+export async function archiveExpiredJobsAction() {
+  const r = await run(async () => { const n = await admin.archiveExpiredJobs(await getActor(), (await requestMeta()).ip); revalidatePath("/admin", "layout"); return n; });
+  return r.ok ? { ...r, message: r.data === 1 ? "1 expired listing archived" : `${r.data} expired listings archived` } : r;
 }
 /**
  * Super Admin bulk import of companies or colleges. FormData: type (COMPANY | COLLEGE), source (file | sheet),
@@ -73,41 +82,41 @@ export async function adminMemberRoleAction(memberId: string, role: string) {
   return run(async () => { await admin.setMemberRoleAsAdmin(await getActor(), memberId, role); revalidatePath("/admin/recruiters"); return true; }, "Role updated");
 }
 export async function moderateJobAction(jobId: string, status: ModerationStatus, note?: string) {
-  return run(async () => { await admin.moderateJob(await getActor(), jobId, status, note); revalidatePath("/admin/jobs"); return true; }, "Moderation updated");
+  return run(async () => { await admin.moderateJob(await getActor(), jobId, status, note); revalidatePath("/admin", "layout"); return true; }, "Moderation updated");
 }
 export async function reviewJobAction(jobId: string, approve: boolean, note?: string) {
-  return run(async () => { await admin.reviewJob(await getActor(), jobId, approve, note, (await requestMeta()).ip); revalidatePath("/admin/jobs"); revalidatePath("/admin"); return true; }, approve ? "Job approved and published" : "Job sent back to the employer");
+  return run(async () => { await admin.reviewJob(await getActor(), jobId, approve, note, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, approve ? "Job approved and published" : "Job sent back to the employer");
 }
 export async function subscriptionAction(orgId: string, values: any) {
-  return run(async () => { await admin.updateSubscription(await getActor(), orgId, values); revalidatePath("/admin/subscriptions"); return true; }, "Subscription updated");
+  return run(async () => { await admin.updateSubscription(await getActor(), orgId, values); revalidatePath("/admin", "layout"); return true; }, "Subscription updated");
 }
 export async function ticketAction(ticketId: string, values: { status?: TicketStatus; priority?: TicketPriority }) {
-  return run(async () => { await admin.updateTicket(await getActor(), ticketId, values); revalidatePath("/admin/tickets"); return true; }, "Ticket updated");
+  return run(async () => { await admin.updateTicket(await getActor(), ticketId, values); revalidatePath("/admin", "layout"); return true; }, "Ticket updated");
 }
 export async function settingAction(key: string, value: unknown) {
-  return run(async () => { await admin.updateSetting(await getActor(), key, value); revalidatePath("/admin/settings"); return true; }, "Setting saved");
+  return run(async () => { await admin.updateSetting(await getActor(), key, value); revalidatePath("/admin", "layout"); return true; }, "Setting saved");
 }
 
 export async function invitePlatformAdminAction(values: { name: string; email: string }) {
   return run(async () => { const r = await platform.invitePlatformAdmin(await getActor(), values, (await requestMeta()).ip); revalidatePath("/admin/admins"); const { showUnsentVerification } = await import("@/lib/auth/service"); return { url: showUnsentVerification() ? r.url : null }; }, "Invitation sent");
 }
 export async function saveContentAction(id: string | null, values: platform.ContentInput) {
-  return run(async () => { await platform.upsertContent(await getActor(), id, values); revalidatePath("/admin/content"); revalidatePath("/", "layout"); return true; }, "Content saved");
+  return run(async () => { await platform.upsertContent(await getActor(), id, values); revalidatePath("/", "layout"); return true; }, "Content saved");
 }
 export async function deleteContentAction(id: string) {
-  return run(async () => { await platform.deleteContent(await getActor(), id); revalidatePath("/admin/content"); revalidatePath("/", "layout"); return true; }, "Content deleted");
+  return run(async () => { await platform.deleteContent(await getActor(), id); revalidatePath("/", "layout"); return true; }, "Content deleted");
 }
 export async function contactHandledAction(id: string, handled: boolean) {
-  return run(async () => { await platform.setContactHandled(await getActor(), id, handled); revalidatePath("/admin/messages"); return true; }, handled ? "Marked as handled" : "Reopened");
+  return run(async () => { await platform.setContactHandled(await getActor(), id, handled); revalidatePath("/admin", "layout"); return true; }, handled ? "Marked as handled" : "Reopened");
 }
 export async function platformAnnouncementAction(values: AnnouncementInput) {
-  return run(async () => { await createPlatformAnnouncement(await getActor(), values); revalidatePath("/admin/content"); return true; }, "Announcement published to all students");
+  return run(async () => { await createPlatformAnnouncement(await getActor(), values); revalidatePath("/admin", "layout"); return true; }, "Announcement published");
 }
 export async function deletePlatformAnnouncementAction(id: string) {
-  return run(async () => { await deleteAnnouncement(await getActor(), id); revalidatePath("/admin/content"); return true; }, "Announcement deleted");
+  return run(async () => { await deleteAnnouncement(await getActor(), id); revalidatePath("/admin", "layout"); return true; }, "Announcement deleted");
 }
 export async function overrideAcademicsAction(studentId: string, verified: boolean, reason: string) {
-  return run(async () => { await adminOverrideAcademics(await getActor(), studentId, verified, reason, (await requestMeta()).ip); revalidatePath("/admin/students"); return true; }, "Override recorded in the audit log");
+  return run(async () => { await adminOverrideAcademics(await getActor(), studentId, verified, reason, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, "Override recorded in the audit log");
 }
 export async function runRetentionAction() {
   return run(async () => { const { requireSuperAdmin } = await import("@/lib/auth/guards"); requireSuperAdmin(await getActor()); const r = await platform.runRetention(); return { ...r, message: `Removed ${r.sessions + r.tokens + r.notifications + r.outbox + r.contactMessages} expired records` }; });

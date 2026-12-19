@@ -7,6 +7,7 @@ import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { jobSchema, jobSearchSchema, type JobInput, type JobSearch } from "../validation/job";
 import { getSetting } from "./settings";
+import { noticeText } from "./notices";
 import { assertRequisitionAvailable, reserveRequisitionId } from "./requisition";
 import { findJobPage } from "./job-sort";
 import { resumeSkills } from "./resume-ats";
@@ -118,7 +119,7 @@ export async function setJobStatus(actor: Actor | null, jobId: string, requested
   });
   if (status === "PENDING_APPROVAL") {
     const admins = await db.user.findMany({ where: { role: { in: ["SUPER_ADMIN", "PLATFORM_ADMIN"] }, status: "ACTIVE" }, select: { id: true } });
-    await notify({ userIds: admins.map((a) => a.id), type: "job.submitted", title: `Job awaiting approval: ${job.title}`, body: `${actor!.org!.name} submitted a job for review.`, link: "/admin/jobs?status=PENDING_APPROVAL", email: false });
+    await notify({ userIds: admins.map((a) => a.id), type: "job.submitted", title: `Job awaiting approval: ${job.title}`, body: `${actor!.org!.name} submitted a job for review.`, link: "/admin/jobs/all?status=PENDING_APPROVAL", email: false });
   }
   if (status === "PUBLISHED" && !job.publishedAt) await announceDriveJob(jobId, actor!.org!.name);
   return { status };
@@ -133,8 +134,7 @@ export async function announceDriveJob(jobId: string, companyName: string) {
   await notify({
     userIds: job.drive.registrations.map((r) => r.student.userId),
     type: "drive.job_added",
-    title: `New role in ${job.drive.title}`,
-    body: `${companyName} posted "${job.title}". Apply from the drive page.`,
+    ...(await noticeText("job", { drive: job.drive.title, company: companyName, job: job.title })),
     link: `/student/drives/${job.drive.id}`,
   });
 }

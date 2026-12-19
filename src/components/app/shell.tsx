@@ -34,7 +34,9 @@ function useActiveHref(portal: Portal) {
   const pathname = usePathname();
   const root = `/${portal}`;
   const matches = (href: string) => (href === root ? pathname === root : pathname === href || pathname.startsWith(href + "/"));
-  return NAV[portal].flatMap((g) => g.items).map((i) => i.href).filter(matches).sort((x, y) => y.length - x.length)[0];
+  return NAV[portal].flatMap((g) => g.items)
+    .flatMap((i) => [i.href, ...(i.also ?? [])].map((path) => ({ path, href: i.href })))
+    .filter((x) => matches(x.path)).sort((x, y) => y.path.length - x.path.length)[0]?.href;
 }
 
 /**
@@ -66,7 +68,7 @@ function NavList({ portal, collapsed, onNavigate, superAdmin, badges }: { portal
                       aria-label={count ? `${item.label}, ${count} unread` : undefined}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[13.5px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                        "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-[13.5px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
                         active && "bg-white font-medium text-sidebar shadow-sm hover:bg-white hover:text-sidebar",
                         collapsed && "justify-center px-0",
                       )}
@@ -79,7 +81,7 @@ function NavList({ portal, collapsed, onNavigate, superAdmin, badges }: { portal
                       {!collapsed && count > 0 && (
                         <span aria-hidden="true" className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-teal px-1.5 text-[11px] font-semibold text-white">{count > 99 ? "99+" : count}</span>
                       )}
-                      {!collapsed && active && <ChevronRight className={cn("h-4 w-4 shrink-0 opacity-80", !count && "ml-auto")} />}
+                      {!collapsed && active && <ChevronRight className={cn("-mr-1.5 h-3.5 w-3.5 shrink-0 opacity-80", !count && "ml-auto")} />}
                     </Link>
                   </li>
                 );

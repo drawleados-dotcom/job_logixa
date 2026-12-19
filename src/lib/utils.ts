@@ -60,6 +60,9 @@ export function splitList(v?: string | null) {
 /** 240 KB, 1.4 MB */
 export const fileSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
+/** "1 job", "3 jobs", "3 companies" (pass the plural when it isn't just an s). */
+export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
+
 export function humanize(v: string) {
   return v.toLowerCase().split("_").map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
 }

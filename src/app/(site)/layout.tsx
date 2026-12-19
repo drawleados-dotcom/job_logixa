@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SITE_BRAND } from "@/lib/brand";
 import { SiteHeader, SiteFooter } from "@/components/site/header";
+import { getLanding } from "@/lib/services/landing";
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE_BRAND.name} — ${SITE_BRAND.tagline}`, template: `%s · ${SITE_BRAND.name}` },
@@ -10,12 +11,13 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const landing = await getLanding();
   return (
     <div className="flex min-h-screen flex-col bg-card">
-      <SiteHeader />
+      <SiteHeader landing={landing} />
       <main id="main" className="flex-1">{children}</main>
-      <SiteFooter />
+      <SiteFooter landing={landing} />
     </div>
   );
 }

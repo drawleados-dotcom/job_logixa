@@ -85,9 +85,15 @@ async function main() {
     admin: {
       email: process.env.SMOKE_ADMIN_EMAIL ?? "admin@logixa.dev",
       paths: ["/admin", "/admin/companies", `/admin/companies/${nimbus.id}`, "/admin/colleges", `/admin/colleges/${atu.id}`, "/admin/organizations?status=PENDING", "/admin/users", "/admin/students", "/admin/recruiters", "/admin/jobs", "/admin/applications", "/admin/internships", "/admin/partnerships", "/admin/subscriptions", "/admin/tickets", "/admin/analytics", "/admin/audit", "/admin/emails", "/admin/settings",
-        "/admin/content", "/admin/messages", "/admin/reports", "/admin/permissions", "/admin/admins", ...(pendingJob ? [`/admin/jobs/${pendingJob.id}`] : []), "/admin/jobs?status=PENDING_APPROVAL"],
+        "/admin/approvals", "/admin/alerts", "/admin/ai", "/admin/ai/features", "/admin/billing", "/admin/communications", "/admin/communications/announcements", "/admin/communications/notices", "/admin/support", "/admin/security", "/admin/institutions",
+        "/admin/companies/all", "/admin/companies/all?view=flagged", "/admin/colleges/all?status=PENDING", "/admin/students/all", ...["verified", "awaiting", "flagged", "duplicates", "open"].map((v) => `/admin/students/all?view=${v}`), "/admin/students/all?q=priya&skill=react&batch=2026",
+        "/admin/jobs/all", "/admin/jobs/all?view=expired", "/admin/jobs/all?view=quality", "/admin/drives", "/admin/drives?view=week", "/admin/drives?view=conflicts",
+        "/admin/applications/all", "/admin/applications/all?view=delayed", "/admin/applications/all?view=mismatch", "/admin/offers", "/admin/offers?check=unverified",
+        "/admin/subscriptions?type=COMPANY&paid=1", "/admin/subscriptions?due=1", "/admin/tickets?overdue=1", "/admin/tickets?category=GENERAL&role=STUDENT&priority=HIGH", "/admin/emails?status=FAILED", "/admin/audit?view=decisions", "/admin/audit?view=admins&action=user.login",
+        "/admin/analytics/report", `/admin/analytics/report?days=90&college=${atu.id}&batch=2026`, "/admin/content/landing", "/admin/content/library", "/admin/content/library?audience=STUDENT", "/site-preview", "/admin/settings/platform", "/admin/settings/account",
+        "/admin/content", "/admin/messages", "/admin/reports", "/admin/permissions", "/admin/admins", ...(pendingJob ? [`/admin/jobs/${pendingJob.id}`] : []), "/admin/jobs/all?status=PENDING_APPROVAL"],
     },
-    platformAdmin: { email: "ops@logixa.dev", paths: ["/admin", "/admin/companies", "/admin/colleges", "/admin/jobs", "/admin/content", "/admin/messages", "/admin/reports", "/admin/permissions", "/admin/settings"] },
+    platformAdmin: { email: "ops@logixa.dev", paths: ["/admin", "/admin/companies", "/admin/colleges", "/admin/jobs", "/admin/content", "/admin/messages", "/admin/reports", "/admin/permissions", "/admin/settings", "/admin/students", "/admin/applications", "/admin/approvals", "/admin/ai", "/admin/analytics", "/admin/communications", "/admin/support", "/admin/security", "/admin/content/landing", "/admin/alerts"] },
   };
   // Redirects. Access control: Platform Admins are redirected away from Super-Admin-only pages;
   // students can't open other portals.
@@ -96,7 +102,12 @@ async function main() {
     { email: "priya@student.dev", path: "/student/preferences", to: "/student/profile#preferences" },
     { email: "priya@student.dev", path: "/student/profile?tab=certifications", to: "/student/profile#experience" },
     { email: "ops@logixa.dev", path: "/admin/subscriptions", to: "/admin?denied=1" },
+    { email: "ops@logixa.dev", path: "/admin/billing", to: "/admin?denied=1" },
     { email: "ops@logixa.dev", path: "/admin/admins", to: "/admin?denied=1" },
+    { email: "priya@student.dev", path: "/site-preview", to: "/student" },
+    // Links in notifications sent before the lists moved
+    { email: "admin@logixa.dev", path: "/admin/companies?status=PENDING", to: "/admin/companies/all?status=PENDING" },
+    { email: "admin@logixa.dev", path: "/admin/jobs?status=PENDING_APPROVAL", to: "/admin/jobs/all?status=PENDING_APPROVAL" },
     { email: "admin@logixa.dev", path: `/admin/organizations/${nimbus.id}`, to: `/admin/companies/${nimbus.id}` },
     { email: "admin@logixa.dev", path: `/admin/companies/${atu.id}`, to: `/admin/colleges/${atu.id}` },
     { email: "priya@student.dev", path: "/admin", to: "/student" },

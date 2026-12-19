@@ -10,7 +10,7 @@ const SCOPE_SHORT: Record<Scope, string> = { own: "Own", org: "Org", oversight: 
 export default function PermissionsPage() {
   return (
     <>
-      <PageHeader title="Roles & permissions" description="Who can view, create, edit, approve, export and delete what. This matrix is generated from the same definitions the server enforces on every request; data is always scoped to the user's own organization or records." />
+      <PageHeader title="Roles & permissions" back={{ href: "/admin/security", label: "Security & Audit" }} description="Who can view, create, edit, approve, export and delete what. This matrix is generated from the same definitions the server enforces on every request; data is always scoped to the user's own organization or records." />
       <Card className="mb-6"><CardContent className="flex flex-wrap gap-x-6 gap-y-1 pt-5 text-xs text-muted-foreground">
         <span><Check className="mr-1 inline h-3 w-3 text-success" />Allowed</span>
         {(Object.keys(SCOPE_NOTE) as Scope[]).map((s) => <span key={s}><b className="text-foreground">{SCOPE_SHORT[s]}</b> — {SCOPE_NOTE[s]}</span>)}

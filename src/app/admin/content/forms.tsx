@@ -2,8 +2,7 @@
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { contentSchema } from "@/lib/validation/site";
-import { announcementSchema } from "@/lib/validation/placement";
-import { saveContentAction, platformAnnouncementAction } from "@/server/actions/admin";
+import { saveContentAction } from "@/server/actions/admin";
 import { useActionForm, FInput, FTextarea, FSelect, FCheckbox } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -15,10 +14,10 @@ const LABEL: Record<string, { title: string; body: string }> = {
   BANNER: { title: "Banner text", body: "Link (e.g. /register?type=COLLEGE) or a short description" },
 };
 
-export function ContentDialog({ kind, item }: { kind: "FAQ" | "TESTIMONIAL" | "BANNER" | string; item?: Item }) {
+export function ContentDialog({ kind, item, audience }: { kind: "FAQ" | "TESTIMONIAL" | "BANNER" | string; item?: Item; audience?: string }) {
   const [open, setOpen] = React.useState(false);
   const { form, onSubmit, pending } = useActionForm(contentSchema, (v) => saveContentAction(item?.id ?? null, v), {
-    defaultValues: { kind: kind as never, title: item?.title ?? "", body: item?.body ?? "", author: item?.author ?? "", authorRole: item?.authorRole ?? "", audience: (item?.audience ?? (kind === "FAQ" ? "GENERAL" : "")) as never, sortOrder: item?.sortOrder ?? 0, published: item?.published ?? true },
+    defaultValues: { kind: kind as never, title: item?.title ?? "", body: item?.body ?? "", author: item?.author ?? "", authorRole: item?.authorRole ?? "", audience: (item?.audience ?? audience ?? (kind === "FAQ" ? "GENERAL" : "")) as never, sortOrder: item?.sortOrder ?? 0, published: item?.published ?? true },
     onSuccess: () => setOpen(false),
   });
   const l = LABEL[kind] ?? LABEL.FAQ!;
@@ -38,16 +37,5 @@ export function ContentDialog({ kind, item }: { kind: "FAQ" | "TESTIMONIAL" | "B
         </form>
       </DialogContent>
     </Dialog>
-  );
-}
-
-export function PlatformAnnouncementForm() {
-  const { form, onSubmit, pending } = useActionForm(announcementSchema, platformAnnouncementAction, { defaultValues: { title: "", body: "", notify: false }, reset: true });
-  return (
-    <form onSubmit={onSubmit} className="space-y-3" noValidate>
-      <FInput form={form} name="title" label="Title" required />
-      <FTextarea form={form} name="body" label="Message" rows={4} required />
-      <Button type="submit" loading={pending} className="w-full">Publish to all students</Button>
-    </form>
   );
 }

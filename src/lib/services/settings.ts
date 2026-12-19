@@ -14,6 +14,19 @@ export const SETTING_DEFAULTS = {
   /** Days to keep read notifications, delivered emails/SMS, handled contact messages and expired tokens. */
   retentionDays: 365 as number,
   maintenanceBanner: "" as string,
+  /** Two different admins must approve a new company or college before it is verified. */
+  fourEyesApproval: false as boolean,
+  /** Hours a support ticket may wait for its first reply. */
+  supportSlaHours: 48 as number,
+  /** The features that send resume text to Anthropic's Claude, for students who agree (they also need ANTHROPIC_API_KEY). */
+  aiResumeTools: true as boolean,
+  /** Wording of the notices the platform sends by itself (lib/notices.ts). */
+  noticeJobTitle: "New role in {drive}" as string,
+  noticeJobBody: '{company} posted "{job}". Apply from the drive page.' as string,
+  noticeVerifiedTitle: "{organization} has been verified" as string,
+  noticeVerifiedBody: "You now have full access to Logixa." as string,
+  noticeDriveTitle: "Placement drive: {drive}" as string,
+  noticeDriveBody: "You're eligible for {drive} on {date}. {deadline}" as string,
   /** Master data used in registration / profile / job eligibility dropdowns. */
   masterDegrees: [
     "B.E.", "B.Tech", "B.Sc", "BCA", "B.Com", "BBA", "B.A.", "B.Arch", "B.Pharm", "Diploma",

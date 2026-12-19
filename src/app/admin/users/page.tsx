@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/utils";
 import { DeleteStudentButton } from "@/components/app/delete-student";
 import { BulkSelect, BulkDeleteBar, SelectAll, RowSelect, DeleteRowButton } from "@/components/app/bulk-delete";
 import { getActor } from "@/lib/auth/current";
+import { ResetAccessButton } from "@/components/app/reset-access";
 
 const PAGE = 30;
 export default async function AdminUsers({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -21,7 +22,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const deletable = (u: (typeof users)[number]) => isSuper && u.role !== "SUPER_ADMIN" && u.id !== actor?.id;
   return (
     <>
-      <PageHeader title="Users & permissions" description={`Suspend or reactivate any account; suspension revokes all sessions immediately. ${isSuper ? "Accounts" : "Student accounts"} can also be deleted permanently. Super Admins are provisioned via the CLI.`} />
+      <PageHeader title="User accounts" back={sp.role === "STUDENT" ? { href: "/admin/students", label: "Student Management" } : { href: "/admin/security", label: "Security & Audit" }} description={`Suspend or reactivate any account; suspension revokes all sessions immediately. ${isSuper ? "Accounts" : "Student accounts"} can also be deleted permanently. Super Admins are provisioned via the CLI.`} />
       <FilterBar action="/admin/users">
         <FilterInput label="Search" name="q" defaultValue={sp.q} />
         <FilterSelect label="Role" name="role" defaultValue={sp.role} options={["STUDENT", "COMPANY", "COLLEGE", "PLATFORM_ADMIN", "SUPER_ADMIN"].map((v) => ({ value: v, label: v.replace("_", " ").toLowerCase() }))} />
@@ -38,6 +39,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             <TD><StatusBadge status={u.status} /></TD><TD>{u.emailVerifiedAt ? "Yes" : "No"}</TD><TD>{formatDate(u.lastLoginAt)}</TD>
             <TD><div className="flex items-center justify-end gap-1">
               {!["SUPER_ADMIN", "PLATFORM_ADMIN"].includes(u.role) && (u.status === "SUSPENDED" ? <ActionButton size="sm" variant="outline" action={userStatusAction.bind(null, u.id, "ACTIVE")}>Reactivate</ActionButton> : <ActionButton size="sm" variant="ghost" className="text-destructive" confirm={`Suspend ${u.email}?`} action={userStatusAction.bind(null, u.id, "SUSPENDED")}>Suspend</ActionButton>)}
+              {u.status === "ACTIVE" && !["SUPER_ADMIN", "PLATFORM_ADMIN"].includes(u.role) && <ResetAccessButton userId={u.id} email={u.email} />}
               {u.role === "STUDENT" ? <DeleteStudentButton userId={u.id} name={u.name} email={u.email} /> : deletable(u) && <DeleteRowButton kind="user" id={u.id} name={u.name} />}
             </div></TD>
           </TR>

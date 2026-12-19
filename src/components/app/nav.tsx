@@ -1,13 +1,15 @@
 "use client";
 import {
   LayoutDashboard, User, FileText, FolderKanban, Search, KanbanSquare, CalendarClock, BadgeCheck, GraduationCap, Briefcase,
-  Users, BarChart3, Building2, Settings, Handshake, CalendarDays, Layers, ScrollText, LifeBuoy, CreditCard,
-  ClipboardList, Mail, School, UserCog, Megaphone, BadgeCheckIcon, Scale, FileText as FileTextIcon, KeyRound, Inbox, Newspaper, FileSpreadsheet,
-  Bookmark, Landmark,
+  Users, BarChart3, Building2, Settings, Handshake, CalendarDays, Layers, LifeBuoy, CreditCard,
+  ClipboardList, School, Megaphone, BadgeCheckIcon, Scale, FileText as FileTextIcon, Inbox, Newspaper,   Bookmark, BrainCircuit, ShieldCheck,
 } from "lucide-react";
 
-/** `superOnly` items are hidden from Platform Admins (pages and actions are also guarded server-side). */
-export type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; superOnly?: boolean };
+/**
+ * `superOnly` items are hidden from Platform Admins (pages and actions are also guarded server-side).
+ * `also`: other addresses whose pages belong to the item, so it stays marked as current there.
+ */
+export type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; superOnly?: boolean; also?: string[] };
 export type Portal = "student" | "company" | "college" | "admin";
 
 export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
@@ -79,34 +81,21 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     { items: [{ href: "/college/support", label: "Help & Support", icon: LifeBuoy }, { href: "/college/settings", label: "Settings", icon: Settings }] },
   ],
   admin: [
-    { items: [{ href: "/admin", label: "Platform Overview", icon: LayoutDashboard }] },
-    { section: "Tenants", items: [
-      { href: "/admin/companies", label: "Companies", icon: Building2 },
-      { href: "/admin/colleges", label: "Colleges", icon: School },
-      { href: "/admin/institutions", label: "Institution Names", icon: Landmark },
-      { href: "/admin/students", label: "Students", icon: GraduationCap },
-      { href: "/admin/recruiters", label: "Recruiters & Staff", icon: UserCog },
-      { href: "/admin/users", label: "Users", icon: Users },
-      { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, superOnly: true },
-    ] },
-    { section: "Monitoring", items: [
-      { href: "/admin/jobs", label: "Job Approvals", icon: Briefcase },
-      { href: "/admin/applications", label: "Applications", icon: ClipboardList },
-      { href: "/admin/internships", label: "Internships", icon: Layers },
-      { href: "/admin/partnerships", label: "Partnerships", icon: Handshake },
-      { href: "/admin/analytics", label: "Platform Analytics", icon: BarChart3 },
-      { href: "/admin/reports", label: "Reports & Exports", icon: FileSpreadsheet },
-    ] },
-    { section: "Website", items: [
-      { href: "/admin/content", label: "Content & Announcements", icon: Newspaper },
-      { href: "/admin/messages", label: "Contact Messages", icon: Inbox },
-    ] },
-    { section: "System", items: [
-      { href: "/admin/tickets", label: "Support Tickets", icon: LifeBuoy },
-      { href: "/admin/audit", label: "Audit Logs", icon: ScrollText },
-      { href: "/admin/emails", label: "Email & SMS Outbox", icon: Mail },
-      { href: "/admin/permissions", label: "Roles & Permissions", icon: KeyRound },
-      { href: "/admin/admins", label: "Platform Admins", icon: UserCog, superOnly: true },
+    { items: [
+      { href: "/admin", label: "Command Center", icon: LayoutDashboard, also: ["/admin/alerts"] },
+      { href: "/admin/students", label: "Students", icon: GraduationCap, also: ["/admin/internships"] },
+      { href: "/admin/colleges", label: "Colleges", icon: School, also: ["/admin/institutions", "/admin/partnerships"] },
+      { href: "/admin/companies", label: "Employers", icon: Building2, also: ["/admin/recruiters"] },
+      { href: "/admin/jobs", label: "Jobs & Drives", icon: Briefcase, also: ["/admin/drives"] },
+      { href: "/admin/applications", label: "Applications", icon: ClipboardList, also: ["/admin/offers"] },
+      { href: "/admin/approvals", label: "Approvals & Trust", icon: BadgeCheck, also: ["/admin/organizations"] },
+      { href: "/admin/ai", label: "AI Control Center", icon: BrainCircuit },
+      { href: "/admin/analytics", label: "Platform Analytics", icon: BarChart3, also: ["/admin/reports"] },
+      { href: "/admin/billing", label: "Revenue & Billing", icon: CreditCard, superOnly: true, also: ["/admin/subscriptions"] },
+      { href: "/admin/communications", label: "Communications", icon: Megaphone, also: ["/admin/emails"] },
+      { href: "/admin/support", label: "Support & Disputes", icon: LifeBuoy, also: ["/admin/tickets", "/admin/messages"] },
+      { href: "/admin/content", label: "Content & CMS", icon: Newspaper },
+      { href: "/admin/security", label: "Security & Audit", icon: ShieldCheck, also: ["/admin/audit", "/admin/permissions", "/admin/admins", "/admin/users"] },
       { href: "/admin/settings", label: "System Settings", icon: Settings },
     ] },
   ],
@@ -127,7 +116,7 @@ export const ACCOUNT_MENU: Record<Portal, NavItem[][]> = {
   student: [pick("student", ["/student/support", "/student/settings"])], // applications, profile and resumes are in the sidebar
   company: [pick("company", ["/company/profile", "/company/team"]), pick("company", ["/company/support", "/company/settings"])],
   college: [pick("college", ["/college/profile", "/college/team"]), pick("college", ["/college/support", "/college/settings"])],
-  admin: [], // keeps the single "Account settings" link
+  admin: [[{ href: "/admin/settings/account", label: "Account settings", icon: Settings }]],
 };
 
 /** The top bar search of each portal. Students and employers have none: Find Jobs and Candidates have their own. */
