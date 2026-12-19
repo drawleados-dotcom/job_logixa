@@ -251,7 +251,7 @@ export function RegisterForm({ type, colleges, countries, degrees, branches, yea
             </div>
             <div className="space-y-2">
               <FInput form={form} name="password" label="Password" type="password" autoComplete="new-password" checkOnBlur required />
-              <PasswordRules />
+              <PasswordRules form={form} />
             </div>
             {student && (
               <div className="grid gap-4 sm:grid-cols-2">
