@@ -11,6 +11,7 @@ import * as platform from "@/lib/services/platform";
 import { createPlatformAnnouncement, deleteAnnouncement } from "@/lib/services/announcements";
 import { adminOverrideAcademics } from "@/lib/services/placements";
 import { decideInstitutionName, type InstitutionDecision } from "@/lib/services/institutions";
+import { resetPermissionGrants, savePermissionGrants } from "@/lib/services/permission-matrix";
 import type { AnnouncementInput } from "@/lib/validation/placement";
 
 /** Approve, replace or reject a college or university name students typed. */
@@ -95,6 +96,13 @@ export async function ticketAction(ticketId: string, values: { status?: TicketSt
 }
 export async function settingAction(key: string, value: unknown) {
   return run(async () => { await admin.updateSetting(await getActor(), key, value); revalidatePath("/admin", "layout"); return true; }, "Setting saved");
+}
+
+export async function savePermissionsAction(capabilityKey: string, grants: unknown) {
+  return run(async () => { await savePermissionGrants(await getActor(), capabilityKey, grants); revalidatePath("/admin/permissions"); return true; }, "Permissions saved");
+}
+export async function resetPermissionsAction(capabilityKey: string) {
+  return run(async () => { await resetPermissionGrants(await getActor(), capabilityKey); revalidatePath("/admin/permissions"); return true; }, "Permissions reset to default");
 }
 
 export async function invitePlatformAdminAction(values: { name: string; email: string }) {

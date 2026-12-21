@@ -62,8 +62,10 @@ export const SCOPE_NOTE: Record<Scope, string> = {
   override: "Override by an authorized admin; always written to the audit log",
 };
 
-type Grant = Partial<Record<Action, Scope | true>>;
-export type Capability = { key: string; label: string; grants: Partial<Record<Principal, Grant>> };
+export type Grant = Partial<Record<Action, Scope | true>>;
+export type Grants = Partial<Record<Principal, Grant>>;
+export type Capability = { key: string; label: string; grants: Grants };
+export const SCOPES = Object.keys(SCOPE_NOTE) as Scope[];
 
 const EMPLOYER_RECRUITING: Principal[] = ["EMPLOYER_ADMIN", "HR_MANAGER", "RECRUITER"];
 const COLLEGE_PLACEMENT: Principal[] = ["COLLEGE_ADMIN", "PLACEMENT_OFFICER"];
@@ -218,6 +220,39 @@ export const MATRIX: Capability[] = [
   { key: "subscriptions", label: "Subscriptions & billing", grants: { EMPLOYER_ADMIN: { view: "org" }, SUPER_ADMIN: { view: true, edit: true } } },
   { key: "settings", label: "Platform settings, master data & admin roles", grants: { PLATFORM_ADMIN: { view: true }, SUPER_ADMIN: { view: true, edit: true, create: true, delete: true } } },
 ];
+
+/** Keeps known roles, actions and scopes only, and drops roles left with no access. */
+export function cleanGrants(input: unknown): Grants {
+  const out: Grants = {};
+  if (!input || typeof input !== "object") return out;
+  for (const [p, g] of Object.entries(input as Record<string, unknown>)) {
+    if (!(p in PRINCIPAL_LABEL) || !g || typeof g !== "object") continue;
+    const grant: Grant = {};
+    for (const a of ACTIONS) {
+      const v = (g as Record<string, unknown>)[a];
+      if (v === true || SCOPES.includes(v as Scope)) grant[a] = v as Scope | true;
+    }
+    if (Object.keys(grant).length) out[p as Principal] = grant;
+  }
+  return out;
+}
+
+const sameGrants = (a: Grants, b: Grants) => {
+  const ps = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<Principal>;
+  return [...ps].every((p) => ACTIONS.every((x) => a[p]?.[x] === b[p]?.[x]));
+};
+
+/** The matrix with a Super Admin's edits (by capability key) laid over the built-in defaults. */
+export function withEdits(edits: Record<string, Grants>): (Capability & { edited: boolean })[] {
+  return MATRIX.map((c) => {
+    const e = edits[c.key];
+    return e && !sameGrants(e, c.grants) ? { ...c, grants: e, edited: true } : { ...c, edited: false };
+  });
+}
+export const isDefaultGrants = (key: string, grants: Grants) => {
+  const c = MATRIX.find((x) => x.key === key);
+  return !!c && sameGrants(c.grants, grants);
+};
 
 export function can(principal: Principal, capability: string, action: Action): Scope | true | undefined {
   return MATRIX.find((c) => c.key === capability)?.grants[principal]?.[action];
