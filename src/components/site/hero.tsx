@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { LucideIcon } from "lucide-react";
-import { Award, BriefcaseBusiness, Check, Code, FolderKanban, GraduationCap, Landmark, Rocket, School } from "lucide-react";
+import { Award, BriefcaseBusiness, Code, FolderKanban, GraduationCap, Landmark, Rocket, School } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { PARTNERS } from "@/lib/partners";
 import { displayItalic } from "./fonts";
@@ -9,14 +9,14 @@ import { WRAP } from "./marketing";
 
 type Photo = { src: string; alt: string };
 
-/** People floating around the headline (wide screens only), each with a small trust card. */
-const FLOATERS: { photo: Photo; focus: string; circle: string; size: string; spot: string; card: string; icon: LucideIcon; tile: string; t: string; d: string; delay: string }[] = [
-  { photo: SITE_IMAGES.heroStudent, focus: "object-[50%_0%]", circle: "from-rose-200 to-pink-300", size: "h-32 w-32", spot: "left-[3%] top-[6%]", card: "left-[72%] -top-6", icon: GraduationCap, tile: "from-violet-500 to-fuchsia-500", t: "Students", d: "Job-ready talent", delay: "0s" },
-  { photo: SITE_IMAGES.sectorBanking, focus: "object-[50%_0%]", circle: "from-sky-200 to-cyan-300", size: "h-20 w-20", spot: "left-0 top-[47%]", card: "left-[62%] top-[58%]", icon: Rocket, tile: "from-amber-400 to-orange-500", t: "Internships", d: "Learn on the job", delay: "1.2s" },
-  { photo: SITE_IMAGES.heroGraduate, focus: "object-[72%_0%]", circle: "from-sky-300 to-blue-500", size: "h-40 w-40", spot: "left-[5%] bottom-[2%]", card: "left-[52%] top-[70%]", icon: Award, tile: "from-sky-500 to-indigo-500", t: "Campus Placements", d: "Placement-ready batches", delay: "0.6s" },
-  { photo: SITE_IMAGES.sectorBusiness, focus: "object-[58%_0%]", circle: "from-amber-200 to-amber-400", size: "h-36 w-36", spot: "right-[4%] top-[3%]", card: "right-[52%] top-[66%]", icon: BriefcaseBusiness, tile: "from-emerald-500 to-teal-500", t: "Recruiters", d: "Hiring freshers", delay: "0.3s" },
-  { photo: SITE_IMAGES.sectorPharma, focus: "object-[40%_0%]", circle: "from-violet-200 to-indigo-300", size: "h-20 w-20", spot: "right-0 top-[44%]", card: "right-[62%] top-[58%]", icon: FolderKanban, tile: "from-rose-500 to-pink-500", t: "Live Projects", d: "Industry experience", delay: "1.6s" },
-  { photo: SITE_IMAGES.sectorIt, focus: "object-[52%_0%]", circle: "from-rose-300 to-rose-500", size: "h-40 w-40", spot: "right-[6%] bottom-[2%]", card: "right-[62%] top-[70%]", icon: School, tile: "from-teal-500 to-cyan-500", t: "Colleges", d: "Verified institutions", delay: "0.9s" },
+/** People floating around the headline (wide screens only), each with a small label. */
+const FLOATERS: { photo: Photo; focus: string; circle: string; size: string; spot: string; card: string; icon: LucideIcon; tone: string; t: string; delay: string }[] = [
+  { photo: SITE_IMAGES.heroStudent, focus: "object-[50%_0%]", circle: "from-rose-200 to-pink-300", size: "h-20 w-20", spot: "left-[7%] top-[9%]", card: "left-[78%] top-1", icon: GraduationCap, tone: "text-violet-600", t: "Students", delay: "0s" },
+  { photo: SITE_IMAGES.sectorBanking, focus: "object-[50%_0%]", circle: "from-sky-200 to-cyan-300", size: "h-14 w-14", spot: "left-[1%] top-[45%]", card: "left-[80%] top-[38%]", icon: Rocket, tone: "text-orange-500", t: "Internships", delay: "1.2s" },
+  { photo: SITE_IMAGES.heroGraduate, focus: "object-[72%_0%]", circle: "from-sky-300 to-blue-500", size: "h-24 w-24", spot: "left-[3%] bottom-[9%]", card: "left-[74%] top-[62%]", icon: Award, tone: "text-blue-600", t: "Campus Placements", delay: "0.6s" },
+  { photo: SITE_IMAGES.sectorBusiness, focus: "object-[58%_0%]", circle: "from-amber-200 to-amber-400", size: "h-20 w-20", spot: "right-[7%] top-[9%]", card: "right-[78%] top-1", icon: BriefcaseBusiness, tone: "text-emerald-600", t: "Recruiters", delay: "0.3s" },
+  { photo: SITE_IMAGES.sectorPharma, focus: "object-[40%_0%]", circle: "from-violet-200 to-indigo-300", size: "h-14 w-14", spot: "right-[1%] top-[45%]", card: "right-[80%] top-[38%]", icon: FolderKanban, tone: "text-rose-500", t: "Live Projects", delay: "1.6s" },
+  { photo: SITE_IMAGES.sectorIt, focus: "object-[52%_0%]", circle: "from-rose-300 to-rose-500", size: "h-24 w-24", spot: "right-[3%] bottom-[9%]", card: "right-[74%] top-[62%]", icon: School, tone: "text-teal-600", t: "Colleges", delay: "0.9s" },
 ];
 
 /**
@@ -61,7 +61,7 @@ const AUDIENCE_LOOKS = [
 
 function Swoosh() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 300 24" preserveAspectRatio="none" className="absolute -bottom-3 left-[-2%] h-4 w-[104%] md:-bottom-4 md:h-5">
+    <svg aria-hidden="true" viewBox="0 0 300 24" preserveAspectRatio="none" className="absolute -bottom-3 left-[-2%] -z-10 h-4 w-[104%] md:-bottom-4 md:h-5">
       <path d="M4 16 C 70 6, 190 2, 296 9" fill="none" stroke="#fbbf24" strokeWidth="7" strokeLinecap="round" />
       <path d="M40 21 C 110 14, 200 12, 262 15" fill="none" stroke="#fcd34d" strokeWidth="4" strokeLinecap="round" />
     </svg>
@@ -72,17 +72,12 @@ function Floater({ f }: { f: (typeof FLOATERS)[number] }) {
   return (
     <div className={`absolute ${f.spot} animate-float`} style={{ animationDelay: f.delay }}>
       <div className={`relative ${f.size}`}>
-        <div className={`h-full w-full overflow-hidden rounded-full bg-gradient-to-br shadow-[0_20px_40px_-18px_rgba(15,35,90,0.45)] ring-4 ring-white/80 ${f.circle}`}>
-          <Image src={f.photo.src} alt="" width={320} height={320} sizes="160px" className={`h-full w-full object-cover ${f.focus} pt-2`} />
+        <div className={`h-full w-full overflow-hidden rounded-full bg-gradient-to-br shadow-[0_12px_24px_-14px_rgba(15,35,90,0.45)] ring-[3px] ring-white/80 ${f.circle}`}>
+          <Image src={f.photo.src} alt="" width={192} height={192} sizes="96px" className={`h-full w-full object-cover ${f.focus} pt-1`} />
         </div>
-        <div className={`absolute ${f.card} flex w-max items-center gap-3 rounded-2xl bg-white/90 py-2.5 pl-2.5 pr-5 shadow-[0_18px_36px_-18px_rgba(15,35,90,0.4)] ring-1 ring-black/[0.05] backdrop-blur`}>
-          <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${f.tile}`}><f.icon className="h-5 w-5" aria-hidden="true" /></span>
-          <span className="text-left leading-tight">
-            <span className="block text-sm font-semibold text-foreground">{f.t}</span>
-            <span className="block text-xs text-muted-foreground">{f.d}</span>
-          </span>
-          <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white"><Check className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" /></span>
-        </div>
+        <span className={`absolute ${f.card} flex w-max items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[13px] font-semibold leading-none text-foreground shadow-[0_8px_18px_-12px_rgba(15,35,90,0.45)] ring-1 ring-black/[0.05]`}>
+          <f.icon className={`h-4 w-4 ${f.tone}`} aria-hidden="true" />{f.t}
+        </span>
       </div>
     </div>
   );
@@ -128,26 +123,26 @@ export function Hero({ s, banner, first }: { s: LandingSections["home"]; banner?
             {FLOATERS.map((f) => <Floater key={f.t} f={f} />)}
           </div>
 
-          <div className="relative mx-auto flex max-w-[620px] flex-col items-center text-center xl:pt-16">
+          <div className="relative mx-auto flex max-w-[640px] flex-col items-center text-center xl:pt-16">
             {banner && (
               <p className="mb-7 inline-flex max-w-full animate-rise flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full bg-white/75 px-4 py-2 text-sm shadow-sm ring-1 ring-primary/10 backdrop-blur">
                 <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-brand-teal" />
                 <span>{banner}</span>
               </p>
             )}
-            <h1 className="animate-rise text-balance font-display text-[2.75rem] font-semibold leading-[1.08] tracking-tight sm:text-6xl md:text-7xl">
-              {s.title}{s.highlight && <> <span className="relative inline-block whitespace-nowrap">{s.highlight}<Swoosh /></span></>}
+            <h1 className="animate-rise text-balance font-display text-[2.75rem] font-semibold leading-[1.08] tracking-tight sm:text-6xl md:text-[4rem]">
+              {s.title}{s.highlight && <> <span className="relative isolate inline-block whitespace-nowrap">{s.highlight}<Swoosh /></span></>}
             </h1>
             {s.text && <p className="mt-8 animate-rise text-balance text-lg text-muted-foreground [animation-delay:80ms] md:text-xl">{s.text}</p>}
-            {s.strip && <div className="mt-9 flex animate-rise flex-col items-center gap-3 rounded-3xl bg-white/75 px-5 py-3 shadow-[0_14px_30px_-22px_rgba(15,35,90,0.45)] ring-1 ring-primary/[0.08] backdrop-blur [animation-delay:160ms] sm:flex-row sm:rounded-full sm:py-2 sm:pl-2">
-              <span aria-hidden="true" className="flex shrink-0 -space-x-2.5">
+            {s.strip && <div className="mt-9 flex animate-rise flex-col items-center gap-3 rounded-3xl bg-white/75 px-5 py-3 shadow-[0_14px_30px_-22px_rgba(15,35,90,0.45)] ring-1 ring-primary/[0.08] backdrop-blur [animation-delay:160ms] sm:flex-row sm:rounded-full sm:py-1.5 sm:pl-2">
+              <span aria-hidden="true" className="flex shrink-0 -space-x-2">
                 {[["from-rose-200 to-pink-300", SITE_IMAGES.heroStudent, "object-[50%_0%]"], ["from-sky-300 to-blue-500", SITE_IMAGES.heroGraduate, "object-[72%_0%]"], ["from-amber-200 to-amber-400", SITE_IMAGES.sectorBusiness, "object-[58%_0%]"]].map(([tone, img, focus], i) => (
-                  <span key={i} className={`h-9 w-9 overflow-hidden rounded-full bg-gradient-to-br ring-2 ring-white ${tone as string}`}>
+                  <span key={i} className={`h-7 w-7 overflow-hidden rounded-full bg-gradient-to-br ring-2 ring-white ${tone as string}`}>
                     <Image src={(img as Photo).src} alt="" width={72} height={72} className={`h-full w-full object-cover pt-0.5 ${focus as string}`} />
                   </span>
                 ))}
               </span>
-              <span className="text-sm font-medium text-foreground/80 sm:max-w-md sm:text-left md:text-[15px]">{s.strip}</span>
+              <span className="text-balance text-sm font-medium text-foreground/80 sm:text-left">{s.strip}</span>
             </div>}
           </div>
         </div>
