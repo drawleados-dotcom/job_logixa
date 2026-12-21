@@ -31,7 +31,8 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const actor = await requirePortal("COMPANY");
   const f = { jobId: sp.jobId, q: sp.q, stage: sp.stage, assigned: sp.assigned, driveId: sp.driveId, source: sp.source, minRating: sp.minRating, applied: sp.applied, delayed: sp.delayed, skill: sp.skill, page: pageParam(sp.page) };
-  const board = sp.view === "board";
+  // The board is the default; the list is ?view=list, which every link made from the list keeps.
+  const board = sp.view !== "list";
   const [res, counts, totals, recent, jobs, members, drives, stages, templates] = await Promise.all([
     board ? listBoard(actor, f) : listPipeline(actor, f),
     pipelineStageCounts(actor, f),
@@ -47,16 +48,17 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
   // Stage tabs and board columns: the stages the company uses, plus any turned-off stage that still holds candidates.
   const used = orderedStages(stages).filter((c) => c.enabled || counts[c.id] || c.id === sp.stage);
   const tabs = [{ id: "", label: "All", count: counts.all }, ...used.map((c) => ({ id: c.id, label: c.label, count: counts[c.id] ?? 0 }))];
+  // The list at one stage: its tabs, and "more in the list" under a board column.
   const tabHref = (stage: string) => {
     const params = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["stage", "page", "view", "tag"].includes(k)) as [string, string][]);
     if (stage) params.set("stage", stage);
-    const qs = params.toString();
-    return `/company/candidates${qs ? `?${qs}` : ""}`;
+    params.set("view", "list");
+    return `/company/candidates?${params}`;
   };
   const current = sp.stage ?? "";
   const viewHref = (view: "list" | "board") => {
     const params = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["page", "view", "tag"].includes(k)) as [string, string][]);
-    if (view === "board") params.set("view", "board");
+    if (view === "list") params.set("view", "list");
     const qs = params.toString();
     return `/company/candidates${qs ? `?${qs}` : ""}`;
   };
@@ -66,18 +68,23 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
   // Picking a status leaves only its column on the board.
   const columns = used.filter((c) => !sp.stage || c.id === sp.stage).map((c) => ({ ...c, count: counts[c.id] ?? 0, href: tabHref(c.id) }));
   const plain = !Object.entries(sp).some(([k, v]) => v && !["view", "page"].includes(k));
+  /** The page with only this filter, in the view that is open. */
+  const only = (filter = "") => {
+    const qs = [filter, !board && "view=list"].filter(Boolean).join("&");
+    return `/company/candidates${qs ? `?${qs}` : ""}`;
+  };
   return (
     <>
       <PageHeader title="Candidates" description="Your recruitment pipeline across all jobs."
-        actions={<><nav aria-label="View" className="flex gap-1 rounded-full border bg-card p-1">{view("list", "List", List)}{view("board", "Board", KanbanSquare)}</nav><Button asChild variant="outline"><a href={`/api/export/applications${sp.jobId ? `?jobId=${sp.jobId}` : ""}`}><Download /> CSV</a></Button></>} />
+        actions={<><nav aria-label="View" className="flex gap-1 rounded-full border bg-card p-1">{view("board", "Board", KanbanSquare)}{view("list", "List", List)}</nav><Button asChild variant="outline"><a href={`/api/export/applications${sp.jobId ? `?jobId=${sp.jobId}` : ""}`}><Download /> CSV</a></Button></>} />
       <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="All Applications" value={totals.all ?? 0} icon={Users} href="/company/candidates" active={plain && !board} />
-        <StatTile label="New, last 7 days" value={recent.all ?? 0} icon={FilePlus2} href="/company/candidates?applied=7d" active={sp.applied === "7d" && !sp.stage} />
-        <StatTile label="Shortlisted" value={totals.SHORTLISTED ?? 0} icon={Star} href="/company/candidates?stage=SHORTLISTED" active={sp.stage === "SHORTLISTED"} />
-        <StatTile label="Awaiting Review" value={totals.NEW ?? 0} icon={Hourglass} href="/company/candidates?stage=NEW" active={sp.stage === "NEW"} />
+        <StatTile label="All Applications" value={totals.all ?? 0} icon={Users} href={only()} active={plain} />
+        <StatTile label="New, last 7 days" value={recent.all ?? 0} icon={FilePlus2} href={only("applied=7d")} active={sp.applied === "7d" && !sp.stage} />
+        <StatTile label="Shortlisted" value={totals.SHORTLISTED ?? 0} icon={Star} href={only("stage=SHORTLISTED")} active={sp.stage === "SHORTLISTED"} />
+        <StatTile label="Awaiting Review" value={totals.NEW ?? 0} icon={Hourglass} href={only("stage=NEW")} active={sp.stage === "NEW"} />
       </div>
-      <FilterBar action="/company/candidates" className="mb-4">
-        {board && <input type="hidden" name="view" value="board" />}
+      <FilterBar action={only()} className="mb-4">
+        {!board && <input type="hidden" name="view" value="list" />}
         <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Name, email, skill, job" className="sm:min-w-[200px]" />
         <FilterSelect label="Job" name="jobId" defaultValue={sp.jobId} options={jobs.map((j) => ({ value: j.id, label: `${j.title}${j.status !== "PUBLISHED" ? ` (${j.status.toLowerCase()})` : ""}` }))} />
         <FilterInput label="Skill" name="skill" defaultValue={sp.skill} placeholder="React" />
