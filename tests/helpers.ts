@@ -54,7 +54,7 @@ export async function makeCompany(admin: Actor, orgName: string, email: string, 
   await verifyEmail(verification!.token);
   await updateCompanyProfile(await actor(user.id), {
     name: orgName, industry: "Software", companySize: "51-200", description: "We build great software products for customers.", city: "Bengaluru", country: "India",
-    officialEmail: email, hrContactName: "HR Lead", hrContactDesignation: "Talent Lead", hrContactEmail: email, hrContactPhone: "+91 80 4000 1000",
+    officialEmail: email, phone: "+91 80 4000 1000",
     declarationName: "HR Lead", acceptDeclaration: true,
   }, { completeOnboarding: true });
   if (verify) await setOrgStatus(admin, (await actor(user.id)).org!.id, "VERIFIED");
@@ -65,7 +65,7 @@ export async function makeCollege(admin: Actor, orgName: string, email: string, 
   const { user, verification } = await registerAccount({ name: `${orgName} TPO`, email, password: PASSWORD, accountType: "COLLEGE", orgName, acceptTerms: true });
   await verifyEmail(verification!.token);
   await updateCollegeProfile(await actor(user.id), {
-    name: orgName, city: "Chennai", country: "India", officialEmail: email, placementOfficer: "Dr. TPO", placementEmail: email, departments,
+    name: orgName, city: "Chennai", country: "India", officialEmail: email, phone: "044 2257 8001", departments,
   }, { completeOnboarding: true });
   await setOrgStatus(admin, (await actor(user.id)).org!.id, "VERIFIED");
   return actor(user.id);

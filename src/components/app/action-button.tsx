@@ -61,9 +61,10 @@ export function ActionButton({
 }
 
 /** Posts a multipart form (file uploads) to a server action. */
-export function UploadForm({ action, children, success = "Uploaded", className, onDone }: { action: (fd: FormData) => Promise<ActionResult<any>>; children: React.ReactNode; success?: string; className?: string; onDone?: () => void }) {
+export function UploadForm({ action, children, success = "Uploaded", className, onDone, showError }: { action: (fd: FormData) => Promise<ActionResult<any>>; children: React.ReactNode; success?: string; className?: string; onDone?: () => void; /** Keeps the reason in the form as well, for ones too long to read in the moment a message shows. */ showError?: boolean }) {
   const router = useRouter();
   const [pending, start] = React.useTransition();
+  const [error, setError] = React.useState("");
   const ref = React.useRef<HTMLFormElement>(null);
   return (
     <form
@@ -73,14 +74,16 @@ export function UploadForm({ action, children, success = "Uploaded", className, 
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         start(async () => {
+          setError("");
           const res = await action(fd);
           if (res.ok) { toast.success(res.message ?? success); ref.current?.reset(); onDone?.(); router.refresh(); }
-          else toast.error(res.error);
+          else { if (showError) setError(res.error); toast.error(res.error); }
         });
       }}
     >
       <fieldset disabled={pending} className="contents">{children}</fieldset>
       {pending && <p className="mt-2 text-xs text-muted-foreground">Uploading…</p>}
+      {error && !pending && <p role="alert" className="w-full rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
     </form>
   );
 }

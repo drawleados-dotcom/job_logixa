@@ -560,6 +560,7 @@ model Organization {
   placementEmail    String?
   status            OrgStatus @default(PENDING)
   statusReason      String?
+  jobApproval       Boolean? // company: do its new jobs need an admin's approval? Empty = the platform's rule (System settings)
   firstApprovedById String? // four-eyes approval (System settings): the admin who gave the first of two approvals
   verifiedAt        DateTime?
   createdAt         DateTime  @default(now())
@@ -813,6 +814,8 @@ model Resume {
   builderData Json?
   atsScore    Int?
   atsCheckedAt DateTime?
+  /// The scoring it was checked with (ATS_VERSION). With no score, the file was found not to be a resume.
+  atsVersion  Int?
   /// Skills read from the file, which Recommended for You matches to jobs. Read once, when first needed.
   skills       String[]
   skillsReadAt DateTime?

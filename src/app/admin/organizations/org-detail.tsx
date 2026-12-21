@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { OrgStatusButtons } from "./status-buttons";
 import { ORG_TYPES, orgHref } from "./org-types";
+import { onboardingIds } from "@/lib/services/org-approval";
 import { subscriptionName } from "@/lib/plans";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
@@ -19,9 +20,10 @@ export async function OrgDetail({ type, params }: { type: OrgType; params: Promi
   if (!o) notFound();
   if (o.type !== type) redirect(orgHref(o));
   const [docs, logs] = await Promise.all([Promise.all(o.documents.map(async (d) => ({ ...d, url: await privateUrl(d.fileKey, d.name) }))), db.auditLog.findMany({ where: { orgId: o.id }, orderBy: { createdAt: "desc" }, take: 20, include: { actor: { select: { name: true } } } })]);
+  const onboarding = o.status === "PENDING" && (await onboardingIds([o.id])).has(o.id);
   return (
     <>
-      <PageHeader title={o.name} back={{ href: ORG_TYPES[type].list, label: ORG_TYPES[type].plural }} description={<span className="flex items-center gap-2"><StatusBadge status={o.status} /> {o.type.toLowerCase()} · joined {formatDate(o.createdAt)}{o.statusReason && ` · ${o.statusReason}`}</span>} actions={<OrgStatusButtons id={o.id} status={o.status} approvals={o.firstApprovedById ? 1 : 0} />} />
+      <PageHeader title={o.name} back={{ href: ORG_TYPES[type].list, label: ORG_TYPES[type].plural }} description={<span className="flex items-center gap-2"><StatusBadge status={onboarding ? "ONBOARDING" : o.status} /> {o.type.toLowerCase()} · joined {formatDate(o.createdAt)}{o.statusReason && ` · ${o.statusReason}`}</span>} actions={<OrgStatusButtons id={o.id} status={o.status} approvals={o.firstApprovedById ? 1 : 0} onboarding={onboarding} />} />
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2"><CardHeader><CardTitle>Profile</CardTitle></CardHeader><CardContent>
           <DL items={[["Website", o.website], ["Industry", o.industry], ["Size", o.companySize], ["City", [o.city, o.state, o.country].filter(Boolean).join(", ")], ["Official email", o.officialEmail], ["Phone", o.phone], ["HR contact", o.hrContactName && `${o.hrContactName} (${o.hrContactEmail})`], ["Accreditation", o.accreditation], ["Placement officer", o.placementOfficer && `${o.placementOfficer} (${o.placementEmail})`], ["Jobs / students / drives", `${o._count.jobs} / ${o._count.students} / ${o._count.drives}`], ["Plan", o.subscription ? `${subscriptionName(o.subscription)} · ${o.subscription.seats} seats` : "—"]]} />

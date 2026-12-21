@@ -23,7 +23,7 @@ export default async function SystemSettings() {
       ]}
       rowsLink={{ href: PAGE, label: "All settings" }}
       rows={[
-        { title: "Platform Configuration", note: "Registration, limits, master data and the maintenance banner", href: PAGE, action: "Configure" },
+        { title: "Platform Configuration", note: "Registration, approvals, support and the maintenance banner", href: PAGE, action: "Configure" },
         { title: "Integrations", note: services.filter((i) => i.on).map((i) => i.name).join(", ") || "None connected", href: `${PAGE}#integrations`, action: "View" },
         { title: "SLA Thresholds", note: `Support replies within ${s.supportSlaHours} hours. Employers set their own hiring limits`, href: `${PAGE}#support`, action: "Edit" },
         { title: "Feature Rollouts", note: `${plural(switches.length, "switch", "switches")}: approvals, verification, security and AI`, href: `${PAGE}#approvals`, action: "Manage" },

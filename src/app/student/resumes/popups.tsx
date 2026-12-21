@@ -40,9 +40,9 @@ export function UploadResumeButton(props: ButtonProps) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Upload resume</DialogTitle>
-          <DialogDescription>You get its ATS score as soon as it is uploaded.</DialogDescription>
+          <DialogDescription>We check that the file is a resume, then give you its ATS score.</DialogDescription>
         </DialogHeader>
-        <UploadForm action={uploadResumeAction} success="Resume uploaded" onDone={() => setOpen(false)} className="grid gap-4">
+        <UploadForm action={uploadResumeAction} success="Resume uploaded" onDone={() => setOpen(false)} showError className="grid gap-4">
           <label className="text-sm">File (PDF or DOCX, max 5 MB)<Input name="file" type="file" accept=".pdf,.docx" required className="mt-1" /></label>
           <label className="text-sm">Name (optional)<Input name="name" placeholder="e.g. Frontend-focused" className="mt-1" /></label>
           <div className="flex justify-end"><Button type="submit">Upload</Button></div>

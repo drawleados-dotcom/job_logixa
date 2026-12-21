@@ -10,6 +10,7 @@ import { requireAdmin, requireSuperAdmin } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { storage } from "../storage";
 import { coerceSetting, getSetting, SETTING_DEFAULTS, type SettingKey } from "./settings";
+import { onboardingIds } from "./org-approval";
 import { noticeText } from "./notices";
 import { unknownPlaceholders } from "../notices";
 import { emailLayout, sendEmail } from "../email";
@@ -30,6 +31,7 @@ export async function setOrgStatus(actor: Actor | null, orgId: string, status: O
   const org = await db.organization.findUnique({ where: { id: orgId } });
   if (!org) throw new NotFoundError("Organization");
   if (!ORG_FLOW[org.status].includes(status)) throw new AppError(`Cannot change ${org.status.toLowerCase()} → ${status.toLowerCase()}`);
+  if (org.status === "PENDING" && (await onboardingIds([orgId])).size) throw new AppError(`${org.name} hasn't finished onboarding yet. It comes to you for approval once it has.`);
   if ((status === "SUSPENDED" || status === "REJECTED") && !reason?.trim()) throw new AppError("A reason is required");
   if (org.status === "PENDING" && status === "VERIFIED" && (await getSetting("fourEyesApproval"))) {
     if (org.firstApprovedById === admin.id) throw new AppError("You gave the first approval. Another admin has to give the second one.");
@@ -53,6 +55,15 @@ export async function setOrgStatus(actor: Actor | null, orgId: string, status: O
     : { title: `${org.name} has been ${verb}`, body: status === "VERIFIED" ? "You now have full access to Logixa." : undefined };
   await notify({ userIds: await orgMemberIds(orgId), type: "org.status", title: text.title, body: reason ?? text.body, link: org.type === "COMPANY" ? "/company" : "/college" });
   return "done";
+}
+
+/** All employers: whether this employer's new jobs need an admin's approval before they go live. */
+export async function setJobApproval(actor: Actor | null, orgId: string, required: boolean, ip?: string) {
+  const admin = requireSuperAdmin(actor);
+  const org = await db.organization.findFirst({ where: { id: orgId, type: "COMPANY" }, select: { jobApproval: true } });
+  if (!org) throw new NotFoundError("Employer");
+  await db.organization.update({ where: { id: orgId }, data: { jobApproval: required } });
+  await audit({ actorId: admin.id, orgId, action: "org.job_approval_changed", entityType: "Organization", entityId: orgId, meta: { from: org.jobApproval ?? null, to: required }, ip });
 }
 
 /** Emails the user a link to set a new password and signs them out everywhere (a lost or shared account). */

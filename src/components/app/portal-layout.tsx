@@ -6,7 +6,9 @@ import { getSetting } from "@/lib/services/settings";
 import { profileCompletion } from "@/lib/services/student";
 import { inboxUnreadCount } from "@/lib/services/inbox";
 import { interviewsToScheduleCount } from "@/lib/services/recruitment-pace";
+import { contactToAdd } from "@/lib/services/org";
 import { AppShell } from "./shell";
+import { ContactPrompt } from "./contact-prompt";
 import type { Portal } from "./nav";
 
 const ROLE_LABEL: Record<UserRole, string> = { SUPER_ADMIN: "Super Admin", PLATFORM_ADMIN: "Platform Admin", STUDENT: "Student", COMPANY: "Company", COLLEGE: "College" };
@@ -20,7 +22,7 @@ const ROLE_LABEL: Record<UserRole, string> = { SUPER_ADMIN: "Super Admin", PLATF
 export async function PortalLayout({ role, portal, children }: { role: UserRole; portal: Portal; children: React.ReactNode }) {
   const actor = await requirePortal(role);
   const studentId = role === "STUDENT" ? actor.studentId : undefined;
-  const [unread, avatarUrl, maintenance, profile, inbox, toSchedule] = await Promise.all([
+  const [unread, avatarUrl, maintenance, profile, inbox, toSchedule, contact] = await Promise.all([
     db.notification.count({ where: { userId: actor.id, readAt: null } }),
     assetUrl(actor.avatarKey),
     getSetting("maintenanceBanner"),
@@ -34,6 +36,8 @@ export async function PortalLayout({ role, portal, children }: { role: UserRole;
     portal === "student" || portal === "company" ? inboxUnreadCount(actor).catch(() => 0) : 0,
     // Interviews without a time yet, shown on the recruiter's Interviews in the same way.
     portal === "company" ? interviewsToScheduleCount(actor).catch(() => 0) : 0,
+    // The HR contact or placement officer, until it is filled in.
+    actor.org ? contactToAdd(actor).catch(() => null) : null,
   ]);
   // Pending organizations never get here: requirePortal sends them to /pending-approval.
   let banner: React.ReactNode = null;
@@ -42,6 +46,7 @@ export async function PortalLayout({ role, portal, children }: { role: UserRole;
   return (
     <AppShell portal={portal} unread={unread} badges={{ [`/${portal}/inbox`]: { count: inbox, label: "unread" }, "/company/interviews": { count: toSchedule, label: "to schedule" } }} banner={banner} user={{ name: actor.name, email: actor.email, avatarUrl, orgName: actor.org?.name, orgStatus: actor.org?.status, roleLabel, superAdmin: actor.role === "SUPER_ADMIN", profile }}>
       {children}
+      {contact && <ContactPrompt type={contact.type} orgName={actor.org!.name} values={contact.values} />}
     </AppShell>
   );
 }

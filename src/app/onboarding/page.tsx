@@ -30,7 +30,7 @@ export default async function OnboardingPage() {
       <div className="mx-auto max-w-3xl">
         <div className="mb-6"><Logo href={null} /></div>
         <h1 className="text-2xl font-semibold">{titles[actor.role as keyof typeof titles]}</h1>
-        <p className="mb-6 text-sm text-muted-foreground">One step · You can edit everything later.</p>
+        <p className="mb-6 text-sm text-muted-foreground">{actor.org?.status === "PENDING" ? "One step, then we send it to our team for approval." : "One step."} You can edit everything later.</p>
         <div className="rounded-3xl border border-black/[0.05] bg-card p-6 shadow-sm">{body}</div>
       </div>
     </div>

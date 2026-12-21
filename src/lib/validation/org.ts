@@ -1,11 +1,19 @@
 import { z } from "zod";
 import { TICKET_CATEGORIES } from "../constants";
+import { officePhoneError } from "../phone-format";
 import { SLA_FIELDS, SLA_MAX, SLA_MIN, type SlaKey } from "../recruitment-sla";
 import { NOTIFICATION_KEYS, type NotificationKind } from "../notification-prefs";
 
 const optStr = (max = 300) => z.string().trim().max(max).optional().or(z.literal("").transform(() => undefined));
 const optUrl = z.string().trim().url("Enter a valid URL (https://…)").optional().or(z.literal("").transform(() => undefined));
 const optEmail = z.string().trim().toLowerCase().email().optional().or(z.literal("").transform(() => undefined));
+
+const checkPhone = (v: string, ctx: z.RefinementCtx) => {
+  const message = officePhoneError(v);
+  if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+};
+const phoneRequired = z.string().trim().min(1, "Phone number is required").max(30).superRefine((v, ctx) => { if (v) checkPhone(v, ctx); });
+const phoneOptional = z.string().trim().max(30).superRefine((v, ctx) => { if (v) checkPhone(v, ctx); }).transform((v) => v || undefined).optional();
 
 export const companyProfileSchema = z.object({
   name: z.string().trim().min(2).max(150),
@@ -17,12 +25,12 @@ export const companyProfileSchema = z.object({
   city: z.string().trim().min(2, "City is required").max(100),
   state: optStr(100),
   country: z.string().trim().min(2).max(100),
-  phone: optStr(30),
+  phone: phoneOptional,
   officialEmail: z.string().trim().toLowerCase().email(),
   hrContactName: z.string().trim().min(2, "HR contact is required").max(100),
   hrContactDesignation: z.string().trim().min(2, "HR contact designation is required").max(100),
   hrContactEmail: z.string().trim().toLowerCase().email(),
-  hrContactPhone: z.string().trim().regex(/^\+?[0-9][0-9\s\-()]{7,18}$/, "Enter a valid phone number"),
+  hrContactPhone: phoneRequired,
   registrationId: optStr(60), // CIN / GSTIN (where applicable)
   // Authorized representative declaration (required to complete onboarding)
   declarationName: optStr(100),
@@ -38,17 +46,29 @@ export const collegeProfileSchema = z.object({
   city: z.string().trim().min(2).max(100),
   state: optStr(100),
   country: z.string().trim().min(2).max(100),
-  phone: optStr(30),
+  phone: phoneOptional,
   officialEmail: z.string().trim().toLowerCase().email(),
   accreditation: optStr(200),
   universityAffiliation: optStr(200),
-  placementPhone: optStr(30),
+  placementPhone: phoneOptional,
   establishedYear: z.coerce.number().int().min(1800).max(2100).optional().or(z.literal("").transform(() => undefined)),
   placementOfficer: z.string().trim().min(2, "Placement officer name is required").max(100),
   placementEmail: z.string().trim().toLowerCase().email(),
   departments: optStr(2000), // onboarding only: "Computer Science:CSE, Mechanical:ME"
 });
 export type CollegeProfileInput = z.infer<typeof collegeProfileSchema>;
+
+/** Onboarding asks for the organization itself, with a phone number. Its HR or placement contact is asked for after approval. */
+export const companyOnboardingSchema = companyProfileSchema.omit({ hrContactName: true, hrContactDesignation: true, hrContactEmail: true, hrContactPhone: true }).extend({ phone: phoneRequired });
+export type CompanyOnboardingInput = z.infer<typeof companyOnboardingSchema>;
+export const collegeOnboardingSchema = collegeProfileSchema.omit({ placementOfficer: true, placementEmail: true, placementPhone: true }).extend({ phone: phoneRequired });
+export type CollegeOnboardingInput = z.infer<typeof collegeOnboardingSchema>;
+
+/** The first thing asked for once an organization is approved: who Logixa talks to there. */
+export const hrContactSchema = companyProfileSchema.pick({ hrContactName: true, hrContactDesignation: true, hrContactEmail: true, hrContactPhone: true });
+export type HrContactInput = z.infer<typeof hrContactSchema>;
+export const placementContactSchema = collegeProfileSchema.pick({ placementOfficer: true, placementEmail: true }).extend({ placementPhone: phoneRequired });
+export type PlacementContactInput = z.infer<typeof placementContactSchema>;
 
 export const inviteMemberSchema = z.object({
   email: z.string().trim().toLowerCase().email(),

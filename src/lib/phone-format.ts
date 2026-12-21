@@ -32,6 +32,19 @@ export function normalizePhone(raw: string) {
   return p;
 }
 
+/**
+ * The message for a rejected office number, or null when it is accepted. A company or college may give a
+ * landline with its area code (044 2257 8000) or a toll-free number, as well as a mobile.
+ */
+export function officePhoneError(raw: string): string | null {
+  const message = "Enter a valid phone number, with the area code for a landline";
+  if (!/^\+?[\d\s\-().]+$/.test(raw.trim())) return message;
+  const p = raw.replace(/[\s\-().]/g, "");
+  const indian = p.startsWith("+") ? (p.startsWith("+91") ? p.slice(3).replace(/^0/, "") : null) : p.replace(/^(0|91(?=\d{10}$))/, "");
+  if (indian === null) return phoneError(p) ? message : null;
+  return (/^[1-9]\d{9}$/.test(indian) || /^1[89]00\d{6,7}$/.test(indian)) && !isFakePhoneNumber(indian) ? null : message;
+}
+
 /** The message for a rejected mobile number, or null when it is accepted. */
 export function phoneError(raw: string): string | null {
   try {

@@ -248,12 +248,12 @@ export async function profileCompletion(studentId: string) {
 
 // ───────── Resumes ─────────
 
-export async function addUploadedResume(actor: Actor | null, file: { key: string; contentType: string; size: number; name: string }, name?: string) {
+export async function addUploadedResume(actor: Actor | null, file: { key: string; contentType: string; size: number; name: string }, name?: string, ats?: Pick<Prisma.ResumeUncheckedCreateInput, "atsScore" | "atsVersion" | "atsCheckedAt"> | null) {
   const { studentId } = requireStudent(actor);
   return db.$transaction(async (tx) => {
     const hasDefault = await tx.resume.count({ where: { studentId, isDefault: true } });
     return tx.resume.create({
-      data: { studentId, name: (name?.trim() || file.name).slice(0, 100), fileKey: file.key, mimeType: file.contentType, size: file.size, isDefault: !hasDefault },
+      data: { studentId, name: (name?.trim() || file.name).slice(0, 100), fileKey: file.key, mimeType: file.contentType, size: file.size, isDefault: !hasDefault, ...ats },
     });
   });
 }

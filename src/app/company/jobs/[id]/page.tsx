@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
-import { getSetting } from "@/lib/services/settings";
+import { jobApprovalRequired } from "@/lib/services/org-approval";
 import { PageHeader, StatusBadge, DL, KpiCard } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ export default async function CompanyJob({ params }: { params: Promise<{ id: str
   const actor = await requirePortal("COMPANY");
   const job = await db.job.findFirst({ where: { id: (await params).id, orgId: actor!.org!.id }, include: { questions: { orderBy: { sortOrder: "asc" } }, allowedColleges: { include: { college: { select: { name: true } } } }, drive: { select: { title: true } }, createdBy: { select: { name: true } } } });
   if (!job) notFound();
-  const [stages, approvalRequired, stageSettings] = await Promise.all([db.application.groupBy({ by: ["stage"], where: { jobId: job.id }, _count: true }), getSetting("requireJobApproval"), getStageSettings(job.orgId)]);
+  const [stages, approvalRequired, stageSettings] = await Promise.all([db.application.groupBy({ by: ["stage"], where: { jobId: job.id }, _count: true }), jobApprovalRequired(job.orgId), getStageSettings(job.orgId)]);
   const total = stages.reduce((s, x) => s + x._count, 0);
   const editable = !["CLOSED", "ARCHIVED"].includes(job.status);
   return (

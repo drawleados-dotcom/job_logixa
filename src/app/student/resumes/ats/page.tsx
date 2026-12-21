@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { AppError } from "@/lib/errors";
 import { getJobForStudent } from "@/lib/services/jobs";
-import { atsJobInput, atsJobText, scoreResume } from "@/lib/services/resume-ats";
+import { atsJobInput, atsJobText, rescoreOutdated, scoreResume } from "@/lib/services/resume-ats";
 import type { JobInput } from "@/lib/ats/analyze";
 import { aiResumeToolsOn } from "@/lib/services/ai";
 import { getSetting } from "@/lib/services/settings";
@@ -18,7 +18,7 @@ export default async function AtsPage({ searchParams }: { searchParams: Promise<
   const params = await searchParams;
   // Career Readiness switched off (AI Control Center): no ATS check, and so no AI review, which works from its report.
   if (!(await getSetting("aiReadiness"))) return <PageHeader title="ATS resume check" description="Resume scoring is switched off on this platform." back={{ href: "/student/resumes", label: "Resumes" }} />;
-  const resumes = await db.resume.findMany({ where: { studentId: actor.studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] });
+  const resumes = await rescoreOutdated(await db.resume.findMany({ where: { studentId: actor.studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] }));
   const resume = resumes.find((r) => r.id === params.resumeId) ?? resumes[0];
   if (!resume) return <PageHeader title="ATS resume check" description="Upload a PDF or DOCX resume first." back={{ href: "/student/resumes", label: "Resumes" }} />;
   let job: JobInput | undefined, jobId: string | undefined, jobText = "";

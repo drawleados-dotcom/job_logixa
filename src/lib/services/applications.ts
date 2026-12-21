@@ -5,7 +5,7 @@ import { activity } from "../audit";
 import { notify, orgMemberIds } from "../notify";
 import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
-import { ACTIVE_STAGES, STUDENT_STAGE_LABEL, STUDENT_STEP_LABEL, toStudentStage } from "../constants";
+import { STUDENT_STAGE_LABEL, STUDENT_STEP_LABEL, toStudentStage } from "../constants";
 import { getStageSettings } from "./pipeline";
 import { checkMove, resolveTarget, stageName } from "../pipeline";
 import { ATTACH_REQUIRED, fillPlaceholders, messageConfigFor, stageMessageFields } from "../stage-messages";
@@ -67,10 +67,6 @@ export async function applyToJob(actor: Actor | null, input: ApplyInput) {
   await assertPolicyAllowsApplication(student, job);
 
   for (const q of job.questions) if (q.required && !v.answers[q.id]?.trim()) throw new AppError(`Please answer: "${q.question}"`);
-
-  const maxActive = await getSetting("maxActiveApplicationsPerStudent");
-  const active = await db.application.count({ where: { studentId, stage: { in: ACTIVE_STAGES } } });
-  if (active >= maxActive) throw new AppError(`You can have at most ${maxActive} active applications`);
 
   let app;
   try {

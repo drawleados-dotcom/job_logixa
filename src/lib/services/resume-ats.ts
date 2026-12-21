@@ -2,6 +2,7 @@ import type { Job, Resume } from "@prisma/client";
 import { db } from "@/lib/db";
 import { storage } from "@/lib/storage";
 import type { JobInput } from "@/lib/ats/analyze";
+import { ATS_VERSION } from "@/lib/ats/score";
 import type { AtsReport } from "@/lib/ats/types";
 import { readSkills, uniqueSkills } from "@/lib/ats/resume-skills";
 import { AppError } from "@/lib/errors";
@@ -28,13 +29,49 @@ export function atsJobText(job: Pick<Job, "title" | "description" | "responsibil
   return [job.title, job.description, job.responsibilities, job.eligibility, job.skills.join(", ")].filter(Boolean).join("\n\n");
 }
 
-/** Reads a resume file and scores it, against a job when one is given. Keeps the job-free score on the resume. */
-export async function scoreResume(resume: Pick<Resume, "id" | "name" | "fileKey" | "mimeType" | "atsScore">, job?: JobInput | null): Promise<AtsReport> {
+type ResumeFile = Pick<Resume, "id" | "name" | "fileKey" | "mimeType" | "source">;
+async function readReport(resume: ResumeFile, job?: JobInput | null) {
   const [{ extractResume }, { analyzeResume }] = await Promise.all([import("@/lib/ats/extract"), import("@/lib/ats/analyze")]);
   const extracted = await extractResume(await storage().get(resume.fileKey), resume.mimeType);
-  const report = analyzeResume(extracted, { id: resume.id, name: resume.name }, job);
-  if (resume.atsScore !== report.baseScore) await db.resume.update({ where: { id: resume.id }, data: { atsScore: report.baseScore, atsCheckedAt: new Date(report.checkedAt) } });
+  return analyzeResume(extracted, { id: resume.id, name: resume.name, built: resume.source === "BUILDER" }, job);
+}
+/** What a report leaves on the resume: its job-free score, or none when the file isn't a resume. */
+const kept = (r: AtsReport) => ({ atsScore: r.notResume ? null : r.baseScore, atsVersion: ATS_VERSION, atsCheckedAt: new Date(r.checkedAt) });
+
+/** Reads a resume file and scores it, against a job when one is given. Keeps the job-free score on the resume. */
+export async function scoreResume(resume: ResumeFile & Pick<Resume, "atsScore" | "atsVersion">, job?: JobInput | null): Promise<AtsReport> {
+  const report = await readReport(resume, job), data = kept(report);
+  if (resume.atsScore !== data.atsScore || resume.atsVersion !== data.atsVersion) await db.resume.update({ where: { id: resume.id }, data });
   return report;
+}
+
+/**
+ * Checks a file a student has just uploaded, before it is added to their resumes. Refuses one that isn't a
+ * resume or can't be read, and returns the score to keep with it otherwise.
+ */
+export async function checkUploadedResume(file: { key: string; contentType: string; name: string }) {
+  let report: AtsReport;
+  try {
+    report = await readReport({ id: "", name: file.name, fileKey: file.key, mimeType: file.contentType, source: "UPLOAD" });
+  } catch (e) {
+    if (e instanceof AppError) throw e; // damaged, or has a password: the message says which
+    // Our reader failed, which says nothing about the file: let it in without a score.
+    console.error("[ats] uploaded resume could not be checked", e);
+    return null;
+  }
+  if (report.notResume) throw new AppError(report.notResume);
+  return kept(report);
+}
+
+/** Scores kept from before the scoring last changed, worked out again so that lists show today's. */
+export async function rescoreOutdated<T extends ResumeFile & Pick<Resume, "atsScore" | "atsVersion">>(resumes: T[]): Promise<T[]> {
+  return Promise.all(resumes.map(async (r) => {
+    if (r.atsScore === null || r.atsVersion === ATS_VERSION) return r;
+    try {
+      const { atsScore, atsVersion } = kept(await scoreResume(r));
+      return { ...r, atsScore, atsVersion };
+    } catch { return r; } // the file can't be read any more: the ATS page says so
+  }));
 }
 
 const SKILLS_SELECT = { id: true, name: true, fileKey: true, mimeType: true, skills: true, skillsReadAt: true, skillsReadBy: true } as const;

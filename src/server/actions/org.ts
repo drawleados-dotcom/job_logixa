@@ -4,14 +4,14 @@ import { run } from "@/lib/action";
 import { getActor } from "@/lib/auth/current";
 import { saveUpload } from "@/lib/storage";
 import * as org from "@/lib/services/org";
-import type { CollegeProfileInput, CompanyProfileInput } from "@/lib/validation/org";
+import type { CollegeOnboardingInput, CollegeProfileInput, CompanyOnboardingInput, CompanyProfileInput, HrContactInput, PlacementContactInput } from "@/lib/validation/org";
 
 const base = async () => {
   const a = await getActor();
   return a?.org?.type === "COLLEGE" ? "/college" : "/company";
 };
 
-export async function saveCompanyProfileAction(values: CompanyProfileInput, onboarding = false) {
+export async function saveCompanyProfileAction(values: CompanyProfileInput | CompanyOnboardingInput, onboarding = false) {
   return run(async () => {
     await org.updateCompanyProfile(await getActor(), values, { completeOnboarding: onboarding });
     revalidatePath("/company", "layout");
@@ -19,12 +19,21 @@ export async function saveCompanyProfileAction(values: CompanyProfileInput, onbo
   }, onboarding ? "Welcome to Logixa!" : "Company profile saved");
 }
 
-export async function saveCollegeProfileAction(values: CollegeProfileInput, onboarding = false) {
+export async function saveCollegeProfileAction(values: CollegeProfileInput | CollegeOnboardingInput, onboarding = false) {
   return run(async () => {
     await org.updateCollegeProfile(await getActor(), values, { completeOnboarding: onboarding });
     revalidatePath("/college", "layout");
     return { redirectTo: onboarding ? "/college" : null };
   }, onboarding ? "Welcome to Logixa!" : "Institution profile saved");
+}
+
+/** The HR contact or placement officer, from the popup shown after approval. */
+export async function saveContactAction(values: HrContactInput | PlacementContactInput) {
+  return run(async () => {
+    await org.saveContact(await getActor(), values);
+    revalidatePath(await base(), "layout");
+    return true;
+  }, "Contact saved");
 }
 
 export async function uploadOrgLogoAction(fd: FormData) {

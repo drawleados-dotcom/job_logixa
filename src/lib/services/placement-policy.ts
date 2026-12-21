@@ -11,7 +11,6 @@ import { formatMoney } from "../utils";
 /**
  * College placement policies (requirement 7.2): each college sets rules for its *own verified*
  * students — application restrictions, a multiple-offer policy and drive eligibility thresholds.
- * Platform-level rules (e.g. max active applications in System settings) still apply on top.
  */
 
 /** Pay periods in a year (40-hour weeks for hourly pay). */

@@ -24,6 +24,9 @@ export async function orgStatusAction(orgId: string, status: OrgStatus, reason?:
   const r = await run(async () => { const done = await admin.setOrgStatus(await getActor(), orgId, status, reason, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return done; }, `Organization ${status.toLowerCase()}`);
   return r.ok && r.data === "first" ? { ...r, message: "First approval saved. Another admin has to approve it too." } : r;
 }
+export async function jobApprovalAction(orgId: string, required: boolean) {
+  return run(async () => { await admin.setJobApproval(await getActor(), orgId, required === true, (await requestMeta()).ip); revalidatePath("/admin", "layout"); revalidatePath("/company", "layout"); return true; }, required ? "New jobs from this employer now need approval" : "This employer can now post jobs without approval");
+}
 /** Emails a new-password link and signs the user out everywhere. */
 export async function resetAccessAction(userId: string) {
   return run(async () => { await admin.resetUserAccess(await getActor(), userId, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, "Signed out everywhere, and a new-password link was emailed");
