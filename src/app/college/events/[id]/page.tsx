@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
 import { PageHeader, StatusBadge, KpiCard } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,7 @@ import { formatDateTime, humanize, pct } from "@/lib/utils";
 import { Trash2 } from "lucide-react";
 
 export default async function CollegeEvent({ params }: { params: Promise<{ id: string }> }) {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const e = await db.event.findFirst({
     where: { id: (await params).id, orgId: actor!.org!.id },
     include: { speakers: true, companies: { include: { company: { select: { name: true } } } }, materials: true, registrations: { include: { student: { include: { user: { select: { name: true, email: true } }, department: { select: { code: true } } } } }, orderBy: { createdAt: "asc" } } },

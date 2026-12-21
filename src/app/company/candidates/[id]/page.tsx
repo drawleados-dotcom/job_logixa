@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { RECRUITER_ROLES } from "@/lib/auth/guards";
 import { getCandidate } from "@/lib/services/applications";
 import { NotFoundError } from "@/lib/errors";
@@ -38,7 +38,7 @@ const TABS = ["profile", "resume", "application", "history", "timeline", "comms"
 
 export default async function CandidatePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   let data;
   try { data = await getCandidate(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { app, timeline, communications, otherApps, documents, templates, eligibility } = data;

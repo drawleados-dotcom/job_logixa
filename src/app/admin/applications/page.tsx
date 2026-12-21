@@ -1,5 +1,5 @@
 import { BadgeCheck, CalendarClock, ClipboardList, ListChecks } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { applicationOverview } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
 import { toListIfFiltered } from "@/lib/list-redirect";
@@ -8,7 +8,7 @@ import { plural } from "@/lib/utils";
 const LIST = "/admin/applications/all";
 export default async function ApplicationsAndOffers({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await toListIfFiltered(searchParams, LIST);
-  const a = await applicationOverview(await getActor());
+  const a = await applicationOverview(await requirePortal("SUPER_ADMIN"));
   return (
     <AdminSection
       title="Applications & Offers" description="Follow candidates from application to offer across students, employers and colleges."

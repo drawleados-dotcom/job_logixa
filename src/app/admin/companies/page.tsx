@@ -1,5 +1,5 @@
 import { BadgeCheck, Building2, Clock, Flag } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { orgOverview } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
 import { toListIfFiltered } from "@/lib/list-redirect";
@@ -9,7 +9,7 @@ import { orgRow } from "../organizations/org-row";
 const LIST = "/admin/companies/all";
 export default async function EmployerManagement({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await toListIfFiltered(searchParams, LIST);
-  const c = await orgOverview(await getActor(), "COMPANY");
+  const c = await orgOverview(await requirePortal("SUPER_ADMIN"), "COMPANY");
   return (
     <AdminSection
       title="Employer Management" description="Verify employers, look into flagged ones and manage their recruiters."

@@ -1,4 +1,5 @@
 import { Check, Minus } from "lucide-react";
+import { requirePortal } from "@/lib/auth/current";
 import { ACTIONS, MATRIX, PRINCIPAL_LABEL, SCOPE_NOTE, type Principal, type Scope } from "@/lib/permissions";
 import { PageHeader } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +8,8 @@ const PRINCIPALS = Object.keys(PRINCIPAL_LABEL) as Principal[];
 const SCOPE_SHORT: Record<Scope, string> = { own: "Own", org: "Org", oversight: "Oversight", override: "Override" };
 
 /** Rendered from lib/permissions.ts — the same role groups the server-side guards enforce. */
-export default function PermissionsPage() {
+export default async function PermissionsPage() {
+  await requirePortal("SUPER_ADMIN");
   return (
     <>
       <PageHeader title="Roles & permissions" back={{ href: "/admin/security", label: "Security & Audit" }} description="Who can view, create, edit, approve, export and delete what. This matrix is generated from the same definitions the server enforces on every request; data is always scoped to the user's own organization or records." />

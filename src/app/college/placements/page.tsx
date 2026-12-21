@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BadgeCheck, CalendarClock, Trophy } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { collegeOptions } from "@/lib/services/college";
 import { collegeUpcomingInterviews, listCollegePlacements } from "@/lib/services/placements";
 import { PLACEMENT_ROLES } from "@/lib/permissions";
@@ -14,7 +14,7 @@ import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 /** Offer, joining and interview tracking for the college's students; placement verification (WF-09). */
 export default async function CollegePlacements({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const [rows, interviews, opts] = await Promise.all([listCollegePlacements(actor, sp), collegeUpcomingInterviews(actor), collegeOptions(actor!.org!.id)]);
   const canVerify = PLACEMENT_ROLES.includes(actor!.memberRole!);
   const joined = rows.filter((r) => r.stage === "HIRED");

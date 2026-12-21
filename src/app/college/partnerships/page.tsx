@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
 import { PageHeader } from "@/components/app/page";
 import { PARTNERSHIP_STAGES } from "@/lib/constants";
 import { PartnershipBoard, PartnershipDialog } from "./board";
 
 export default async function Partnerships() {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const [items, companies] = await Promise.all([
     db.partnership.findMany({ where: { collegeId: actor!.org!.id }, orderBy: { updatedAt: "desc" } }),
     db.organization.findMany({ where: { type: "COMPANY", status: "VERIFIED" }, select: { id: true, name: true, industry: true }, orderBy: { name: "asc" } }),

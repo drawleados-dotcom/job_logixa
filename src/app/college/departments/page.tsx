@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, EmptyState, StatusBadge } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
@@ -11,7 +11,7 @@ import { School, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 export default async function Departments() {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const orgId = actor!.org!.id;
   const [depts, years, stats] = await Promise.all([
     db.department.findMany({ where: { orgId }, include: { courses: true }, orderBy: { name: "asc" } }),

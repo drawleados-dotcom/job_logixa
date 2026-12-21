@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, MessageSquare } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { getStudentApplication } from "@/lib/services/applications";
 import { NotFoundError } from "@/lib/errors";
 import { PageHeader, StatusBadge, StudentStageBadge, DL } from "@/components/app/page";
@@ -15,7 +15,7 @@ const PROGRESS_STAGES = STUDENT_STAGES.filter((stage) => !["SAVED", "REJECTED", 
 
 export default async function ApplicationDetail({ params }: { params: Promise<{ id: string }> }) {
   let data;
-  try { data = await getStudentApplication(await getActor(), (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
+  try { data = await getStudentApplication(await requirePortal("STUDENT"), (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { app, studentStage } = data;
   const currentProgressIndex = PROGRESS_STAGES.indexOf(studentStage as StudentStage);
   const canWithdraw = !["HIRED", "WITHDRAWN", "REJECTED"].includes(app.stage);

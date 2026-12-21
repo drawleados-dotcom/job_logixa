@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { JobStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, StatusBadge, EmptyState, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { Briefcase, CalendarClock, FilePen, Pencil, Plus, Users } from "lucide-r
 const PAGE = 20;
 export default async function CompanyJobs({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const page = pageParam(sp.page);
   const orgId = actor!.org!.id;
   const now = new Date();

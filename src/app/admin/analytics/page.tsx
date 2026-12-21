@@ -1,5 +1,5 @@
 import { BadgeCheck, Briefcase, ClipboardList, Users } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { analyticsReport } from "@/lib/services/admin-analytics";
 import { parseRange } from "@/lib/services/analytics";
 import { AdminSection } from "@/components/app/admin-section";
@@ -9,7 +9,7 @@ import { plural } from "@/lib/utils";
 const LIST = "/admin/analytics/report";
 export default async function PlatformAnalyticsOverview({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await toListIfFiltered(searchParams, LIST);
-  const a = await analyticsReport(await getActor(), parseRange({}, 30), {});
+  const a = await analyticsReport(await requirePortal("SUPER_ADMIN"), parseRange({}, 30), {});
   const hint = "Last 30 days";
   return (
     <AdminSection

@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { profileCompletion } from "@/lib/services/student";
 import { getJobPreferences } from "@/lib/services/jobs";
 import { MIN_SKILLS, MIN_PROJECTS, type StrengthSectionId } from "@/lib/profile-strength";
@@ -98,7 +98,7 @@ const Verified = ({ ok, fix }: { ok: boolean; fix: string }) =>
 const AddLink = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className="font-medium text-brand-teal hover:underline">{children}</Link>;
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string; setup?: string }> }) {
-  const actor = (await getActor())!;
+  const actor = await requirePortal("STUDENT");
   const { tab, setup } = await searchParams;
   if (tab) redirect(`/student/profile#${TAB_SECTION[tab] ?? "top"}`);
   const studentId = actor.studentId!;

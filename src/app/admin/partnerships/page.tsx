@@ -1,3 +1,4 @@
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import { formatDate, humanize } from "@/lib/utils";
 import { PARTNERSHIP_STAGES } from "@/lib/constants";
 
 export default async function AdminPartnerships() {
+  await requirePortal("SUPER_ADMIN");
   const [items, by] = await Promise.all([
     db.partnership.findMany({ orderBy: { updatedAt: "desc" }, take: 300, include: { college: { select: { name: true } } } }),
     db.partnership.groupBy({ by: ["stage"], _count: true }),

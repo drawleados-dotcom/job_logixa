@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { getDriveForCollege } from "@/lib/services/drives";
 import { NotFoundError } from "@/lib/errors";
 import { PageHeader, StatusBadge, DL, KpiCard } from "@/components/app/page";
@@ -17,7 +17,7 @@ import { InviteCompanyForm, ScheduleForm } from "./forms";
 import { Trash2 } from "lucide-react";
 
 export default async function CollegeDrive({ params }: { params: Promise<{ id: string }> }) {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   let data;
   try { data = await getDriveForCollege(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { drive, eligibleCount } = data;

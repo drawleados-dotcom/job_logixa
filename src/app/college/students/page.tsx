@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { listCollegeStudents, collegeOptions, STUDENTS_PAGE_SIZE } from "@/lib/services/college";
 import { PageHeader, StatusBadge, EmptyState, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import { GraduationCap, Download } from "lucide-react";
 
 export default async function CollegeStudents({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const [res, opts] = await Promise.all([listCollegeStudents(actor, { ...sp, page: pageParam(sp.page) }), collegeOptions(actor!.org!.id)]);
   return (
     <>

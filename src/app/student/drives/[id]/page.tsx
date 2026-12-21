@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { getDriveForStudent } from "@/lib/services/drives";
 import { NotFoundError } from "@/lib/errors";
 import { PageHeader, StatusBadge, StudentStageBadge, DL } from "@/components/app/page";
@@ -13,7 +13,7 @@ import { formatDate, formatDateTime, formatSalaryRange } from "@/lib/utils";
 
 export default async function StudentDrive({ params }: { params: Promise<{ id: string }> }) {
   let data;
-  try { data = await getDriveForStudent(await getActor(), (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
+  try { data = await getDriveForStudent(await requirePortal("STUDENT"), (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { drive, registered, eligibility } = data;
   const open = ["PUBLISHED", "ONGOING"].includes(drive.status) && (!drive.registrationDeadline || drive.registrationDeadline >= new Date());
   return (

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, StatusBadge, EmptyState, FilterBar, FilterSelect } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +19,7 @@ import type { Prisma } from "@prisma/client";
 
 export default async function CompanyInterviews({ searchParams }: { searchParams: Promise<{ when?: string; mine?: string; day?: string; month?: string }> }) {
   const sp = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const orgId = actor!.org!.id;
   const now = new Date();
   const canRecruit = (RECRUITER_ROLES as string[]).includes(actor!.memberRole!);

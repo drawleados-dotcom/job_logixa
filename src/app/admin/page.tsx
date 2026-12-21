@@ -1,11 +1,11 @@
 import { Briefcase, Building2, GraduationCap, School } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { commandCenter } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
 import { plural } from "@/lib/utils";
 
 export default async function CommandCenter() {
-  const actor = await getActor();
+  const actor = await requirePortal("SUPER_ADMIN");
   const c = await commandCenter(actor);
   const isSuper = actor?.role === "SUPER_ADMIN";
   return (

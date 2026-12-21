@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarClock, ClipboardCheck, FileSearch, Handshake, Lightbulb, MessageSquare, Settings, type LucideIcon } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { bottleneckReport } from "@/lib/services/bottlenecks";
 import { MIN_SAMPLE, SEVERITY_TONE, type BottleneckKind } from "@/lib/bottlenecks";
 import { PageHeader } from "@/components/app/page";
@@ -18,7 +18,7 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 /** Hiring Bottleneck Detector: who is past the Recruitment SLA at each step, and what to do about it. */
 export default async function BottlenecksPage() {
-  const { bottlenecks, screeningLoad, availability, canAct } = await bottleneckReport(await getActor());
+  const { bottlenecks, screeningLoad, availability, canAct } = await bottleneckReport(await requirePortal("COMPANY"));
   const slot = (start: Date, end: Date) => {
     const f = (o: Intl.DateTimeFormatOptions, d: Date) => new Intl.DateTimeFormat("en-IN", { timeZone: availability.timeZone, ...o }).format(d);
     return `${f({ weekday: "short", day: "numeric", month: "short" }, start)}, ${f({ hour: "numeric", minute: "2-digit" }, start)} – ${f({ hour: "numeric", minute: "2-digit" }, end)}`;

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
 import { PageHeader, StatusBadge, EmptyState, DL } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { Trophy, Download } from "lucide-react";
 import { OfferResponse, AskQuestion } from "./respond";
 
 export default async function StudentOffers() {
-  const actor = await getActor();
+  const actor = await requirePortal("STUDENT");
   const offers = await db.offer.findMany({
     where: { application: { studentId: actor!.studentId! }, status: { not: "DRAFT" } },
     include: { application: { select: { stage: true, job: { select: { title: true, employmentType: true, org: { select: { name: true } } } } } }, events: { where: { type: { in: ["CLARIFICATION_REQUESTED", "CLARIFICATION_RESPONDED", "UPDATED", "SENT", "JOINED"] } }, orderBy: { createdAt: "asc" } } },

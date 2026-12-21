@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Bookmark } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { listSavedJobs, SAVED_JOBS_PAGE_SIZE } from "@/lib/services/saved-jobs";
 import { PageHeader, Pagination, EmptyState } from "@/components/app/page";
 import { Avatar } from "@/components/ui/misc";
@@ -10,7 +10,7 @@ import { RemoveSavedJob } from "./remove-button";
 
 export default async function SavedJobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { total, page, items } = await listSavedJobs(await getActor(), { page: Number(sp.page) || 1 });
+  const { total, page, items } = await listSavedJobs(await requirePortal("STUDENT"), { page: Number(sp.page) || 1 });
   return (
     <>
       <PageHeader title="Saved jobs" description={total ? `${total} saved job${total === 1 ? "" : "s"}, most recently saved first` : "Jobs you bookmark show up here."} />

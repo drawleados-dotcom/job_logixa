@@ -7,7 +7,7 @@ import { ActionButton } from "@/components/app/action-button";
 import { userStatusAction } from "@/server/actions/admin";
 import { AcademicOverride } from "../override";
 import { DeleteStudentButton } from "@/components/app/delete-student";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { duplicateStudentsWhere, flaggedStudentsWhere } from "@/lib/services/admin-overview";
 import { graduationYearOptions } from "@/lib/services/settings";
 import { ResetAccessButton } from "@/components/app/reset-access";
@@ -42,7 +42,7 @@ export default async function AdminStudents({ searchParams }: { searchParams: Pr
     ...(sp.skill?.trim() ? { skills: { hasSome: skillSpellings(sp.skill) } } : {}),
   };
   const [rows, total] = await Promise.all([db.studentProfile.findMany({ where, skip: (page - 1) * PAGE, take: PAGE, orderBy: sp.view === "duplicates" ? { phone: "asc" } : { createdAt: "desc" }, include: { user: true, college: { select: { name: true } }, _count: { select: { applications: true } } } }), db.studentProfile.count({ where })]);
-  const isSuper = (await getActor())?.role === "SUPER_ADMIN";
+  const isSuper = (await requirePortal("SUPER_ADMIN")).role === "SUPER_ADMIN";
   return (
     <>
       <PageHeader title={view?.title ?? "All students"} back={{ href: "/admin/students", label: "Student Management" }} description={`${plural(total, "student account")}${view ? `. ${view.hint}` : ""}`} />

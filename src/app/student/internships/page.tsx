@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Briefcase, CalendarDays, CircleCheck, CircleX, Download, Layers, Search, Undo2 } from "lucide-react";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
 import { JOB_PAGE_SIZE, searchJobs } from "@/lib/services/jobs";
 import type { Actor } from "@/lib/auth/actor";
@@ -51,7 +51,7 @@ async function findInternships(sp: Record<string, string | undefined>, actor: Ac
 }
 
 export default async function StudentInternships({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const actor = await getActor();
+  const actor = await requirePortal("STUDENT");
   const sp = await searchParams;
   const [items, find] = await Promise.all([
     db.internshipPlacement.findMany({

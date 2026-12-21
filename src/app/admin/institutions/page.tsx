@@ -1,5 +1,6 @@
 import type { InstitutionKind, InstitutionReview, Prisma } from "@prisma/client";
 import { School } from "lucide-react";
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam, EmptyState } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -15,6 +16,7 @@ const STATUS_LABEL: Record<InstitutionReview, string> = { PENDING: "Pending", AP
  * approve them (they join the lists), replace them with a listed name, or reject them.
  */
 export default async function InstitutionNames({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await requirePortal("SUPER_ADMIN");
   const sp = await searchParams;
   const page = pageParam(sp.page);
   const status = (sp.status && Object.hasOwn(STATUS_LABEL, sp.status) ? sp.status : sp.status === "all" ? undefined : "PENDING") as InstitutionReview | undefined;

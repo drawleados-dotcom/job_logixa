@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ import Link from "next/link";
 import { RequestReschedule } from "./request-reschedule";
 
 export default async function StudentInterviews() {
-  const actor = await getActor();
+  const actor = await requirePortal("STUDENT");
   const now = new Date();
   const interviews = await db.interview.findMany({
     where: { application: { studentId: actor!.studentId! } },

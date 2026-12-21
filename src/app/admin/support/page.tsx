@@ -1,12 +1,12 @@
 import { CheckCircle2, LifeBuoy, TimerOff, TriangleAlert } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { supportOverview } from "@/lib/services/admin-overview";
 import { AdminSection, type Row } from "@/components/app/admin-section";
 import { plural } from "@/lib/utils";
 
 const LIST = "/admin/tickets";
 export default async function SupportAndDisputes() {
-  const s = await supportOverview(await getActor());
+  const s = await supportOverview(await requirePortal("SUPER_ADMIN"));
   const queue = (title: string, category: string, action: string, what: string): Row => ({ title, note: s.category(category) ? `${plural(s.category(category), "open ticket")} · ${what}` : `No open tickets · ${what}`, href: `${LIST}?category=${category}`, action });
   return (
     <AdminSection

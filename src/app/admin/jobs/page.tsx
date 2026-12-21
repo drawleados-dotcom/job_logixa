@@ -1,5 +1,5 @@
 import { Briefcase, Clock, Layers, Megaphone } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { jobOverview } from "@/lib/services/admin-overview";
 import { AdminSection, type Row } from "@/components/app/admin-section";
 import { toListIfFiltered } from "@/lib/list-redirect";
@@ -8,7 +8,7 @@ import { formatDate, plural } from "@/lib/utils";
 const LIST = "/admin/jobs/all";
 export default async function JobsAndDrives({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await toListIfFiltered(searchParams, LIST);
-  const j = await jobOverview(await getActor());
+  const j = await jobOverview(await requirePortal("SUPER_ADMIN"));
   const job = (x: NonNullable<typeof j.newestJob>, action: string, note?: string): Row => ({ title: x.title, note: `${x.org.name} · ${note ?? plural(x._count.applications, "applicant")}`, href: `/admin/jobs/${x.id}`, action });
   const live = [j.newestJob, j.newestInternship].filter((x) => x !== null);
   return (

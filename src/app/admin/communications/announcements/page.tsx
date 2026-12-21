@@ -1,3 +1,4 @@
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader } from "@/components/app/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,7 @@ import { AUDIENCES } from "./audiences";
 import { PlatformAnnouncementForm } from "./form";
 
 export default async function PlatformAnnouncements() {
+  await requirePortal("SUPER_ADMIN");
   const announcements = await db.announcement.findMany({ where: { orgId: null }, orderBy: { createdAt: "desc" }, take: 50 });
   return (
     <>

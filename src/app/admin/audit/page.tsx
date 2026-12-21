@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { formatDateTime } from "@/lib/utils";
 
 const PAGE = 50;
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await requirePortal("SUPER_ADMIN");
   const sp = await searchParams;
   const page = pageParam(sp.page);
   const admins: Prisma.AuditLogWhereInput = { actor: { role: { in: ADMIN_ROLES } } };

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader } from "@/components/app/page";
 import { RecruitmentAnalytics } from "@/components/app/recruitment-analytics";
 import { MetricDefinitions } from "@/components/app/metric-definitions";
@@ -12,7 +12,7 @@ import { TREND_RANGES, toTrendRange } from "@/lib/periods";
 
 export default async function CompanyAnalytics({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const jobs = await db.job.findMany({ where: { orgId: actor!.org!.id }, select: { id: true, title: true }, orderBy: { createdAt: "desc" } });
   const jobId = jobs.some((j) => j.id === sp.jobId) ? sp.jobId : undefined;
   const company = jobId ? null : await companyActivity(actor);

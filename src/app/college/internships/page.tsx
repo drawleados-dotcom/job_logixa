@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { listInternshipOpportunities } from "@/lib/services/internships";
 import { PageHeader, EmptyState, StatusBadge } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { formatDate, formatMoney } from "@/lib/utils";
 import { Layers } from "lucide-react";
 
 export default async function CollegeInternships() {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const [opps, students] = await Promise.all([
     listInternshipOpportunities(actor),
     db.studentProfile.findMany({ where: { collegeId: actor!.org!.id, collegeLinkStatus: "VERIFIED" }, select: { id: true, user: { select: { name: true } }, rollNumber: true }, orderBy: { user: { name: "asc" } } }),
