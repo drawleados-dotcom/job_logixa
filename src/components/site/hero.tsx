@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { LucideIcon } from "lucide-react";
 import { Award, BriefcaseBusiness, Code, GraduationCap, Landmark, School } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/site-images";
-import { PARTNERS } from "@/lib/partners";
+import { PARTNERS, TOP_IT_COMPANIES, type Partner } from "@/lib/partners";
 import { displayItalic } from "./fonts";
 import type { LandingSections } from "@/lib/landing/schema";
 import { WRAP } from "./marketing";
@@ -75,28 +75,39 @@ function Floater({ f }: { f: (typeof FLOATERS)[number] }) {
   );
 }
 
-function PartnerStrip() {
-  if (!PARTNERS.length) return null;
-  // Repeat short lists so the strip always fills the screen while it scrolls.
-  const run = Array.from({ length: Math.max(1, Math.ceil(10 / PARTNERS.length)) }, () => PARTNERS).flat();
+/** One scrolling row, repeated so it always fills the screen. Hover pauses it. */
+function Marquee({ items }: { items: Partner[] }) {
+  const run = Array.from({ length: Math.max(1, Math.ceil(12 / items.length)) }, () => items).flat();
+  return (
+    <div aria-hidden="true" className="group relative mt-10 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
+      <ul className="flex w-max animate-marquee items-center gap-14 pr-14 group-hover:[animation-play-state:paused] md:gap-20 md:pr-20">
+        {[...run, ...run].map((p, i) => (
+          <li key={i} className="flex h-14 shrink-0 items-center">
+            {p.logo
+              ? <Image src={p.logo} alt="" width={180} height={56} className="h-10 w-auto object-contain opacity-70 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0 md:h-12" />
+              : <span className="whitespace-nowrap font-display text-2xl font-bold tracking-tight text-foreground/45 transition-colors duration-300 hover:text-foreground/80 md:text-[1.75rem]">{p.name}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Under the audience cards: partner logos once there are partners (lib/partners.ts); until then the leading
+ * Indian IT companies students prepare for, by name, with a note that they are not affiliated.
+ */
+function CompanyStrip() {
+  const partners = PARTNERS.length > 0;
+  const items = partners ? PARTNERS : TOP_IT_COMPANIES.map((name) => ({ name }));
   return (
     <div className="mt-20 md:mt-24">
-      <p className="text-center font-mono text-xs font-bold uppercase tracking-[0.28em] text-brand-teal">Our Partners</p>
-      <h2 id="partners-title" className="mx-auto mt-3 max-w-3xl text-balance text-center text-2xl font-medium tracking-tight text-foreground/85 md:text-[2rem] md:leading-tight">
-        Colleges and companies growing with <em className={displayItalic.className}>Talentsphere.</em>
-      </h2>
-      <p className="sr-only">{PARTNERS.map((p) => p.name).join(", ")}</p>
-      <div aria-hidden="true" className="group relative mt-10 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
-        <ul className="flex w-max animate-marquee items-center gap-16 pr-16 group-hover:[animation-play-state:paused]">
-          {[...run, ...run].map((p, i) => (
-            <li key={i} className="flex h-14 shrink-0 items-center">
-              {p.logo
-                ? <Image src={p.logo} alt="" width={180} height={56} className="h-10 w-auto object-contain opacity-70 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0 md:h-12" />
-                : <span className="whitespace-nowrap font-display text-2xl font-bold tracking-tight text-foreground/55">{p.name}</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
+      {partners
+        ? <h2 className="mx-auto max-w-3xl text-balance text-center text-2xl font-medium tracking-tight text-foreground/85 md:text-[2rem] md:leading-tight">Colleges and companies growing with <em className={displayItalic.className}>Talentsphere.</em></h2>
+        : <h2 className="mx-auto max-w-3xl text-balance text-center text-2xl font-medium tracking-tight text-foreground/85 md:text-[2rem] md:leading-tight">Build the skills <em className={displayItalic.className}>India’s top IT companies</em> hire for.</h2>}
+      <p className="sr-only">{items.map((p) => p.name).join(", ")}</p>
+      <Marquee items={items} />
+      {!partners && <p className="mt-8 text-balance text-center font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground md:text-xs">Company names belong to their owners<span className="hidden sm:inline"> · </span><br className="sm:hidden" /><span className="text-brand-teal">Not affiliated with Talentsphere</span></p>}
     </div>
   );
 }
@@ -108,7 +119,7 @@ export function Hero({ s, first }: { s: LandingSections["home"]; first: boolean 
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(50%_32%_at_12%_10%,rgba(59,108,240,0.14),transparent_70%),radial-gradient(45%_30%_at_90%_12%,rgba(2,150,130,0.14),transparent_70%),radial-gradient(40%_22%_at_50%_62%,rgba(236,72,153,0.08),transparent_70%)]" />
       <div aria-hidden="true" className="dot-grid absolute inset-x-0 top-0 -z-10 h-[720px] [mask-image:radial-gradient(60%_60%_at_50%_30%,black,transparent)]" />
 
-      <section className={`${WRAP} pb-16 pt-10 md:pb-24 md:pt-14`}>
+      <section className={`${WRAP} pb-14 pt-10 md:pb-16 md:pt-14`}>
         {/* Headline among floating people */}
         <div className="relative mx-auto max-w-[1120px] xl:pb-14 xl:pt-20">
           <div aria-hidden="true" className="hidden xl:block">
@@ -164,7 +175,7 @@ export function Hero({ s, first }: { s: LandingSections["home"]; first: boolean 
           ))}
         </div>
 
-        <PartnerStrip />
+        <CompanyStrip />
       </section>
     </div>
   );
