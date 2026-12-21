@@ -160,15 +160,18 @@ export function Hero({ s, hiring = 0, first }: { s: LandingSections["home"]; hir
                 {c.title}{c.highlight && <> <em className={`${displayItalic.className} whitespace-nowrap font-semibold ${c.accent}`}>{c.highlight}</em></>}
               </h2>
               {c.text && <p className={`mt-4 text-[15px] leading-relaxed ${c.body}`}>{c.text}</p>}
+              {/* Pushed to the bottom of the space above the panel, so the buttons line up across a row of cards */}
               {c.button && c.href && (
-                <Link href={c.href} className={`group mt-6 inline-flex h-12 w-fit items-center gap-3 rounded-full pl-6 pr-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${c.cta}`}>
-                  {c.button}
-                  <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-full transition-transform group-hover:rotate-45 ${c.ctaDot}`}><ArrowUpRight className="h-4 w-4" /></span>
-                </Link>
+                <div className="mt-auto pt-6">
+                  <Link href={c.href} className={`group inline-flex h-12 w-fit items-center gap-3 rounded-full pl-6 pr-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${c.cta}`}>
+                    {c.button}
+                    <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-full transition-transform group-hover:rotate-45 ${c.ctaDot}`}><ArrowUpRight className="h-4 w-4" /></span>
+                  </Link>
+                </div>
               )}
 
               {/* A glimpse of the product, bleeding off the bottom edge */}
-              <div aria-hidden="true" className="mt-auto pt-9">
+              <div aria-hidden="true" className={`pt-9 ${c.button && c.href ? "" : "mt-auto"}`}>
                 <div className={`rounded-t-2xl px-5 pb-3 pt-4 backdrop-blur ${c.panel}`}>
                   <p className={`font-mono text-[11px] font-bold uppercase tracking-[0.18em] ${c.label}`}>{c.panelTitle}</p>
                   <ul className="mt-2">
