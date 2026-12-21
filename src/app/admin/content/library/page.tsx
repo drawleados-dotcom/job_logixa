@@ -9,7 +9,7 @@ import { cn, humanize } from "@/lib/utils";
 import { ContentDialog } from "../forms";
 
 const KINDS = [
-  { kind: "BANNER", id: "banner", title: "Home page banner", hint: "The first published banner is shown above the hero on the home page." },
+  { kind: "BANNER", id: "banner", title: "Home page banner", hint: "The home page has no place for a banner at the moment, so these aren't shown." },
   { kind: "FAQ", id: "faqs", title: "Questions and answers", hint: "Not shown on the website at the moment." },
   { kind: "TESTIMONIAL", id: "testimonials", title: "Testimonials", hint: "Not shown on the website at the moment." },
 ] as const;

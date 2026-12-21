@@ -281,12 +281,12 @@ function Corporates({ s }: Props<"corporates">) {
 
 /**
  * The landing page: its visible sections in the order an admin put them (lib/landing/schema.ts). Their ids are
- * the website menu's links. `banner` is the published home page banner, shown in the hero.
+ * the website menu's links.
  */
-export function LandingPage({ content, banner }: { content: LandingContent; banner?: string }) {
+export function LandingPage({ content }: { content: LandingContent }) {
   const c = content.sections;
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
-    home: (first) => <Hero key="home" s={c.home} banner={banner} first={first} />,
+    home: (first) => <Hero key="home" s={c.home} first={first} />,
     who: () => <Who key="who" s={c.who} />,
     offer: () => <Offer key="offer" s={c.offer} />,
     how: () => <How key="how" s={c.how} />,
