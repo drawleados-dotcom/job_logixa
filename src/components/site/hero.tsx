@@ -9,12 +9,15 @@ import { WRAP } from "./marketing";
 
 type Photo = { src: string; alt: string };
 
-/** People floating around the headline (wide screens only), each with a small label. */
+/**
+ * People floating around the headline (wide screens only), each with a small label. Three sizes, large to small,
+ * each at a different height, so the eye moves from the biggest photo across the headline.
+ */
 const FLOATERS: { photo: Photo; focus: string; circle: string; size: string; spot: string; card: string; icon: LucideIcon; tone: string; t: string; delay: string }[] = [
-  { photo: SITE_IMAGES.heroStudent, focus: "object-[50%_0%]", circle: "from-rose-200 to-pink-300", size: "h-24 w-24", spot: "left-[7%] top-6", card: "left-[80%] top-3", icon: GraduationCap, tone: "text-violet-600", t: "Students", delay: "0s" },
-  { photo: SITE_IMAGES.heroGraduate, focus: "object-[72%_0%]", circle: "from-sky-300 to-blue-500", size: "h-24 w-24", spot: "left-[5%] bottom-4", card: "left-[74%] top-[62%]", icon: Award, tone: "text-blue-600", t: "Campus Placements", delay: "0.6s" },
-  { photo: SITE_IMAGES.sectorBusiness, focus: "object-[58%_0%]", circle: "from-amber-200 to-amber-400", size: "h-24 w-24", spot: "right-[7%] top-6", card: "right-[80%] top-3", icon: BriefcaseBusiness, tone: "text-emerald-600", t: "Recruiters", delay: "0.3s" },
-  { photo: SITE_IMAGES.sectorIt, focus: "object-[52%_0%]", circle: "from-rose-300 to-rose-500", size: "h-24 w-24", spot: "right-[5%] bottom-4", card: "right-[74%] top-[62%]", icon: School, tone: "text-teal-600", t: "Colleges", delay: "0.9s" },
+  { photo: SITE_IMAGES.heroStudent, focus: "object-[50%_0%]", circle: "from-rose-200 to-pink-300", size: "h-32 w-32", spot: "left-[7%] top-0", card: "left-[84%] top-3", icon: GraduationCap, tone: "text-violet-600", t: "Students", delay: "0s" },
+  { photo: SITE_IMAGES.sectorBusiness, focus: "object-[58%_0%]", circle: "from-amber-200 to-amber-400", size: "h-20 w-20", spot: "right-[10%] top-12", card: "left-[84%] top-1/2 -translate-y-1/2", icon: BriefcaseBusiness, tone: "text-emerald-600", t: "Recruiters", delay: "0.3s" },
+  { photo: SITE_IMAGES.heroGraduate, focus: "object-[72%_0%]", circle: "from-sky-300 to-blue-500", size: "h-14 w-14", spot: "left-[16%] bottom-10", card: "right-[84%] top-1/2 -translate-y-1/2", icon: Award, tone: "text-blue-600", t: "Campus Placements", delay: "0.6s" },
+  { photo: SITE_IMAGES.sectorIt, focus: "object-[52%_0%]", circle: "from-rose-300 to-rose-500", size: "h-24 w-24", spot: "right-[5%] bottom-0", card: "right-[80%] bottom-2", icon: School, tone: "text-teal-600", t: "Colleges", delay: "0.9s" },
 ];
 
 /**
@@ -62,7 +65,7 @@ function Floater({ f }: { f: (typeof FLOATERS)[number] }) {
     <div className={`absolute ${f.spot} animate-float`} style={{ animationDelay: f.delay }}>
       <div className={`relative ${f.size}`}>
         <div className={`h-full w-full overflow-hidden rounded-full bg-gradient-to-br shadow-[0_12px_24px_-14px_rgba(15,35,90,0.45)] ring-[3px] ring-white/80 ${f.circle}`}>
-          <Image src={f.photo.src} alt="" width={192} height={192} sizes="96px" className={`h-full w-full object-cover ${f.focus} pt-1`} />
+          <Image src={f.photo.src} alt="" width={256} height={256} sizes="128px" className={`h-full w-full object-cover ${f.focus} pt-1`} />
         </div>
         <span className={`absolute ${f.card} flex w-max items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[13px] font-semibold leading-none text-foreground shadow-[0_8px_18px_-12px_rgba(15,35,90,0.45)] ring-1 ring-black/[0.05]`}>
           <f.icon className={`h-4 w-4 ${f.tone}`} aria-hidden="true" />{f.t}
