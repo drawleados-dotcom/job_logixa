@@ -102,6 +102,15 @@ describe("Workflow A – company posts job → student applies → hire", () => 
     const after = await getStudentApplication(student, appId);
     expect(after.studentStage).toBe("INTERVIEW_COMPLETED");
     expect(after.app.interviews[0]!.feedback).toHaveLength(1);
+
+    // Editing changes the same scorecard, clears an emptied box and doesn't notify the candidate again.
+    const told = () => db.notification.count({ where: { userId: student.id, type: "interview.feedback" } });
+    expect(await told()).toBe(1);
+    await submitFeedback(company, iv.id, { score: 6, recommendation: "HOLD", strengths: "", comments: "Second look", sharedWithCandidate: true });
+    const cards = await db.interviewFeedback.findMany({ where: { interviewId: iv.id } });
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ score: 6, recommendation: "HOLD", strengths: null, comments: "Second look", sharedWithCandidate: true });
+    expect(await told()).toBe(1);
   });
 
   it("10. offer creation, acceptance and hiring", async () => {
