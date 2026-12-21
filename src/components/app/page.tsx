@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Inbox, RotateCcw } 
 import { Card } from "@/components/ui/card";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { NativeSelect } from "@/components/ui/input";
+import { QueryForm, ResetLink } from "./in-page";
 import { cn, humanize } from "@/lib/utils";
 import { STAGE_LABEL, STUDENT_STAGE_LABEL, type StudentStage } from "@/lib/constants";
 import type { ApplicationStage } from "@prisma/client";
@@ -121,17 +122,17 @@ export function Pagination({ page, pageSize, total, searchParams, basePath }: { 
   );
 }
 
-/** GET form that writes filters into the URL (server components read them). */
+/** Writes filters into the URL (server components read them) and updates the page in place. */
 export function FilterBar({ children, action, className }: { children: React.ReactNode; action?: string; className?: string }) {
   return (
     // Phones: two fields per row, buttons on their own row. From sm up: one wrapping row.
-    <form action={action} className={cn("panel mb-5 grid grid-cols-2 items-end gap-3 p-4 sm:flex sm:flex-wrap", className)}>
+    <QueryForm action={action} className={cn("panel mb-5 grid grid-cols-2 items-end gap-3 p-4 sm:flex sm:flex-wrap", className)}>
       {children}
       <div className="col-span-2 flex gap-2">
         <button type="submit" className="h-10 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">Apply</button>
-        <Link href={action ?? "?"} className="inline-flex h-10 items-center gap-1.5 rounded-full border bg-card px-4 text-sm hover:bg-muted"><RotateCcw className="h-3.5 w-3.5" />Reset</Link>
+        <ResetLink href={action ?? "?"} className="inline-flex h-10 items-center gap-1.5 rounded-full border bg-card px-4 text-sm hover:bg-muted"><RotateCcw className="h-3.5 w-3.5" />Reset</ResetLink>
       </div>
-    </form>
+    </QueryForm>
   );
 }
 

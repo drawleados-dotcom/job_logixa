@@ -63,7 +63,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
     return `/company/candidates${qs ? `?${qs}` : ""}`;
   };
   const view = (id: "list" | "board", label: string, Icon: typeof List) => (
-    <Link href={viewHref(id)} aria-current={board === (id === "board") ? "page" : undefined} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium", board === (id === "board") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><Icon aria-hidden="true" className="h-4 w-4" />{label}</Link>
+    <Link href={viewHref(id)} scroll={false} aria-current={board === (id === "board") ? "page" : undefined} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium", board === (id === "board") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><Icon aria-hidden="true" className="h-4 w-4" />{label}</Link>
   );
   // Picking a status leaves only its column on the board.
   const columns = used.filter((c) => !sp.stage || c.id === sp.stage).map((c) => ({ ...c, count: counts[c.id] ?? 0, href: tabHref(c.id) }));

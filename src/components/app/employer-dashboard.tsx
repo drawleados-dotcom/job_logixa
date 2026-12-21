@@ -53,7 +53,7 @@ export function StatTile({ label, value, icon: Icon, href, active }: { label: st
       <div className="mt-auto text-center font-display text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums">{typeof value === "number" ? value.toLocaleString("en-IN") : value}</div>
     </Card>
   );
-  return href ? <Link href={href} aria-current={active ? "true" : undefined} className="block h-full rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{tile}</Link> : tile;
+  return href ? <Link href={href} scroll={active === undefined} aria-current={active ? "true" : undefined} className="block h-full rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{tile}</Link> : tile;
 }
 
 /** The score and what it means; the indicators behind it open in the full report. */

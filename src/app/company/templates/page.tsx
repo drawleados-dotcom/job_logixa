@@ -36,7 +36,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
       {/* Phones: three separate boxes that always fit. From sm up: one navy pill bar. */}
       <nav aria-label="Templates" className="mb-6 grid grid-cols-3 gap-2 sm:flex sm:w-fit sm:max-w-full sm:items-center sm:gap-1 sm:overflow-x-auto sm:rounded-full sm:bg-primary sm:p-1">
         {TABS.map(({ value, label, short, icon: Icon }) => (
-          <Link key={value} href={`/company/templates?tab=${value}`} aria-current={tab === value ? "page" : undefined}
+          <Link key={value} href={`/company/templates?tab=${value}`} scroll={false} aria-current={tab === value ? "page" : undefined}
             className={cn(
               "flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 text-xs font-medium shadow-sm transition-colors sm:h-10 sm:shrink-0 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:text-sm sm:shadow-none",
               tab === value

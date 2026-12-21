@@ -12,7 +12,7 @@ export async function Colleges({ sp, canRecruit }: { sp: Record<string, string |
   const r = await discoverColleges(await getActor(), { q: sp.q, partner: sp.partner, page: pageParam(sp.page) });
   return (
     <>
-      <FilterBar action="/company/drives">
+      <FilterBar action="/company/drives?tab=colleges">
         <input type="hidden" name="tab" value="colleges" />
         <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="College, city or state" />
         <FilterSelect label="Show" name="partner" defaultValue={sp.partner} allLabel="All colleges" options={[{ value: "1", label: "Partner colleges" }]} />

@@ -1,3 +1,4 @@
+import { QueryForm } from "./in-page";
 import { getActor } from "@/lib/auth/current";
 import { recruitmentAnalytics, parseRange } from "@/lib/services/analytics";
 import { bottlenecks } from "@/lib/services/bottlenecks";
@@ -39,14 +40,14 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
   const from = format(range.from, "yyyy-MM-dd"), to = format(range.to, "yyyy-MM-dd");
   return (
     <>
-      <form action={basePath} className="mb-6 grid grid-cols-2 items-end gap-2 rounded-3xl border border-black/[0.05] bg-card p-3 sm:flex sm:flex-wrap">
+      <QueryForm action={basePath} className="mb-6 grid grid-cols-2 items-end gap-2 rounded-3xl border border-black/[0.05] bg-card p-3 sm:flex sm:flex-wrap">
         {extraFilters}
         <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">From<input type="date" name="from" defaultValue={from} className="h-9 w-full min-w-0 rounded-xl border px-2 text-sm text-foreground" /></label>
         <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">To<input type="date" name="to" defaultValue={to} className="h-9 w-full min-w-0 rounded-xl border px-2 text-sm text-foreground" /></label>
         <Button type="submit" className="col-span-2 sm:col-span-1">Apply</Button>
         <Button asChild variant="outline" className="sm:ml-auto"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}`}><Download /> CSV</a></Button>
         <Button asChild variant="outline"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}&format=xlsx`}><Download /> Excel</a></Button>
-      </form>
+      </QueryForm>
       <p className="mb-3 text-xs text-muted-foreground">Cohort: applications submitted between {from} and {to}.</p>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Total Applications" value={a.total} icon={Users} />

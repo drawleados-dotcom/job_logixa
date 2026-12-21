@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
@@ -38,7 +39,7 @@ export default async function ResumesPage({ searchParams }: { searchParams: Prom
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                {readiness && <Button asChild size="sm"><a href={`/student/resumes/ats?resumeId=${r.id}`}>{r.atsScore === null ? "Check ATS score" : "View ATS score"}</a></Button>}
+                {readiness && <Button asChild size="sm"><Link href={`/student/resumes/ats?resumeId=${r.id}`}>{r.atsScore === null ? "Check ATS score" : "View ATS score"}</Link></Button>}
                 <PreviewResumeButton resumeId={r.id} name={r.name} size="sm" variant="outline" />
                 <Button asChild size="sm" variant="outline"><a href={urls[i]}><Download /> Download</a></Button>
                 {!r.isDefault && <ActionButton size="sm" variant="outline" action={setDefaultResumeAction.bind(null, r.id)}><Star /> Make default</ActionButton>}

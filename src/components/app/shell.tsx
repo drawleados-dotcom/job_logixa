@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Bell, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, LogOut, Menu, Search, Settings, X } from "lucide-react";
 import * as D from "@radix-ui/react-dialog";
 import * as P from "@radix-ui/react-popover";
@@ -15,6 +15,7 @@ import { ACCOUNT_MENU, NAV, SEARCH_TARGET, type Portal } from "./nav";
 import { listNotificationsAction, logoutAction, markNotificationsReadAction } from "@/server/actions/common";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { CompletionRing } from "./completion-ring";
+import { PageContent, PageProgress, QueryForm, useDestination, useOpenInPage } from "./in-page";
 
 /** Round white buttons in the top bar (notifications). */
 const TOP_ICON = "relative h-12 w-12 rounded-full bg-card text-foreground shadow-sm ring-1 ring-black/[0.04] hover:bg-muted [&_svg]:size-[18px]";
@@ -34,7 +35,7 @@ type ShellUser = {
 
 /** The navigation item for the current page: only the most specific match (e.g. "Offer Templates", not also "Offers"). */
 function useActiveHref(portal: Portal) {
-  const pathname = usePathname();
+  const pathname = useDestination();
   const root = `/${portal}`;
   const matches = (href: string) => (href === root ? pathname === root : pathname === href || pathname.startsWith(href + "/"));
   return NAV[portal].flatMap((g) => g.items)
@@ -114,6 +115,7 @@ function Brand({ portal, collapsed, sub }: { portal: Portal; collapsed?: boolean
 /** `className` styles the bell button. */
 function Notifications({ initialUnread, className }: { initialUnread: number; className?: string }) {
   const router = useRouter();
+  const openPage = useOpenInPage();
   const [open, setOpen] = React.useState(false);
   const [data, setData] = React.useState<{ items: any[]; unread: number }>({ items: [], unread: initialUnread });
   const load = React.useCallback(async () => {
@@ -146,7 +148,7 @@ function Notifications({ initialUnread, className }: { initialUnread: number; cl
               <button
                 key={n.id}
                 className={cn("block w-full border-b px-5 py-3.5 text-left last:border-0 hover:bg-muted/60", !n.readAt && "bg-brand-teal/[0.04]")}
-                onClick={async () => { await markNotificationsReadAction([n.id]); setOpen(false); if (n.link) router.push(n.link); else load(); }}
+                onClick={async () => { await markNotificationsReadAction([n.id]); setOpen(false); if (n.link) openPage(n.link, { scroll: true }); else load(); }}
               >
                 <div className="flex items-start gap-2.5">
                   <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.readAt ? "bg-transparent" : "bg-brand-teal")} />
@@ -169,10 +171,10 @@ function HeaderSearch({ portal }: { portal: Portal }) {
   const search = SEARCH_TARGET[portal];
   if (!search) return null;
   return (
-    <form action={search.href} role="search" className="relative hidden sm:block">
+    <QueryForm action={search.href} role="search" className="relative hidden sm:block">
       <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
       <input name="q" aria-label={search.placeholder} placeholder={search.placeholder.replace("…", "")} className="h-12 w-56 rounded-full bg-card pl-11 pr-4 text-sm shadow-sm outline-none ring-1 ring-black/[0.04] transition-[width,box-shadow] placeholder:text-muted-foreground focus:w-72 focus:ring-2 focus:ring-ring/40 xl:w-64 xl:focus:w-80" />
-    </form>
+    </QueryForm>
   );
 }
 
@@ -247,6 +249,7 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
 
   return (
     <div className="flex min-h-screen">
+      <PageProgress />
       <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar px-3 py-4 text-sidebar-foreground transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : "w-[15rem]")}>
         <Brand portal={portal} collapsed={isCollapsed} sub={sub} />
         {/* Continues the header's bottom border under the logo (py-4 + h-16 = the header's h-20). */}
@@ -278,7 +281,7 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
           </div>
         </header>
         {banner && <div className="mx-auto w-full max-w-[1440px] space-y-2 px-4 pb-2 md:px-6">{banner}</div>}
-        <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 pt-3 md:px-6">{children}</main>
+        <PageContent>{children}</PageContent>
       </div>
     </div>
   );
