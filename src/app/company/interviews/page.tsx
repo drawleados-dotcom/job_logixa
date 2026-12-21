@@ -41,7 +41,7 @@ export default async function CompanyInterviews({ searchParams }: { searchParams
   const [found, inMonth, thisWeek, feedbackDue, completed, candidates, awaiting, stageSettings, members] = await Promise.all([
     db.interview.findMany({
       where: { ...inOrg, ...listWhere },
-      include: { application: { include: { job: { select: { title: true } }, student: { include: { user: { select: { name: true } } } } } }, panel: { include: { user: { select: { name: true } } } }, _count: { select: { feedback: true } } },
+      include: { application: { include: { job: { select: { title: true } }, student: { include: { user: { select: { name: true } } } } } }, panel: { include: { user: { select: { name: true } } } }, feedback: { where: { authorId: actor!.id }, select: { score: true, recommendation: true, strengths: true, weaknesses: true, comments: true, sharedWithCandidate: true } }, _count: { select: { feedback: true } } },
       orderBy: { scheduledAt: newestFirst ? "desc" : "asc" },
       take: 200,
     }),
