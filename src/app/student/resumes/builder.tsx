@@ -1,9 +1,10 @@
 "use client";
 import * as React from "react";
-import { Check, ChevronLeft, ChevronRight, Download, Maximize2, Pencil, Save } from "lucide-react";
+import Link from "next/link";
+import { Check, ChevronLeft, ChevronRight, Download, Lock, Maximize2, Pencil, Save } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { DEFAULT_RESUME_TEMPLATE, RESUME_KINDS, RESUME_TEMPLATES, templateFits, templatesFor, type ResumeKind, type ResumePreviews, type ResumeTemplateId } from "@/lib/resume-templates";
+import { DEFAULT_RESUME_TEMPLATE, RESUME_KINDS, type ResumeKind, type ResumePreviews, type StudentTemplate } from "@/lib/resume-templates";
 import { resumeDetailsSchema, type ResumeDetails } from "@/lib/validation/student";
 import { buildResumeAction, downloadResumeAction, previewResumeAction } from "@/server/actions/student";
 import { useActionForm, FCheckbox, FInput, FTextarea } from "@/components/app/form";
@@ -19,21 +20,23 @@ const FIELD_LABEL: Record<string, string> = { fullName: "full name", email: "ema
 /**
  * CV or resume, then that kind's templates beside the selected one, sized to fit the screen. Each kind has
  * its own templates; Classic is in both, and is picked again when the other kind doesn't have the template.
+ * A template of another plan can be looked at, but not downloaded or saved.
  * `header` places the Download button above the builder; without it the button sits with the others.
  */
-export function ResumeBuilder({ details: initialDetails, previews: initialPreviews, kind: initialKind, header, onSaved }: {
-  details: ResumeDetails; previews: ResumePreviews; kind: ResumeKind; header?: (download: React.ReactNode) => React.ReactNode; onSaved?: () => void;
+export function ResumeBuilder({ details: initialDetails, previews: initialPreviews, templates, kind: initialKind, header, onSaved }: {
+  details: ResumeDetails; previews: ResumePreviews; templates: StudentTemplate[]; kind: ResumeKind; header?: (download: React.ReactNode) => React.ReactNode; onSaved?: () => void;
 }) {
   const [details, setDetails] = React.useState(initialDetails);
   const [previews, setPreviews] = React.useState(initialPreviews);
   const [kindId, setKind] = React.useState(initialKind);
-  const [picked, setSelected] = React.useState<ResumeTemplateId>(DEFAULT_RESUME_TEMPLATE);
-  const selected = templateFits(picked, kindId) ? picked : DEFAULT_RESUME_TEMPLATE;
+  const [picked, setSelected] = React.useState<string>(DEFAULT_RESUME_TEMPLATE);
+  const offered = templates.filter((t) => t.kinds.includes(kindId));
+  const template = offered.find((t) => t.id === picked) ?? offered.find((t) => t.id === DEFAULT_RESUME_TEMPLATE) ?? offered[0]!;
+  const selected = template.id;
   const [dialog, setDialog] = React.useState<"edit" | "save" | "view" | null>(null);
   const [downloading, startDownload] = React.useTransition();
   const [pageIndex, setPage] = React.useState(0);
 
-  const template = RESUME_TEMPLATES.find((t) => t.id === selected)!;
   const kind = RESUME_KINDS.find((k) => k.id === kindId)!;
   const title = `${template.name} ${kind.name}`;
   const layout = previews[kindId][selected] ?? [[]];
@@ -61,7 +64,8 @@ export function ResumeBuilder({ details: initialDetails, previews: initialPrevie
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }));
 
-  const downloadButton = (size?: "sm") => <Button size={size} onClick={download} loading={downloading}>{!downloading && <Download />} Download</Button>;
+  const plansLink = template.locked && <Link href="/student/plans"><Lock /> Get this template</Link>;
+  const downloadButton = (size?: "sm") => plansLink ? <Button asChild size={size}>{plansLink}</Button> : <Button size={size} onClick={download} loading={downloading}>{!downloading && <Download />} Download</Button>;
 
   return (
     // One block, so the parts keep their own spacing inside a popup.
@@ -72,7 +76,7 @@ export function ResumeBuilder({ details: initialDetails, previews: initialPrevie
         {RESUME_KINDS.map((k) => {
           const active = k.id === kindId;
           return (
-            <button key={k.id} type="button" aria-pressed={active} onClick={() => { setKind(k.id); if (!templateFits(picked, k.id)) setSelected(DEFAULT_RESUME_TEMPLATE); setPage(0); }}
+            <button key={k.id} type="button" aria-pressed={active} onClick={() => { setKind(k.id); if (!template.kinds.includes(k.id)) setSelected(DEFAULT_RESUME_TEMPLATE); setPage(0); }}
               className={cn("panel p-3 text-left transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4", active && "ring-2 ring-primary")}>
               <span className="flex items-start justify-between gap-2 text-sm font-medium"><span>{k.name} <span className="font-normal text-muted-foreground">· {k.audience}</span></span>{active && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />}</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">{k.description}</span>
@@ -83,16 +87,16 @@ export function ResumeBuilder({ details: initialDetails, previews: initialPrevie
 
       <div className="grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-5">
         <section aria-label="Templates" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-1">
-          {templatesFor(kindId).map((t) => {
+          {offered.map((t) => {
             const active = t.id === selected;
             return (
               <button key={t.id} type="button" aria-pressed={active} onClick={() => { setSelected(t.id); setPage(0); }}
                 className={cn("panel flex items-center gap-2 p-2.5 text-left transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-3 sm:p-3", active && "ring-2 ring-primary")}>
                 <ResumeSheet layout={previews[kindId][t.id] ?? [[]]} className="block w-8 shrink-0 sm:w-11 rounded-sm shadow-sm ring-1 ring-black/10" />
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center justify-between gap-2 text-sm font-medium">{t.name}{active && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />}</span>
+                  <span className="flex items-center justify-between gap-2 text-sm font-medium"><span className="min-w-0 break-words">{t.name}</span>{t.locked ? <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : active && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />}</span>
                   <span className="mt-0.5 hidden text-xs text-muted-foreground sm:block">{t.description}</span>
-                  {t.photo
+                  {t.locked ? <Badge variant="warning" className="mt-1.5 whitespace-nowrap px-1.5 sm:px-2.5">{t.locked[0]} plan</Badge> : t.photo
                     ? <Badge variant="default" className="mt-1.5 whitespace-nowrap px-1.5 sm:px-2.5">With photo</Badge>
                     : <Badge variant="success" className="mt-1.5 whitespace-nowrap px-1.5 sm:px-2.5">ATS friendly</Badge>}
                 </span>
@@ -115,11 +119,12 @@ export function ResumeBuilder({ details: initialDetails, previews: initialPrevie
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => setDialog("edit")}><Pencil /> Edit details</Button>
-              <Button size="sm" variant="outline" onClick={() => whenComplete(() => setDialog("save"))}><Save /> Save to my resumes</Button>
+              {!template.locked && <Button size="sm" variant="outline" onClick={() => whenComplete(() => setDialog("save"))}><Save /> Save to my resumes</Button>}
               {!header && downloadButton("sm")}
             </div>
           </div>
-          {missing.length > 0 && <p className="mb-4 rounded-2xl bg-warning/[0.12] px-4 py-3 text-sm">Still needed before you can download: {missing.join(", ")}.</p>}
+          {template.locked && <p className="mb-4 rounded-2xl bg-warning/[0.12] px-4 py-3 text-sm">{template.name} comes with the {template.locked.join(" or ")} plan. <Link href="/student/plans" className="font-semibold text-primary hover:underline">See plans and prices</Link></p>}
+          {!template.locked && missing.length > 0 && <p className="mb-4 rounded-2xl bg-warning/[0.12] px-4 py-3 text-sm">Still needed before you can download: {missing.join(", ")}.</p>}
           {/* The whole page fits on the screen: its width follows from the height that is left. Click it for full size. */}
           <button type="button" aria-label="View full size" onClick={() => setDialog("view")}
             className="group relative mx-auto block w-full max-w-[max(15rem,calc((100dvh-25rem)*0.7067))] cursor-zoom-in rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -183,7 +188,7 @@ function EditDetails({ details, incomplete, onDone }: { details: ResumeDetails; 
 
 const saveSchema = z.object({ name: z.string().trim().min(2, "Enter a name").max(100), makeDefault: z.boolean() });
 
-function SaveResume({ details, template, kind, onDone }: { details: ResumeDetails; template: (typeof RESUME_TEMPLATES)[number]; kind: (typeof RESUME_KINDS)[number]; onDone: () => void }) {
+function SaveResume({ details, template, kind, onDone }: { details: ResumeDetails; template: StudentTemplate; kind: (typeof RESUME_KINDS)[number]; onDone: () => void }) {
   const { form, onSubmit, pending } = useActionForm(saveSchema, (v) => buildResumeAction({ ...details, ...v, template: template.id, kind: kind.id }), {
     defaultValues: { name: `${template.name} ${kind.name}`, makeDefault: false }, onSuccess: onDone,
   });

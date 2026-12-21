@@ -8,6 +8,7 @@ import { removeMemberAction, revokeInviteAction } from "@/server/actions/org";
 import { InviteForm, RoleSelect } from "./team-forms";
 import { COMPANY_ROLE_LABEL, ORG_ROLES_COLLEGE, ORG_ROLES_COMPANY } from "@/lib/constants";
 import { formatDate, humanize } from "@/lib/utils";
+import { subscriptionName } from "@/lib/plans";
 
 export async function TeamPage({ actor }: { actor: Actor }) {
   const orgId = actor.org!.id;
@@ -18,7 +19,7 @@ export async function TeamPage({ actor }: { actor: Actor }) {
   ]);
   return (
     <>
-      <PageHeader title="Team" description={`${members + invites} of ${sub?.seats ?? "∞"} seats used · ${sub?.plan.toLowerCase() ?? "free"} plan`} />
+      <PageHeader title="Team" description={`${members + invites} of ${sub?.seats ?? "∞"} seats used · ${subscriptionName(sub)} plan`} />
       <TeamContent actor={actor} />
     </>
   );

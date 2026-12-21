@@ -1,6 +1,8 @@
-import type { ModerationStatus, OrgStatus, SubscriptionPlan, SubscriptionStatus, TicketPriority, TicketStatus, UserStatus } from "@prisma/client";
+import type { BillingCycle, ModerationStatus, OrgStatus, SubscriptionPlan, SubscriptionStatus, TicketPriority, TicketStatus, UserStatus } from "@prisma/client";
 import { z } from "zod";
 import { db } from "../db";
+import { subscriptionName } from "../plans";
+import { boughtPlan, listPlans } from "./plans";
 import { AppError, NotFoundError } from "../errors";
 import { audit } from "../audit";
 import { notify, orgMemberIds } from "../notify";
@@ -304,15 +306,22 @@ export async function moderateJob(actor: Actor | null, jobId: string, status: Mo
   if (status !== "APPROVED") await notify({ userIds: await orgMemberIds(job.orgId, ["OWNER", "ADMIN", "HR_MANAGER", "RECRUITER"]), type: "job.moderation", title: `Job ${status === "REMOVED" ? "removed" : "flagged"}: ${job.title}`, body: note, link: `/company/jobs/${jobId}` });
 }
 
-export async function updateSubscription(actor: Actor | null, orgId: string, input: { plan: SubscriptionPlan; status: SubscriptionStatus; seats: number; renewsAt?: Date | null; notes?: string }) {
+/** An organization's plan, set by hand: one from the list (`planId`), or one of the older fixed plans kept as it is (`plan`). */
+export async function updateSubscription(actor: Actor | null, orgId: string, input: { planId?: string; cycle?: BillingCycle | null; plan?: SubscriptionPlan; status: SubscriptionStatus; seats: number; renewsAt?: Date | null; notes?: string }) {
   const admin = requireSuperAdmin(actor);
-  const v = z.object({
-    plan: z.enum(["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"]), status: z.enum(["TRIALING", "ACTIVE", "PAST_DUE", "CANCELLED"]),
+  const { planId, cycle, plan, ...v } = z.object({
+    planId: z.string().max(60).optional(), cycle: z.enum(["MONTHLY", "YEARLY"]).nullish(),
+    plan: z.enum(["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"]).optional(), status: z.enum(["TRIALING", "ACTIVE", "PAST_DUE", "CANCELLED"]),
     seats: z.coerce.number().int().min(1).max(10000), renewsAt: z.coerce.date().nullable().optional(), notes: z.string().max(1000).optional(),
   }).parse(input);
-  const before = await db.subscription.findUnique({ where: { orgId } });
-  await db.subscription.upsert({ where: { orgId }, update: v, create: { ...v, orgId } });
-  await audit({ actorId: admin.id, orgId, action: "subscription.updated", entityType: "Subscription", entityId: orgId, meta: { before: before ? { plan: before.plan, seats: before.seats, status: before.status } : null, after: { plan: v.plan, seats: v.seats, status: v.status } } });
+  const [org, before] = await Promise.all([db.organization.findUnique({ where: { id: orgId }, select: { type: true } }), db.subscription.findUnique({ where: { orgId } })]);
+  if (!org) throw new NotFoundError("Organization");
+  if (!planId && !plan) throw new AppError("Choose a plan");
+  const { free, ...bought } = planId ? boughtPlan(await listPlans(), org.type, planId, cycle, before) : { free: plan === "FREE", planId: null, planName: null, price: null, cycle: null };
+  const data = { ...v, ...bought, plan: free ? "FREE" as const : planId ? "CUSTOM" as const : plan! };
+  await db.subscription.upsert({ where: { orgId }, update: data, create: { ...data, orgId } });
+  const summary = (x: { plan: SubscriptionPlan; planName: string | null; seats: number; status: SubscriptionStatus }) => ({ plan: subscriptionName(x), seats: x.seats, status: x.status });
+  await audit({ actorId: admin.id, orgId, action: "subscription.updated", entityType: "Subscription", entityId: orgId, meta: { before: before ? summary(before) : null, after: summary(data) } });
 }
 
 export async function updateTicket(actor: Actor | null, ticketId: string, input: { status?: TicketStatus; priority?: TicketPriority }) {

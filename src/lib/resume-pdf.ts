@@ -6,8 +6,8 @@ import {
   type PDFFont, type PDFImage, type PDFPage,
 } from "pdf-lib";
 import {
-  RESUME_KIND_IDS, RESUME_PAGE, templatesFor,
-  type ResumeFontWeight, type ResumeKind, type ResumeLayout, type ResumeOp, type ResumePreviews, type ResumeTemplateId,
+  DEFAULT_TEMPLATE_ROWS, LAYOUT_COLORS, RESUME_KIND_IDS, RESUME_PAGE, contrast, layoutInfo, mixColor, textOn,
+  type ResumeFontWeight, type ResumeKind, type ResumeLayout, type ResumeOp, type ResumePreviews, type ResumeTemplateId, type TemplateColors,
 } from "./resume-templates";
 
 /**
@@ -70,6 +70,30 @@ const THEMES: Record<ResumeTemplateId, Theme> = {
   },
   portrait: { header: "photo-center", heading: "underline", accent: TEAL, tint: "#e8f4f1", photo: { bg: "#cfe8e2", fg: TEAL } },
 };
+
+/** A layout's theme in a template's own colours. Text on a band or side column turns white or dark, whichever can be read on it. */
+function themeIn(template: ResumeTemplateId, { color, bandColor }: TemplateColors): Theme {
+  const own = LAYOUT_COLORS[template];
+  const t: Theme = { ...THEMES[template] };
+  if (color && color !== own.color) {
+    t.accent = color;
+    if (t.name) t.name = color;
+    if (t.stripe) t.stripe = color;
+    if (t.tint) t.tint = mixColor(color, WHITE, 0.88);
+    if (t.photo && !t.sidebar) t.photo = { bg: mixColor(color, WHITE, 0.8), fg: color };
+  }
+  if (own.band && ((bandColor && bandColor !== own.band) || t.accent !== own.color)) {
+    const bg = bandColor ?? own.band, fg = textOn(bg);
+    if (t.band) t.band = bg;
+    if (t.sidebar) {
+      const accent = fg === WHITE ? WHITE : contrast(t.accent, bg) >= 4.5 ? t.accent : fg;
+      t.sidebar = { ...t.sidebar, bg, fg, muted: mixColor(bg, fg, 0.4), accent };
+      const circle = mixColor(bg, fg, 0.18);
+      t.photo = { bg: circle, fg: contrast(accent, circle) >= 4.5 ? accent : textOn(circle) };
+    }
+  }
+  return t;
+}
 
 type Fonts = Record<ResumeFontWeight, PDFFont>;
 const INTER = { regular: "Regular", medium: "Medium", semibold: "SemiBold", bold: "Bold" } as const;
@@ -425,13 +449,14 @@ class ResumeWriter {
     this.divider(1.25);
     this.y -= 2;
   }
-  /** A band across the page with the name, designation and contacts in white. */
+  /** A band across the page with the name, designation and contacts in white (dark, on a light band). */
   private bandHeader(d: ResumeData) {
+    const color = textOn(this.t.band ?? this.t.accent);
     this.y = RESUME_PAGE.height - 36;
-    this.text(d.fullName, { font: "bold", size: 26, gap: 6, color: WHITE });
-    if (d.headline) this.text(d.headline, { font: "medium", size: 13, gap: 8, color: WHITE });
+    this.text(d.fullName, { font: "bold", size: 26, gap: 6, color });
+    if (d.headline) this.text(d.headline, { font: "medium", size: 13, gap: 8, color });
     this.y -= 4;
-    this.inline(this.contacts(d), { color: WHITE, gap: 5 });
+    this.inline(this.contacts(d), { color, gap: 5 });
     // The band's height depends on how the text wraps, so it is added last, underneath the text.
     const bottom = this.y - 14;
     this.pages[0]!.unshift({ kind: "rect", x: 0, y: bottom, width: RESUME_PAGE.width, height: RESUME_PAGE.height - bottom, color: this.t.band ?? this.t.accent });
@@ -503,8 +528,8 @@ const SECTIONS: Record<SectionName, (w: ResumeWriter, d: ResumeData) => void> = 
  * Where every piece of text goes, page by page, for a template. With a side column, the main column comes
  * first (the name, then the sections), then the side column from the top of the first page.
  */
-export async function layoutResume(d: ResumeData, template: ResumeTemplateId = "classic", kind: ResumeKind = "resume"): Promise<ResumeLayout> {
-  const t = THEMES[template], sb = t.sidebar;
+export async function layoutResume(d: ResumeData, template: ResumeTemplateId = "classic", kind: ResumeKind = "resume", colors: TemplateColors = {}): Promise<ResumeLayout> {
+  const t = themeIn(template, colors), sb = t.sidebar;
   const w = new ResumeWriter(await measuringFonts(), t, d.photo?.url);
   const W = RESUME_PAGE.width, H = RESUME_PAGE.height;
   if (sb) {
@@ -530,8 +555,9 @@ export async function layoutResume(d: ResumeData, template: ResumeTemplateId = "
 }
 
 /** The same details laid out in each kind's templates. */
-export async function layoutAllTemplates(d: ResumeData): Promise<ResumePreviews> {
-  const byTemplate = async (kind: ResumeKind) => Object.fromEntries(await Promise.all(templatesFor(kind).map(async ({ id }) => [id, await layoutResume(d, id, kind)] as const)));
+export async function layoutAllTemplates(d: ResumeData, templates: readonly ({ id: string; layout: ResumeTemplateId } & TemplateColors)[] = DEFAULT_TEMPLATE_ROWS): Promise<ResumePreviews> {
+  const of = (kind: ResumeKind) => templates.filter((t) => layoutInfo(t.layout).kinds.includes(kind));
+  const byTemplate = async (kind: ResumeKind) => Object.fromEntries(await Promise.all(of(kind).map(async (t) => [t.id, await layoutResume(d, t.layout, kind, t)] as const)));
   return Object.fromEntries(await Promise.all(RESUME_KIND_IDS.map(async (kind) => [kind, await byTemplate(kind)] as const))) as ResumePreviews;
 }
 
@@ -565,8 +591,8 @@ function drawPhoto(page: PDFPage, image: PDFImage, { x, y, size }: Extract<Resum
   page.pushOperators(popGraphicsState());
 }
 
-export async function generateResumePdf(d: ResumeData, template: ResumeTemplateId = "classic", kind: ResumeKind = "resume") {
-  const layout = await layoutResume(d, template, kind);
+export async function generateResumePdf(d: ResumeData, template: ResumeTemplateId = "classic", kind: ResumeKind = "resume", colors: TemplateColors = {}) {
+  const layout = await layoutResume(d, template, kind, colors);
   const doc = await PDFDocument.create();
   const fonts = await embedFonts(doc);
   doc.setTitle(`${d.fullName} - ${kind === "cv" ? "CV" : "Resume"}`);
