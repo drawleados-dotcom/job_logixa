@@ -18,7 +18,7 @@ export default async function AdminSettings() {
       <PageHeader title="Platform settings" back={{ href: "/admin/settings", label: "System Settings" }} description="Platform rules, master data and integrations." />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card><CardHeader><CardTitle>Platform rules</CardTitle></CardHeader><CardContent><SystemSettingsForm values={s} readOnly={actor!.role !== "SUPER_ADMIN"} /></CardContent></Card>
-        <Card id="integrations" className="scroll-mt-24"><CardHeader><CardTitle>Integrations (from environment)</CardTitle></CardHeader><CardContent>
+        <Card id="integrations" className="h-fit scroll-mt-24"><CardHeader><CardTitle>Integrations (from environment)</CardTitle></CardHeader><CardContent>
           <dl className="divide-y text-sm">
             {integrationRows.map(([k, v]) => (
               <div key={k} className="flex items-start justify-between gap-4 py-3 first:pt-0">
