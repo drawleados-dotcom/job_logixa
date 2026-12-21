@@ -85,7 +85,7 @@ async function main() {
     admin: {
       email: process.env.SMOKE_ADMIN_EMAIL ?? "admin@logixa.dev",
       paths: ["/admin", "/admin/companies", `/admin/companies/${nimbus.id}`, "/admin/colleges", `/admin/colleges/${atu.id}`, "/admin/organizations?status=PENDING", "/admin/users", "/admin/students", "/admin/recruiters", "/admin/jobs", "/admin/applications", "/admin/internships", "/admin/partnerships", "/admin/subscriptions", "/admin/tickets", "/admin/analytics", "/admin/audit", "/admin/emails", "/admin/settings",
-        "/admin/approvals", "/admin/alerts", "/admin/ai", "/admin/ai/features", "/admin/billing", "/admin/communications", "/admin/communications/announcements", "/admin/communications/notices", "/admin/support", "/admin/security", "/admin/institutions",
+        "/admin/approvals", "/admin/alerts", "/admin/suggestions", "/admin/ai", "/admin/ai/features", "/admin/billing", "/admin/communications", "/admin/communications/announcements", "/admin/communications/notices", "/admin/support", "/admin/security", "/admin/institutions",
         "/admin/companies/all", "/admin/companies/all?view=flagged", "/admin/colleges/all?status=PENDING", "/admin/students/all", ...["verified", "awaiting", "flagged", "duplicates", "open"].map((v) => `/admin/students/all?view=${v}`), "/admin/students/all?q=priya&skill=react&batch=2026",
         "/admin/jobs/all", "/admin/jobs/all?view=expired", "/admin/jobs/all?view=quality", "/admin/drives", "/admin/drives?view=week", "/admin/drives?view=conflicts",
         "/admin/applications/all", "/admin/applications/all?view=delayed", "/admin/applications/all?view=mismatch", "/admin/offers", "/admin/offers?check=unverified",
@@ -93,7 +93,7 @@ async function main() {
         "/admin/analytics/students", `/admin/analytics/students?days=90&college=${atu.id}&batch=2026`, "/admin/analytics/employers", "/admin/analytics/colleges", "/admin/analytics/funnel", "/admin/analytics/report", `/admin/analytics/report?days=90&college=${atu.id}&batch=2026`, "/admin/content/landing", "/admin/content/library", "/admin/content/library?audience=STUDENT", "/site-preview", "/admin/settings/platform", "/admin/settings/account",
         "/admin/content", "/admin/messages", "/admin/reports", "/admin/permissions", "/admin/admins", ...(pendingJob ? [`/admin/jobs/${pendingJob.id}`] : []), "/admin/jobs/all?status=PENDING_APPROVAL"],
     },
-    platformAdmin: { email: "ops@logixa.dev", paths: ["/admin", "/admin/companies", "/admin/colleges", "/admin/jobs", "/admin/content", "/admin/messages", "/admin/reports", "/admin/permissions", "/admin/settings", "/admin/students", "/admin/applications", "/admin/approvals", "/admin/ai", "/admin/analytics", "/admin/communications", "/admin/support", "/admin/security", "/admin/content/landing", "/admin/alerts"] },
+    platformAdmin: { email: "ops@logixa.dev", paths: ["/admin", "/admin/companies", "/admin/colleges", "/admin/jobs", "/admin/content", "/admin/messages", "/admin/reports", "/admin/permissions", "/admin/settings", "/admin/students", "/admin/applications", "/admin/approvals", "/admin/ai", "/admin/analytics", "/admin/communications", "/admin/support", "/admin/security", "/admin/content/landing", "/admin/alerts", "/admin/suggestions"] },
   };
   // Redirects. Access control: Platform Admins are redirected away from Super-Admin-only pages;
   // students can't open other portals.

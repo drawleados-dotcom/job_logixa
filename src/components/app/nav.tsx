@@ -84,7 +84,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
   ],
   admin: [
     { items: [
-      { href: "/admin", label: "Command Center", icon: LayoutDashboard, also: ["/admin/alerts"] },
+      { href: "/admin", label: "Command Center", icon: LayoutDashboard, also: ["/admin/alerts", "/admin/suggestions"] },
       { href: "/admin/students", label: "Students", icon: GraduationCap, also: ["/admin/internships", "/admin/resume-templates"] },
       { href: "/admin/colleges", label: "Colleges", icon: School, also: ["/admin/institutions", "/admin/partnerships"] },
       { href: "/admin/companies", label: "Employers", icon: Building2, also: ["/admin/recruiters"] },

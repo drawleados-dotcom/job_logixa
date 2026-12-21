@@ -21,7 +21,7 @@ export default async function CommandCenter() {
         { title: "Pending Verifications", note: `${plural(c.pendingColleges, "college")} · ${plural(c.pendingEmployers, "employer")}`, href: "/admin/approvals", action: "Review" },
         { title: "Placement Operations", note: `${plural(c.drivesThisWeek, "drive")} this week`, href: "/admin/drives?view=week", action: "Monitor" },
         { title: "Platform Alerts", note: c.alerts ? `${plural(c.alerts, "alert")} to look at` : "Nothing needs attention", href: "/admin/alerts", action: "Investigate" },
-        { title: "Smart Suggestions", note: c.suggestions ? `${plural(c.suggestions, "suggestion")} to keep the platform tidy` : "No suggestions right now", href: "/admin/alerts#suggestions", action: "Explore" },
+        { title: "Smart Suggestions", note: c.suggestions ? `${plural(c.suggestions, "suggestion")} to keep the platform tidy` : "No suggestions right now", href: "/admin/suggestions", action: "Explore" },
       ]}
       insights={[
         { title: "Platform Health", note: c.alerts ? `Running, with ${plural(c.alerts, "alert")}` : "Running, with no alerts", href: "/admin/alerts" },

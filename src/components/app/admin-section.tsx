@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getActor } from "@/lib/auth/current";
 import { PRINCIPAL_LABEL } from "@/lib/permissions";
 import { KpiCard, PageHeader } from "./page";
@@ -62,12 +62,11 @@ function InsightLine({ title, note, href }: Insight) {
   return <Link href={href} className={`${tile} transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>{text}<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" /></Link>;
 }
 
-/** A titled list of rows on its own card (alerts, suggestions). */
-export function RowsCard({ title, description, rows, empty, id }: { title: string; description?: string; rows: Row[]; empty: string; id?: string }) {
+/** A page's list of rows on its own card (alerts, suggestions). The page header names it. */
+export function RowsCard({ rows, empty }: { rows: Row[]; empty: string }) {
   return (
-    <Card id={id} className="scroll-mt-24">
-      <CardHeader><CardTitle>{title}</CardTitle>{description && <CardDescription>{description}</CardDescription>}</CardHeader>
-      <CardContent><SectionRows rows={rows} empty={empty} /></CardContent>
+    <Card className="max-w-4xl">
+      <CardContent className="pt-6"><SectionRows rows={rows} empty={empty} /></CardContent>
     </Card>
   );
 }
