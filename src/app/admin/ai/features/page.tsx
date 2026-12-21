@@ -16,7 +16,7 @@ export default async function AiFeatures() {
           <Card key={f.id} id={f.id} className="scroll-mt-24">
             <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
               <div><CardTitle>{f.name}</CardTitle><CardDescription className="mt-1">{f.what}</CardDescription></div>
-              <FeatureBadges feature={f} overview={a} />
+              <FeatureBadges feature={f} overview={a} canSwitch={actor?.role === "SUPER_ADMIN"} />
             </CardHeader>
             <CardContent><FeatureDetails feature={f} overview={a} canSwitch={actor?.role === "SUPER_ADMIN"} /></CardContent>
           </Card>
