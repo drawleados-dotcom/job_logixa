@@ -1,5 +1,6 @@
 import { db } from "../db";
 import { branchesByDegree } from "../branches";
+import { AppError } from "../errors";
 
 /** Platform rules editable by a Super Admin (System settings). Defaults apply until changed. */
 export const SETTING_DEFAULTS = {
@@ -18,6 +19,12 @@ export const SETTING_DEFAULTS = {
   supportSlaHours: 48 as number,
   /** The features that send resume text to Anthropic's Claude, for students who agree (they also need ANTHROPIC_API_KEY). */
   aiResumeTools: true as boolean,
+  /** AI Control Center switches for the rule-based features. Off: Student–Job Matching ranks and scores nothing (students are held to the employer's rules only). */
+  aiMatching: true as boolean,
+  /** Off: no profile strength meter and no resume ATS score. */
+  aiReadiness: true as boolean,
+  /** Off: employers get no hiring bottleneck report, panel, insights or SLA reminders. */
+  aiBottlenecks: true as boolean,
   /** Wording of the notices the platform sends by itself (lib/notices.ts). */
   noticeJobTitle: "New role in {drive}" as string,
   noticeJobBody: '{company} posted "{job}". Apply from the drive page.' as string,
@@ -42,6 +49,11 @@ export type Settings = typeof SETTING_DEFAULTS;
 export async function getSetting<K extends SettingKey>(key: K): Promise<Settings[K]> {
   const row = await db.systemSetting.findUnique({ where: { key: key as string } });
   return (row?.value as Settings[K]) ?? SETTING_DEFAULTS[key];
+}
+
+/** Refuses an action of a rule-based feature a Super Admin switched off in the AI Control Center. */
+export async function requireFeatureOn(key: "aiMatching" | "aiReadiness" | "aiBottlenecks", name: string) {
+  if (!(await getSetting(key))) throw new AppError(`${name} is switched off on this platform`);
 }
 
 export async function getAllSettings(): Promise<Settings> {

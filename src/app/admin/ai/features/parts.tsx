@@ -17,16 +17,16 @@ export function FeatureBadges({ feature: f, overview: a }: { feature: Feature; o
   );
 }
 
-/** How the feature decides and what data it uses. The resume assistant also shows its use and its switch. */
+/** How the feature decides and what data it uses, and its on/off switch. The resume assistant also shows its use. */
 export function FeatureDetails({ feature: f, overview: a, canSwitch }: { feature: Feature; overview: Overview; canSwitch: boolean }) {
+  // The resume assistant's switch is its setting alone: without an API key it stays off whatever the switch says.
+  const value = f.id === "resume" ? a.toolsOn : f.on;
   return (
     <>
       <DL className="sm:grid-cols-1" items={[["How it decides", f.how], ["Data", f.data], ...(f.id === "resume" ? [["Use in the last 7 days", a.week ? `${plural(a.week, "request")}, ${a.failures} failed` : "None"] as [string, string]] : [])]} />
-      {f.id === "resume" && (
-        <div className="mt-5 border-t pt-4">
-          <SettingSwitch settingKey="aiResumeTools" value={a.toolsOn} label="Offer it to students" hint={a.configured ? "Off hides the AI review button for every student." : "No AI key is set on the server (ANTHROPIC_API_KEY), so students don't see it either way."} disabled={!canSwitch} />
-        </div>
-      )}
+      <div className="mt-5 border-t pt-4">
+        <SettingSwitch settingKey={f.setting} value={value} label={f.switchLabel} hint={f.offHint} disabled={!canSwitch} />
+      </div>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { getActor } from "@/lib/auth/current";
 import { recruitmentAnalytics, parseRange } from "@/lib/services/analytics";
 import { bottlenecks } from "@/lib/services/bottlenecks";
+import { getSetting } from "@/lib/services/settings";
 import { bottleneckInsights, performanceInsights, type Insight } from "@/lib/recruitment-insights";
 import { KpiCard } from "./page";
 import { StatTile } from "./employer-dashboard";
@@ -32,7 +33,9 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
   const range = parseRange(sp, 90);
   const actor = await getActor();
   const a = await recruitmentAnalytics(actor, { jobId, range });
-  const { list } = await bottlenecks(actor!.org!.id, new Date(), jobId);
+  // Hiring Bottleneck Detection switched off (AI Control Center): no bottleneck insights.
+  const bottlenecksOn = await getSetting("aiBottlenecks");
+  const list = bottlenecksOn ? (await bottlenecks(actor!.org!.id, new Date(), jobId)).list : null;
   const from = format(range.from, "yyyy-MM-dd"), to = format(range.to, "yyyy-MM-dd");
   return (
     <>
@@ -62,7 +65,7 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
         <Card><CardHeader><CardTitle>Hiring funnel</CardTitle></CardHeader><CardContent><FunnelViz data={a.funnelChart} /></CardContent></Card>
         <Card><CardHeader><CardTitle>Applications by week</CardTitle></CardHeader><CardContent><BarsChart data={a.byWeek.map((w) => ({ name: w.week, count: w.count }))} series={[{ key: "count", label: "Applications" }]} height={280} /></CardContent></Card>
         <Card><CardHeader><CardTitle>Performance insights</CardTitle><CardDescription>For the dates selected above.</CardDescription></CardHeader><CardContent><InsightList items={performanceInsights(a)} empty="Insights appear once there are at least 5 applications in this period." /></CardContent></Card>
-        <Card><CardHeader><CardTitle>Hiring bottleneck insights</CardTitle><CardDescription>Candidates past your recruitment SLAs today.</CardDescription></CardHeader><CardContent><InsightList items={bottleneckInsights(list)} empty="No candidate is past your recruitment SLAs." /></CardContent></Card>
+        {list && <Card><CardHeader><CardTitle>Hiring bottleneck insights</CardTitle><CardDescription>Candidates past your recruitment SLAs today.</CardDescription></CardHeader><CardContent><InsightList items={bottleneckInsights(list)} empty="No candidate is past your recruitment SLAs." /></CardContent></Card>}
         <Card><CardHeader><CardTitle>Candidate sources</CardTitle></CardHeader><CardContent><DonutChart data={a.sources} /></CardContent></Card>
         <Card><CardHeader><CardTitle>Current stage distribution</CardTitle></CardHeader><CardContent><BarsChart data={a.currentStages} series={[{ key: "value", label: "Candidates" }]} horizontal height={300} /></CardContent></Card>
       </div>

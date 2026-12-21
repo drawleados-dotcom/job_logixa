@@ -160,7 +160,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <SetupDialog steps={setupSteps} percent={completion.percent} auto={setup === "1"} />
 
       {/* ───── Full width, above the profile card and the tabs: profile strength, with the popup for what's missing ───── */}
-      <section aria-labelledby="strength" className="panel p-5 sm:p-6 xl:col-span-2">
+      {/* Gone while Career Readiness is switched off (AI Control Center). */}
+      {settings.aiReadiness && <section aria-labelledby="strength" className="panel p-5 sm:p-6 xl:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <div className="flex items-center gap-4">
             <StrengthRing percent={completion.percent} />
@@ -173,7 +174,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           {setupSteps.some((s) => !s.done) ? <SetupButton>Fill in what&apos;s missing</SetupButton>
             : completion.percent < 100 && <Button asChild size="sm"><Link href="/student/settings#mobile">Add your mobile number</Link></Button>}
         </div>
-      </section>
+      </section>}
 
       {/* ───── Left: identity, basic information ───── */}
       <aside className="space-y-3 xl:sticky xl:top-24 xl:self-start">

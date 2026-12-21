@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
 import { QuickActions } from "./quick-actions";
+import { getSetting } from "@/lib/services/settings";
 
 const ICON: Record<BottleneckKind, LucideIcon> = { screening: FileSearch, interview: CalendarClock, assessment: ClipboardCheck, approval: Handshake, communication: MessageSquare };
 const RATE = { success: "text-success", warning: "text-warning", destructive: "text-destructive", secondary: "text-muted-foreground" } as const;
@@ -18,7 +19,10 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 /** Hiring Bottleneck Detector: who is past the Recruitment SLA at each step, and what to do about it. */
 export default async function BottlenecksPage() {
-  const { bottlenecks, screeningLoad, availability, canAct } = await bottleneckReport(await requirePortal("COMPANY"));
+  const actor = await requirePortal("COMPANY");
+  // Switched off by the platform (AI Control Center).
+  if (!(await getSetting("aiBottlenecks"))) return <PageHeader title="Hiring bottlenecks" back={{ href: "/company", label: "Dashboard" }} description="Bottleneck detection is switched off on this platform." />;
+  const { bottlenecks, screeningLoad, availability, canAct } = await bottleneckReport(actor);
   const slot = (start: Date, end: Date) => {
     const f = (o: Intl.DateTimeFormatOptions, d: Date) => new Intl.DateTimeFormat("en-IN", { timeZone: availability.timeZone, ...o }).format(d);
     return `${f({ weekday: "short", day: "numeric", month: "short" }, start)}, ${f({ hour: "numeric", minute: "2-digit" }, start)} – ${f({ hour: "numeric", minute: "2-digit" }, end)}`;

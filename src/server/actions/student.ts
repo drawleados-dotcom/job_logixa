@@ -10,6 +10,7 @@ import * as student from "@/lib/services/student";
 import { getJobForStudent, toggleSaveJob } from "@/lib/services/jobs";
 import { recordAi } from "@/lib/services/ai";
 import { addAiResumeSkills, atsJobInput, scoreResume } from "@/lib/services/resume-ats";
+import { getSetting, requireFeatureOn } from "@/lib/services/settings";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
 import { confirmInterview, requestInterviewReschedule, respondToOffer } from "@/lib/services/hiring";
 import { registerForDrive, unregisterFromDrive } from "@/lib/services/drives";
@@ -59,7 +60,8 @@ export async function uploadResumeAction(fd: FormData) {
     // Score the resume straight away so the Resumes page shows its ATS score. A file that can't be read
     // is still saved; the student sees why on the ATS page.
     let score: number | null = null;
-    try { score = (await scoreResume(resume)).baseScore; } catch { /* checked again on the ATS page */ }
+    // Not while Career Readiness is switched off (AI Control Center).
+    if (await getSetting("aiReadiness")) try { score = (await scoreResume(resume)).baseScore; } catch { /* checked again on the ATS page */ }
     rp("/student/resumes");
     return score;
   });
@@ -89,6 +91,7 @@ export async function downloadResumeAction(values: ResumeDownloadInput) {
 }
 /** The resume and, if given, the job (a posted job by id, or pasted text) for an ATS check. */
 async function atsTarget(resumeId: string, jobText: string, jobId?: string) {
+  await requireFeatureOn("aiReadiness", "Resume scoring");
   const actor = await getActor();
   if (!actor?.studentId) throw new AppError("Student account required", 403);
   const resume = await db.resume.findFirst({ where: { id: resumeId, studentId: actor.studentId } });

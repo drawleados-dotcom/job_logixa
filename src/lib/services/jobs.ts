@@ -233,11 +233,12 @@ const ELIGIBILITY_SELECT = {
  * employer's rules (checkEligibility), and the match rate is above MIN_MATCH. A student who hasn't
  * said which roles or skills they have is held to the employer's rules only. Jobs of a campus drive
  * use checkEligibility: there the college decides who takes part. `mismatch`: the role or the match rate
- * rules it out, not just one of the employer's rules.
+ * rules it out, not just one of the employer's rules. `matching`: the aiMatching setting.
  */
-export function jobEligibility(job: MatchJob & Parameters<typeof checkEligibility>[0], s: EligibilityStudent & JobPreferences) {
+export function jobEligibility(job: MatchJob & Parameters<typeof checkEligibility>[0], s: EligibilityStudent & JobPreferences, matching = true) {
   const rules = checkEligibility(job, s);
-  const match = hasPreferences(s) ? preferenceMatch(job, s) : null;
+  // Student–Job Matching switched off (AI Control Center): the employer's rules only, as for a student without preferences.
+  const match = matching && hasPreferences(s) ? preferenceMatch(job, s) : null;
   if (!match || (!s.preferredRoles.length && !s.skills.length)) return { ...rules, match, mismatch: false };
   const reasons = [...rules.reasons], brief = [...rules.brief];
   const part = (label: string) => match.parts.find((p) => p.label === label)?.percent;
@@ -278,8 +279,10 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   const { studentId } = requireStudent(actor);
   const f = jobSearchSchema.parse(raw);
   const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
-  const prefs = hasPreferences(student);
-  const basis = await recommendOn(studentId, student.skills);
+  // Student–Job Matching switched off: nothing is ranked or scored, so there is no Recommended for you either.
+  const matching = await getSetting("aiMatching");
+  const prefs = matching && hasPreferences(student);
+  const basis = matching ? await recommendOn(studentId, student.skills) : { from: null, resume: null, skills: [] as string[] };
   // Without skills or preferences there is nothing to rank on, so "recommended" is every job they meet the rules of.
   const view = f.view === "recommended" && !prefs && !basis.from ? "all" : f.view ?? "all";
   const mine = view === "applied" || view === "rejected" || view === "withdrawn";
@@ -299,7 +302,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   });
   const skip = (f.page - 1) * JOB_PAGE_SIZE;
   const shape = (jobs: Awaited<ReturnType<typeof find>>) => jobs.map((j) => {
-    const { match, mismatch, ...eligibility } = jobEligibility(j, student);
+    const { match, mismatch, ...eligibility } = jobEligibility(j, student, matching);
     return { ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility, application: j.applications.find((a) => !mine || listOf(a.stage) === view) ?? j.applications[0] ?? null, match, mismatch, skillsMatch: skillsMatch(j.skills, basis.skills) };
   });
 
@@ -312,15 +315,15 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     });
     const order = [...new Set(apps.map((a) => a.jobId))];
     const found = await db.job.findMany({ where: { AND: [{ id: { in: order } }, ...filters] }, select: ELIGIBILITY_SELECT });
-    const ids = new Set(found.filter((j) => !f.eligibleOnly || jobEligibility(j, student).eligible).map((j) => j.id));
+    const ids = new Set(found.filter((j) => !f.eligibleOnly || jobEligibility(j, student, matching).eligible).map((j) => j.id));
     return order.filter((id) => ids.has(id));
   };
   // The other lists leave out every job the student has applied to: those are in the three above.
   const openJobs = async () => {
     const where: Prisma.JobWhereInput = { AND: [marketplaceWhere(student), { applications: { none: { studentId } } }, ...filters] };
     return (await db.job.findMany({ where, select: ELIGIBILITY_SELECT, orderBy: { publishedAt: "desc" } }))
-      .map((r) => { const e = jobEligibility(r, student); const skills = skillsMatch(r.skills, basis.skills)?.percent ?? 0;
-        return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0, skills, recommended: e.eligible && (!basis.from || skills >= MIN_SKILLS_MATCH) }; });
+      .map((r) => { const e = jobEligibility(r, student, matching); const skills = skillsMatch(r.skills, basis.skills)?.percent ?? 0;
+        return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0, skills, recommended: matching && e.eligible && (!basis.from || skills >= MIN_SKILLS_MATCH) }; });
   };
   const [scored, applied, rejected, withdrawn] = await Promise.all([openJobs(), applicationJobs("applied"), applicationJobs("rejected"), applicationJobs("withdrawn")]);
   const eligibleCount = scored.filter((r) => r.eligible).length;
@@ -335,7 +338,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     const pageIds = ids.slice(skip, skip + JOB_PAGE_SIZE);
     const jobs = await find({ where: { id: { in: pageIds } }, orderBy: [], skip: 0, take: JOB_PAGE_SIZE });
     jobs.sort((a, b) => pageIds.indexOf(a.id) - pageIds.indexOf(b.id));
-    return { total: ids.length, counts, basis, page: f.page, filters: f, view, hasPreferences: prefs, sort: f.sort, items: shape(jobs) };
+    return { total: ids.length, counts, basis, matching, page: f.page, filters: f, view, hasPreferences: prefs, sort: f.sort, items: shape(jobs) };
   }
 
   // Eligible jobs lists every job the student can apply to; Recommended for you, the ones of those that
@@ -358,7 +361,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     const second = rest > 0 && others.length ? await findJobPage({ id: { in: others } }, f.sort, Math.max(0, skip - eligible.length), rest, find) : [];
     page = [...first, ...second];
   }
-  return { total, counts, basis, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
+  return { total, counts, basis, matching, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
 }
 
 /** My Profile → Job preferences: saved preferences, suggestions taken from open jobs, and how many jobs match. */
@@ -367,7 +370,8 @@ export async function getJobPreferences(actor: Actor | null) {
   const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
   const all = await db.job.findMany({ where: marketplaceWhere(student), select: ELIGIBILITY_SELECT, orderBy: { publishedAt: "desc" } });
   const open = all.slice(0, 300);
-  const matching = hasPreferences(student) ? all.filter((j) => jobEligibility(j, student).eligible).length : null;
+  const matchingOn = await getSetting("aiMatching");
+  const matching = hasPreferences(student) ? all.filter((j) => jobEligibility(j, student, matchingOn).eligible).length : null;
   const top = (values: string[], n = 8) => {
     const counts = new Map<string, { name: string; n: number }>();
     for (const v of values.map((x) => x.trim()).filter(Boolean)) {
@@ -403,7 +407,8 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
     },
   });
   if (!job) throw new NotFoundError("Job");
-  return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student), student };
+  const matching = await getSetting("aiMatching");
+  return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student, matching), student, matching };
 }
 
 export async function toggleSaveJob(actor: Actor | null, jobId: string) {

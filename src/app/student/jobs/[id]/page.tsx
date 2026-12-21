@@ -23,6 +23,7 @@ import { atsJobInput, scoreResume } from "@/lib/services/resume-ats";
 import { scoreLabel, skillsMatch } from "@/lib/ats/score";
 import { SkillsMatchView } from "@/components/app/skills-match";
 import { FitCard } from "./fit-card";
+import { getSetting } from "@/lib/services/settings";
 
 const WORK_MODE: Record<string, string> = { ONSITE: "In office", REMOTE: "Remote", HYBRID: "Hybrid" };
 const PANEL = "space-y-6 rounded-2xl bg-card/80 p-5 text-sm ring-1 ring-black/[0.04] sm:p-6";
@@ -33,20 +34,22 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   const actor = await requirePortal("STUDENT");
   let data;
   try { data = await getJobForStudent(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
-  const { job, eligibility, student } = data;
-  const [resumes, documents, logo, banner, applied] = await Promise.all([
+  const { job, eligibility, student, matching } = data;
+  const [resumes, documents, logo, banner, applied, readiness] = await Promise.all([
     db.resume.findMany({ where: { studentId: actor!.studentId! }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, isDefault: true } }),
     db.studentDocument.findMany({ where: { studentId: actor!.studentId! }, orderBy: { createdAt: "desc" }, select: { id: true, kind: true, name: true } }),
     assetUrl(job.org.logoKey),
     assetUrl(job.org.bannerKey),
     db.application.count({ where: { jobId: job.id, stage: { not: "WITHDRAWN" } } }),
+    getSetting("aiReadiness"),
   ]);
   const last = job.applications[0];
   const active = last && !["WITHDRAWN", "REJECTED"].includes(last.stage);
   const closed = job.deadline && job.deadline < new Date();
-  const match = hasPreferences(student) ? preferenceMatch(job, student) : null;
-  // ATS score of the student's default resume for this job, based on the job's required skills.
-  const defaultResume = resumes[0] ? await db.resume.findUnique({ where: { id: resumes[0].id } }) : null;
+  const match = matching && hasPreferences(student) ? preferenceMatch(job, student) : null;
+  // ATS score of the student's default resume for this job, based on the job's required skills. None while
+  // Career Readiness is switched off (AI Control Center).
+  const defaultResume = readiness && resumes[0] ? await db.resume.findUnique({ where: { id: resumes[0].id } }) : null;
   const ats = defaultResume ? await scoreResume(defaultResume, atsJobInput(job)).catch(() => null) : null;
   const atsSkills = ats ? skillsMatch(ats) : null;
 
@@ -97,13 +100,14 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t pt-5">
               {active
                 ? <Button asChild variant="secondary"><Link href={`/student/applications/${last!.id}`}>View application <StudentStageBadge stage={toStudentStage(last!.stage, false)} className="ml-1" /></Link></Button>
-                : <ApplyDialog job={{ id: job.id, title: job.title, questions: job.questions.map((q) => ({ id: q.id, question: q.question, required: q.required })), requiredDocuments: job.requiredDocuments }} resumes={resumes} documents={documents} disabled={!eligibility.eligible || !!closed} defaultOpen={apply === "1"} />}
+                : <ApplyDialog job={{ id: job.id, title: job.title, questions: job.questions.map((q) => ({ id: q.id, question: q.question, required: q.required })), requiredDocuments: job.requiredDocuments }} resumes={resumes} documents={documents} disabled={!eligibility.eligible || !!closed} defaultOpen={apply === "1"} atsCheck={readiness} />}
               {!job.driveId && <SaveJobButton jobId={job.id} saved={job.savedBy.length > 0} />}
               <Button asChild variant="outline"><Link href="/student/jobs">All jobs</Link></Button>
             </div>
           </section>
 
-          <FitCard job={job} student={student} match={match} mismatch={eligibility.mismatch} />
+          {/* Student–Job Matching switched off (AI Control Center): no match rate to show. */}
+          {matching && <FitCard job={job} student={student} match={match} mismatch={eligibility.mismatch} />}
 
           <section className="panel bg-gradient-to-br from-brand-blue/[0.11] via-brand-blue/[0.03] to-transparent p-4 sm:p-5">
             <div className="px-1 pb-4"><p className="text-xs font-medium text-brand-blue">Role brief</p><h2 className="mt-0.5 text-xl font-semibold">Description</h2></div>
@@ -148,7 +152,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             </div>
           </section>
 
-          <section className="panel p-5">
+          {readiness && <section className="panel p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="flex items-center gap-2 font-semibold"><FileSearch aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-teal" />Resume ATS score</h2>
@@ -160,7 +164,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
               : !defaultResume ? <p className="mt-3 text-sm text-muted-foreground">Add a resume to see how well it matches this job. You also need one to apply.</p>
               : !ats && <p className="mt-3 text-sm text-muted-foreground">We couldn&apos;t read this resume. Open the full check to see why.</p>}
             <Link href={defaultResume ? `/student/resumes/ats?jobId=${job.id}&resumeId=${defaultResume.id}` : "/student/resumes"} className="mt-4 inline-block text-xs font-semibold text-brand-teal hover:underline">{defaultResume ? "See the full ATS report" : "Add a resume"}</Link>
-          </section>
+          </section>}
         </aside>
       </div>
     </div>

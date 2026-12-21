@@ -7,6 +7,7 @@ import { CLOSING_SOON_DAYS, studentDashboard } from "@/lib/services/analytics";
 import { assetUrl } from "@/lib/storage";
 import { completionMessage } from "@/lib/profile-strength";
 import { scoreLabel, scoreTone } from "@/lib/ats/score";
+import { getSetting } from "@/lib/services/settings";
 import { ROUND_LABEL, STUDENT_STAGE_LABEL } from "@/lib/constants";
 import { confirmInterviewAction } from "@/server/actions/student";
 import { PageHeader } from "@/components/app/page";
@@ -127,10 +128,12 @@ const LEVEL: Record<string, number> = { BEGINNER: 1, INTERMEDIATE: 2, ADVANCED: 
 /** The student portal's home: the profile card and a tile per part of the job hunt, each linking to its page. */
 export default async function StudentDashboard() {
   const actor = await requirePortal("STUDENT");
-  const [d, p, avatar] = await Promise.all([
+  const [d, p, avatar, readiness] = await Promise.all([
     studentDashboard(actor),
     db.studentProfile.findUniqueOrThrow({ where: { id: actor.studentId! }, include: { college: { select: { name: true } } } }),
     assetUrl(actor.avatarKey),
+    // Career Readiness (AI Control Center): profile completion and ATS scores.
+    getSetting("aiReadiness"),
   ]);
   const jobs = d.jobs.items.slice(0, SHOWN);
   const resumes = d.resumes.slice(0, 2); // "Add new resume" sits beside one, or below two
@@ -151,7 +154,7 @@ export default async function StudentDashboard() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-12">
         {/* In order of priority: profile completion, profile and applications, opportunities, then skills, saved jobs and resumes. */}
         {/* Gone once the profile is complete. */}
-        {d.completion.percent < 100 && (
+        {readiness && d.completion.percent < 100 && (
           <Tile title="Profile completion" icon={UserCheck} href="/student/profile" linkLabel="Open my profile" className="md:col-span-2 xl:col-span-12">
             <div className="flex flex-col gap-x-6 gap-y-3 md:flex-row md:items-center">
               <div className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.completion.percent}%</div>
@@ -195,13 +198,14 @@ export default async function StudentDashboard() {
 
         <Tile title="Opportunities for you" tagline="Jobs, internships and hiring drives selected for your profile." icon={Compass} href="/student/jobs" linkLabel="Explore jobs" className="md:col-span-2 xl:col-span-12">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
-            <Part title="AI-matched jobs" icon={Sparkles} href="/student/jobs?view=recommended" linkLabel="See all AI-matched jobs">
+            {/* Gone while Student–Job Matching is switched off (AI Control Center). */}
+            {d.jobs.matching && <Part title="AI-matched jobs" icon={Sparkles} href="/student/jobs?view=recommended" linkLabel="See all AI-matched jobs">
               {aiMatched.length === 0 ? (
                 <Empty href="/student/resumes" action="Upload / Update resume">{d.jobs.basis.resume ? "No open jobs match the skills in your resume closely right now." : "Upload your resume to see jobs matched to your skills."}</Empty>
               ) : (
                 <ul className="space-y-1">{aiMatched.map((j) => <OpportunityRow key={j.id} job={j} logo={logos.get(j.id)} note={`${j.org.name} · ${j.location} · ${humanize(j.employmentType)}`}><Badge variant={j.skillsMatch!.percent >= 70 ? "success" : "default"} className="shrink-0">{j.skillsMatch!.percent}% skills match</Badge></OpportunityRow>)}</ul>
               )}
-            </Part>
+            </Part>}
             <Part title="Recommended internships" icon={Layers} href="/student/internships" linkLabel="See all internships">
               {internships.length === 0 ? (
                 <Empty href="/student/internships" action="Explore internships">No matching internships are available right now. Check back for new opportunities.</Empty>
@@ -296,9 +300,9 @@ export default async function StudentDashboard() {
                 <div className="mt-0.5 text-xs text-muted-foreground">Added {formatDate(r.createdAt)}</div>
                 <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs">
                   {r.isDefault && <Badge variant="success">Default</Badge>}
-                  <Link href={`/student/resumes/ats?resumeId=${r.id}`} className="rounded-full font-medium text-primary hover:underline">
+                  {readiness && <Link href={`/student/resumes/ats?resumeId=${r.id}`} className="rounded-full font-medium text-primary hover:underline">
                     {r.atsScore === null ? "Check ATS score" : <Badge variant={scoreTone(r.atsScore)}>ATS {r.atsScore} · {scoreLabel(r.atsScore)}</Badge>}
-                  </Link>
+                  </Link>}
                 </div>
               </li>
             ))}

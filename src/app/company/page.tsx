@@ -9,12 +9,13 @@ import { PageHeader } from "@/components/app/page";
 import { PeriodSelect } from "@/components/app/period-select";
 import { ActionPanel, BottlenecksPanel, HealthPanel, PipelinePanel, RecommendedPanel, StatTile, UpcomingPanel } from "@/components/app/employer-dashboard";
 import { Button } from "@/components/ui/button";
+import { getSetting } from "@/lib/services/settings";
 
 /** Employer dashboard (requirement 6.2). Every figure links to the records behind it. */
 export default async function CompanyDashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const range = toTrendRange((await searchParams).range);
   const actor = await requirePortal("COMPANY");
-  const d = await companyDashboard(actor, range);
+  const [d, bottlenecksOn] = await Promise.all([companyDashboard(actor, range), getSetting("aiBottlenecks")]);
   // Recruiters can schedule right here; the form picks interviewers from the team.
   const canRecruit = RECRUITER_ROLES.includes(actor!.memberRole!);
   const members = canRecruit && d.toSchedule.total ? await db.orgMember.findMany({ where: { orgId: actor!.org!.id }, include: { user: { select: { id: true, name: true } } } }) : [];
@@ -34,7 +35,8 @@ export default async function CompanyDashboard({ searchParams }: { searchParams:
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <HealthPanel health={d.health} period={TREND_RANGES.find((r) => r.key === range)!.option.replace("Last ", "")} />
-        <BottlenecksPanel rows={d.bottlenecks} />
+        {/* Gone while Hiring Bottleneck Detection is switched off (AI Control Center). */}
+        {bottlenecksOn && <BottlenecksPanel rows={d.bottlenecks} />}
         <PipelinePanel rows={d.pipeline} inProgress={d.inProgress} />
         <ActionPanel actions={d.actions} tasks={d.tasks} toSchedule={canRecruit ? d.toSchedule.total : 0} />
       </div>
