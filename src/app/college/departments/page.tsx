@@ -16,7 +16,7 @@ export default async function Departments() {
   const [depts, years, stats] = await Promise.all([
     db.department.findMany({ where: { orgId }, include: { courses: true }, orderBy: { name: "asc" } }),
     db.academicYear.findMany({ where: { orgId }, orderBy: { startDate: "desc" } }),
-    db.studentProfile.groupBy({ by: ["departmentId", "placementStatus"], where: { collegeId: orgId, collegeLinkStatus: "VERIFIED" }, _count: true }),
+    db.studentProfile.groupBy({ by: ["departmentId", "placementStatus"], where: { collegeId: orgId, collegeLinkStatus: "VERIFIED", departmentId: { not: null } }, _count: true }),
   ]);
   const st = (id: string) => {
     const rows = stats.filter((s) => s.departmentId === id);

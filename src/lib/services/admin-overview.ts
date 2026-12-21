@@ -225,7 +225,7 @@ export async function supportOverview(actor: Actor | null, now = new Date()) {
   requireAdmin(actor);
   const [byPriority, byCategory, resolvedToday, breaches, messages, students, companies, colleges, faqs, slaHours] = await Promise.all([
     db.supportTicket.groupBy({ by: ["priority"], where: OPEN, _count: true }),
-    db.supportTicket.groupBy({ by: ["category"], where: OPEN, _count: true }),
+    db.supportTicket.groupBy({ by: ["category"], where: { ...OPEN, category: { not: null } }, _count: true }),
     db.supportTicket.count({ where: { status: { in: ["RESOLVED", "CLOSED"] }, updatedAt: { gte: startOfDay(now) } } }),
     overdueTicketsWhere(now).then((where) => db.supportTicket.count({ where })),
     db.contactMessage.count({ where: { status: "NEW" } }),
@@ -241,6 +241,8 @@ export async function supportOverview(actor: Actor | null, now = new Date()) {
 }
 
 // ───────── Revenue ─────────
+// Prisma's groupBy crashes on MongoDB when a record doesn't have the field at all, as records from before
+// the field was added don't: group only by required fields, or leave those records out ({ not: null }).
 
 /** A paid plan whose payment is late, or that renews within 30 days. */
 export const renewalsDueWhere = (now = new Date()): Prisma.SubscriptionWhereInput => ({ plan: { not: "FREE" }, OR: [{ status: "PAST_DUE" }, { status: { not: "CANCELLED" }, renewsAt: { lte: addDays(now, 30), not: null } }] });
@@ -256,14 +258,13 @@ export async function billingOverview(actor: Actor | null, now = new Date()) {
     db.subscription.count({ where: { ...paid, org: { type: "COMPANY" } } }),
     db.subscription.count({ where: { ...paid, org: { type: "COLLEGE" } } }),
     openTickets({ category: "BILLING" }),
-    db.subscription.groupBy({ by: ["plan", "planName"], where: { status: { in: ["ACTIVE", "TRIALING"] } }, _count: true }),
+    db.subscription.findMany({ where: { status: { in: ["ACTIVE", "TRIALING"] } }, select: { plan: true, planName: true } }),
     db.studentSubscription.findMany({ where: { status: { not: "CANCELLED" } }, select: { planName: true, status: true, renewsAt: true } }),
     db.planRequest.count({ where: { status: "OPEN" } }),
   ]);
   const running = students.filter((s) => subscriptionRuns(s, now));
   const mix = new Map<string, number>();
-  for (const p of byPlan) mix.set(subscriptionName(p), (mix.get(subscriptionName(p)) ?? 0) + p._count);
-  for (const s of running) mix.set(s.planName, (mix.get(s.planName) ?? 0) + 1);
+  for (const name of [...byPlan.map(subscriptionName), ...running.map((s) => s.planName)]) mix.set(name, (mix.get(name) ?? 0) + 1);
   return { paying, active, renewals, pastDue, companyPlans, collegePlans, requests, studentPlans: running.length, planRequests, byPlan: [...mix].map(([plan, count]) => ({ plan, count })) };
 }
 
@@ -287,12 +288,12 @@ export async function communicationsOverview(actor: Actor | null, now = new Date
 export async function contentOverview(actor: Actor | null) {
   requireAdmin(actor);
   const [items, draft, versions, flagged] = await Promise.all([
-    db.contentItem.groupBy({ by: ["kind", "audience", "published"], _count: true }),
+    db.contentItem.findMany({ select: { kind: true, audience: true, published: true } }),
     db.landingVersion.count({ where: { status: "DRAFT" } }),
     db.landingVersion.count({ where: { status: "PUBLISHED" } }),
     db.job.count({ where: { moderationStatus: "FLAGGED" } }),
   ]);
-  const count = (f: (r: (typeof items)[number]) => boolean) => items.filter(f).reduce((n, r) => n + r._count, 0);
+  const count = (f: (r: (typeof items)[number]) => boolean) => items.filter(f).length;
   return {
     hidden: count((r) => !r.published), draft: draft > 0, versions, flagged,
     banners: count((r) => r.kind === "BANNER" && r.published),
