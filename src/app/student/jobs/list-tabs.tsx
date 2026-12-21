@@ -45,6 +45,7 @@ export function ListTabs({ basePath, current, picked, counts, internships, match
               href={`${basePath}?${params.toString()}`}
               aria-label={`${label}, ${count} ${noun}${count === 1 ? "" : "s"}`}
               aria-current={on ? "page" : undefined}
+              scroll={false}
               className={cn(
                 "flex h-10 flex-auto items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-1 text-[11px] font-medium shadow-sm transition-colors sm:flex-none sm:gap-1 sm:px-2 sm:text-[13px] xl:gap-1.5 xl:px-3 xl:text-sm",
                 on ? "bg-primary text-primary-foreground" : "bg-card text-primary hover:bg-muted",

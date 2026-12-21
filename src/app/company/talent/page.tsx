@@ -34,8 +34,8 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
       <PageHeader title="Talent Discovery" description={`Students who are open to recruiters, and everyone who applied to you. ${matchNote}`}
         actions={
           <nav aria-label="Candidates" className="flex gap-2">
-            <Link href="/company/talent" aria-current={!sp.saved ? "page" : undefined} className={tab(false)}>Discover</Link>
-            <Link href="/company/talent?saved=1" aria-current={sp.saved ? "page" : undefined} className={tab(true)}>Saved ({r.savedCount})</Link>
+            <Link href="/company/talent" scroll={false} aria-current={!sp.saved ? "page" : undefined} className={tab(false)}>Discover</Link>
+            <Link href="/company/talent?saved=1" scroll={false} aria-current={sp.saved ? "page" : undefined} className={tab(true)}>Saved ({r.savedCount})</Link>
           </nav>
         } />
       <FilterBar action="/company/talent">

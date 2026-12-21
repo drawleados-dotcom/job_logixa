@@ -7,6 +7,7 @@ import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { BarsChart } from "@/components/app/charts";
 import { formatMoney } from "@/lib/utils";
 import { Download } from "lucide-react";
+import { QueryForm } from "@/components/app/in-page";
 import { MetricDefinitions } from "@/components/app/metric-definitions";
 
 export default async function CollegeAnalytics({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
@@ -21,7 +22,7 @@ export default async function CollegeAnalytics({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader title="Placement analytics" description={y ? `Batch ${y}` : "All batches"} actions={<>
-        <form className="flex gap-2"><input name="year" type="number" placeholder="Batch year" defaultValue={year} className="h-9 w-32 rounded-xl border px-2 text-sm" /><Button type="submit" variant="outline">Filter</Button></form>
+        <QueryForm className="flex gap-2"><input name="year" type="number" placeholder="Batch year" defaultValue={year} className="h-9 w-32 rounded-xl border px-2 text-sm" /><Button type="submit" variant="outline">Filter</Button></QueryForm>
         <Button asChild variant="outline"><a href="/api/export/college-students"><Download /> CSV</a></Button>
         <Button asChild variant="outline"><a href="/api/export/college-students?format=xlsx"><Download /> Excel</a></Button>
       </>} />

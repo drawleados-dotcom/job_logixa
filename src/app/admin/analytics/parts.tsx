@@ -33,7 +33,7 @@ export async function AnalyticsHeader({ title, path, sp, segments }: { title: st
     <>
       <PageHeader title={title} back={{ href: "/admin/analytics", label: "Platform Analytics" }} description={`${format(range.from, "dd MMM yyyy")} to ${format(range.to, "dd MMM yyyy")}`}
         actions={<nav aria-label="Date range" className="flex gap-1.5">{PRESETS.map((d) => (
-          <Link key={d} href={`${path}?${new URLSearchParams({ ...keep, days: String(d) })}`} aria-current={days === d ? "true" : undefined}
+          <Link key={d} href={`${path}?${new URLSearchParams({ ...keep, days: String(d) })}`} scroll={false} aria-current={days === d ? "true" : undefined}
             className={cn("rounded-full px-4 py-2 text-sm transition-colors", days === d ? "bg-primary font-medium text-primary-foreground" : "bg-card text-foreground/75 shadow-sm ring-1 ring-black/[0.04] hover:text-foreground")}>{d} days</Link>
         ))}</nav>} />
       {/* The fields keep what they first showed; the key resets them when a shortcut changes the dates. */}

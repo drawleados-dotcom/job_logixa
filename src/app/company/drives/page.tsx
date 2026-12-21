@@ -27,7 +27,7 @@ export default async function CompanyDrives({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Campus recruitment" description="Placement drives and colleges on Logixa. Accept a drive invitation to post drive-specific roles."
-        actions={<nav aria-label="Campus recruitment" className="flex gap-2"><Link href="/company/drives" aria-current={!colleges ? "page" : undefined} className={tab(!colleges)}>Drives</Link><Link href="/company/drives?tab=colleges" aria-current={colleges ? "page" : undefined} className={tab(colleges)}>Colleges</Link></nav>} />
+        actions={<nav aria-label="Campus recruitment" className="flex gap-2"><Link href="/company/drives" scroll={false} aria-current={!colleges ? "page" : undefined} className={tab(!colleges)}>Drives</Link><Link href="/company/drives?tab=colleges" scroll={false} aria-current={colleges ? "page" : undefined} className={tab(colleges)}>Colleges</Link></nav>} />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Partner Colleges" value={overview.partners} icon={Handshake} href="/company/drives?tab=colleges&partner=1" active={colleges && !!sp.partner} />
         <StatTile label="Active Campus Drives" value={overview.activeDrives} icon={Megaphone} href="/company/drives" />

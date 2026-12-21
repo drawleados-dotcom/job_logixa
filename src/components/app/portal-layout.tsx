@@ -11,6 +11,12 @@ import type { Portal } from "./nav";
 
 const ROLE_LABEL: Record<UserRole, string> = { SUPER_ADMIN: "Super Admin", PLATFORM_ADMIN: "Platform Admin", STUDENT: "Student", COMPANY: "Company", COLLEGE: "College" };
 
+/**
+ * The portals have no loading.tsx, on purpose. It would blank the page on every click, and in the production build (Next 15.5) a Suspense boundary around the
+ * page leaves links that only change the query stuck: a stage tab, a filter tile or a calendar day
+ * fetches the new page but never shows it.
+ * PageProgress (in-page.tsx) shows that something is on its way instead.
+ */
 export async function PortalLayout({ role, portal, children }: { role: UserRole; portal: Portal; children: React.ReactNode }) {
   const actor = await requirePortal(role);
   const studentId = role === "STUDENT" ? actor.studentId : undefined;

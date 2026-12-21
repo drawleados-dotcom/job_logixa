@@ -31,7 +31,7 @@ export default async function PlansAndPrices({ searchParams }: { searchParams: P
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Plans for" className="inline-flex h-12 max-w-full items-center gap-1 overflow-x-auto rounded-full bg-primary p-1">
           {PLAN_AUDIENCE_IDS.map((a) => (
-            <Link key={a} href={`/admin/plans?for=${a}`} aria-current={a === audience ? "page" : undefined}
+            <Link key={a} href={`/admin/plans?for=${a}`} scroll={false} aria-current={a === audience ? "page" : undefined}
               className={cn("flex h-10 items-center rounded-full px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white", a === audience ? "bg-white text-primary" : "text-primary-foreground/75 hover:text-primary-foreground")}>{PLAN_AUDIENCES[a].label}</Link>
           ))}
         </nav>

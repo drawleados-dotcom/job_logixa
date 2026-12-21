@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { Briefcase, MapPin, Search, X } from "lucide-react";
+import { useOpenInPage } from "@/components/app/in-page";
 import { Suggest } from "@/components/app/job-search";
 import { NativeSelect } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ const select = (on: boolean) => cn(pill, "h-11 w-full min-w-0 border-0 pl-4 sm:w
  * `internships`: the same search and tabs on the Internships page, for internships only.
  */
 export function JobFilters({ current, view, internships }: { current: Record<string, string>; view: string; internships?: boolean }) {
-  const router = useRouter();
+  const open = useOpenInPage();
   const form = React.useRef<HTMLFormElement>(null);
   const internship = internships || current.type === "INTERNSHIP";
   const payKey = internship ? "stipendMin" : "salaryMin";
@@ -51,8 +51,7 @@ export function JobFilters({ current, view, internships }: { current: Record<str
     const mine = ["applied", "rejected", "withdrawn"].includes(view);
     if (!mine && (q.get("q") || q.get("location"))) q.delete("view");
     else q.set("view", !mine && view !== "all" && ("q" in changes || "location" in changes) ? "recommended" : view);
-    if (internships) router.push(`/student/internships?${q.toString()}`, { scroll: false });
-    else router.push(`/student/jobs?${q.toString()}`);
+    open(`/student/${internships ? "internships" : "jobs"}?${q.toString()}`);
   }
   /** Both bars at once, so a keyword typed before picking a city isn't lost. */
   function search(picked: { q?: string; location?: string } = {}) {
