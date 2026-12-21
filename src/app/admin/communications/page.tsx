@@ -18,9 +18,9 @@ export default async function CommunicationsCenter() {
         { label: "Templates", value: Object.keys(NOTICES).length, icon: FileText, href: notices, hint: "Notices you can reword" },
       ]}
       rows={[
-        { title: NOTICES.job.title, note: "Tells drive students about new jobs", href: `${notices}#job`, action: "Edit" },
-        { title: NOTICES.verified.title, note: "Tells a team it has been verified", href: `${notices}#verified`, action: "Edit" },
-        { title: NOTICES.drive.title, note: "Tells eligible students about a new drive", href: `${notices}#drive`, action: "Edit" },
+        { title: NOTICES.job.title, note: "Tells drive students about new jobs", href: `${notices}/job`, action: "Edit" },
+        { title: NOTICES.verified.title, note: "Tells a team it has been verified", href: `${notices}/verified`, action: "Edit" },
+        { title: NOTICES.drive.title, note: "Tells eligible students about a new drive", href: `${notices}/drive`, action: "Edit" },
         { title: "Incident Announcements", note: "Platform status and news for everyone, or one group", href: "/admin/communications/announcements", action: "Compose" },
       ]}
       insights={[
