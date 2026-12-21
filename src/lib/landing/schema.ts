@@ -29,8 +29,9 @@ const icon = (name: IconName): IconName => name;
 export const DEFAULT_SECTIONS = {
   home: {
     menu: "Home",
-    title: "One Platform. Infinite Career",
-    highlight: "Opportunities.",
+    title: "One Platform.",
+    highlight: "Infinite",
+    titleEnd: "Career Opportunities.",
     text: "Connecting students with industry-ready skills, helping colleges strengthen placements, and enabling corporates to discover and hire the right talent.",
     cards: [
       { eyebrow: "For Students", title: "Learn, build &", highlight: "get hired.", text: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek." },
@@ -181,7 +182,7 @@ const cardText: FieldDef = { key: "text", label: "Text", type: "textarea", max: 
 export const SECTION_DEFS: Record<SectionId, SectionDef> = {
   home: {
     name: "Hero", hint: "The first thing visitors see: the heading among floating photos, then one card per audience",
-    fields: [menu, title, { ...highlight, label: "Underlined end of the heading" }, text],
+    fields: [menu, title, { ...highlight, label: "Word on the coloured strip" }, { key: "titleEnd", label: "Second line of the heading", type: "text", max: 60, optional: true }, text],
     list: { key: "cards", label: "Audience cards", item: "card", min: 3, max: 3, fields: [{ ...eyebrow, max: 40 }, { ...cardTitle, label: "Heading", max: 60 }, { ...highlight, label: "Coloured end of the heading" }, { ...cardText, max: 400 }] },
   },
   who: { name: "Who we serve", hint: "One card per audience", fields: [menu, title, text], list: { key: "cards", label: "Audiences", item: "audience", min: 1, max: 6, fields: [iconField, cardTitle, { ...cardText, max: 400 }, { key: "tag", label: "Short line", type: "text", max: 60, optional: true }, button, href] } },
