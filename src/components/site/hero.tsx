@@ -57,15 +57,6 @@ const AUDIENCE_LOOKS = [
   },
 ];
 
-function Swoosh() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 300 24" preserveAspectRatio="none" className="absolute -bottom-3 left-[-2%] -z-10 h-4 w-[104%] md:-bottom-4 md:h-5">
-      <path d="M4 16 C 70 6, 190 2, 296 9" fill="none" stroke="#fbbf24" strokeWidth="7" strokeLinecap="round" />
-      <path d="M40 21 C 110 14, 200 12, 262 15" fill="none" stroke="#fcd34d" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 function Floater({ f }: { f: (typeof FLOATERS)[number] }) {
   return (
     <div className={`absolute ${f.spot} animate-float`} style={{ animationDelay: f.delay }}>
@@ -122,16 +113,14 @@ export function Hero({ s, first }: { s: LandingSections["home"]; first: boolean 
           </div>
 
           <div className="relative mx-auto flex flex-col items-center text-center">
-            {/* From tablets up, each sentence of the heading has its own line */}
-            <h1 className="animate-rise text-balance font-display text-[2.75rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.5rem] md:text-5xl lg:text-[4rem]">
-              {s.title.split(/(?<=[.!?])\s+/).map((line, i, all) => (
-                <span key={i} className="sm:block">
-                  {line}{i < all.length - 1 && " "}
-                  {i === all.length - 1 && s.highlight && <> <span className="relative isolate inline-block whitespace-nowrap">{s.highlight}<Swoosh /></span></>}
-                </span>
-              ))}
+            {/* Two lines at every width: the size follows the screen on phones */}
+            <h1 className="animate-rise text-balance font-display text-[min(8vw,2.5rem)] font-semibold leading-[1.25] tracking-tight sm:text-[2.75rem] md:text-[3.5rem] lg:text-[4rem]">
+              <span className="block">
+                {s.title}{s.highlight && <> <span className="inline-block whitespace-nowrap rounded-full bg-gradient-to-r from-brand-teal to-teal-600 px-[0.4em] pb-[0.08em] leading-[1.15] text-white">{s.highlight}</span></>}
+              </span>
+              {s.titleEnd && <> <span className="block">{s.titleEnd}</span></>}
             </h1>
-            {s.text && <p className="mt-8 max-w-[540px] animate-rise text-balance text-lg text-muted-foreground [animation-delay:80ms] md:text-xl">{s.text}</p>}
+            {s.text && <p className="mt-6 max-w-[540px] animate-rise text-balance text-lg text-muted-foreground [animation-delay:80ms] md:text-xl">{s.text}</p>}
           </div>
         </div>
 
