@@ -50,7 +50,7 @@ function weeklySeries(dates: Date[], range: Required<Range>) {
  * Counts dates per bucket between from and to. Short spans are drawn per day, up to about four
  * months per week, and anything longer per month, so the chart never has hundreds of points.
  */
-function bucketSeries(seriesRows: Record<string, Date[]>, from: Date, to: Date) {
+export function bucketSeries(seriesRows: Record<string, Date[]>, from: Date, to: Date) {
   const span = differenceInCalendarDays(to, from);
   const unit = span <= 31 ? "day" : span <= 120 ? "week" : "month";
   const startOf = (d: Date) => (unit === "day" ? startOfDay(d) : unit === "week" ? startOfWeek(d, { weekStartsOn: 1 }) : startOfMonth(d));

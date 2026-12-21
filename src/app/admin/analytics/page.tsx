@@ -22,10 +22,10 @@ export default async function PlatformAnalyticsOverview({ searchParams }: { sear
       ]}
       rowsLink={{ href: LIST, label: "Full report" }}
       rows={[
-        { title: "Student Engagement", note: "Registrations → active students → applicants", href: `${LIST}#students`, action: "Analyze" },
-        { title: "Employer Conversion", note: "Posted jobs → interviews → offers", href: `${LIST}#employers`, action: "Analyze" },
-        { title: "College Performance", note: "Students, drive registrations and placements", href: `${LIST}#colleges`, action: "Compare" },
-        { title: "Cross-Portal Funnel", note: "Applications to verified placements", href: `${LIST}#funnel`, action: "Explore" },
+        { title: "Student Engagement", note: "Registrations → active students → applicants", href: "/admin/analytics/students", action: "Analyze" },
+        { title: "Employer Conversion", note: "Posted jobs → interviews → offers", href: "/admin/analytics/employers", action: "Analyze" },
+        { title: "College Performance", note: "Students, drive registrations and placements", href: "/admin/analytics/colleges", action: "Compare" },
+        { title: "Cross-Portal Funnel", note: "Applications to verified placements", href: "/admin/analytics/funnel", action: "Explore" },
       ]}
       insights={[
         { title: "Date Range", note: "7, 30 or 90 days, or your own dates", href: `${LIST}?days=90` },

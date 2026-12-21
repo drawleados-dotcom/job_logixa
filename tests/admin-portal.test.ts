@@ -4,6 +4,7 @@ import type { Actor } from "@/lib/auth/actor";
 import { archiveExpiredJobs, resetUserAccess, setOrgStatus, updateSetting } from "@/lib/services/admin";
 import { aiOverview, applicationOverview, approvalOverview, billingOverview, commandCenter, communicationsOverview, contentOverview, delayedApplicationIds, driveConflicts, duplicateJobIds, jobOverview, mismatchWhere, orgOverview, overdueTicketsWhere, platformNotes, securityOverview, sharedPhones, studentOverview, supportOverview } from "@/lib/services/admin-overview";
 import { analyticsReport, collegePerformance } from "@/lib/services/admin-analytics";
+import { employerAnalytics, funnelAnalytics, studentAnalytics } from "@/lib/services/admin-analytics-detail";
 import { parseRange } from "@/lib/services/analytics";
 import { createPlatformAnnouncement } from "@/lib/services/announcements";
 import { aiResumeToolsOn, aiUsage, recordAi } from "@/lib/services/ai";
@@ -107,6 +108,29 @@ describe("applications", () => {
     expect((await analyticsReport(admin, range, { industry: "Banking" })).funnel[0]!.value).toBe(0);
     expect(await collegePerformance(admin, range, {})).toMatchObject([{ name: "Anna Tech", students: 0, rate: 0 }]);
     await expect(analyticsReport(college, range, {})).rejects.toThrow();
+  });
+
+  it("breaks the figures down for the analytics pages", async () => {
+    const range = parseRange({}, 30);
+    const sum = (trend: Record<string, unknown>[], key: string) => trend.reduce((s, d) => s + Number(d[key]), 0);
+    await db.studentProfile.update({ where: { id: student.studentId! }, data: { skills: ["React", "react.js", "SQL"], graduationYear: 2026 } });
+    await db.studentProfile.update({ where: { id: twin.studentId! }, data: { skills: ["React"], graduationYear: 2027 } });
+
+    const s = await studentAnalytics(admin, range, {});
+    expect(s.topApplicants).toMatchObject([{ name: "Priya Sharma", applications: 1 }]);
+    expect(s.skills.map((x) => x.value)).toEqual([2, 1]); // two spellings on one profile count once
+    expect(s.batches).toEqual([{ name: "2026", value: 1 }, { name: "2027", value: 1 }]);
+    expect([sum(s.trend, "registrations"), sum(s.trend, "applications")]).toEqual([2, 1]);
+    expect((await studentAnalytics(admin, range, { batch: 2027 })).topApplicants).toEqual([]);
+
+    const e = await employerAnalytics(admin, range, {});
+    expect(e.employers).toMatchObject([{ name: "Nimbus Labs", applications: 1, interviewed: 0, offered: 1, accepted: 1 }]);
+    expect(e.employers[0]!.jobs).toBe((await analyticsReport(admin, range, {})).employers.jobs);
+    expect(e.offerStatus).toEqual([{ name: "Accepted", value: 1 }]);
+    expect((await employerAnalytics(admin, range, { industry: "Banking" })).employers).toEqual([]);
+
+    expect(await funnelAnalytics(admin, range, {})).toMatchObject({ sources: [{ name: "Direct", value: 1 }], stages: [{ name: "Selected", value: 1 }] });
+    for (const f of [studentAnalytics, employerAnalytics, funnelAnalytics]) await expect(f(college, range, {})).rejects.toThrow();
   });
 });
 
