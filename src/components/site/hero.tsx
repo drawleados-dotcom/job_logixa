@@ -142,8 +142,9 @@ export function Hero({ s, hiring = 0, first }: { s: LandingSections["home"]; hir
               </div>
               <div className="flex flex-1 flex-col px-4 pb-5 pt-7 md:px-6 md:pb-6">
                 <p className={`font-mono text-xs font-bold uppercase tracking-[0.24em] ${c.kicker}`}>{c.eyebrow}</p>
+                {/* The coloured end always gets its own line, so the headings match across the cards */}
                 <h2 className="mt-4 text-[2rem] font-semibold leading-[1.1] tracking-tight md:text-[2.4rem]">
-                  {c.title}{c.highlight && <> <em className={`${displayItalic.className} whitespace-nowrap font-semibold ${c.accent}`}>{c.highlight}</em></>}
+                  {c.title}{c.highlight && <> <em className={`${displayItalic.className} block whitespace-nowrap font-semibold ${c.accent}`}>{c.highlight}</em></>}
                 </h2>
                 {c.text && <p className={`mt-4 text-[15px] leading-relaxed ${c.body}`}>{c.text}</p>}
                 {/* Pushed to the bottom of the card, so the buttons line up across a row of cards */}
