@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests deploy/ci-deploy.sh's `deploy` against a fake Docker, registry and compose (no server needed):
-# the tested images go live; a registry outage, a wrong image, a missing digest or a commit off main
-# change nothing; an unhealthy release or a container on the wrong image rolls back by itself.
+# the tested images go live; a registry outage, a wrong image, a missing digest, a commit off main
+# or one older than the live version change nothing; an unhealthy release or a container on the wrong image rolls back by itself.
 # Run by CI (job `checks`):  bash deploy/ci-deploy.test.sh
 set -uo pipefail
 SCRIPT=${1:-$(dirname "$0")/ci-deploy.sh}
@@ -58,8 +58,8 @@ run_deploy() {  # <args…> — in a subshell, like one invocation of logixa-dep
         rmi) return 0 ;;
       esac
     }
-    # Only commit 3333… is "not on main".
-    git() { case "$*" in *merge-base*) [[ $* != *3333* ]] ;; *rev-parse*) echo "$TREE" ;; *) return 0 ;; esac; }
+    # Only commit 3333… is "not on main"; FAKE_OLDER: the commit is an ancestor of the live one.
+    git() { case "$*" in *merge-base*refs/remotes*) [[ $* != *3333* ]] ;; *merge-base*) [ "${FAKE_OLDER:-0}" = 1 ] ;; *rev-parse*) echo "$TREE" ;; *) return 0 ;; esac; }
     fetch() { :; }; export_source() { :; }; sync_files() { :; }; schema_id() { echo same; }
     demo_old() { return 0; }; cleanup() { :; }
     healthy() { [ "$FAKE_HEALTHY" = 1 ] && [ "$(cat "$F/container")" != id:broken ]; }
@@ -127,6 +127,15 @@ setup; echo id:stale > "$F/img/logixa-tools:111111111111"; FAKE_STALE_TOOLS=1; r
 check "exit non-zero" '[ $rc != 0 ]'
 check "explains" 'grep -q "not the tested ones" $F/out'
 check "nothing changed" '[ "$(cat $F/container)" = id:old ] && [ "$(cat $F/img/logixa-tools:latest)" = id:oldtools ] && [ ! -f $F/state/previous ]'
+
+echo "10. a commit older than the live one (an old run started again): refused, nothing changes"
+setup; FAKE_OLDER=1; run_deploy "$SHA" "$APPD" "$TOOLD"; rc=$?
+check "exit non-zero" '[ $rc != 0 ]'
+check "explains" 'grep -q "is older than the version that is live" $F/out'
+check "nothing changed" '[ "$(cat $F/container)" = id:old ] && [ "$(cat $F/state/current)" = $OLD ] && [ ! -f $F/state/previous ]'
+echo "11. the live commit itself can be released again"
+echo "$SHA" > "$F/state/current"; run_deploy "$SHA" "$APPD" "$TOOLD"; rc=$?; FAKE_OLDER=0
+check "exit 0" '[ $rc = 0 ]'
 
 echo; echo "passed $pass, failed $fail"
 rm -rf "$T"

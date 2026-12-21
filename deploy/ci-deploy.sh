@@ -14,7 +14,8 @@
 #                    running container is that image; if the new version doesn't report healthy,
 #                    the previous one is put back automatically. A GitHub token is read from stdin
 #                    to fetch the code and pull the images, and only commits already on the deploy
-#                    branch are accepted, whatever the caller asks for.
+#                    branch are accepted, whatever the caller asks for. A commit older than the
+#                    live one is refused, so re-running an old run can't undo newer releases.
 #   rollback         Put the previous release back.
 #   status           Show the running release and its image digests.
 #
@@ -197,6 +198,12 @@ deploy() {  # <commit> <app digest> <tools digest>
   tag=${sha:0:12}
   tree=$(git -C "$STATE/repo.git" rev-parse "$sha^{tree}")
   current=$(cat "$STATE/current" 2>/dev/null || true)
+  # Re-running an old workflow run would put an old version back over a newer one. Going back is done
+  # with `rollback`, or with a revert on the branch.
+  if [ -n "$current" ] && [ "$current" != "$sha" ] &&
+    git -C "$STATE/repo.git" merge-base --is-ancestor "$sha" "$current" 2> /dev/null; then
+    die "$tag is older than the version that is live (${current:0:12}), which already contains it; nothing was changed"
+  fi
   log "Deploying $tag (running now: ${current:0:12})"
 
   export_source "$sha" "$STATE/src"

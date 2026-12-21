@@ -2,7 +2,7 @@ name: Release on the server
 description: >
   Runs `logixa-deploy deploy <commit> <app digest> <tools digest>` on the VPS with the pipeline's SSH
   key (which can run nothing else; see deploy/ci-deploy.sh): the server pulls exactly the images Deploy
-  built, by digest. Then checks the live site. Expects DEPLOY_HOST and DEPLOY_HOST_KEY in the
+  built, by digest (.github/scripts/release.sh). Then checks the live site. Expects DEPLOY_HOST and DEPLOY_HOST_KEY in the
   environment.
 inputs:
   ssh-key:
@@ -17,32 +17,32 @@ inputs:
   tools:
     description: Digest (sha256:…) of the logixa-tools image
     required: true
+  attempts:
+    description: How often this machine tries to connect (20 s each)
+    default: "3"
+  last-try:
+    description: "true: fail when the server doesn't answer, instead of reporting reached=false"
+    default: "false"
+outputs:
+  reached:
+    description: "false when the server didn't answer this machine, so nothing is known to be released"
+    value: ${{ steps.ssh.outputs.reached }}
 runs:
   using: composite
   steps:
     - name: Release on the server
+      id: ssh
       shell: bash
       env:
         SSH_KEY: ${{ inputs.ssh-key }}
         FETCH_TOKEN: ${{ inputs.token }}
         APP: ${{ inputs.app }}
         TOOLS: ${{ inputs.tools }}
-      run: |
-        for d in "$APP" "$TOOLS"; do
-          [[ $d =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Not an image digest: '$d'"; exit 1; }
-        done
-        if [ -z "$SSH_KEY" ]; then
-          echo "::error::The DEPLOY_SSH_KEY repository secret is not set (see deploy/README.md)."
-          exit 1
-        fi
-        install -m 700 -d ~/.ssh
-        printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-        chmod 600 ~/.ssh/deploy_key
-        echo "$DEPLOY_HOST $DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
-        # This key can only run /usr/local/sbin/logixa-deploy (deploy/ci-deploy.sh) on the server.
-        printf '%s\n' "$FETCH_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-          -o ConnectTimeout=20 -o ConnectionAttempts=5 -o ServerAliveInterval=30 "root@$DEPLOY_HOST" deploy "$GITHUB_SHA" "$APP" "$TOOLS"
+        ATTEMPTS: ${{ inputs.attempts }}
+        LAST_TRY: ${{ inputs.last-try }}
+      run: bash .github/scripts/release.sh "$GITHUB_SHA" "$APP" "$TOOLS"
 
     - name: Check the live site
+      if: steps.ssh.outputs.reached == 'true'
       shell: bash
       run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors https://logixa.drawlead.com/api/health

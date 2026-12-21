@@ -23,7 +23,7 @@ Every push to `main` runs **Deploy** (`deploy.yml`, one job: `Deploy to logixa.d
    - otherwise `next build` runs on the runner, with `node_modules` and Next.js's build cache kept from run to run, and `logixa-app` and `logixa-tools` are pushed with the tags `sha-<commit>` (which code it is) and `<tree id>` (a hash of the source files). A build that fails releases nothing.
 2. **Release**:
    - it connects over SSH and runs `logixa-deploy deploy <commit> <app digest> <tools digest>` on the server (`/usr/local/sbin/logixa-deploy`, installed from `deploy/ci-deploy.sh`), which
-     - fetches that commit from GitHub, and refuses any commit that isn't on `main`;
+     - fetches that commit from GitHub, and refuses any commit that isn't on `main`, or that is older than the live one (so re-running an old run can't undo newer releases);
      - pulls exactly those digests and checks each image's label again. **It never builds images.** If the images can't be pulled or don't match, the deploy fails and the running version is left as it was. Usually only the app's code layers are new (tens of MB); the ~1 GB dependency layer is downloaded again only after `package-lock.json` changes;
      - syncs the code and deploy files into `/opt/logixa` (never `.env`) and refreshes `/etc/cron.d/logixa`;
      - runs the `migrate` job (non-destructive collection/index sync), but only when the schema, the index script or the dependencies changed since the last sync (`/var/lib/logixa/db-synced`; delete that file to force a sync on the next deploy);
@@ -31,6 +31,7 @@ Every push to `main` runs **Deploy** (`deploy.yml`, one job: `Deploy to logixa.d
      - records the commit and digests in `/var/lib/logixa/current-images` (`logixa-deploy status` shows them);
      - keeps the last 3 releases' images and deletes older ones (only Logixa images);
      - installs its own new version as `/usr/local/sbin/logixa-deploy`. Rollbacks don't touch it, so going back to an old commit never removes the pipeline's entry point.
+   - if the server doesn't answer the GitHub machine (`connect to host … port 22: Connection timed out`), the same images are released from a second machine, then a third (`.github/scripts/release.sh`). Only if none of them gets through does the run fail: check that the server is up and that its firewall or fail2ban isn't blocking GitHub, then *Deploy* → *Run workflow*.
 3. GitHub checks https://logixa.drawlead.com/api/health.
 
 **How long it takes:** about 2 minutes for a normal change, about 40 seconds when the source was already built, and longer when `package-lock.json` or the Prisma schema changed (the dependencies are installed again).

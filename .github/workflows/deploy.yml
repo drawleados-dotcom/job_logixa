@@ -12,6 +12,9 @@ name: Deploy
 # - the app is built on the runner, at /app as in the Dockerfile, and handed to the Dockerfile in
 #   place of its `build` stage; the tools image is built meanwhile.
 #
+# If the server doesn't answer the machine that built the app, another one releases it (jobs `again`
+# and `last`). Don't re-run an old, failed run: the server refuses a version older than the live one.
+#
 # "Run workflow" redeploys main by hand. Which commit is live: this run's summary, or
 # `logixa-deploy status` on the server.
 on:
@@ -47,6 +50,10 @@ jobs:
     environment:
       name: production
       url: https://logixa.drawlead.com
+    outputs:
+      reached: ${{ steps.release.outputs.reached }}
+      app: ${{ steps.found.outputs.app || steps.built.outputs.app }}
+      tools: ${{ steps.found.outputs.tools || steps.built.outputs.tools }}
     steps:
       - uses: actions/checkout@v5
 
@@ -151,6 +158,7 @@ jobs:
           echo "tools=$(cat "$RUNNER_TEMP/logixa-tools.digest")" >> "$GITHUB_OUTPUT"
 
       - name: Release
+        id: release
         uses: ./.github/actions/release
         with:
           ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -162,9 +170,12 @@ jobs:
         env:
           APP: ${{ steps.found.outputs.app || steps.built.outputs.app }}
           TOOLS: ${{ steps.found.outputs.tools || steps.built.outputs.tools }}
-        run: printf '### Released\n| | |\n|---|---|\n| Commit | `%s` |\n| Source tree | `%s` |\n| logixa-app | `%s` |\n| logixa-tools | `%s` |\n' "$GITHUB_SHA" "$TREE" "$APP" "$TOOLS" >> "$GITHUB_STEP_SUMMARY"
+          REACHED: ${{ steps.release.outputs.reached }}
+        run: |
+          [ "$REACHED" = true ] && title=Released || title="Built; released by the next job, because the server did not answer this machine"
+          printf '### %s\n| | |\n|---|---|\n| Commit | `%s` |\n| Source tree | `%s` |\n| logixa-app | `%s` |\n| logixa-tools | `%s` |\n' "$title" "$GITHUB_SHA" "$TREE" "$APP" "$TOOLS" >> "$GITHUB_STEP_SUMMARY"
 
-      # The new version is live by now; these only make the next run faster.
+      # The release is done by now; these only make the next run faster.
       - name: Keep node_modules
         if: steps.found.outputs.app == '' && steps.modules.outputs.cache-hit != 'true'
         continue-on-error: true
@@ -180,3 +191,55 @@ jobs:
         with:
           path: .next/cache
           key: next-${{ github.sha }}
+
+  # Now and then the server doesn't answer one GitHub machine at all, however often it tries. These two
+  # release the images built above from another machine, and only run when that happened.
+  again:
+    name: Release from a second machine
+    needs: deploy
+    if: needs.deploy.outputs.reached == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production
+      url: https://logixa.drawlead.com
+    outputs:
+      reached: ${{ steps.release.outputs.reached }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Release
+        id: release
+        uses: ./.github/actions/release
+        with:
+          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          token: ${{ github.token }}
+          app: ${{ needs.deploy.outputs.app }}
+          tools: ${{ needs.deploy.outputs.tools }}
+          attempts: "5"
+
+  last:
+    name: Release from a third machine
+    needs: [deploy, again]
+    if: needs.again.outputs.reached == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production
+      url: https://logixa.drawlead.com
+    steps:
+      - uses: actions/checkout@v5
+      - name: Release
+        uses: ./.github/actions/release
+        with:
+          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          token: ${{ github.token }}
+          app: ${{ needs.deploy.outputs.app }}
+          tools: ${{ needs.deploy.outputs.tools }}
+          attempts: "10"
+          last-try: "true"
