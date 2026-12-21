@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * Settings split into tabs. Every panel stays rendered (only hidden), so a link to a card such as
  * /student/settings#mobile opens the tab that holds it and scrolls to it.
  */
-export function SettingsTabs({ tabs, children }: { tabs: { value: string; label: string }[]; children: React.ReactNode }) {
+export function SettingsTabs({ tabs, wrap = tabs.length > 5, children }: { tabs: { value: string; label: string }[]; /** In a narrow space, onto a second row instead of scrolling sideways. */ wrap?: boolean; children: React.ReactNode }) {
   const [value, setValue] = React.useState(tabs[0]!.value);
   const [target, setTarget] = React.useState<HTMLElement | null>(null);
   // Scroll once the tab holding the card is showing.
@@ -27,7 +27,7 @@ export function SettingsTabs({ tabs, children }: { tabs: { value: string; label:
   }, []);
   return (
     <Tabs value={value} onValueChange={setValue}>
-      <TabsList variant="boxes" aria-label="Settings sections" className={tabs.length > 5 ? "max-sm:grid-cols-2 sm:flex sm:h-auto sm:w-fit sm:flex-wrap sm:rounded-3xl" : undefined}>{tabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}</TabsList>
+      <TabsList variant="boxes" aria-label="Settings sections" className={wrap ? "max-sm:grid-cols-2 sm:flex sm:h-auto sm:w-fit sm:flex-wrap sm:rounded-3xl" : undefined}>{tabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}</TabsList>
       {children}
     </Tabs>
   );
