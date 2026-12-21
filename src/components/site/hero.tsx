@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Award, BriefcaseBusiness, Code, GraduationCap, Landmark, School } from "lucide-react";
+import { ArrowUpRight, Award, BriefcaseBusiness, GraduationCap, School } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { PARTNERS, TOP_IT_COMPANIES, type Partner } from "@/lib/partners";
 import { displayItalic } from "./fonts";
@@ -22,8 +22,7 @@ const FLOATERS: { photo: Photo; focus: string; circle: string; size: string; spo
 ];
 
 /**
- * Looks of the three audience cards, by position. Their texts are content (Content & CMS → Landing page); the
- * small panels are illustrations of the product, not real records.
+ * Looks of the three audience cards, by position. Their photos and texts are content (Content & CMS → Landing page).
  */
 const AUDIENCE_LOOKS = [
   {
@@ -31,36 +30,18 @@ const AUDIENCE_LOOKS = [
     glow: "bg-[radial-gradient(60%_45%_at_100%_0%,rgba(45,212,191,0.26),transparent_70%),radial-gradient(55%_40%_at_0%_100%,rgba(139,92,246,0.28),transparent_70%)]",
     kicker: "text-teal-300", accent: "text-teal-300", body: "text-white/70",
     cta: "bg-teal-300 text-[#0f1a3b] hover:bg-teal-200 focus-visible:ring-teal-300 focus-visible:ring-offset-[#0f1a3b]", ctaDot: "bg-[#0f1a3b] text-teal-300",
-    panel: "bg-white/[0.06] ring-1 ring-white/10", label: "text-white/50", rowT: "text-white", rowD: "text-white/50", line: "border-white/10",
-    panelTitle: "Matched to you · Today",
-    rows: [
-      { icon: Code, tile: "bg-sky-400/15 text-sky-300", t: "Software Developer Intern", d: "IT · Internship", pill: "New", pillTone: "bg-teal-400/15 text-teal-300" },
-      { icon: Landmark, tile: "bg-amber-400/15 text-amber-300", t: "Graduate Trainee, Finance", d: "Banking · Full-time", pill: "New", pillTone: "bg-teal-400/15 text-teal-300" },
-    ],
   },
   {
     shell: "bg-[linear-gradient(160deg,#dff8ef_0%,#effaf6_50%,#fbfffd_100%)] ring-1 ring-teal-700/10 shadow-[0_32px_64px_-40px_rgba(13,148,136,0.45)]",
     glow: "bg-[radial-gradient(55%_45%_at_100%_0%,rgba(45,212,191,0.3),transparent_70%)]",
     kicker: "text-teal-700", accent: "text-brand-teal", body: "text-muted-foreground",
     cta: "bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-teal-700", ctaDot: "bg-white/20 text-white",
-    panel: "bg-white/90 shadow-[0_12px_32px_-20px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.05]", label: "text-muted-foreground", rowT: "text-foreground", rowD: "text-muted-foreground", line: "border-black/[0.06]",
-    panelTitle: "Placement drive · This week",
-    rows: [
-      { mono: "CS", tile: "bg-teal-100 text-teal-700", t: "B.Tech CSE batch", d: "Final year · Campus drive", pill: "Shortlisted", pillTone: "bg-emerald-100 text-emerald-700" },
-      { mono: "EC", tile: "bg-sky-100 text-sky-700", t: "B.E. ECE batch", d: "Pre-final · Internships", pill: "Interviewing", pillTone: "bg-amber-100 text-amber-700" },
-    ],
   },
   {
     shell: "bg-[linear-gradient(160deg,#fde8f3_0%,#f8eefb_50%,#fefcff_100%)] ring-1 ring-fuchsia-600/10 shadow-[0_32px_64px_-40px_rgba(192,38,211,0.4)]",
     glow: "bg-[radial-gradient(55%_45%_at_100%_0%,rgba(244,114,182,0.28),transparent_70%)]",
     kicker: "text-fuchsia-700", accent: "text-fuchsia-600", body: "text-muted-foreground",
     cta: "bg-fuchsia-600 text-white hover:bg-fuchsia-700 focus-visible:ring-fuchsia-600", ctaDot: "bg-white/20 text-white",
-    panel: "bg-white/90 shadow-[0_12px_32px_-20px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.05]", label: "text-muted-foreground", rowT: "text-foreground", rowD: "text-muted-foreground", line: "border-black/[0.06]",
-    panelTitle: "Hiring pipeline · Today",
-    rows: [
-      { photo: SITE_IMAGES.heroStudent, focus: "object-[50%_0%]", tile: "bg-pink-100", t: "B.Tech CSE fresher", d: "Software Engineer role", pill: "Shortlisted", pillTone: "bg-emerald-100 text-emerald-700" },
-      { photo: SITE_IMAGES.heroGraduate, focus: "object-[72%_0%]", tile: "bg-sky-100", t: "MBA Finance fresher", d: "Business Analyst role", pill: "Interview", pillTone: "bg-violet-100 text-violet-700" },
-    ],
   },
 ];
 
@@ -153,44 +134,27 @@ export function Hero({ s, hiring = 0, first }: { s: LandingSections["home"]; hir
         {/* The three audiences */}
         <div className="mt-14 grid gap-5 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3 xl:mt-10">
           {s.cards.map((card, i) => ({ ...card, ...AUDIENCE_LOOKS[i % AUDIENCE_LOOKS.length]! })).map((c, i) => (
-            <article key={i} className={`relative isolate flex animate-rise flex-col overflow-hidden rounded-[28px] px-7 pt-8 md:px-9 md:pt-10 ${i === 2 ? "lg:col-span-2 xl:col-span-1" : ""} ${c.shell}`} style={{ animationDelay: `${220 + i * 80}ms` }}>
+            <article key={i} className={`relative isolate flex animate-rise flex-col overflow-hidden rounded-[28px] p-3 ${i === 2 ? "lg:col-span-2 xl:col-span-1" : ""} ${c.shell}`} style={{ animationDelay: `${220 + i * 80}ms` }}>
               <div aria-hidden="true" className={`absolute inset-0 -z-10 ${c.glow}`} />
-              <p className={`font-mono text-xs font-bold uppercase tracking-[0.24em] ${c.kicker}`}>{c.eyebrow}</p>
-              <h2 className="mt-4 text-[2rem] font-semibold leading-[1.1] tracking-tight md:text-[2.4rem]">
-                {c.title}{c.highlight && <> <em className={`${displayItalic.className} whitespace-nowrap font-semibold ${c.accent}`}>{c.highlight}</em></>}
-              </h2>
-              {c.text && <p className={`mt-4 text-[15px] leading-relaxed ${c.body}`}>{c.text}</p>}
-              {/* Pushed to the bottom of the space above the panel, so the buttons line up across a row of cards */}
-              {c.button && c.href && (
-                <div className="mt-auto pt-6">
-                  <Link href={c.href} className={`group inline-flex h-12 w-fit items-center gap-3 rounded-full pl-6 pr-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${c.cta}`}>
-                    {c.button}
-                    <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-full transition-transform group-hover:rotate-45 ${c.ctaDot}`}><ArrowUpRight className="h-4 w-4" /></span>
-                  </Link>
-                </div>
-              )}
-
-              {/* A glimpse of the product, bleeding off the bottom edge */}
-              <div aria-hidden="true" className={`pt-9 ${c.button && c.href ? "" : "mt-auto"}`}>
-                <div className={`rounded-t-2xl px-5 pb-3 pt-4 backdrop-blur ${c.panel}`}>
-                  <p className={`font-mono text-[11px] font-bold uppercase tracking-[0.18em] ${c.label}`}>{c.panelTitle}</p>
-                  <ul className="mt-2">
-                    {c.rows.map((r) => (
-                      <li key={r.t} className={`flex items-center gap-3 border-t py-3 ${c.line}`}>
-                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-bold ${r.tile} ${"photo" in r ? "rounded-full" : ""}`}>
-                          {"icon" in r && r.icon && <r.icon className="h-[18px] w-[18px]" />}
-                          {"mono" in r && r.mono}
-                          {"photo" in r && r.photo && <Image src={r.photo.src} alt="" width={72} height={72} className={`h-full w-full object-cover pt-0.5 ${r.focus}`} />}
-                        </span>
-                        <span className="min-w-0 flex-1 leading-tight">
-                          <span className={`block text-sm font-semibold ${c.rowT}`}>{r.t}</span>
-                          <span className={`block text-xs ${c.rowD}`}>{r.d}</span>
-                        </span>
-                        <span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${r.pillTone}`}>{r.pill}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+              {/* The third card is two columns wide on tablets, so its photo is flatter there */}
+              <div className={`relative overflow-hidden rounded-[18px] aspect-[16/10] ${i === 2 ? "lg:aspect-[24/9] xl:aspect-[16/10]" : ""}`}>
+                <Image src={c.image.src} alt={c.image.alt} fill priority={i === 0} sizes={i === 2 ? "(min-width: 1280px) 410px, 100vw" : "(min-width: 1280px) 410px, (min-width: 1024px) 50vw, 100vw"} style={{ objectPosition: c.image.focus }} className="object-cover" />
+              </div>
+              <div className="flex flex-1 flex-col px-4 pb-5 pt-7 md:px-6 md:pb-6">
+                <p className={`font-mono text-xs font-bold uppercase tracking-[0.24em] ${c.kicker}`}>{c.eyebrow}</p>
+                <h2 className="mt-4 text-[2rem] font-semibold leading-[1.1] tracking-tight md:text-[2.4rem]">
+                  {c.title}{c.highlight && <> <em className={`${displayItalic.className} whitespace-nowrap font-semibold ${c.accent}`}>{c.highlight}</em></>}
+                </h2>
+                {c.text && <p className={`mt-4 text-[15px] leading-relaxed ${c.body}`}>{c.text}</p>}
+                {/* Pushed to the bottom of the card, so the buttons line up across a row of cards */}
+                {c.button && c.href && (
+                  <div className="mt-auto pt-6">
+                    <Link href={c.href} className={`group inline-flex h-12 w-fit items-center gap-3 rounded-full pl-6 pr-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${c.cta}`}>
+                      {c.button}
+                      <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-full transition-transform group-hover:rotate-45 ${c.ctaDot}`}><ArrowUpRight className="h-4 w-4" /></span>
+                    </Link>
+                  </div>
+                )}
               </div>
             </article>
           ))}
