@@ -51,10 +51,17 @@ export function PageProgress() {
   );
 }
 
+/**
+ * Holds the page inside <main>. Without a component in between, React sometimes redraws the whole page as
+ * it opens: when the page's data comes in just after React starts, React waits on <main> itself and then
+ * no longer finds its place in the HTML (error 418).
+ */
+const Page = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+
 /** The page's content, dimmed when what comes next takes more than a moment. */
 export function PageContent({ children }: { children: React.ReactNode }) {
   const busy = useProgress((s) => s.busy);
-  return <main id="main" aria-busy={busy} className={cn("mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 pt-3 transition-opacity md:px-6", busy && "opacity-60 delay-150")}>{children}</main>;
+  return <main id="main" aria-busy={busy} className={cn("mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 pt-3 transition-opacity md:px-6", busy && "opacity-60 delay-150")}><Page>{children}</Page></main>;
 }
 
 /** Opens an address inside the page. The view stays where it is, unless `scroll`. */
