@@ -14,14 +14,20 @@ export type AppRow = {
   stage: StudentStage; appliedAt: string | null; updatedAt: string; note: string | null;
 };
 
-/** The road from saved to hired; the progress bar shows how far along it an application is. */
-const PATH: StudentStage[] = ["SAVED", "APPLIED", "UNDER_REVIEW", "SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"];
+/** The road from applying to being hired; the progress bar shows how far along it an application is. A saved job isn't on it yet. */
+const PATH: StudentStage[] = ["APPLIED", "UNDER_REVIEW", "SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"];
 const CLOSED: StudentStage[] = ["REJECTED", "WITHDRAWN"];
 const REFRESH_MS = 30_000;
 
 type Tab = "ALL" | StudentStage;
 
 function StageTrack({ stage, className = "w-44" }: { stage: StudentStage; className?: string }) {
+  if (stage === "SAVED") return (
+    <div className={className}>
+      <div aria-hidden="true" className="h-6 rounded-full bg-foreground/[0.04]" />
+      <div className="mt-1 text-[11px] text-muted-foreground">Starts when you apply</div>
+    </div>
+  );
   const closed = CLOSED.includes(stage);
   const i = PATH.indexOf(stage);
   const pct = closed ? 100 : Math.round(((i + 1) / PATH.length) * 100);
