@@ -1,10 +1,9 @@
 import { requirePortal } from "@/lib/auth/current";
 import { aiOverview } from "@/lib/services/admin-overview";
-import { PageHeader, StatusBadge, DL } from "@/components/app/page";
+import { PageHeader } from "@/components/app/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { SettingSwitch } from "@/components/app/setting-switch";
-import { plural } from "@/lib/utils";
 import { aiFeatures } from "./features";
+import { FeatureBadges, FeatureDetails } from "./parts";
 
 export default async function AiFeatures() {
   const actor = await requirePortal("SUPER_ADMIN");
@@ -17,16 +16,9 @@ export default async function AiFeatures() {
           <Card key={f.id} id={f.id} className="scroll-mt-24">
             <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
               <div><CardTitle>{f.name}</CardTitle><CardDescription className="mt-1">{f.what}</CardDescription></div>
-              <div className="flex shrink-0 gap-1.5"><StatusBadge status="INFO" label={f.kind} /><StatusBadge status={f.on ? "ACTIVE" : "INACTIVE"} label={f.on ? "On" : f.id === "resume" && !a.configured ? "Not set up" : "Off"} /></div>
+              <FeatureBadges feature={f} overview={a} />
             </CardHeader>
-            <CardContent>
-              <DL className="sm:grid-cols-1" items={[["How it decides", f.how], ["Data", f.data], ...(f.id === "resume" ? [["Use in the last 7 days", a.week ? `${plural(a.week, "request")}, ${a.failures} failed` : "None"] as [string, string]] : [])]} />
-              {f.id === "resume" && (
-                <div className="mt-5 border-t pt-4">
-                  <SettingSwitch settingKey="aiResumeTools" value={a.toolsOn} label="Offer it to students" hint={a.configured ? "Off hides the AI review button for every student." : "No AI key is set on the server (ANTHROPIC_API_KEY), so students don't see it either way."} disabled={actor?.role !== "SUPER_ADMIN"} />
-                </div>
-              )}
-            </CardContent>
+            <CardContent><FeatureDetails feature={f} overview={a} canSwitch={actor?.role === "SUPER_ADMIN"} /></CardContent>
           </Card>
         ))}
       </div>
