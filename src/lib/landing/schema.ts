@@ -44,9 +44,9 @@ export const DEFAULT_SECTIONS = {
     title: "Who We Serve",
     text: "Three dedicated sections for your three major stakeholders.",
     cards: [
-      { icon: icon("graduation"), title: "For Students", text: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", tag: "Learn. Build. Apply. Get Hired.", button: "Explore Student Opportunities", href: "/student/jobs" },
-      { icon: icon("school"), title: "For Colleges", text: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", tag: "Empower Students. Enhance Placements.", button: "Register Your Institution", href: "/register?type=COLLEGE" },
-      { icon: icon("briefcase"), title: "For Corporates", text: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", tag: "Discover Talent. Hire Smarter.", button: "Hire Talent", href: "/register?type=COMPANY" },
+      { icon: icon("graduation"), title: "For Students", text: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", tag: "Learn. Build. Apply. Get Hired." },
+      { icon: icon("school"), title: "For Colleges", text: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", tag: "Empower Students. Enhance Placements." },
+      { icon: icon("briefcase"), title: "For Corporates", text: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", tag: "Discover Talent. Hire Smarter." },
     ],
   },
   offer: {
@@ -185,7 +185,7 @@ export const SECTION_DEFS: Record<SectionId, SectionDef> = {
     fields: [menu, title, { ...highlight, label: "Word on the coloured strip" }, { key: "titleEnd", label: "Second line of the heading", type: "text", max: 60, optional: true }, text],
     list: { key: "cards", label: "Audience cards", item: "card", min: 3, max: 3, fields: [{ ...eyebrow, max: 40 }, { ...cardTitle, label: "Heading", max: 60 }, { ...highlight, label: "Coloured end of the heading" }, { ...cardText, max: 400 }, { ...button, max: 30 }, href] },
   },
-  who: { name: "Who we serve", hint: "One card per audience", fields: [menu, title, text], list: { key: "cards", label: "Audiences", item: "audience", min: 1, max: 6, fields: [iconField, cardTitle, { ...cardText, max: 400 }, { key: "tag", label: "Short line", type: "text", max: 60, optional: true }, button, href] } },
+  who: { name: "Who we serve", hint: "One card per audience", fields: [menu, title, text], list: { key: "cards", label: "Audiences", item: "audience", min: 1, max: 6, fields: [iconField, cardTitle, { ...cardText, max: 400 }, { key: "tag", label: "Short line", type: "text", max: 60, optional: true }] } },
   offer: { name: "What we offer", hint: "Photo cards", fields: [menu, eyebrow, title, highlight, text], list: { key: "cards", label: "Offers", item: "offer", min: 1, max: 12, fields: [image, cardTitle, cardText] } },
   how: { name: "How it works", hint: "Steps for each audience, in tabs", fields: [menu, eyebrow, title], list: { key: "tabs", label: "Tabs", item: "tab", min: 1, max: 5, fields: [image, { ...cardTitle, max: 30 }, { key: "steps", label: "Steps (one per line)", type: "lines", max: 5 }, button, href] } },
   why: { name: "Why choose us", hint: "Reasons that scroll past the heading", fields: [menu, eyebrow, title, { ...text, hint: "Put **two stars** around words to make them bold." }], list: { key: "cards", label: "Reasons", item: "reason", min: 1, max: 10, fields: [iconField, cardTitle, cardText] } },

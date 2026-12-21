@@ -1,4 +1,3 @@
-import Link from "next/link";
 import Image from "next/image";
 import { Check, GraduationCap } from "lucide-react";
 import { SITE_BRAND } from "@/lib/brand";
@@ -65,9 +64,6 @@ function Who({ s }: Props<"who">) {
               <h3 className="mt-12 text-2xl font-semibold uppercase leading-tight tracking-tight">{/^for /i.test(c.title) ? <>{c.title.slice(0, 3)}<br />{c.title.slice(4)}</> : c.title}</h3>
               {c.text && <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{c.text}</p>}
               {c.tag && <p className="mt-3 text-sm font-semibold text-brand-teal">{c.tag}</p>}
-              {c.button && <div className="mt-auto pt-7">
-                <Link href={c.href} className="inline-flex items-center rounded-full border-[1.5px] border-primary px-5 py-2 text-[13px] font-bold uppercase tracking-wide text-primary sm:text-sm shadow-[0_3px_0_hsl(var(--primary))] transition-[transform,box-shadow,background-color,color] hover:translate-y-[1px] hover:bg-primary hover:text-primary-foreground hover:shadow-[0_2px_0_hsl(var(--primary))]">{c.button}</Link>
-              </div>}
             </article>
             );
           })}
