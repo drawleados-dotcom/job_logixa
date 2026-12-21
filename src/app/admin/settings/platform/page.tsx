@@ -11,10 +11,10 @@ export default async function AdminSettings() {
   return (
     <>
       <PageHeader title="Platform settings" back={{ href: "/admin/settings", label: "System Settings" }} description="Platform rules, master data and integrations." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 lg:w-3/4">
         <Card><CardHeader><CardTitle>Platform rules</CardTitle></CardHeader><CardContent><SystemSettingsForm values={s} readOnly={actor!.role !== "SUPER_ADMIN"} /></CardContent></Card>
-        <Card id="integrations" className="h-fit scroll-mt-24"><CardHeader><CardTitle>Integrations (from environment)</CardTitle></CardHeader><CardContent>
-          <DL className="sm:grid-cols-1" items={[
+        <Card id="integrations" className="scroll-mt-24"><CardHeader><CardTitle>Integrations (from environment)</CardTitle></CardHeader><CardContent>
+          <DL className="lg:grid-cols-3" items={[
             ["Database", "MongoDB (replica set)"], ["Auth provider", env.authProvider], ["Storage provider", env.storageProvider],
             ...integrations().map((i): [string, string] => [i.name, i.detail]),
             ["App URL", env.appUrl], ["Cron secret", env.cronSecret ? "set" : "NOT SET"],
