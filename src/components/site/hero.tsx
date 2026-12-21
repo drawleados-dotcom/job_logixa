@@ -127,7 +127,7 @@ function CompanyStrip({ hiring }: { hiring: number }) {
 /** Home page hero: headline among floating people, the three audiences, then partner logos. */
 export function Hero({ s, hiring = 0, first }: { s: LandingSections["home"]; hiring?: number; first: boolean }) {
   return (
-    <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f3f7ff_40%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "-mt-[4.75rem] pt-[4.75rem] lg:-mt-[6.5rem] lg:pt-[6.5rem]" : "scroll-mt-20"}`}>
+    <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f3f7ff_40%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(50%_32%_at_12%_10%,rgba(59,108,240,0.14),transparent_70%),radial-gradient(45%_30%_at_90%_12%,rgba(2,150,130,0.14),transparent_70%),radial-gradient(40%_22%_at_50%_62%,rgba(236,72,153,0.08),transparent_70%)]" />
       <div aria-hidden="true" className="dot-grid absolute inset-x-0 top-0 -z-10 h-[720px] [mask-image:radial-gradient(60%_60%_at_50%_30%,black,transparent)]" />
 

@@ -3,6 +3,8 @@ export const SITE_BRAND = {
   name: "Talentsphere",
   tagline: "From Classroom to Career.",
   message: "Learn. Build. Connect. Get Hired.",
+  /** The running line above the website's header. */
+  mission: "Bridging the Gap Between Education and Employment",
   parent: "Logixa Technologies",
   /** Footer social icons, until an admin sets the real links (Content & CMS → Landing page → Footer). */
   social: {
