@@ -22,17 +22,21 @@ function useCurrentSection(path: string) {
   return current;
 }
 
+/** Sections without a menu entry of their own that light up another one: Training is part of Solutions (What We Offer). */
+const PART_OF: Record<string, string> = { training: "offer" };
+
 /** Links that scroll to the sections of the landing page. */
 export function SiteNav({ sections, label, className, linkClassName, onNavigate }: { sections: MenuSection[]; label: string; className: string; linkClassName: string; onNavigate?: () => void }) {
   const path = usePathname();
   const current = useCurrentSection(path);
   const onPage = path === "/" || path === "/site-preview";
+  const active = sections.some(([id]) => id === current) ? current : PART_OF[current] ?? "";
   return (
     <nav aria-label={label} className={className}>
       {sections.map(([id, name]) => (
         // On the landing page only the hash changes, so a job search in the address is kept.
-        <Link key={id} href={onPage ? `#${id}` : `/#${id}`} onClick={onNavigate} aria-current={current === id ? "location" : undefined}
-          className={cn("whitespace-nowrap rounded-full transition-colors hover:bg-muted hover:text-foreground", linkClassName, current === id ? "font-semibold text-primary" : "text-foreground/75")}>{name}</Link>
+        <Link key={id} href={onPage ? `#${id}` : `/#${id}`} onClick={onNavigate} aria-current={active === id ? "location" : undefined}
+          className={cn("whitespace-nowrap rounded-full transition-colors hover:bg-muted hover:text-foreground", linkClassName, active === id ? "font-semibold text-primary" : "text-foreground/75")}>{name}</Link>
       ))}
     </nav>
   );

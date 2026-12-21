@@ -34,13 +34,13 @@ export const DEFAULT_SECTIONS = {
     titleEnd: "Career Opportunities.",
     text: "Connecting students with industry-ready skills, helping colleges strengthen placements, and enabling corporates to discover and hire the right talent.",
     cards: [
-      { eyebrow: "For Students", title: "Learn, build &", highlight: "get hired.", text: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek." },
-      { eyebrow: "For Colleges", title: "Grow your", highlight: "placements.", text: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities." },
-      { eyebrow: "For Companies", title: "Find your", highlight: "next hire.", text: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process." },
+      { eyebrow: "For Students", title: "Learn, build &", highlight: "get hired.", text: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", button: "Explore jobs", href: "/student/jobs" },
+      { eyebrow: "For Colleges", title: "Grow your", highlight: "placements.", text: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", button: "Register your institution", href: "/register?type=COLLEGE" },
+      { eyebrow: "For Companies", title: "Find your", highlight: "next hire.", text: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", button: "Start hiring", href: "/register?type=COMPANY" },
     ],
   },
   who: {
-    menu: "Who We Serve",
+    menu: "Ecosystem",
     title: "Who We Serve",
     text: "Three dedicated sections for your three major stakeholders.",
     cards: [
@@ -50,7 +50,7 @@ export const DEFAULT_SECTIONS = {
     ],
   },
   offer: {
-    menu: "What We Offer",
+    menu: "Solutions",
     eyebrow: "What We Offer",
     title: "Everything You Need to",
     highlight: "Move Forward",
@@ -75,7 +75,7 @@ export const DEFAULT_SECTIONS = {
     ],
   },
   why: {
-    menu: "Why Us",
+    menu: "",
     eyebrow: "Why Choose Us?",
     title: "Transforming the Way Talent Meets Opportunity",
     text: "One platform for **students, colleges, trainers and corporates**: from industry-relevant skills and live projects to real jobs.",
@@ -103,7 +103,7 @@ export const DEFAULT_SECTIONS = {
     ],
   },
   training: {
-    menu: "Training",
+    menu: "",
     eyebrow: "Training & Skill Development",
     title: "Don't Just Earn a Degree.",
     highlight: "Build a Career.",
@@ -124,7 +124,7 @@ export const DEFAULT_SECTIONS = {
     badge: SITE_BRAND.message as string,
   },
   corporates: {
-    menu: "Corporates",
+    menu: "For Companies",
     eyebrow: "For Corporates",
     title: "Find the Right Talent. Build Your Future Workforce.",
     text: "Simplify your recruitment journey by connecting directly with emerging talent from colleges and across the industry.",
@@ -183,7 +183,7 @@ export const SECTION_DEFS: Record<SectionId, SectionDef> = {
   home: {
     name: "Hero", hint: "The first thing visitors see: the heading among floating photos, then one card per audience",
     fields: [menu, title, { ...highlight, label: "Word on the coloured strip" }, { key: "titleEnd", label: "Second line of the heading", type: "text", max: 60, optional: true }, text],
-    list: { key: "cards", label: "Audience cards", item: "card", min: 3, max: 3, fields: [{ ...eyebrow, max: 40 }, { ...cardTitle, label: "Heading", max: 60 }, { ...highlight, label: "Coloured end of the heading" }, { ...cardText, max: 400 }] },
+    list: { key: "cards", label: "Audience cards", item: "card", min: 3, max: 3, fields: [{ ...eyebrow, max: 40 }, { ...cardTitle, label: "Heading", max: 60 }, { ...highlight, label: "Coloured end of the heading" }, { ...cardText, max: 400 }, { ...button, max: 30 }, href] },
   },
   who: { name: "Who we serve", hint: "One card per audience", fields: [menu, title, text], list: { key: "cards", label: "Audiences", item: "audience", min: 1, max: 6, fields: [iconField, cardTitle, { ...cardText, max: 400 }, { key: "tag", label: "Short line", type: "text", max: 60, optional: true }, button, href] } },
   offer: { name: "What we offer", hint: "Photo cards", fields: [menu, eyebrow, title, highlight, text], list: { key: "cards", label: "Offers", item: "offer", min: 1, max: 12, fields: [image, cardTitle, cardText] } },
@@ -264,7 +264,15 @@ export function resolveLanding(stored: unknown): LandingContent {
   if (!stored || typeof stored !== "object") return DEFAULT_LANDING;
   const raw = stored as { order?: unknown; hidden?: unknown; sections?: Record<string, object> };
   const sections = Object.fromEntries((Object.keys(SECTION_DEFS) as SectionId[]).map((id) => {
-    const r = SECTION_SCHEMAS[id].safeParse({ ...DEFAULT_SECTIONS[id], ...raw.sections?.[id] });
+    const merged: Record<string, unknown> = { ...DEFAULT_SECTIONS[id], ...raw.sections?.[id] };
+    // A field added to the list since it was saved takes the built-in value of the item in the same place.
+    const list = SECTION_DEFS[id].list;
+    const items = list && merged[list.key];
+    if (list && Array.isArray(items)) {
+      const builtIn = (DEFAULT_SECTIONS[id] as Record<string, unknown>)[list.key] as Record<string, unknown>[];
+      merged[list.key] = items.map((item, i) => (item && typeof item === "object" ? { ...builtIn[i], ...item } : item));
+    }
+    const r = SECTION_SCHEMAS[id].safeParse(merged);
     return [id, r.success ? r.data : DEFAULT_SECTIONS[id]];
   }));
   return { ...arrange(raw.order, raw.hidden), sections: sections as unknown as LandingSections };

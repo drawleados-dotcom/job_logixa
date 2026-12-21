@@ -9,30 +9,28 @@ import { Logo } from "@/components/brand/logo";
 import { MobileNav } from "./mobile-nav";
 import { SiteNav } from "./site-nav";
 import { SignInMenu } from "./sign-in-menu";
+import { HeaderShell } from "./header-shell";
 
-/** Floating pill navigation bar. `landing`: the page whose sections are the menu. */
+/** Floating pill navigation bar, large at the top of the page and compact once scrolled (header-shell.tsx). `landing`: the page whose sections are the menu. */
 export async function SiteHeader({ landing }: { landing: LandingContent }) {
   const actor = await getActor();
   const sections = landingMenu(landing);
   const dashboard = actor ? (actor.onboarded || isAdminRole(actor.role) ? PORTAL_HOME[actor.role] : "/onboarding") : null;
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
-      <div className="relative mx-auto flex h-16 max-w-[1320px] items-center gap-3 rounded-full bg-card/90 pl-5 pr-2 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] ring-1 ring-black/[0.05] backdrop-blur-md">
-        <Logo brand="site" />
-        <SiteNav sections={sections} label="Main" className="mx-auto hidden items-center text-sm xl:flex" linkClassName="px-2.5 py-2" />
-        <div className="ml-auto hidden items-center gap-2 sm:flex xl:ml-0">
-          {dashboard ? (
-            <Link href={dashboard} className="inline-flex h-12 items-center gap-2 rounded-full bg-primary pl-5 pr-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-              <LayoutDashboard className="h-4 w-4" /> My dashboard <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-teal"><ArrowUpRight className="h-4 w-4" /></span>
-            </Link>
-          ) : (
-            <SignInMenu />
-          )}
-        </div>
-        <MobileNav sections={sections} dashboard={dashboard} />
+    <HeaderShell>
+      <div className="shrink-0"><Logo brand="site" className="origin-left transition-transform duration-300 ease-out xl:scale-[1.12] xl:group-data-[compact=true]/hdr:scale-100" /></div>
+      <SiteNav sections={sections} label="Main" className="mx-auto hidden items-center gap-1 text-[15px] transition-[gap] duration-300 lg:flex xl:gap-2 lg:group-data-[compact=true]/hdr:gap-0.5 xl:group-data-[compact=true]/hdr:gap-1" linkClassName="px-3 py-2 transition-[padding,background-color,color] duration-300 lg:px-2.5 xl:px-3 lg:group-data-[compact=true]/hdr:px-2.5" />
+      <div className="ml-auto hidden items-center gap-2 sm:flex lg:ml-0">
+        {dashboard ? (
+          <Link href={dashboard} className="inline-flex h-12 items-center gap-2 rounded-full bg-primary pl-5 pr-2 text-sm font-medium text-primary-foreground transition-[height,padding,background-color] duration-300 hover:bg-primary/90 lg:h-14 lg:pl-6 lg:group-data-[compact=true]/hdr:h-11 lg:group-data-[compact=true]/hdr:pl-5">
+            <LayoutDashboard className="h-4 w-4" /> My dashboard <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-teal"><ArrowUpRight className="h-4 w-4" /></span>
+          </Link>
+        ) : (
+          <SignInMenu className="transition-[height,padding,background-color] duration-300 lg:h-14 lg:pl-6 lg:group-data-[compact=true]/hdr:h-11 lg:group-data-[compact=true]/hdr:pl-5" />
+        )}
       </div>
-    </header>
+      <MobileNav sections={sections} dashboard={dashboard} />
+    </HeaderShell>
   );
 }
 

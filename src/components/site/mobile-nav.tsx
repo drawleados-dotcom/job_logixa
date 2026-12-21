@@ -8,7 +8,7 @@ export function MobileNav({ sections, dashboard }: { sections: MenuSection[]; da
   const [open, setOpen] = React.useState(false);
   const signIns: [string, string][] = dashboard ? [[dashboard, "My dashboard"]] : [["/login?as=student", "Student sign in"], ["/login?as=company", "Corporate sign in"], ["/login?as=college", "College sign in"], ["/register?type=STUDENT", "Create an account"]];
   return (
-    <div className="ml-auto sm:ml-0 xl:hidden">
+    <div className="ml-auto sm:ml-0 lg:hidden">
       <button onClick={() => setOpen(!open)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} className="icon-btn h-12 w-12">{open ? <X /> : <Menu />}</button>
       {open && (
         <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] max-h-[calc(100vh-6rem)] overflow-y-auto rounded-3xl bg-card p-4 shadow-2xl ring-1 ring-black/5">

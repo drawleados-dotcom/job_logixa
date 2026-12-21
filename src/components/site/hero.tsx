@@ -1,6 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Award, BriefcaseBusiness, Code, GraduationCap, Landmark, School } from "lucide-react";
+import { ArrowUpRight, Award, BriefcaseBusiness, Code, GraduationCap, Landmark, School } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { PARTNERS, TOP_IT_COMPANIES, type Partner } from "@/lib/partners";
 import { displayItalic } from "./fonts";
@@ -29,6 +30,7 @@ const AUDIENCE_LOOKS = [
     shell: "bg-[linear-gradient(155deg,#13204a_0%,#0f1a3b_55%,#0a1129_100%)] text-white shadow-[0_32px_64px_-32px_rgba(15,26,61,0.7)]",
     glow: "bg-[radial-gradient(60%_45%_at_100%_0%,rgba(45,212,191,0.26),transparent_70%),radial-gradient(55%_40%_at_0%_100%,rgba(139,92,246,0.28),transparent_70%)]",
     kicker: "text-teal-300", accent: "text-teal-300", body: "text-white/70",
+    cta: "bg-teal-300 text-[#0f1a3b] hover:bg-teal-200 focus-visible:ring-teal-300 focus-visible:ring-offset-[#0f1a3b]", ctaDot: "bg-[#0f1a3b] text-teal-300",
     panel: "bg-white/[0.06] ring-1 ring-white/10", label: "text-white/50", rowT: "text-white", rowD: "text-white/50", line: "border-white/10",
     panelTitle: "Matched to you · Today",
     rows: [
@@ -40,6 +42,7 @@ const AUDIENCE_LOOKS = [
     shell: "bg-[linear-gradient(160deg,#dff8ef_0%,#effaf6_50%,#fbfffd_100%)] ring-1 ring-teal-700/10 shadow-[0_32px_64px_-40px_rgba(13,148,136,0.45)]",
     glow: "bg-[radial-gradient(55%_45%_at_100%_0%,rgba(45,212,191,0.3),transparent_70%)]",
     kicker: "text-teal-700", accent: "text-brand-teal", body: "text-muted-foreground",
+    cta: "bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-teal-700", ctaDot: "bg-white/20 text-white",
     panel: "bg-white/90 shadow-[0_12px_32px_-20px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.05]", label: "text-muted-foreground", rowT: "text-foreground", rowD: "text-muted-foreground", line: "border-black/[0.06]",
     panelTitle: "Placement drive · This week",
     rows: [
@@ -51,6 +54,7 @@ const AUDIENCE_LOOKS = [
     shell: "bg-[linear-gradient(160deg,#fde8f3_0%,#f8eefb_50%,#fefcff_100%)] ring-1 ring-fuchsia-600/10 shadow-[0_32px_64px_-40px_rgba(192,38,211,0.4)]",
     glow: "bg-[radial-gradient(55%_45%_at_100%_0%,rgba(244,114,182,0.28),transparent_70%)]",
     kicker: "text-fuchsia-700", accent: "text-fuchsia-600", body: "text-muted-foreground",
+    cta: "bg-fuchsia-600 text-white hover:bg-fuchsia-700 focus-visible:ring-fuchsia-600", ctaDot: "bg-white/20 text-white",
     panel: "bg-white/90 shadow-[0_12px_32px_-20px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.05]", label: "text-muted-foreground", rowT: "text-foreground", rowD: "text-muted-foreground", line: "border-black/[0.06]",
     panelTitle: "Hiring pipeline · Today",
     rows: [
@@ -123,7 +127,7 @@ function CompanyStrip({ hiring }: { hiring: number }) {
 /** Home page hero: headline among floating people, the three audiences, then partner logos. */
 export function Hero({ s, hiring = 0, first }: { s: LandingSections["home"]; hiring?: number; first: boolean }) {
   return (
-    <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f3f7ff_40%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "-mt-[4.75rem] pt-[4.75rem]" : "scroll-mt-20"}`}>
+    <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f3f7ff_40%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "-mt-[4.75rem] pt-[4.75rem] lg:-mt-[6.5rem] lg:pt-[6.5rem]" : "scroll-mt-20"}`}>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(50%_32%_at_12%_10%,rgba(59,108,240,0.14),transparent_70%),radial-gradient(45%_30%_at_90%_12%,rgba(2,150,130,0.14),transparent_70%),radial-gradient(40%_22%_at_50%_62%,rgba(236,72,153,0.08),transparent_70%)]" />
       <div aria-hidden="true" className="dot-grid absolute inset-x-0 top-0 -z-10 h-[720px] [mask-image:radial-gradient(60%_60%_at_50%_30%,black,transparent)]" />
 
@@ -156,6 +160,12 @@ export function Hero({ s, hiring = 0, first }: { s: LandingSections["home"]; hir
                 {c.title}{c.highlight && <> <em className={`${displayItalic.className} whitespace-nowrap font-semibold ${c.accent}`}>{c.highlight}</em></>}
               </h2>
               {c.text && <p className={`mt-4 text-[15px] leading-relaxed ${c.body}`}>{c.text}</p>}
+              {c.button && c.href && (
+                <Link href={c.href} className={`group mt-6 inline-flex h-12 w-fit items-center gap-3 rounded-full pl-6 pr-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${c.cta}`}>
+                  {c.button}
+                  <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-full transition-transform group-hover:rotate-45 ${c.ctaDot}`}><ArrowUpRight className="h-4 w-4" /></span>
+                </Link>
+              )}
 
               {/* A glimpse of the product, bleeding off the bottom edge */}
               <div aria-hidden="true" className="mt-auto pt-9">
