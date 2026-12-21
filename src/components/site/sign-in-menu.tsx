@@ -7,7 +7,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 export function SignInMenu() {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="inline-flex h-12 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors hover:bg-muted">Sign in <ChevronDown className="h-3.5 w-3.5" /></DropdownMenuTrigger>
+      <DropdownMenuTrigger className="group inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-primary pl-5 pr-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+        Sign in <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-teal"><ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" /></span>
+      </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild><Link href="/login?as=student"><GraduationCap /> Student</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href="/login?as=company"><Building2 /> Corporate</Link></DropdownMenuItem>
