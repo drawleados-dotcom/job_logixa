@@ -1,5 +1,5 @@
 import { BadgeCheck, Flag, GraduationCap, UserCheck } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { studentOverview } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
 import { toListIfFiltered } from "@/lib/list-redirect";
@@ -8,7 +8,9 @@ import { plural } from "@/lib/utils";
 const LIST = "/admin/students/all";
 export default async function StudentManagement({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await toListIfFiltered(searchParams, LIST);
-  const s = await studentOverview(await getActor());
+  const actor = await requirePortal("SUPER_ADMIN");
+  const s = await studentOverview(actor);
+  const isSuper = actor?.role === "SUPER_ADMIN";
   return (
     <AdminSection
       title="Student Management" description="Find students, follow their verification and manage access to their accounts."
@@ -23,6 +25,10 @@ export default async function StudentManagement({ searchParams }: { searchParams
         { title: "Student Search", note: "Find by name, email, roll number, college, batch or skill", href: LIST, action: "Search" },
         { title: "Profile Verification", note: s.awaiting ? `${plural(s.awaiting, "student")} waiting for their college to confirm them` : "Nobody is waiting for their college", href: `${LIST}?view=awaiting`, action: "Review" },
         { title: "Account Access", note: `Suspend, restore or reset access${s.suspended ? ` · ${s.suspended} suspended` : ""}`, href: "/admin/users?role=STUDENT", action: "Manage" },
+        ...(isSuper ? [
+          { title: "Student Plans", note: "Plans and prices students can choose", href: "/admin/plans?for=STUDENT", action: "Edit" },
+          { title: "Resume Templates", note: "Add, edit or delete the designs in the resume builder", href: "/admin/resume-templates", action: "Manage" },
+        ] : []),
         { title: "Data Requests", note: s.requests ? `${plural(s.requests, "open request")} to export or delete data` : "No open export or deletion requests", href: "/admin/tickets?category=DATA_REQUEST", action: "Open" },
       ]}
       insights={[

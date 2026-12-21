@@ -1,5 +1,5 @@
 import { BadgeCheck, Ban, Clock, School } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { orgOverview } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
 import { toListIfFiltered } from "@/lib/list-redirect";
@@ -9,7 +9,7 @@ import { orgRow } from "../organizations/org-row";
 const LIST = "/admin/colleges/all";
 export default async function CollegeManagement({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await toListIfFiltered(searchParams, LIST);
-  const c = await orgOverview(await getActor(), "COLLEGE");
+  const c = await orgOverview(await requirePortal("SUPER_ADMIN"), "COLLEGE");
   return (
     <AdminSection
       title="College Management" description="Verify colleges and keep an eye on their placement teams and students."

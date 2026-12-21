@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
 import { resumeBuilderStart } from "@/lib/services/student";
 import { EmptyState } from "@/components/app/page";
@@ -16,7 +16,7 @@ import { scoreLabel, scoreTone } from "@/lib/ats/score";
 
 /** `?open=resumes` opens the list of saved resumes straight away. */
 export default async function ResumesPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
-  const actor = await getActor();
+  const actor = await requirePortal("STUDENT");
   const resumes = await db.resume.findMany({ where: { studentId: actor!.studentId! }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], include: { _count: { select: { applications: true } } } });
   const [{ open }, start] = await Promise.all([searchParams, resumeBuilderStart(actor)]);
   const urls = await Promise.all(resumes.map((r) => privateUrl(r.fileKey, resumeFileName(r))));

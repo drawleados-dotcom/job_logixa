@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { assetUrl } from "@/lib/storage";
 import { PageHeader } from "@/components/app/page";
 import { PortfolioClient } from "./client";
 
 export default async function PortfolioPage() {
-  const actor = await getActor();
+  const actor = await requirePortal("STUDENT");
   const p = await db.studentProfile.findUniqueOrThrow({ where: { id: actor!.studentId! }, include: { projects: { orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] } } });
   const projects = await Promise.all(p.projects.map(async (pr) => ({ ...pr, imageUrl: await assetUrl(pr.imageKey) })));
   return (

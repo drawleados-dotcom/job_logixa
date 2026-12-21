@@ -1,4 +1,4 @@
-import { RESUME_KIND_IDS, RESUME_TEMPLATE_IDS } from "../resume-templates";
+import { DEFAULT_RESUME_TEMPLATE, RESUME_KIND_IDS } from "../resume-templates";
 import { z } from "zod";
 import { optStr, optUrl } from "./org";
 import { isGitHubUrl, isHttpUrl, isLinkedInUrl } from "../profile-strength";
@@ -173,7 +173,8 @@ export const resumeDraftSchema = z.object({
   ...resumeSections,
 });
 
-const resumeTemplate = z.enum(RESUME_TEMPLATE_IDS).default("classic");
+/** One of the templates the student was offered; the service checks that it still is. */
+const resumeTemplate = z.string().min(1).max(60).default(DEFAULT_RESUME_TEMPLATE);
 /** Downloading a resume in one of the templates. */
 export const resumeDownloadSchema = resumeDetailsSchema.extend({ template: resumeTemplate, kind: z.enum(RESUME_KIND_IDS).default("resume") });
 export type ResumeDownloadInput = z.input<typeof resumeDownloadSchema>;

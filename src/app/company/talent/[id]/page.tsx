@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, Mail } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { getTalentProfile } from "@/lib/services/talent";
 import { getStageSettings } from "@/lib/services/pipeline";
@@ -18,7 +18,7 @@ import { SaveCandidate } from "../save-button";
 
 /** A candidate's profile from Talent Discovery. An applicant's full record is on the candidate page it links to. */
 export default async function TalentProfile({ params }: { params: Promise<{ id: string }> }) {
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   let d;
   try { d = await getTalentProfile(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError || e instanceof ForbiddenError) notFound(); throw e; }
   const { student: s, profile, educations, applications, saved, verified, email, matches } = d;

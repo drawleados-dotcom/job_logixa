@@ -1,4 +1,5 @@
 import type { EmailStatus, Prisma } from "@prisma/client";
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
@@ -8,6 +9,7 @@ import { formatDateTime } from "@/lib/utils";
 
 const PAGE = 50;
 export default async function Emails({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await requirePortal("SUPER_ADMIN");
   const sp = await searchParams;
   const page = pageParam(sp.page);
   const where: Prisma.EmailOutboxWhereInput = { ...(sp.to ? { to: { contains: sp.to, mode: "insensitive" } } : {}), ...(sp.status ? { status: sp.status as EmailStatus } : {}), ...(sp.channel ? { channel: sp.channel } : {}) };

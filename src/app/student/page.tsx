@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight, Award, Bell, Bookmark, CalendarClock, Check, ClipboardCheck, ClipboardList, Compass, FileText, GraduationCap, Hourglass, Layers, MapPin, Search, Sparkles, TrendingUp, Trophy, UserCheck, Video, BadgeCheck } from "lucide-react";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { CLOSING_SOON_DAYS, studentDashboard } from "@/lib/services/analytics";
 import { assetUrl } from "@/lib/storage";
 import { completionMessage } from "@/lib/profile-strength";
@@ -126,7 +126,7 @@ const LEVEL: Record<string, number> = { BEGINNER: 1, INTERMEDIATE: 2, ADVANCED: 
 
 /** The student portal's home: the profile card and a tile per part of the job hunt, each linking to its page. */
 export default async function StudentDashboard() {
-  const actor = (await getActor())!;
+  const actor = await requirePortal("STUDENT");
   const [d, p, avatar] = await Promise.all([
     studentDashboard(actor),
     db.studentProfile.findUniqueOrThrow({ where: { id: actor.studentId! }, include: { college: { select: { name: true } } } }),

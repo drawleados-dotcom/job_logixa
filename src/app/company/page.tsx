@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Briefcase, CalendarDays, FilePlus2, Handshake, Plus, Star, Users } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { db } from "@/lib/db";
+import { requirePortal } from "@/lib/auth/current";
+import { RECRUITER_ROLES } from "@/lib/auth/guards";
 import { companyDashboard } from "@/lib/services/analytics";
 import { TREND_RANGES, toTrendRange } from "@/lib/periods";
 import { PageHeader } from "@/components/app/page";
@@ -11,7 +13,11 @@ import { Button } from "@/components/ui/button";
 /** Employer dashboard (requirement 6.2). Every figure links to the records behind it. */
 export default async function CompanyDashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const range = toTrendRange((await searchParams).range);
-  const d = await companyDashboard(await getActor(), range);
+  const actor = await requirePortal("COMPANY");
+  const d = await companyDashboard(actor, range);
+  // Recruiters can schedule right here; the form picks interviewers from the team.
+  const canRecruit = RECRUITER_ROLES.includes(actor!.memberRole!);
+  const members = canRecruit && d.toSchedule.total ? await db.orgMember.findMany({ where: { orgId: actor!.org!.id }, include: { user: { select: { id: true, name: true } } } }) : [];
   const applied = range === "all" ? "" : `applied=${range}`;
   const candidates = (stage?: string) => `/company/candidates?${[stage && `stage=${stage}`, applied].filter(Boolean).join("&")}`;
   return (
@@ -30,11 +36,11 @@ export default async function CompanyDashboard({ searchParams }: { searchParams:
         <HealthPanel health={d.health} period={TREND_RANGES.find((r) => r.key === range)!.option.replace("Last ", "")} />
         <BottlenecksPanel rows={d.bottlenecks} />
         <PipelinePanel rows={d.pipeline} inProgress={d.inProgress} />
-        <ActionPanel actions={d.actions} tasks={d.tasks} />
+        <ActionPanel actions={d.actions} tasks={d.tasks} toSchedule={canRecruit ? d.toSchedule.total : 0} />
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-5">
         <RecommendedPanel candidates={d.recommended} className="xl:col-span-3" />
-        <UpcomingPanel interviews={d.upcoming} className="xl:col-span-2" />
+        <UpcomingPanel interviews={d.upcoming} toSchedule={d.toSchedule} team={canRecruit ? members.map((m) => ({ id: m.userId, name: m.user.name, role: m.role })) : undefined} className="xl:col-span-2" />
       </div>
     </>
   );

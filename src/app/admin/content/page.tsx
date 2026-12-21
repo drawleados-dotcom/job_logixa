@@ -1,5 +1,5 @@
 import { Eye, FileEdit, Flag, Image as ImageIcon } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { contentOverview } from "@/lib/services/admin-overview";
 import { getLanding } from "@/lib/services/landing";
 import { visibleSections } from "@/lib/landing/schema";
@@ -8,7 +8,7 @@ import { plural } from "@/lib/utils";
 
 const LIST = "/admin/content/library", LANDING = "/admin/content/landing";
 export default async function ContentAndCms() {
-  const [c, landing] = await Promise.all([contentOverview(await getActor()), getLanding()]);
+  const [c, landing] = await Promise.all([contentOverview(await requirePortal("SUPER_ADMIN")), getLanding()]);
   const shown = visibleSections(landing).length, hidden = landing.order.length - shown;
   const drafts = c.hidden + (c.draft ? 1 : 0);
   const faqs = (audience: string) => (c.faqs(audience) ? plural(c.faqs(audience), "question and answer", "questions and answers") : "No questions and answers yet");

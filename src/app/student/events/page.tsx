@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { formatDateTime, humanize } from "@/lib/utils";
 import { CalendarDays, Download } from "lucide-react";
 
 export default async function StudentEvents() {
-  const actor = await getActor();
+  const actor = await requirePortal("STUDENT");
   const s = await db.studentProfile.findUniqueOrThrow({ where: { id: actor!.studentId! } });
   if (!s.collegeId || s.collegeLinkStatus !== "VERIFIED") return (<><PageHeader title="Events" /><EmptyState icon={CalendarDays} title="Events are hosted by your college" description="Get verified by your college to see seminars, workshops and webinars." /></>);
   const events = await db.event.findMany({

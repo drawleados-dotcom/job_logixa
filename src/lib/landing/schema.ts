@@ -29,17 +29,15 @@ const icon = (name: IconName): IconName => name;
 export const DEFAULT_SECTIONS = {
   home: {
     menu: "Home",
-    title: "Bridging the Gap Between Education and",
-    highlight: "Employment",
+    title: "From Classroom to",
+    highlight: "Career.",
     text: "Empowering students with industry-ready skills, connecting colleges with career opportunities, and helping corporates discover the right talent.",
-    portals: [
-      { image: photo("student", "50% 20%"), title: "I'm a Student", text: "Learn & get hired", button: "Student Login" },
-      { image: photo("campus"), title: "I'm a College", text: "Develop & place talent", button: "College Login" },
-      { image: photo("interview"), title: "I'm an Employer", text: "Find & recruit talent", button: "Employer Login" },
-    ],
     strip: "A single platform where learning meets opportunity and talent meets industry.",
-    button: "Explore Opportunities", href: "/student/jobs",
-    button2: "Partner with Us", href2: "/register?type=COMPANY",
+    cards: [
+      { eyebrow: "For Students", title: "Learn, build &", highlight: "get hired.", text: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek." },
+      { eyebrow: "For Colleges", title: "Grow your", highlight: "placements.", text: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities." },
+      { eyebrow: "For Companies", title: "Find your", highlight: "next hire.", text: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process." },
+    ],
   },
   who: {
     menu: "Who We Serve",
@@ -183,9 +181,9 @@ const cardText: FieldDef = { key: "text", label: "Text", type: "textarea", max: 
 
 export const SECTION_DEFS: Record<SectionId, SectionDef> = {
   home: {
-    name: "Hero", hint: "The first thing visitors see, with the three sign-in cards",
-    fields: [menu, title, highlight, text, { key: "strip", label: "Line under the cards", type: "text", max: 160, optional: true }, { ...button, label: "First button" }, { ...href, label: "First button opens" }, { key: "button2", label: "Second button", type: "text", max: 40, optional: true }, { key: "href2", label: "Second button opens", type: "link" }],
-    list: { key: "portals", label: "Sign-in cards", item: "card", min: 3, max: 3, fields: [image, cardTitle, cardText, { key: "button", label: "Sign-in link", type: "text", max: 40 }] },
+    name: "Hero", hint: "The first thing visitors see: the heading among floating photos, then one card per audience",
+    fields: [menu, title, { ...highlight, label: "Underlined end of the heading" }, text, { key: "strip", label: "Line beside the faces", type: "text", max: 160, optional: true }],
+    list: { key: "cards", label: "Audience cards", item: "card", min: 3, max: 3, fields: [{ ...eyebrow, max: 40 }, { ...cardTitle, label: "Heading", max: 60 }, { ...highlight, label: "Coloured end of the heading" }, { ...cardText, max: 400 }] },
   },
   who: { name: "Who we serve", hint: "One card per audience", fields: [menu, title, text], list: { key: "cards", label: "Audiences", item: "audience", min: 1, max: 6, fields: [iconField, cardTitle, { ...cardText, max: 400 }, { key: "tag", label: "Short line", type: "text", max: 60, optional: true }, button, href] } },
   offer: { name: "What we offer", hint: "Photo cards", fields: [menu, eyebrow, title, highlight, text], list: { key: "cards", label: "Offers", item: "offer", min: 1, max: 12, fields: [image, cardTitle, cardText] } },

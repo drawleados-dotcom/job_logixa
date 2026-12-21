@@ -8,7 +8,7 @@ import { userStatusAction } from "@/server/actions/admin";
 import { formatDate } from "@/lib/utils";
 import { DeleteStudentButton } from "@/components/app/delete-student";
 import { BulkSelect, BulkDeleteBar, SelectAll, RowSelect, DeleteRowButton } from "@/components/app/bulk-delete";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { ResetAccessButton } from "@/components/app/reset-access";
 
 const PAGE = 30;
@@ -17,7 +17,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const page = pageParam(sp.page);
   const where: Prisma.UserWhereInput = { ...(sp.role ? { role: sp.role as UserRole } : {}), ...(sp.status ? { status: sp.status as UserStatus } : {}), ...(sp.q ? { OR: [{ name: { contains: sp.q, mode: "insensitive" } }, { email: { contains: sp.q, mode: "insensitive" } }] } : {}) };
   const [users, total] = await Promise.all([db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE, take: PAGE, include: { memberships: { include: { org: { select: { name: true } } } } } }), db.user.count({ where })]);
-  const actor = await getActor();
+  const actor = await requirePortal("SUPER_ADMIN");
   const isSuper = actor?.role === "SUPER_ADMIN"; // Super Admins delete any account; Platform Admins only students
   const deletable = (u: (typeof users)[number]) => isSuper && u.role !== "SUPER_ADMIN" && u.id !== actor?.id;
   return (

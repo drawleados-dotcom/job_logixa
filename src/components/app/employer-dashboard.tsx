@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlarmClock, ArrowDown, ArrowRight, ArrowUp, CalendarDays, Check, FileText, Handshake, Minus, TriangleAlert, type LucideIcon } from "lucide-react";
+import { AlarmClock, ArrowDown, ArrowRight, ArrowUp, CalendarDays, CalendarPlus, Check, FileText, Handshake, Minus, TriangleAlert, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { HEALTH_BANDS, healthBand, indicatorTone, type HealthPart } from "@/lib/recruitment-health";
 import { SEVERITY_TONE } from "@/lib/bottlenecks";
 import type { companyDashboard } from "@/lib/services/analytics";
-import { cn } from "@/lib/utils";
+import { cn, timeAgo } from "@/lib/utils";
+import { ROUND_LABEL } from "@/lib/constants";
+import { ScheduleInterview } from "@/app/company/candidates/[id]/interviews";
 
 type Data = Awaited<ReturnType<typeof companyDashboard>>;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -214,9 +216,10 @@ export function PipelinePanel({ rows, inProgress }: { rows: Data["pipeline"]; in
   );
 }
 
-export function ActionPanel({ actions: a, tasks: t }: { actions: Data["actions"]; tasks: Data["tasks"] }) {
+export function ActionPanel({ actions: a, tasks: t, toSchedule = 0 }: { actions: Data["actions"]; tasks: Data["tasks"]; /** Interviews the viewer still has to schedule. */ toSchedule?: number }) {
   const rows = [
     { n: t.overdue, icon: AlarmClock, title: `Finish ${plural(t.overdue, "overdue task")}`, text: "Past the deadline in the Action Center", button: "Open", href: "/company/tasks?when=overdue" },
+    { n: toSchedule, icon: CalendarPlus, title: `Schedule ${plural(toSchedule, "interview")}`, text: "Candidates moved to an interview stage, no time set", button: "Schedule", href: "/company/interviews#needs-time" },
     { n: a.review, icon: FileText, title: `Review ${plural(a.review, "application")}`, text: `Waiting for a first look in ${plural(a.reviewJobs, "job")}`, button: "Review", href: "/company/candidates?stage=NEW" },
     { n: a.scorecards, icon: CalendarDays, title: `Collect ${plural(a.scorecards, "interview scorecard")}`, text: "Interviews held, feedback pending", button: "Collect", href: "/company/interviews?when=feedback" },
     { n: a.draftOffers, icon: Handshake, title: `Approve ${plural(a.draftOffers, "offer")}`, text: "Drafts ready for a final check and release", button: "Approve", href: "/company/offers?status=DRAFT" },
@@ -280,9 +283,36 @@ function when(start: Date, minutes: number, timeZone: string) {
   return { time: `${time(start)} – ${time(new Date(+start + minutes * 60_000))}`, date: `${name}, ${new Intl.DateTimeFormat("en-IN", { timeZone, day: "numeric", month: "short" }).format(start)} ${zone}` };
 }
 
-export function UpcomingPanel({ interviews, className }: { interviews: Data["upcoming"]; className?: string }) {
+type Team = React.ComponentProps<typeof ScheduleInterview>["team"];
+
+/** Candidates whose interview has no time yet, above the interviews that have one. `team` (to pick interviewers from) adds the Schedule button. */
+function NeedsTime({ toSchedule: { total, first }, team }: { toSchedule: Data["toSchedule"]; team?: Team }) {
+  return (
+    <section aria-label="Interviews to schedule" className="mb-4 rounded-2xl border border-warning/40 bg-warning/[0.07] p-3 sm:p-4">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold">Needs a time ({total})</h3>
+        {total > first.length && <Link href="/company/interviews#needs-time" className={linkClass}>See all {total}</Link>}
+      </div>
+      <ul className="divide-y divide-warning/25">
+        {first.map((c) => (
+          <li key={c.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+            <div className="min-w-0">
+              <Link href={`/company/candidates/${c.id}`} className="block truncate text-sm font-semibold hover:text-primary">{c.name}</Link>
+              <p className="truncate text-xs text-muted-foreground">{c.jobTitle}</p>
+              <p className="text-xs text-muted-foreground">{c.stage} · moved {timeAgo(c.since)}</p>
+            </div>
+            {team ? <ScheduleInterview applicationId={c.id} team={team} round={c.round} label="Schedule" title={`Schedule ${ROUND_LABEL[c.round]} · ${c.name}`} /> : <Badge variant="warning" className="shrink-0">not scheduled</Badge>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function UpcomingPanel({ interviews, toSchedule, team, className }: { interviews: Data["upcoming"]; toSchedule: Data["toSchedule"]; team?: Team; className?: string }) {
   return (
     <Panel title="Upcoming Interviews" className={className} action={<MoreLink href="/company/interviews">View all</MoreLink>}>
+      {toSchedule.total > 0 && <NeedsTime toSchedule={toSchedule} team={team} />}
       {interviews.length === 0 ? <Nothing>No interviews scheduled.</Nothing> : (
         <ul className="divide-y">
           {interviews.map((i) => {

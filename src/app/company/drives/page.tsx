@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { listDriveInvitesForCompany } from "@/lib/services/drives";
 import { campusOverview } from "@/lib/services/campus";
 import { RECRUITER_ROLES } from "@/lib/permissions";
@@ -16,7 +16,7 @@ import { CalendarClock, GraduationCap, Handshake, Megaphone, Plus } from "lucide
 
 export default async function CompanyDrives({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const colleges = sp.tab === "colleges";
   const canRecruit = RECRUITER_ROLES.includes(actor!.memberRole!);
   const [overview, invites] = await Promise.all([campusOverview(actor), colleges ? [] : listDriveInvitesForCompany(actor)]);

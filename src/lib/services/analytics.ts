@@ -13,7 +13,7 @@ import { resumeSkills } from "./resume-ats";
 import { listDrivesForStudent } from "./drives";
 import { listSavedJobs } from "./saved-jobs";
 import { skillKey } from "./job-match";
-import { getRecruitmentSla, healthApplications, scorecardsDueWhere } from "./recruitment-pace";
+import { getRecruitmentSla, healthApplications, interviewRoundFor, needsInterviewTimeWhere, scorecardsDueWhere } from "./recruitment-pace";
 import { healthAdvice, recruitmentHealth } from "../recruitment-health";
 import { bottlenecks as detectBottlenecks } from "./bottlenecks";
 import { taskCounts } from "./tasks";
@@ -188,7 +188,7 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
   const since = periodStart(range, now);
   // The period just before this one, equally long, to compare the score with.
   const before = since && new Date(+since - (+now - +since));
-  const [settings, published, expired, apps, interviewCount, upcoming, offersSent, draftOffers, scorecards, found, health, recommended, sla, tasks] = await Promise.all([
+  const [settings, published, expired, apps, interviewCount, upcoming, offersSent, draftOffers, scorecards, found, health, recommended, sla, tasks, toSchedule, toScheduleFirst] = await Promise.all([
     getStageSettings(orgId),
     db.job.count({ where: { orgId, status: "PUBLISHED" } }),
     // MongoDB/Prisma: lt also matches null, so jobs without a deadline must be excluded explicitly
@@ -207,6 +207,11 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
     recommendedCandidates(orgId),
     getRecruitmentSla(orgId),
     taskCounts(orgId, now),
+    db.application.count({ where: needsInterviewTimeWhere(orgId) }),
+    db.application.findMany({
+      where: needsInterviewTimeWhere(orgId), orderBy: { stageChangedAt: "asc" }, take: 3,
+      select: { id: true, stage: true, stageChangedAt: true, job: { select: { title: true } }, student: { select: { user: { select: { name: true } } } } },
+    }),
   ]);
   const received = apps.filter((a) => !since || a.appliedAt >= since);
   // Moved into a stage the company added after the first one: someone has looked at it.
@@ -239,6 +244,8 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
     tasks,
     recommended,
     upcoming,
+    /** Candidates in an interview stage whose interview has no time yet: how many, and those waiting longest. */
+    toSchedule: { total: toSchedule, first: toScheduleFirst.map((a) => ({ id: a.id, name: a.student.user.name, jobTitle: a.job.title, stage: settings.labels[a.stage], round: interviewRoundFor(a.stage), since: a.stageChangedAt })) },
   };
 }
 

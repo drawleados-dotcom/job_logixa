@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { format, startOfDay, subDays } from "date-fns";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { platformAnalytics, parseRange } from "@/lib/services/analytics";
 import { analyticsReport, collegePerformance } from "@/lib/services/admin-analytics";
 import { PageHeader, KpiCard, FilterBar, FilterInput, FilterSelect } from "@/components/app/page";
@@ -17,7 +17,7 @@ type Params = { from?: string; to?: string; days?: string; college?: string; bat
 
 export default async function AnalyticsReport({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("SUPER_ADMIN");
   const days = PRESETS.find((d) => String(d) === sp.days) ?? (sp.from || sp.to ? undefined : 30);
   const range = days ? { from: startOfDay(subDays(new Date(), days - 1)), to: new Date() } : parseRange(sp, 30);
   const segment = { college: sp.college || undefined, batch: Number(sp.batch) || undefined, industry: sp.industry || undefined };

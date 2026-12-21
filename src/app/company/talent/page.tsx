@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BadgeCheck, GraduationCap, MapPin, Search, ShieldAlert } from "lucide-react";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { RECRUITER_ROLES } from "@/lib/permissions";
 import { searchTalent, TALENT_PAGE_SIZE } from "@/lib/services/talent";
 import { AVAILABILITY_LABEL } from "@/lib/talent-match";
@@ -19,7 +19,7 @@ const MAX_SKILLS = 6;
 /** Talent Discovery: students open to recruiters (and this company's applicants), the best match first. */
 export default async function TalentPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const actor = (await getActor())!;
+  const actor = await requirePortal("COMPANY");
   if (!RECRUITER_ROLES.includes(actor.memberRole!)) {
     return <><PageHeader title="Talent Discovery" /><EmptyState icon={ShieldAlert} title="Not available for your role" description="Recruiters, HR managers and company administrators can search for candidates." /></>;
   }

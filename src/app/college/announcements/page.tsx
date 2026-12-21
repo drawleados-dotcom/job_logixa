@@ -1,5 +1,5 @@
 import { Megaphone } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { collegeOptions } from "@/lib/services/college";
 import { listCollegeAnnouncements } from "@/lib/services/announcements";
 import { PLACEMENT_ROLES } from "@/lib/permissions";
@@ -11,7 +11,7 @@ import { timeAgo } from "@/lib/utils";
 import { AnnouncementForm } from "./form";
 
 export default async function CollegeAnnouncements() {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const [items, opts] = await Promise.all([listCollegeAnnouncements(actor), collegeOptions(actor!.org!.id)]);
   const canPost = PLACEMENT_ROLES.includes(actor!.memberRole!);
   const deptName = new Map(opts.departments.map((d) => [d.id, d.code]));

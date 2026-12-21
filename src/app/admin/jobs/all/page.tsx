@@ -1,4 +1,5 @@
 import type { EmploymentType, ModerationStatus, Prisma } from "@prisma/client";
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -17,6 +18,7 @@ const VIEWS = {
   quality: { title: "Job quality", hint: "Flagged postings, and live jobs a company has posted more than once with the same title and place.", where: jobQualityWhere },
 };
 export default async function JobModeration({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await requirePortal("SUPER_ADMIN");
   const sp = await searchParams;
   const page = pageParam(sp.page);
   const view = VIEWS[sp.view as keyof typeof VIEWS];

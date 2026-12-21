@@ -116,7 +116,7 @@ export async function deleteNoteAction(noteId: string, appId: string) {
 }
 
 export async function scheduleInterviewAction(values: InterviewInput) {
-  return run(async () => { await hiring.scheduleInterview(await getActor(), values); rp(`/company/candidates/${values.applicationId}`, "/company/interviews"); return true; }, "Interview scheduled & candidate notified");
+  return run(async () => { await hiring.scheduleInterview(await getActor(), values); rp(`/company/candidates/${values.applicationId}`, "/company/interviews", "/company"); return true; }, "Interview scheduled & candidate notified");
 }
 export async function rescheduleInterviewAction(id: string, values: unknown, appId: string) {
   return run(async () => { await hiring.rescheduleInterview(await getActor(), id, values); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Interview rescheduled");

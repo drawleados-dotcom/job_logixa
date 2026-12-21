@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { RECRUITER_ROLES } from "@/lib/permissions";
 import { listPipeline, pipelineStageCounts, ATS_PAGE_SIZE } from "@/lib/services/applications";
 import { PageHeader, FilterBar, FilterInput, FilterSelect, Pagination, pageParam, EmptyState } from "@/components/app/page";
@@ -8,22 +8,32 @@ import { Button } from "@/components/ui/button";
 import { getStageSettings } from "@/lib/services/pipeline";
 import { getStageTemplates } from "@/lib/services/stage-messages";
 import { orderedStages } from "@/lib/pipeline";
+import { ACTIVE_STAGES } from "@/lib/constants";
 import { TREND_RANGES } from "@/lib/periods";
 import { CandidateTable } from "./table";
 import { StageTabs } from "./stage-tabs";
 import { PipelineBoard } from "./board";
-import { BOARD_COLUMNS } from "./board-columns";
 import { StatTile } from "@/components/app/employer-dashboard";
 import { cn } from "@/lib/utils";
 import { Download, FilePlus2, Hourglass, KanbanSquare, List, Star, Users } from "lucide-react";
 
+/** The board's candidates. Hired, rejected and withdrawn ones load apart, so many of them can't crowd out the active ones. */
+async function listBoard(...[actor, f]: Parameters<typeof listPipeline>) {
+  if (f.stage) return listPipeline(actor, f, { all: true });
+  const [active, closed] = await Promise.all([
+    listPipeline(actor, f, { all: true, stages: ACTIVE_STAGES }),
+    listPipeline(actor, f, { all: true, stages: ["HIRED", "REJECTED", "WITHDRAWN"] }),
+  ]);
+  return { ...active, items: [...active.items, ...closed.items], total: active.total + closed.total };
+}
+
 export default async function CandidatesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const f = { jobId: sp.jobId, q: sp.q, stage: sp.stage, assigned: sp.assigned, driveId: sp.driveId, source: sp.source, minRating: sp.minRating, applied: sp.applied, delayed: sp.delayed, skill: sp.skill, page: pageParam(sp.page) };
   const board = sp.view === "board";
   const [res, counts, totals, recent, jobs, members, drives, stages, templates] = await Promise.all([
-    board ? listPipeline(actor, { ...f, stage: undefined }, { all: true, stages: BOARD_COLUMNS.flatMap((c) => c.stages) }) : listPipeline(actor, f),
+    board ? listBoard(actor, f) : listPipeline(actor, f),
     pipelineStageCounts(actor, f),
     pipelineStageCounts(actor, {}),
     pipelineStageCounts(actor, { applied: "7d" }),
@@ -34,10 +44,9 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
     getStageTemplates(actor!.org!.id),
   ]);
   const items = JSON.parse(JSON.stringify(res.items));
-  // Stage tabs: the stages the company uses, plus any turned-off stage that still holds candidates.
-  const tabs = [{ id: "", label: "All", count: counts.all }, ...orderedStages(stages)
-    .filter((c) => c.enabled || counts[c.id] || c.id === sp.stage)
-    .map((c) => ({ id: c.id, label: c.label, count: counts[c.id] ?? 0 }))];
+  // Stage tabs and board columns: the stages the company uses, plus any turned-off stage that still holds candidates.
+  const used = orderedStages(stages).filter((c) => c.enabled || counts[c.id] || c.id === sp.stage);
+  const tabs = [{ id: "", label: "All", count: counts.all }, ...used.map((c) => ({ id: c.id, label: c.label, count: counts[c.id] ?? 0 }))];
   const tabHref = (stage: string) => {
     const params = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["stage", "page", "view", "tag"].includes(k)) as [string, string][]);
     if (stage) params.set("stage", stage);
@@ -46,7 +55,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
   };
   const current = sp.stage ?? "";
   const viewHref = (view: "list" | "board") => {
-    const params = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["page", "view", "stage", "tag"].includes(k)) as [string, string][]);
+    const params = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["page", "view", "tag"].includes(k)) as [string, string][]);
     if (view === "board") params.set("view", "board");
     const qs = params.toString();
     return `/company/candidates${qs ? `?${qs}` : ""}`;
@@ -54,8 +63,8 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
   const view = (id: "list" | "board", label: string, Icon: typeof List) => (
     <Link href={viewHref(id)} aria-current={board === (id === "board") ? "page" : undefined} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium", board === (id === "board") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><Icon aria-hidden="true" className="h-4 w-4" />{label}</Link>
   );
-  // A column counts everyone in its stages, the company's own stages after them included.
-  const columnCounts = Object.fromEntries(BOARD_COLUMNS.map((c) => [c.key, orderedStages(stages).filter((s) => c.stages.includes(s.stage)).reduce((n, s) => n + (counts[s.id] ?? 0), 0)]));
+  // Picking a status leaves only its column on the board.
+  const columns = used.filter((c) => !sp.stage || c.id === sp.stage).map((c) => ({ ...c, count: counts[c.id] ?? 0, href: tabHref(c.id) }));
   const plain = !Object.entries(sp).some(([k, v]) => v && !["view", "page"].includes(k));
   return (
     <>
@@ -72,7 +81,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Name, email, skill, job" className="sm:min-w-[200px]" />
         <FilterSelect label="Job" name="jobId" defaultValue={sp.jobId} options={jobs.map((j) => ({ value: j.id, label: `${j.title}${j.status !== "PUBLISHED" ? ` (${j.status.toLowerCase()})` : ""}` }))} />
         <FilterInput label="Skill" name="skill" defaultValue={sp.skill} placeholder="React" />
-        {!board && <FilterSelect label="Status" name="stage" defaultValue={sp.stage} options={tabs.filter((t) => t.id).map((t) => ({ value: t.id, label: t.label }))} />}
+        <FilterSelect label="Status" name="stage" defaultValue={sp.stage} options={used.map((c) => ({ value: c.id, label: c.label }))} />
         <FilterSelect label="Assigned to" name="assigned" defaultValue={sp.assigned} options={[{ value: "me", label: "Me" }, { value: "none", label: "Unassigned" }, ...members.map((m) => ({ value: m.userId, label: m.user.name }))]} />
         <FilterSelect label="Source" name="source" defaultValue={sp.source} options={[{ value: "DIRECT", label: "Direct" }, { value: "CAMPUS_DRIVE", label: "Campus drive" }, { value: "COLLEGE_SHARE", label: "College share" }]} />
         {drives.length > 0 && <FilterSelect label="Drive" name="driveId" defaultValue={sp.driveId} options={drives.map((d) => ({ value: d.drive.id, label: d.drive.title }))} />}
@@ -84,7 +93,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
       {!board && <StageTabs tabs={tabs.map((t) => ({ ...t, href: tabHref(t.id) }))} current={current} />}
 
       {board ? (
-        <PipelineBoard items={items} counts={columnCounts} canMove={RECRUITER_ROLES.includes(actor!.memberRole!)} listHref={viewHref("list")} stages={stages} templates={templates} companyName={actor!.org!.name} />
+        <PipelineBoard items={items} columns={columns} canMove={RECRUITER_ROLES.includes(actor!.memberRole!)} stages={stages} templates={templates} companyName={actor!.org!.name} />
       ) : res.total === 0 ? <EmptyState icon={Users} title="No candidates found" description={sp.stage ? "No one is in this stage with these filters." : "Publish a job or relax your filters."} /> : (
         <CandidateTable items={items} canRecruit={RECRUITER_ROLES.includes(actor!.memberRole!)} stages={stages} templates={templates} companyName={actor!.org!.name} />
       )}

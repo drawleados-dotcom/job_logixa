@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
+import { AppError } from "@/lib/errors";
 import { getJobForStudent } from "@/lib/services/jobs";
 import { atsJobInput, atsJobText, scoreResume } from "@/lib/services/resume-ats";
 import type { JobInput } from "@/lib/ats/analyze";
@@ -11,7 +12,7 @@ import { PageHeader } from "@/components/app/page";
 import { AtsReviewer } from "./reviewer";
 
 export default async function AtsPage({ searchParams }: { searchParams: Promise<{ resumeId?: string; jobId?: string }> }) {
-  const actor = await getActor();
+  const actor = await requirePortal("STUDENT");
   if (!actor?.studentId) notFound();
   const params = await searchParams;
   const resumes = await db.resume.findMany({ where: { studentId: actor.studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] });
@@ -27,7 +28,16 @@ export default async function AtsPage({ searchParams }: { searchParams: Promise<
       jobText = atsJobText(found);
     } catch { /* An unavailable job can still be checked by pasted text. */ }
   }
-  const [initialReport, aiEnabled] = await Promise.all([scoreResume(resume, job), aiResumeToolsOn()]);
+  // A file that can't be read (a password, damaged) is said here; the student can pick another resume or upload it again.
+  let problem = "";
+  const [initialReport, aiEnabled] = await Promise.all([
+    scoreResume(resume, job).catch((e: unknown) => {
+      if (!(e instanceof AppError)) console.error("[ats] resume could not be read", resume.id, e);
+      problem = e instanceof AppError ? e.message : "This resume's file couldn't be opened. Upload it again.";
+      return null;
+    }),
+    aiResumeToolsOn(),
+  ]);
   const href = (resumeId: string) => `/student/resumes/ats?${new URLSearchParams({ resumeId, ...(jobId ? { jobId } : {}) })}`;
   return <>
     <PageHeader title="ATS resume check" description={resume.name} back={jobId ? { href: `/student/jobs/${jobId}`, label: job!.title } : { href: "/student/resumes", label: "Resumes" }} actions={<Link href="/student/resumes?open=resumes" className="text-sm text-primary hover:underline">All resumes</Link>} />
@@ -41,6 +51,7 @@ export default async function AtsPage({ searchParams }: { searchParams: Promise<
         ))}
       </nav>
     )}
+    {problem && <p role="alert" className="mb-5 rounded-2xl bg-warning/[0.12] px-4 py-3 text-sm">{problem}</p>}
     <AtsReviewer key={resume.id} resumeId={resume.id} initialReport={initialReport} jobId={jobId} jobTitle={job?.title} jobText={jobText} aiEnabled={aiEnabled} />
   </>;
 }

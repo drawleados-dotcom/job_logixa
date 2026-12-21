@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AlarmClock, CalendarCheck, CheckCircle2, ClipboardList, Loader, Trash2 } from "lucide-react";
 import type { TaskPriority } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { ORG_ADMIN_ROLES, RECRUITER_ROLES } from "@/lib/permissions";
 import { ACTIVE_STAGES } from "@/lib/constants";
 import { listTasks, recruiterWorkload, taskCounts, taskWhen } from "@/lib/services/tasks";
@@ -22,7 +22,7 @@ const PRIORITY: Record<TaskPriority, BadgeProps["variant"]> = { CRITICAL: "destr
 /** Recruitment Action Center: the team's tasks, their deadlines, and who has how much to do. */
 export default async function TasksPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const actor = (await getActor())!;
+  const actor = await requirePortal("COMPANY");
   const orgId = actor.org!.id;
   const now = new Date();
   const canAssign = RECRUITER_ROLES.includes(actor.memberRole!);

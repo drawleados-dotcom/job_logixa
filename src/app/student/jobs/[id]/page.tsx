@@ -4,7 +4,7 @@ import { differenceInCalendarDays } from "date-fns";
 import { BadgeCheck, Briefcase, Building2, CircleAlert, FileSearch, Timer } from "lucide-react";
 import { SupportContacts } from "@/components/app/support-contacts";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { getJobForStudent } from "@/lib/services/jobs";
 import { hasPreferences, preferenceMatch } from "@/lib/services/job-match";
 import { NotFoundError } from "@/lib/errors";
@@ -30,7 +30,7 @@ const PROSE = "whitespace-pre-line text-[15px] leading-relaxed text-foreground/8
 
 export default async function JobDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ apply?: string }> }) {
   const { apply } = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("STUDENT");
   let data;
   try { data = await getJobForStudent(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { job, eligibility, student } = data;

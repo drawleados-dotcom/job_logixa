@@ -1,3 +1,4 @@
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, KpiCard } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -5,6 +6,7 @@ import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { formatDate } from "@/lib/utils";
 
 export default async function AdminInternships() {
+  await requirePortal("SUPER_ADMIN");
   const [items, by] = await Promise.all([
     db.internshipPlacement.findMany({ orderBy: { updatedAt: "desc" }, take: 200, include: { student: { select: { user: { select: { name: true } } } }, college: { select: { name: true } } } }),
     db.internshipPlacement.groupBy({ by: ["status"], _count: true }),

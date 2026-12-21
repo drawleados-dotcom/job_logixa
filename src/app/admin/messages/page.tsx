@@ -1,3 +1,4 @@
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, EmptyState, FilterBar, FilterSelect } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import { formatDateTime, humanize } from "@/lib/utils";
 import { Inbox } from "lucide-react";
 
 export default async function ContactMessages({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  await requirePortal("SUPER_ADMIN");
   const { status } = await searchParams;
   const messages = await db.contactMessage.findMany({ where: status ? { status } : {}, orderBy: { createdAt: "desc" }, take: 200 });
   return (

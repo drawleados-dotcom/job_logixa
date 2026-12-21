@@ -1,12 +1,12 @@
 import { BrainCircuit, TriangleAlert, UserCheck, Zap } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { aiOverview } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
 import { plural } from "@/lib/utils";
 import { aiFeatures } from "./features/features";
 
 export default async function AiControlCenter() {
-  const a = await aiOverview(await getActor());
+  const a = await aiOverview(await requirePortal("SUPER_ADMIN"));
   const features = aiFeatures(a);
   const page = "/admin/ai/features";
   const tools = a.configured && a.toolsOn;

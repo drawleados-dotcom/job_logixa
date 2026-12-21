@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
@@ -9,7 +9,7 @@ import { EventDialog } from "./event-form";
 import { CalendarDays } from "lucide-react";
 
 export default async function CollegeEvents() {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const events = await db.event.findMany({ where: { orgId: actor!.org!.id }, include: { _count: { select: { registrations: true, speakers: true } }, registrations: { where: { attended: true }, select: { id: true } } }, orderBy: { startsAt: "desc" } });
   return (
     <>

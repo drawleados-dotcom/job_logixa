@@ -1,11 +1,11 @@
 import { CheckCircle2, Clock, Flag, TriangleAlert } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { approvalOverview, REVIEW_DAYS } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
 import { plural } from "@/lib/utils";
 
 export default async function ApprovalsAndTrust() {
-  const a = await approvalOverview(await getActor());
+  const a = await approvalOverview(await requirePortal("SUPER_ADMIN"));
   const waiting = (n: number, one: string, many?: string) => (n ? `${plural(n, one, many)} waiting` : "Nothing waiting");
   return (
     <AdminSection

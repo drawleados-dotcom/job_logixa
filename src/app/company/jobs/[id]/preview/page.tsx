@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, StatusBadge } from "@/components/app/page";
 import { JobPreview } from "@/components/app/job-preview";
 
 export default async function JobPreviewPage({ params }: { params: Promise<{ id: string }> }) {
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const job = await db.job.findFirst({ where: { id: (await params).id, orgId: actor!.org!.id }, include: { questions: { orderBy: { sortOrder: "asc" } } } });
   if (!job) notFound();
   return (

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,7 @@ import { formatDateTime, humanize } from "@/lib/utils";
 import { CalendarDays } from "lucide-react";
 
 export default async function CompanyEvents() {
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const invites = await db.eventCompany.findMany({ where: { companyId: actor!.org!.id }, include: { event: { include: { org: { select: { name: true } }, _count: { select: { registrations: true } } } } }, orderBy: { createdAt: "desc" } });
   return (
     <>

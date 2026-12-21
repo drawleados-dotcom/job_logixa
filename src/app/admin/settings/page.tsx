@@ -1,4 +1,5 @@
 import { Clock, Plug, ToggleRight, Webhook } from "lucide-react";
+import { requirePortal } from "@/lib/auth/current";
 import { AdminSection } from "@/components/app/admin-section";
 import { getAllSettings, SETTING_DEFAULTS } from "@/lib/services/settings";
 import { integrations } from "@/lib/services/integrations";
@@ -6,6 +7,7 @@ import { plural } from "@/lib/utils";
 
 const PAGE = "/admin/settings/platform";
 export default async function SystemSettings() {
+  await requirePortal("SUPER_ADMIN");
   const s = await getAllSettings();
   const services = integrations();
   const connected = services.filter((i) => i.on).length;

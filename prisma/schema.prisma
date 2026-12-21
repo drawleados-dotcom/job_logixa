@@ -289,6 +289,26 @@ enum SubscriptionPlan {
   STARTER
   PROFESSIONAL
   ENTERPRISE
+  CUSTOM // a paid plan from the Super Admin's list (Plan); its name is in Subscription.planName
+}
+
+/// Who a plan is sold to.
+enum PlanAudience {
+  STUDENT
+  COLLEGE
+  COMPANY
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum PlanRequestStatus {
+  OPEN
+  APPROVED
+  DECLINED
+  CANCELLED
 }
 
 enum SubscriptionStatus {
@@ -549,6 +569,7 @@ model Organization {
   invites           OrgInvite[]
   documents         OrgDocument[]
   subscription      Subscription?
+  planRequests      PlanRequest[]
   jobs              Job[]
   // college side
   departments       Department[]
@@ -696,6 +717,8 @@ model StudentProfile {
   projects       Project[]
   achievements   Achievement[]
   resumes        Resume[]
+  subscription   StudentSubscription?
+  planRequests   PlanRequest[]
   documents      StudentDocument[]
   savedJobs      SavedJob[]
   applications   Application[]
@@ -1483,9 +1506,86 @@ model Subscription {
   seats     Int                @default(3)
   renewsAt  DateTime?
   notes     String?
+  planId    String? // the Plan it came from; the name and price are kept as they were agreed
+  planName  String?
+  price     Int? // rupees per cycle
+  cycle     BillingCycle?
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
   org       Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+}
+
+/// A plan on sale, edited by the Super Admin. None stored: the defaults in lib/plans.ts apply.
+model Plan {
+  id           String       @id @default(cuid()) @map("_id")
+  audience     PlanAudience
+  name         String
+  description  String?
+  free         Boolean      @default(false) // the plan everyone starts on: one per audience, always shown
+  monthlyPrice Int? // rupees; unset = not sold monthly
+  yearlyPrice  Int?
+  features     String[]
+  seats        Int? // team seats given when the plan is activated (colleges and companies)
+  active       Boolean      @default(false) // shown to its audience
+  highlighted  Boolean      @default(false) // "Most popular"
+  sortOrder    Int          @default(0)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+/// A student's paid plan. Without one, or once it has ended, the student is on the free plan.
+model StudentSubscription {
+  id        String             @id @default(cuid()) @map("_id")
+  studentId String             @unique
+  planId    String
+  planName  String
+  price     Int?
+  cycle     BillingCycle?
+  status    SubscriptionStatus @default(ACTIVE)
+  renewsAt  DateTime? // the plan's last day
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  student   StudentProfile     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+/// Someone asking for a plan. The Super Admin collects the payment outside Logixa, then activates it.
+model PlanRequest {
+  id            String            @id @default(cuid()) @map("_id")
+  audience      PlanAudience
+  studentId     String?
+  orgId         String?
+  requestedById String
+  planId        String
+  planName      String
+  cycle         BillingCycle
+  price         Int
+  status        PlanRequestStatus @default(OPEN)
+  note          String? // the Super Admin's answer
+  decidedById   String?
+  decidedAt     DateTime?
+  createdAt     DateTime          @default(now())
+  student       StudentProfile?   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  org           Organization?     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([studentId])
+  @@index([orgId])
+}
+
+/// A design in the Resume Builder, edited by the Super Admin. None stored: the built-in ones apply.
+model ResumeTemplate {
+  id          String   @id @default(cuid()) @map("_id")
+  layout      String // RESUME_TEMPLATE_IDS (lib/resume-templates.ts)
+  name        String
+  description String
+  color       String? // #rrggbb; unset = the layout's own colours
+  bandColor   String? // the header band or side column, on the layouts that have one
+  active      Boolean  @default(true)
+  everyPlan   Boolean  @default(true) // otherwise only for the student plans in planIds
+  planIds     String[]
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model SupportTicket {

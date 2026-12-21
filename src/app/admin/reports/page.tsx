@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import { format, subDays } from "date-fns";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, FilterBar, FilterInput } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ const REPORTS = [
 ];
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
+  await requirePortal("SUPER_ADMIN");
   const sp = await searchParams;
   const from = sp.from ?? format(subDays(new Date(), 89), "yyyy-MM-dd");
   const to = sp.to ?? format(new Date(), "yyyy-MM-dd");

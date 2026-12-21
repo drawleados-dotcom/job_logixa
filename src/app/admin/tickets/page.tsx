@@ -1,4 +1,5 @@
 import type { Prisma, TicketPriority, TicketStatus, UserRole } from "@prisma/client";
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, FilterBar, FilterSelect, EmptyState } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +12,7 @@ import { TICKET_CATEGORIES, TICKET_CATEGORY_LABEL, type TicketCategory } from "@
 import { overdueTicketsWhere } from "@/lib/services/admin-overview";
 
 export default async function Tickets({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await requirePortal("SUPER_ADMIN");
   const { status, category, priority, role, overdue } = await searchParams;
   const where: Prisma.SupportTicketWhereInput = {
     AND: [overdue ? await overdueTicketsWhere() : {}, status ? { status: status as TicketStatus } : { status: { in: ["OPEN", "IN_PROGRESS"] } }],

@@ -82,10 +82,12 @@
 /* No end state: the ring fills up to its own offset, whatever the percentage. */
 @keyframes ring { from { stroke-dashoffset: 100; } }
 .animate-marquee { animation: marquee 40s linear infinite; }
+@keyframes float { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+.animate-float { animation: float 4.5s ease-in-out infinite alternate; }
 .animate-rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .animate-ring { animation: ring 1.2s cubic-bezier(0.3, 0.7, 0.2, 1) 0.15s backwards; transition: stroke-dashoffset 0.8s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee, .animate-rise, .animate-ring { animation: none; transition: none; }
+  .animate-marquee, .animate-rise, .animate-ring, .animate-float { animation: none; transition: none; }
   html { scroll-behavior: auto; }
 }
 

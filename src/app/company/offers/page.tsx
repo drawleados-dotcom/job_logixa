@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { OfferStatus } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { Button } from "@/components/ui/button";
 import { PageHeader, StatusBadge, EmptyState, KpiCard, FilterBar, FilterSelect } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -13,7 +13,7 @@ import { Trophy } from "lucide-react";
 
 export default async function CompanyOffers({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const sp = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const orgWhere = { application: { job: { orgId: actor!.org!.id } } };
   const [offers, counts] = await Promise.all([
     db.offer.findMany({ where: { ...orgWhere, ...(sp.status ? { status: sp.status as OfferStatus } : {}) }, include: { application: { include: { job: { select: { title: true } }, student: { include: { user: { select: { name: true } } } } } } }, orderBy: { updatedAt: "desc" } }),

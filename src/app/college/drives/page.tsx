@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
@@ -9,7 +9,7 @@ import { DriveDialog } from "./drive-form";
 import { Megaphone } from "lucide-react";
 
 export default async function CollegeDrives() {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const orgId = actor!.org!.id;
   const [drives, departments] = await Promise.all([
     db.placementDrive.findMany({ where: { collegeId: orgId }, include: { _count: { select: { registrations: true, applications: true } }, companies: { where: { status: "ACCEPTED" }, select: { id: true } } }, orderBy: { driveDate: "desc" } }),

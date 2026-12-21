@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { getSetting } from "@/lib/services/settings";
 import { PageHeader, StatusBadge, DL, KpiCard } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +17,7 @@ import { formatDate, humanize } from "@/lib/utils";
 import { Archive, BarChart3, Eye, Pencil, Send, Users } from "lucide-react";
 
 export default async function CompanyJob({ params }: { params: Promise<{ id: string }> }) {
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const job = await db.job.findFirst({ where: { id: (await params).id, orgId: actor!.org!.id }, include: { questions: { orderBy: { sortOrder: "asc" } }, allowedColleges: { include: { college: { select: { name: true } } } }, drive: { select: { title: true } }, createdBy: { select: { name: true } } } });
   if (!job) notFound();
   const [stages, approvalRequired, stageSettings] = await Promise.all([db.application.groupBy({ by: ["stage"], where: { jobId: job.id }, _count: true }), getSetting("requireJobApproval"), getStageSettings(job.orgId)]);
