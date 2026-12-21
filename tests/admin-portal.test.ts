@@ -46,6 +46,21 @@ describe("every section's figures", () => {
     expect(await orgOverview(admin, "COLLEGE")).toMatchObject({ total: 1, verified: 1, pending: 0 });
   });
 
+  it("count records from before a field was added, which don't have it at all", async () => {
+    const ticket = await createTicket(student, { subject: "Old ticket", body: "From before tickets had a category", priority: "MEDIUM" });
+    const item = await db.contentItem.create({ data: { kind: "BANNER", title: "Old banner", body: "Hello", published: true } });
+    const before = await billingOverview(admin), unset = (collection: string, ...fields: string[]) => db.$runCommandRaw({ update: collection, updates: [{ q: {}, u: { $unset: Object.fromEntries(fields.map((f) => [f, ""])) }, multi: true }] });
+    await unset("Subscription", "planId", "planName", "price", "cycle", "renewsAt", "notes");
+    await unset("SupportTicket", "category");
+    await unset("ContentItem", "audience");
+    expect((await billingOverview(admin)).byPlan).toEqual(before.byPlan);
+    expect(before.byPlan).toEqual([{ plan: "Free", count: 2 }]);
+    expect((await supportOverview(admin)).open).toBe(1);
+    expect((await contentOverview(admin)).banners).toBe(1);
+    await db.supportTicket.delete({ where: { id: ticket.id } });
+    await db.contentItem.delete({ where: { id: item.id } });
+  });
+
   it("finds students who share a mobile number", async () => {
     expect(await sharedPhones()).toEqual([]);
     const phone = (await db.studentProfile.findUniqueOrThrow({ where: { id: student.studentId! } })).phone;
