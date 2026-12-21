@@ -381,7 +381,8 @@ export async function platformNotes(actor: Actor | null, now = new Date()) {
 
 export async function commandCenter(actor: Actor | null, now = new Date()) {
   requireAdmin(actor);
-  const [students, colleges, employers, jobs, pendingColleges, pendingEmployers, drivesThisWeek, notes, applications, offers, plans] = await Promise.all([
+  const [users, students, colleges, employers, jobs, pendingColleges, pendingEmployers, drivesThisWeek, notes, applications, offers, plans] = await Promise.all([
+    db.user.count(), // every account: students, college and company staff, and admins
     db.studentProfile.count(),
     db.organization.count({ where: { type: "COLLEGE" } }),
     db.organization.count({ where: { type: "COMPANY" } }),
@@ -394,5 +395,5 @@ export async function commandCenter(actor: Actor | null, now = new Date()) {
     db.offer.count({ where: recordedOffersWhere }),
     db.subscription.count({ where: { plan: { not: "FREE" }, status: { in: ["ACTIVE", "TRIALING"] } } }),
   ]);
-  return { students, colleges, employers, jobs, pendingColleges, pendingEmployers, drivesThisWeek, alerts: notes.alerts.length, suggestions: notes.suggestions.length, applications, offers, plans };
+  return { users, students, colleges, employers, jobs, pendingColleges, pendingEmployers, drivesThisWeek, alerts: notes.alerts.length, suggestions: notes.suggestions.length, applications, offers, plans };
 }

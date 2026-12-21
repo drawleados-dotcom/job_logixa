@@ -1,4 +1,4 @@
-import { Briefcase, Building2, GraduationCap, School } from "lucide-react";
+import { Briefcase, Building2, GraduationCap, School, Users } from "lucide-react";
 import { requirePortal } from "@/lib/auth/current";
 import { commandCenter } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
@@ -11,10 +11,11 @@ export default async function CommandCenter() {
   return (
     <AdminSection
       title="Command Center" description="The whole platform at a glance: who is on it, what is running and what needs you."
+      corner={{ label: "All Users", value: c.users, icon: Users, href: "/admin/users" }}
       stats={[
         { label: "Students", value: c.students, icon: GraduationCap, href: "/admin/students" },
-        { label: "Colleges", value: c.colleges, icon: School, href: "/admin/colleges" },
-        { label: "Employers", value: c.employers, icon: Building2, href: "/admin/companies" },
+        { label: "Colleges", value: c.colleges, pending: c.pendingColleges, icon: School, href: "/admin/colleges" },
+        { label: "Employers", value: c.employers, pending: c.pendingEmployers, icon: Building2, href: "/admin/companies" },
         { label: "Open Jobs", value: c.jobs, icon: Briefcase, href: "/admin/jobs" },
       ]}
       rows={[
