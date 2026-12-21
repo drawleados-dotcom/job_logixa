@@ -11,7 +11,8 @@ import { assetUrl, privateUrl, storage } from "../storage";
 import { randomToken } from "../crypto";
 import { generateResumePdf, layoutAllTemplates, photoFormat, type ResumeData } from "../pdf";
 import { formatDate, resumeFileName, slugify } from "../utils";
-import { RESUME_KINDS, RESUME_TEMPLATES, templateFits, type ResumeKind, type ResumeTemplateId } from "../resume-templates";
+import { RESUME_KINDS, type ResumeKind, type StudentTemplate } from "../resume-templates";
+import { templatesForStudent } from "./resume-templates";
 import {
   academicSchema, achievementSchema, certificationSchema, educationSchema, experienceSchema, personalFields, personalSchema, preferencesSchema,
   privacySchema, projectSchema, resumeBuilderSchema, resumeDownloadSchema, resumeDraftSchema, skillsSchema, studentOnboardingSchema,
@@ -295,13 +296,15 @@ async function resumePhoto(key: string | null) {
   }
 }
 
-/** Each kind has its own templates (Classic is in both). */
-function checkTemplate(template: ResumeTemplateId, kind: ResumeKind) {
-  if (!templateFits(template, kind)) {
-    const name = RESUME_TEMPLATES.find((t) => t.id === template)?.name ?? template;
-    throw new AppError(`The ${name} template isn't available for a ${RESUME_KINDS.find((k) => k.id === kind)!.name}`);
-  }
+/** The chosen template, if it is still offered, fits the kind (Classic fits both) and comes with the student's plan. */
+async function chosenTemplate(studentId: string, id: string, kind: ResumeKind) {
+  const t = (await templatesForStudent(studentId)).find((x) => x.id === id);
+  if (!t) throw new AppError("That template is no longer offered. Refresh the page and choose another");
+  if (!t.kinds.includes(kind)) throw new AppError(`The ${t.name} template isn't available for a ${RESUME_KINDS.find((k) => k.id === kind)!.name}`);
+  if (t.locked) throw new AppError(`The ${t.name} template comes with the ${t.locked.join(" or ")} plan. See Plans to get it`);
+  return t;
 }
+const draw = (content: ResumeData, t: StudentTemplate, kind: ResumeKind) => generateResumePdf(content, t.layout, kind, t);
 
 async function resumeContent(studentId: string, v: z.output<typeof resumeDraftSchema>): Promise<ResumeData> {
   const p = await db.studentProfile.findUniqueOrThrow({
@@ -340,7 +343,8 @@ export async function resumeBuilderStart(actor: Actor | null) {
   };
   const worked = !p.fresher && p.experiences.some((e) => e.kind !== "INTERNSHIP");
   const kind: ResumeKind = worked ? "resume" : "cv";
-  return { details, kind, previews: await previewResume(a, details) };
+  const templates = await templatesForStudent(studentId);
+  return { details, kind, templates, previews: await layoutAllTemplates(await resumeContent(studentId, resumeDraftSchema.parse(details)), templates) };
 }
 export type ResumeBuilderStart = Awaited<ReturnType<typeof resumeBuilderStart>>;
 
@@ -356,23 +360,23 @@ export async function resumeLinks(actor: Actor | null, resumeId: string) {
 /** The resume laid out in every template. Details may still be missing. */
 export async function previewResume(actor: Actor | null, input: z.input<typeof resumeDraftSchema>) {
   const { studentId } = requireStudent(actor);
-  return layoutAllTemplates(await resumeContent(studentId, resumeDraftSchema.parse(input)));
+  return layoutAllTemplates(await resumeContent(studentId, resumeDraftSchema.parse(input)), await templatesForStudent(studentId));
 }
 
 /** The PDF of a template, without saving it to the student's resumes. */
 export async function downloadResume(actor: Actor | null, input: ResumeDownloadInput) {
   const { studentId } = requireStudent(actor);
   const v = resumeDownloadSchema.parse(input);
-  checkTemplate(v.template, v.kind);
-  return generateResumePdf(await resumeContent(studentId, v), v.template, v.kind);
+  const template = await chosenTemplate(studentId, v.template, v.kind);
+  return draw(await resumeContent(studentId, v), template, v.kind);
 }
 
 /** Generates the PDF of a template and saves it as one of the student's resumes. */
 export async function buildResume(actor: Actor | null, input: ResumeBuilderInput) {
   const { studentId } = requireStudent(actor);
   const v = resumeBuilderSchema.parse(input);
-  checkTemplate(v.template, v.kind);
-  const pdf = await generateResumePdf(await resumeContent(studentId, v), v.template, v.kind);
+  const template = await chosenTemplate(studentId, v.template, v.kind);
+  const pdf = await draw(await resumeContent(studentId, v), template, v.kind);
   const key = `resumes/${studentId}/${Date.now()}-${randomToken(6)}-${slugify(v.name) || "resume"}.pdf`;
   await storage().put(key, pdf, "application/pdf");
   return db.$transaction(async (tx) => {

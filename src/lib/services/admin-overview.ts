@@ -9,6 +9,7 @@ import { ACTIVE_STAGES } from "../constants";
 import { ADMIN_ROLES } from "../permissions";
 import { businessDue, LIMITED_STAGES, slaOf, stageSlaDays } from "../recruitment-sla";
 import { plural } from "../utils";
+import { subscriptionName, subscriptionRuns } from "../plans";
 import { getSetting } from "./settings";
 import { aiUsage } from "./ai";
 
@@ -247,7 +248,7 @@ export const renewalsDueWhere = (now = new Date()): Prisma.SubscriptionWhereInpu
 export async function billingOverview(actor: Actor | null, now = new Date()) {
   requireAdmin(actor);
   const paid: Prisma.SubscriptionWhereInput = { plan: { not: "FREE" } };
-  const [paying, active, renewals, pastDue, companyPlans, collegePlans, requests, byPlan] = await Promise.all([
+  const [paying, active, renewals, pastDue, companyPlans, collegePlans, requests, byPlan, students, planRequests] = await Promise.all([
     db.subscription.count({ where: { ...paid, status: "ACTIVE", org: { type: "COMPANY" } } }),
     db.subscription.count({ where: { ...paid, status: { in: ["ACTIVE", "TRIALING"] } } }),
     db.subscription.count({ where: renewalsDueWhere(now) }),
@@ -255,9 +256,15 @@ export async function billingOverview(actor: Actor | null, now = new Date()) {
     db.subscription.count({ where: { ...paid, org: { type: "COMPANY" } } }),
     db.subscription.count({ where: { ...paid, org: { type: "COLLEGE" } } }),
     openTickets({ category: "BILLING" }),
-    db.subscription.groupBy({ by: ["plan"], where: { status: { in: ["ACTIVE", "TRIALING"] } }, _count: true }),
+    db.subscription.groupBy({ by: ["plan", "planName"], where: { status: { in: ["ACTIVE", "TRIALING"] } }, _count: true }),
+    db.studentSubscription.findMany({ where: { status: { not: "CANCELLED" } }, select: { planName: true, status: true, renewsAt: true } }),
+    db.planRequest.count({ where: { status: "OPEN" } }),
   ]);
-  return { paying, active, renewals, pastDue, companyPlans, collegePlans, requests, byPlan: byPlan.map((p) => ({ plan: p.plan, count: p._count })) };
+  const running = students.filter((s) => subscriptionRuns(s, now));
+  const mix = new Map<string, number>();
+  for (const p of byPlan) mix.set(subscriptionName(p), (mix.get(subscriptionName(p)) ?? 0) + p._count);
+  for (const s of running) mix.set(s.planName, (mix.get(s.planName) ?? 0) + 1);
+  return { paying, active, renewals, pastDue, companyPlans, collegePlans, requests, studentPlans: running.length, planRequests, byPlan: [...mix].map(([plan, count]) => ({ plan, count })) };
 }
 
 // ───────── Communications ─────────
@@ -331,7 +338,7 @@ export async function platformNotes(actor: Actor | null, now = new Date()) {
   const admin = requireAdmin(actor);
   const isSuper = admin.role === "SUPER_ADMIN";
   const day = subDays(now, 1);
-  const [failed, overdue, failedCodes, ai, approvals, pastDue, expired, duplicateJobs, conflicts, duplicates, delayed, mismatches, withoutMfa] = await Promise.all([
+  const [failed, overdue, failedCodes, ai, approvals, pastDue, expired, duplicateJobs, conflicts, duplicates, delayed, mismatches, withoutMfa, planRequests] = await Promise.all([
     db.emailOutbox.count({ where: { status: "FAILED", createdAt: { gte: day } } }),
     overdueTicketsWhere(now).then((where) => db.supportTicket.count({ where })),
     db.auditLog.count({ where: { action: "user.mfa_failed", createdAt: { gte: day } } }),
@@ -345,6 +352,7 @@ export async function platformNotes(actor: Actor | null, now = new Date()) {
     delayedApplicationIds(now),
     db.application.count({ where: mismatchWhere }),
     db.user.count({ where: { role: { in: ADMIN_ROLES }, status: "ACTIVE", mfaEnabledAt: null } }),
+    isSuper ? db.planRequest.count({ where: { status: "OPEN" } }) : 0,
   ]);
   const alerts: (PlatformNote | false)[] = [
     !env.smtpHost && { title: "Emails are not being delivered", note: "No mail server is set up, so emails are only logged", href: "/admin/emails", action: "View log" },
@@ -353,6 +361,7 @@ export async function platformNotes(actor: Actor | null, now = new Date()) {
     failedCodes >= 5 && { title: "Wrong two-factor codes", note: `${failedCodes} in the last 24 hours`, href: "/admin/audit?action=user.mfa_failed", action: "Investigate" },
     ai.failures > 0 && { title: "AI requests that failed", note: `${ai.failures} of ${ai.calls} in the last 24 hours`, href: "/admin/ai/features", action: "Inspect" },
     approvals.high > 0 && { title: `Reviews waiting more than ${REVIEW_DAYS} days`, note: `${approvals.high} to decide`, href: "/admin/approvals", action: "Review" },
+    isSuper && planRequests > 0 && { title: "Plan requests", note: `${plural(planRequests, "request")} waiting to be activated`, href: "/admin/plans/requests", action: "Review" },
     isSuper && pastDue > 0 && { title: "Plans past due", note: plural(pastDue, "organization"), href: "/admin/subscriptions?due=1", action: "Open" },
   ];
   const suggestions: (PlatformNote | false)[] = [

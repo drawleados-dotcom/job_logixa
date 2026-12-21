@@ -33,7 +33,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
       { href: "/student/resumes", label: "Resume manager", icon: FileText },
       { href: "/student/portfolio", label: "Portfolio", icon: FolderKanban },
     ] },
-    { items: [{ href: "/student/support", label: "Help & support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },
+    { items: [{ href: "/student/plans", label: "Plans", icon: CreditCard }, { href: "/student/support", label: "Help & support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },
   ],
   company: [
     { items: [{ href: "/company", label: "Dashboard", icon: LayoutDashboard }] },
@@ -55,6 +55,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     { section: "Organization", items: [
       { href: "/company/team", label: "Team", icon: Users },
       { href: "/company/profile", label: "Company Profile", icon: Building2 },
+      { href: "/company/plans", label: "Plans & Billing", icon: CreditCard },
     ] },
     { items: [{ href: "/company/support", label: "Help & Support", icon: LifeBuoy }, { href: "/company/settings", label: "Settings", icon: Settings }] },
   ],
@@ -77,13 +78,14 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     { section: "Organization", items: [
       { href: "/college/team", label: "Team", icon: Users },
       { href: "/college/profile", label: "Institution Profile", icon: Building2 },
+      { href: "/college/plans", label: "Plans & Billing", icon: CreditCard },
     ] },
     { items: [{ href: "/college/support", label: "Help & Support", icon: LifeBuoy }, { href: "/college/settings", label: "Settings", icon: Settings }] },
   ],
   admin: [
     { items: [
       { href: "/admin", label: "Command Center", icon: LayoutDashboard, also: ["/admin/alerts"] },
-      { href: "/admin/students", label: "Students", icon: GraduationCap, also: ["/admin/internships"] },
+      { href: "/admin/students", label: "Students", icon: GraduationCap, also: ["/admin/internships", "/admin/resume-templates"] },
       { href: "/admin/colleges", label: "Colleges", icon: School, also: ["/admin/institutions", "/admin/partnerships"] },
       { href: "/admin/companies", label: "Employers", icon: Building2, also: ["/admin/recruiters"] },
       { href: "/admin/jobs", label: "Jobs & Drives", icon: Briefcase, also: ["/admin/drives"] },
@@ -91,7 +93,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
       { href: "/admin/approvals", label: "Approvals & Trust", icon: BadgeCheck, also: ["/admin/organizations"] },
       { href: "/admin/ai", label: "AI Control Center", icon: BrainCircuit },
       { href: "/admin/analytics", label: "Platform Analytics", icon: BarChart3, also: ["/admin/reports"] },
-      { href: "/admin/billing", label: "Revenue & Billing", icon: CreditCard, superOnly: true, also: ["/admin/subscriptions"] },
+      { href: "/admin/billing", label: "Revenue & Billing", icon: CreditCard, superOnly: true, also: ["/admin/subscriptions", "/admin/plans"] },
       { href: "/admin/communications", label: "Communications", icon: Megaphone, also: ["/admin/emails"] },
       { href: "/admin/support", label: "Support & Disputes", icon: LifeBuoy, also: ["/admin/tickets", "/admin/messages"] },
       { href: "/admin/content", label: "Content & CMS", icon: Newspaper },
