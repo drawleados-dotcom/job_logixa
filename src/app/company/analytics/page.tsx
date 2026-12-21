@@ -7,6 +7,7 @@ import { NativeSelect } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendCard } from "@/components/app/trend-card";
 import { ActivityFeed } from "@/components/app/dashboard";
+import { ScrollAfter } from "@/components/app/scroll-after";
 import { companyActivity } from "@/lib/services/analytics";
 import { TREND_RANGES, toTrendRange } from "@/lib/periods";
 
@@ -26,7 +27,7 @@ export default async function CompanyAnalytics({ searchParams }: { searchParams:
       {company && (
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
           <TrendCard className="lg:col-span-3" ranges={TREND_RANGES.map(({ key, label }) => ({ key, label }))} trends={company.trends} initial={toTrendRange(sp.range)} />
-          <Card className="lg:col-span-2"><CardHeader><CardTitle>Recent activity</CardTitle></CardHeader><CardContent><ActivityFeed items={company.recent} /></CardContent></Card>
+          <Card className="lg:col-span-2"><CardHeader><CardTitle>Recent activity</CardTitle></CardHeader><CardContent>{company.recent.length > 5 ? <ScrollAfter rows={5} initial={244} label="Recent activity"><ActivityFeed items={company.recent} /></ScrollAfter> : <ActivityFeed items={company.recent} />}</CardContent></Card>
         </div>
       )}
       <div className="mt-6"><MetricDefinitions /></div>
