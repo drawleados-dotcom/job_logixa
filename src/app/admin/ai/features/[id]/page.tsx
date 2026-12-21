@@ -15,7 +15,7 @@ export default async function AiFeature({ params }: { params: Promise<{ id: stri
   if (!feature) notFound();
   return (
     <>
-      <PageHeader title={feature.name} back={{ href: "/admin/ai", label: "AI Control Center" }} description={feature.what} actions={<FeatureBadges feature={feature} overview={a} />} />
+      <PageHeader title={feature.name} back={{ href: "/admin/ai", label: "AI Control Center" }} description={feature.what} actions={<FeatureBadges feature={feature} overview={a} canSwitch={actor?.role === "SUPER_ADMIN"} />} />
       <Card>
         <CardContent className="pt-6"><FeatureDetails feature={feature} overview={a} canSwitch={actor?.role === "SUPER_ADMIN"} /></CardContent>
       </Card>
