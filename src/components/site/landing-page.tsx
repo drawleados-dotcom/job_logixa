@@ -281,12 +281,12 @@ function Corporates({ s }: Props<"corporates">) {
 
 /**
  * The landing page: its visible sections in the order an admin put them (lib/landing/schema.ts). Their ids are
- * the website menu's links.
+ * the website menu's links. `hiring` is the number of verified companies with open jobs.
  */
-export function LandingPage({ content }: { content: LandingContent }) {
+export function LandingPage({ content, hiring = 0 }: { content: LandingContent; hiring?: number }) {
   const c = content.sections;
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
-    home: (first) => <Hero key="home" s={c.home} first={first} />,
+    home: (first) => <Hero key="home" s={c.home} hiring={hiring} first={first} />,
     who: () => <Who key="who" s={c.who} />,
     offer: () => <Offer key="offer" s={c.offer} />,
     how: () => <How key="how" s={c.how} />,

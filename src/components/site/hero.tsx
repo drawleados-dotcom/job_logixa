@@ -97,7 +97,10 @@ function Marquee({ items }: { items: Partner[] }) {
  * Under the audience cards: partner logos once there are partners (lib/partners.ts); until then the leading
  * Indian IT companies students prepare for, by name, with a note that they are not affiliated.
  */
-function CompanyStrip() {
+/** The hiring count shows under the names only from this many companies up. */
+const MIN_HIRING_SHOWN = 10;
+
+function CompanyStrip({ hiring }: { hiring: number }) {
   const partners = PARTNERS.length > 0;
   const items = partners ? PARTNERS : TOP_IT_COMPANIES.map((name) => ({ name }));
   return (
@@ -107,13 +110,18 @@ function CompanyStrip() {
         : <h2 className="mx-auto max-w-3xl text-balance text-center text-2xl font-medium tracking-tight text-foreground/85 md:text-[2rem] md:leading-tight">Build the skills <em className={displayItalic.className}>India’s top IT companies</em> hire for.</h2>}
       <p className="sr-only">{items.map((p) => p.name).join(", ")}</p>
       <Marquee items={items} />
-      {!partners && <p className="mt-8 text-balance text-center font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground md:text-xs">Company names belong to their owners<span className="hidden sm:inline"> · </span><br className="sm:hidden" /><span className="text-brand-teal">Not affiliated with Talentsphere</span></p>}
+      {hiring >= MIN_HIRING_SHOWN && (
+        <p className="mt-8 text-center font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground md:text-sm">
+          + <span className="font-bold text-brand-teal">{hiring.toLocaleString("en-IN")}</span> {hiring === 1 ? "company" : "companies"} hiring on Talentsphere today
+        </p>
+      )}
+      {!partners && <p className={`${hiring >= MIN_HIRING_SHOWN ? "mt-3 text-[10px] opacity-80 md:text-[11px]" : "mt-8 text-[11px] md:text-xs"} text-balance text-center font-mono uppercase tracking-[0.18em] text-muted-foreground`}>Company names belong to their owners<span className="hidden sm:inline"> · </span><br className="sm:hidden" /><span className="text-brand-teal">Not affiliated with Talentsphere</span></p>}
     </div>
   );
 }
 
 /** Home page hero: headline among floating people, the three audiences, then partner logos. */
-export function Hero({ s, first }: { s: LandingSections["home"]; first: boolean }) {
+export function Hero({ s, hiring = 0, first }: { s: LandingSections["home"]; hiring?: number; first: boolean }) {
   return (
     <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f3f7ff_40%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "-mt-[4.75rem] pt-[4.75rem]" : "scroll-mt-20"}`}>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(50%_32%_at_12%_10%,rgba(59,108,240,0.14),transparent_70%),radial-gradient(45%_30%_at_90%_12%,rgba(2,150,130,0.14),transparent_70%),radial-gradient(40%_22%_at_50%_62%,rgba(236,72,153,0.08),transparent_70%)]" />
@@ -175,7 +183,7 @@ export function Hero({ s, first }: { s: LandingSections["home"]; first: boolean 
           ))}
         </div>
 
-        <CompanyStrip />
+        <CompanyStrip hiring={hiring} />
       </section>
     </div>
   );

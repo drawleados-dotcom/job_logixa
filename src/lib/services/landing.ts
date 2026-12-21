@@ -25,6 +25,23 @@ export const getLanding = cache(async (): Promise<LandingContent> => {
   }
 });
 
+/** Verified companies with at least one open job, for the home page. Counted at most every 10 minutes; 0 if it can't be read. */
+let hiring: { at: number; count: number } | null = null;
+export async function hiringCompanyCount(): Promise<number> {
+  if (hiring && Date.now() - hiring.at < 10 * 60_000) return hiring.count;
+  try {
+    const now = new Date();
+    const count = await db.organization.count({
+      where: { type: "COMPANY", status: "VERIFIED", jobs: { some: { status: "PUBLISHED", moderationStatus: { not: "REMOVED" }, OR: [{ deadline: null }, { deadline: { gte: now } }] } } },
+    });
+    hiring = { at: Date.now(), count };
+    return count;
+  } catch (e) {
+    console.error("[landing] could not count hiring companies", e);
+    return 0;
+  }
+}
+
 /** What an admin edits and previews: the draft, or the live page when there's none. */
 export async function getLandingDraft(actor: Actor | null): Promise<LandingContent> {
   requireAdmin(actor);

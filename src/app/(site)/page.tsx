@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getLanding } from "@/lib/services/landing";
+import { getLanding, hiringCompanyCount } from "@/lib/services/landing";
 import { SITE_BRAND } from "@/lib/brand";
 import { LandingPage } from "@/components/site/landing-page";
 
@@ -11,5 +11,6 @@ export const metadata: Metadata = {
 
 /** The whole public website: one page whose sections are the menu. Admins edit it in Content & CMS → Landing page. */
 export default async function Home() {
-  return <LandingPage content={await getLanding()} />;
+  const [content, hiring] = await Promise.all([getLanding(), hiringCompanyCount()]);
+  return <LandingPage content={content} hiring={hiring} />;
 }
