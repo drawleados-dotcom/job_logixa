@@ -1,5 +1,5 @@
 import { BadgeCheck, CalendarClock, ClipboardList, Handshake } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { analyticsReport } from "@/lib/services/admin-analytics";
 import { funnelAnalytics } from "@/lib/services/admin-analytics-detail";
 import { KpiCard } from "@/components/app/page";
@@ -10,7 +10,7 @@ import { AnalyticsHeader, ChartCard, TableCard, readFilters, type AnalyticsParam
 export default async function FunnelAnalyticsPage({ searchParams }: { searchParams: Promise<AnalyticsParams> }) {
   const sp = await searchParams;
   const { range, segment } = readFilters(sp);
-  const actor = await getActor();
+  const actor = await requirePortal("SUPER_ADMIN");
   const [{ funnel }, f] = await Promise.all([analyticsReport(actor, range, segment), funnelAnalytics(actor, range, segment)]);
   const [applied, interviewed, offered, , confirmed] = funnel.map((s) => s.value) as [number, number, number, number, number];
   const share = (n: number) => (applied ? `${pct(n, applied)}% of applications` : "No applications in this period");

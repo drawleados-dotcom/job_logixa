@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BadgeCheck, Briefcase, CalendarClock, Users } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { analyticsReport } from "@/lib/services/admin-analytics";
 import { employerAnalytics } from "@/lib/services/admin-analytics-detail";
 import { KpiCard } from "@/components/app/page";
@@ -11,7 +11,7 @@ import { AnalyticsHeader, ChartCard, StepsCard, TableCard, readFilters, type Ana
 export default async function EmployerAnalyticsPage({ searchParams }: { searchParams: Promise<AnalyticsParams> }) {
   const sp = await searchParams;
   const { range, segment: { industry } } = readFilters(sp);
-  const actor = await getActor();
+  const actor = await requirePortal("SUPER_ADMIN");
   const [{ employers: r }, e] = await Promise.all([analyticsReport(actor, range, { industry }), employerAnalytics(actor, range, { industry })]);
   const [published, withApplicants, withInterviews] = r.steps.map((x) => x.value) as [number, number, number, number];
   const share = (n: number) => (published ? `${Math.round(pct(n, published))}% of jobs published` : "No jobs published in this period");

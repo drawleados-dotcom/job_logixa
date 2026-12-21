@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BadgeCheck, CalendarDays, GraduationCap, School } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { collegePerformance } from "@/lib/services/admin-analytics";
 import { KpiCard } from "@/components/app/page";
 import { BarsChart } from "@/components/app/charts";
@@ -12,7 +12,7 @@ const TOP = 8;
 export default async function CollegeAnalyticsPage({ searchParams }: { searchParams: Promise<AnalyticsParams> }) {
   const sp = await searchParams;
   const { range, segment: { college, batch } } = readFilters(sp);
-  const colleges = await collegePerformance(await getActor(), range, { college, batch });
+  const colleges = await collegePerformance(await requirePortal("SUPER_ADMIN"), range, { college, batch });
   const total = (key: "students" | "drives" | "registrations" | "placed") => colleges.reduce((s, c) => s + c[key], 0);
   const students = total("students"), placed = total("placed");
   const top = (key: "students" | "registrations" | "rate") => colleges.filter((c) => c[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, TOP);

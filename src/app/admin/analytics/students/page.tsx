@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ClipboardList, GraduationCap, UserCheck, UserPlus } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { analyticsReport } from "@/lib/services/admin-analytics";
 import { studentAnalytics } from "@/lib/services/admin-analytics-detail";
 import { KpiCard } from "@/components/app/page";
@@ -11,7 +11,7 @@ import { AnalyticsHeader, ChartCard, StepsCard, TableCard, readFilters, type Ana
 export default async function StudentAnalyticsPage({ searchParams }: { searchParams: Promise<AnalyticsParams> }) {
   const sp = await searchParams;
   const { range, segment: { college, batch } } = readFilters(sp);
-  const actor = await getActor();
+  const actor = await requirePortal("SUPER_ADMIN");
   const [{ students: steps }, s] = await Promise.all([analyticsReport(actor, range, { college, batch }), studentAnalytics(actor, range, { college, batch })]);
   const [registered, completed, applicants] = steps.map((x) => x.value) as [number, number, number];
   const share = (n: number) => (registered ? `${Math.round(pct(n, registered))}% of new students` : "No new students in this period");
