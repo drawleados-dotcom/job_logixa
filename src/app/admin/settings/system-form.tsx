@@ -47,6 +47,9 @@ export function SystemSettingsForm({ values, readOnly }: { values: Settings; rea
         <h3 className="text-sm font-semibold">Support & AI</h3>
         <div className="space-y-1 sm:max-w-xs"><Label>First reply to a support ticket within (hours)</Label><Input type="number" min={1} value={v.supportSlaHours} onChange={(e) => set("supportSlaHours", Number(e.target.value))} /></div>
         {check("aiResumeTools", "Offer the AI resume review to students", "Sends the resume's text to Anthropic's Claude, only when the student agrees. Needs an API key on the server.")}
+        {check("aiMatching", "Student–Job Matching", "Recommends jobs to students and shows how well each fits. Off: students are held to the employer's rules only.")}
+        {check("aiReadiness", "Career Readiness", "Profile strength and resume ATS scores for students.")}
+        {check("aiBottlenecks", "Hiring Bottleneck Detection", "Shows employers where candidates wait past their recruitment SLAs.")}
       </section>
       <section id="security" className="scroll-mt-24 space-y-3">
         <h3 className="text-sm font-semibold">Security & limits</h3>

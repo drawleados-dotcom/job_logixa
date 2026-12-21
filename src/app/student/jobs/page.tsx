@@ -26,8 +26,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const searching = barSearch || Object.entries(sp).some(([k, v]) => !["page", "sort", "view", ...filterKeys].includes(k) && v);
   const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? (searching ? "all" : "recommended") }), listSavedSearches(actor)]);
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
-  // Recommended without skills or preferences falls back to all open jobs, but its tab stays picked.
-  const tab = sp.view === "recommended" || (!sp.view && !searching) ? "recommended" : res.view;
+  // Recommended without skills or preferences falls back to all open jobs, but its tab stays picked. With
+  // Student–Job Matching switched off there is no Recommended tab, so the page opens on Open jobs.
+  const tab = res.matching && (sp.view === "recommended" || (!sp.view && !searching)) ? "recommended" : res.view;
   const recommended = res.view === "recommended";
   const eligible = res.view === "eligible";
   const mine = res.view === "applied" || res.view === "rejected" || res.view === "withdrawn";
@@ -39,7 +40,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     return `/student/jobs?${q.toString()}`;
   };
 
-  const tabs = <ListTabs basePath="/student/jobs" current={current} picked={tab} counts={res.counts} />;
+  const tabs = <ListTabs basePath="/student/jobs" current={current} picked={tab} counts={res.counts} matching={res.matching} />;
 
   return (
     <>
@@ -50,7 +51,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         description={recommended || eligible ? `${roles} ${recommended ? "picked for you" : "you're eligible for"}${filtered ? ", matching your filters" : ""}` : searching || filtered ? `${roles} matching your ${searching ? "search" : "filters"}` : roles}
       />
       {!actor!.phoneVerified && <VerifyMobile />}
-      {!res.hasPreferences && (
+      {res.matching && !res.hasPreferences && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-primary px-6 py-5 text-sm text-primary-foreground">
           <span className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal"><Sparkles className="h-5 w-5" /></span> Tell us the role, location, skills and salary you want, and we&apos;ll show the jobs that fit you first.</span>
           <Button asChild variant="accent"><Link href="/student/profile#preferences">Set job preferences</Link></Button>

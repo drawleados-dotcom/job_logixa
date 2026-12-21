@@ -10,6 +10,7 @@ import { STUDENT_STAGE_LABEL, toStudentStage } from "@/lib/constants";
 import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
 import { SaveJobButton } from "./save-button";
 import { ApplyDialog } from "./[id]/apply-dialog";
+import { getSetting } from "@/lib/services/settings";
 
 /**
  * The folder in light tints of the brand colours: pale navy to pale blue to pale teal. The tab, over the left
@@ -44,10 +45,11 @@ function closingSoon(deadline: Date | null) {
  */
 export async function JobTiles({ jobs, mine = false, bySkills = false, studentId }: { jobs: Awaited<ReturnType<typeof searchJobs>>["items"]; mine?: boolean; bySkills?: boolean; studentId: string }) {
   const canApply = !mine && jobs.some((j) => j.eligibility.eligible);
-  const [logos, resumes, documents] = await Promise.all([
+  const [logos, resumes, documents, readiness] = await Promise.all([
     Promise.all(jobs.map((j) => assetUrl(j.org.logoKey))),
     canApply ? db.resume.findMany({ where: { studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, isDefault: true } }) : [],
     canApply ? db.studentDocument.findMany({ where: { studentId }, orderBy: { createdAt: "desc" }, select: { id: true, kind: true, name: true } }) : [],
+    getSetting("aiReadiness"),
   ]);
   return (
     <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -104,7 +106,7 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
                     {mine || notEligible
                       ? <span aria-hidden="true" className="icon-btn transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"><ArrowUpRight /></span>
                       // Above the title link that covers the card, so it opens the application form right here.
-                      : <div className="relative z-10 shrink-0"><ApplyDialog job={{ id: j.id, title: j.title, questions: j.questions.map((q) => ({ id: q.id, question: q.question, required: q.required })), requiredDocuments: j.requiredDocuments }} resumes={resumes} documents={documents} triggerLabel="Apply now" triggerClassName="rounded-xl bg-primary/[0.08] px-5 text-primary shadow-none hover:bg-primary/[0.14]" /></div>}
+                      : <div className="relative z-10 shrink-0"><ApplyDialog job={{ id: j.id, title: j.title, questions: j.questions.map((q) => ({ id: q.id, question: q.question, required: q.required })), requiredDocuments: j.requiredDocuments }} resumes={resumes} documents={documents} atsCheck={readiness} triggerLabel="Apply now" triggerClassName="rounded-xl bg-primary/[0.08] px-5 text-primary shadow-none hover:bg-primary/[0.14]" /></div>}
                   </div>
                 </div>
               </div>

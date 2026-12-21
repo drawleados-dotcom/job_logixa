@@ -15,7 +15,7 @@ type Q = { id: string; question: string; required: boolean };
 type Doc = { id: string; kind: string; name: string };
 const KIND_LABEL: Record<string, string> = { TRANSCRIPT: "Transcript", MARKSHEET: "Mark sheets", CERTIFICATE: "Certificates", ID_PROOF: "ID proof", OTHER: "Other document" };
 
-export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpen, triggerClassName, triggerLabel = "Apply now" }: { job: { id: string; title: string; questions: Q[]; requiredDocuments?: string[] }; resumes: { id: string; name: string; isDefault: boolean }[]; documents?: Doc[]; disabled?: boolean; defaultOpen?: boolean; triggerClassName?: string; triggerLabel?: string }) {
+export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpen, triggerClassName, triggerLabel = "Apply now", atsCheck = true }: { job: { id: string; title: string; questions: Q[]; requiredDocuments?: string[] }; resumes: { id: string; name: string; isDefault: boolean }[]; documents?: Doc[]; disabled?: boolean; defaultOpen?: boolean; triggerClassName?: string; triggerLabel?: string; /** Career Readiness is on: link to the resume's ATS check. */ atsCheck?: boolean }) {
   const required = job.requiredDocuments ?? [];
   const missingKinds = required.filter((k) => !documents.some((d) => d.kind === k));
   const router = useRouter();
@@ -60,7 +60,7 @@ export function ApplyDialog({ job, resumes, documents = [], disabled, defaultOpe
         ) : (
           <form onSubmit={submit} className="space-y-4" noValidate>
             <FSelect form={form} name="resumeId" label="Resume" required options={resumes.map((r) => ({ value: r.id, label: `${r.name}${r.isDefault ? " (default)" : ""}` }))} />
-            <Link href={`/student/resumes/ats?jobId=${job.id}&resumeId=${form.watch("resumeId")}`} className="-mt-2 inline-block text-xs font-semibold text-brand-teal hover:underline">Check this resume&apos;s ATS score for this job</Link>
+            {atsCheck && <Link href={`/student/resumes/ats?jobId=${job.id}&resumeId=${form.watch("resumeId")}`} className="-mt-2 inline-block text-xs font-semibold text-brand-teal hover:underline">Check this resume&apos;s ATS score for this job</Link>}
             {required.length > 0 && (
               <Field label="Documents to attach" required hint="Choose at least one document of each requested type">
                 <div className="space-y-1 rounded-xl border p-2">

@@ -24,7 +24,8 @@ async function findInternships(sp: Record<string, string | undefined>, actor: Ac
   const res = await searchJobs(actor, { ...sp, type: "INTERNSHIP", view: sp.view ?? (searching ? "all" : "recommended") });
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => !["page", "find"].includes(k) && typeof v === "string" && v)) as Record<string, string>;
   // Recommended without skills or preferences falls back to all open internships, but its tab stays picked.
-  const tab = sp.view === "recommended" || (!sp.view && !searching) ? "recommended" : res.view;
+  // With Student–Job Matching switched off there is no Recommended tab.
+  const tab = res.matching && (sp.view === "recommended" || (!sp.view && !searching)) ? "recommended" : res.view;
   const mine = res.view === "applied" || res.view === "rejected" || res.view === "withdrawn";
   const filtered = FILTERS.some((k) => sp[k]);
   const n = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -39,7 +40,7 @@ async function findInternships(sp: Record<string, string | undefined>, actor: Ac
     : tab === "recommended" ? <EmptyState icon={Search} title="No matching internships are available right now" description="Every open internship, including ones you aren't eligible for, is under Open internships."
         action={<Button asChild><Link href="/student/internships?view=all">View open internships</Link></Button>} />
     : <EmptyState icon={Search} title="No open internships right now" description="Check back for new opportunities." />;
-  const tabs = <ListTabs internships basePath="/student/internships" current={current} picked={tab} counts={res.counts} />;
+  const tabs = <ListTabs internships basePath="/student/internships" current={current} picked={tab} counts={res.counts} matching={res.matching} />;
   const body = (
     <section aria-label="Find internships" className="mb-8">
       <JobFilters internships current={current} view={tab} />

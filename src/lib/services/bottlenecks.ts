@@ -12,6 +12,7 @@ import { sendMessage } from "./inbox";
 import { loadCompanyApplication } from "./applications";
 import { detectBottlenecks, interviewerAvailability, screeningLoad, statusUpdateMessage, unansweredSince, type BottleneckApp } from "../bottlenecks";
 import { businessDue } from "../recruitment-sla";
+import { requireFeatureOn } from "./settings";
 
 /** The active applications the detector looks at, in its shape. */
 async function bottleneckApps(orgId: string, jobId?: string): Promise<BottleneckApp[]> {
@@ -88,6 +89,7 @@ export async function bottleneckReport(actor: Actor | null, now = new Date()) {
 /** Messages the candidate about the assessment they haven't completed. */
 export async function remindAssessment(actor: Actor | null, applicationId: string) {
   const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
+  await requireFeatureOn("aiBottlenecks", "Hiring Bottleneck Detection");
   const app = await loadCompanyApplication(orgId, applicationId);
   if (app.stage !== "ASSESSMENT") throw new AppError("The candidate is no longer at the assessment stage");
   const first = app.student.user.name.split(/\s+/)[0];
@@ -98,6 +100,7 @@ export async function remindAssessment(actor: Actor | null, applicationId: strin
 /** Reminds the evaluators of a held assessment that it is waiting for their review. */
 export async function remindEvaluators(actor: Actor | null, interviewId: string) {
   const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
+  await requireFeatureOn("aiBottlenecks", "Hiring Bottleneck Detection");
   const iv = await db.interview.findFirst({
     where: { id: interviewId, application: { job: { orgId } } },
     select: { id: true, round: true, applicationId: true, panel: { select: { userId: true } }, _count: { select: { feedback: true } }, application: { select: { job: { select: { title: true } }, student: { select: { user: { select: { name: true } } } } } } },
@@ -114,6 +117,7 @@ export async function remindEvaluators(actor: Actor | null, interviewId: string)
 /** Escalates a candidate waiting for an offer approval to the company's HR managers and administrators. */
 export async function escalateApproval(actor: Actor | null, applicationId: string) {
   const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
+  await requireFeatureOn("aiBottlenecks", "Hiring Bottleneck Detection");
   const app = await loadCompanyApplication(orgId, applicationId);
   if (app.stage !== "SELECTED") throw new AppError("The candidate is no longer waiting for an offer approval");
   const approvers = (await orgMemberIds(orgId, HR_APPROVER_ROLES)).filter((id) => id !== actor!.id);

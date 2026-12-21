@@ -52,7 +52,7 @@ export async function applyToJob(actor: Actor | null, input: ApplyInput) {
     const de = checkDriveEligibility(job.drive, student, await policyFor(student));
     if (!de.eligible) throw new AppError(`Not eligible: ${de.reasons.join("; ")}`);
   }
-  const elig = job.drive ? checkEligibility(job, student) : jobEligibility(job, student);
+  const elig = job.drive ? checkEligibility(job, student) : jobEligibility(job, student, await getSetting("aiMatching"));
   if (!elig.eligible) throw new AppError(`Not eligible: ${elig.reasons.join("; ")}`);
 
   const resume = await db.resume.findFirst({ where: { id: v.resumeId, studentId } });

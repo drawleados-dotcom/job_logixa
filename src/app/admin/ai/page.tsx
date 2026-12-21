@@ -21,9 +21,9 @@ export default async function AiControlCenter() {
       ]}
       rowsLink={{ href: page, label: "All features" }}
       rows={[
-        { title: "Student–Job Matching", note: "Explainable skill and eligibility rules", href: `${page}/matching`, action: "Inspect" },
-        { title: "Career Readiness", note: "Profile strength and the resume (ATS) score", href: `${page}/readiness`, action: "Inspect" },
-        { title: "Hiring Bottleneck Detection", note: a.delayed ? `Time-limit rules · ${plural(a.delayed, "candidate")} waiting too long` : "Time-limit rules per employer", href: `${page}/bottlenecks`, action: "Inspect" },
+        { title: "Student–Job Matching", note: a.matchingOn ? "Explainable skill and eligibility rules" : "Switched off", href: `${page}/matching`, action: "Configure" },
+        { title: "Career Readiness", note: a.readinessOn ? "Profile strength and the resume (ATS) score" : "Switched off", href: `${page}/readiness`, action: "Configure" },
+        { title: "Hiring Bottleneck Detection", note: !a.bottlenecksOn ? "Switched off" : a.delayed ? `Time-limit rules · ${plural(a.delayed, "candidate")} waiting too long` : "Time-limit rules per employer", href: `${page}/bottlenecks`, action: "Configure" },
         { title: "AI Resume Assistant", note: tools ? "On: reviews resumes with Claude when a student agrees" : a.configured ? "Switched off" : "Off: no AI key is set on the server", href: `${page}/resume`, action: "Configure" },
       ]}
       insights={[

@@ -305,14 +305,17 @@ export async function contentOverview(actor: Actor | null) {
 
 export async function aiOverview(actor: Actor | null, now = new Date()) {
   requireAdmin(actor);
-  const [today, week, decisions, toolsOn, delayed] = await Promise.all([
+  const [today, week, decisions, toolsOn, delayed, matchingOn, readinessOn, bottlenecksOn] = await Promise.all([
     aiUsage(actor, startOfDay(now)),
     aiUsage(actor, subDays(now, 7)),
     db.applicationStageHistory.count({ where: { changedById: { not: null }, createdAt: { gte: subDays(now, 7) } } }),
     getSetting("aiResumeTools"),
     delayedApplicationIds(now),
+    getSetting("aiMatching"),
+    getSetting("aiReadiness"),
+    getSetting("aiBottlenecks"),
   ]);
-  return { today: today.calls, week: week.calls, failures: week.failures, decisions, configured: !!env.anthropicApiKey, toolsOn, delayed: delayed.length };
+  return { today: today.calls, week: week.calls, failures: week.failures, decisions, configured: !!env.anthropicApiKey, toolsOn, delayed: delayed.length, matchingOn, readinessOn, bottlenecksOn };
 }
 
 export async function securityOverview(actor: Actor | null, now = new Date()) {

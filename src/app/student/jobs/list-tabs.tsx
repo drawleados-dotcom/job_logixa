@@ -25,12 +25,14 @@ const SHORT = { recommended: "For you", all: "Open", applied: "Applied", withdra
  * title, short ones below that. Each tab shows how many it lists with the current search and filters; tablets and
  * phones drop the icons, and the narrowest phones scroll the row sideways. A tab keeps the search and filters.
  */
-export function ListTabs({ basePath, current, picked, counts, internships }: {
+export function ListTabs({ basePath, current, picked, counts, internships, matching = true }: {
   basePath: string; current: Record<string, string>; picked: string; counts: Record<ListView, number>; internships?: boolean;
+  /** Student–Job Matching is on (AI Control Center). Off: no Recommended for you tab. */
+  matching?: boolean;
 }) {
   return (
     <nav aria-label={internships ? "Internship lists" : "Job lists"} className="flex items-center gap-0.5 overflow-x-auto rounded-full bg-card/50 p-1 ring-2 ring-primary [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden">
-      {VIEWS.map(([view, jobLabel, Icon, tone], i) => {
+      {VIEWS.filter(([view]) => matching || view !== "recommended").map(([view, jobLabel, Icon, tone], i) => {
         const label = (internships && INTERNSHIP_LABELS[view]) || jobLabel;
         const params = new URLSearchParams(Object.entries({ ...current, view }));
         const on = picked === view;
