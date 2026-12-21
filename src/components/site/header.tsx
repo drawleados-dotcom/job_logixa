@@ -39,11 +39,12 @@ export async function SiteHeader({ landing }: { landing: LandingContent }) {
       <Announcement />
       <HeaderShell>
         <div className="shrink-0"><Logo brand="site" className="origin-left transition-transform duration-300 ease-out xl:scale-[1.12] xl:group-data-[compact=true]/hdr:scale-100" /></div>
-        <SiteNav sections={sections} label="Main" className="mx-auto hidden items-center gap-1 text-[15px] transition-[gap] duration-300 lg:flex xl:gap-2 lg:group-data-[compact=true]/hdr:gap-0.5 xl:group-data-[compact=true]/hdr:gap-1" linkClassName="px-3 py-2 transition-[padding,background-color,color] duration-300 lg:px-2.5 xl:px-3 lg:group-data-[compact=true]/hdr:px-2.5" />
+        {/* Between lg and xl the menu is a little smaller and tighter, so every entry fits beside the button */}
+        <SiteNav sections={sections} label="Main" className="mx-auto hidden items-center gap-1 text-sm xl:text-[15px] transition-[gap] duration-300 lg:flex xl:gap-2 lg:group-data-[compact=true]/hdr:gap-0.5 xl:group-data-[compact=true]/hdr:gap-1" linkClassName="px-3 py-2 transition-[padding,background-color,color] duration-300 lg:px-1.5 xl:px-3 xl:group-data-[compact=true]/hdr:px-2.5" />
         <div className="ml-auto hidden items-center gap-2 sm:flex lg:ml-0">
           {dashboard ? (
             <Link href={dashboard} className="inline-flex h-12 items-center gap-2 rounded-full bg-primary pl-5 pr-2 text-sm font-medium text-primary-foreground transition-[height,background-color] duration-300 hover:bg-primary/90 lg:group-data-[compact=true]/hdr:h-11">
-              <LayoutDashboard className="h-4 w-4" /> My dashboard <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-teal"><ArrowUpRight className="h-4 w-4" /></span>
+              <LayoutDashboard className="h-4 w-4 lg:hidden xl:block" /> My dashboard <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-teal"><ArrowUpRight className="h-4 w-4" /></span>
             </Link>
           ) : (
             <SignInMenu className="transition-[height,background-color] duration-300 lg:group-data-[compact=true]/hdr:h-11" />

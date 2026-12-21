@@ -4,7 +4,7 @@ import { Eyebrow, Section, TextLink } from "@/components/site/marketing";
 
 export const metadata: Metadata = { title: "Contact us" };
 
-/** The footer's Contact Us: a message to the team (handled in admin under Contact messages). */
+/** Contact Us, in the header and footer: a message to the team (handled in admin under Contact messages). */
 export default async function Contact({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { topic } = await searchParams;
   return (
