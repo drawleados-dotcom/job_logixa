@@ -1,7 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Check, ChevronRight, Plus, Quote } from "lucide-react";
-import type { LandingImage } from "@/lib/landing/schema";
+import { ArrowRight, ArrowUpRight, Check, Plus, Quote } from "lucide-react";
 import { initials } from "@/lib/utils";
 
 /** Pill-shaped link with a round arrow at the end (the site's main call to action). */
@@ -116,32 +114,6 @@ export function Stories({ id, eyebrow, title, items }: { id: string; eyebrow: st
             // Only the first copy of each story is read out.
             <div key={n} aria-hidden={n >= items.length || undefined} className={`shrink-0 pl-6 pt-8 lg:pl-8 ${n >= items.length ? "motion-reduce:hidden" : ""}`}><StoryCard story={t} /></div>
           ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Closing call to action: light panel with a photo. */
-export function CtaBand({ kicker, title, body, href, label, image: photo }: { kicker?: string; title: string; body?: string; href: string; label?: string; image: LandingImage }) {
-  return (
-    <section aria-labelledby="cta-title" className="bg-card py-16 md:py-20">
-      <div className={WRAP}>
-        <div className="relative isolate grid overflow-hidden rounded-[32px] bg-gradient-to-br from-[#edfbf7] via-[#f3fbfa] to-[#eef5ff] ring-1 ring-brand-teal/10 lg:grid-cols-2 lg:items-end">
-          {/* People standing on the bottom edge, in front of a soft teal circle */}
-          <div className="relative order-2 flex justify-center px-6 pt-6 lg:order-1 lg:pt-14">
-            <span aria-hidden="true" className="absolute left-1/2 top-[18%] -z-10 aspect-square w-[min(78%,420px)] -translate-x-1/2 rounded-full bg-gradient-to-b from-brand-teal/[0.16] to-brand-teal/0" />
-            <span aria-hidden="true" className="absolute left-1/2 top-[8%] -z-10 aspect-square w-[min(96%,520px)] -translate-x-1/2 rounded-full border border-brand-teal/10" />
-            <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(min-width: 1024px) 480px, 90vw" className="h-auto w-full max-w-[480px]" />
-          </div>
-          <div className="order-1 flex flex-col items-start px-7 pt-10 sm:px-12 lg:order-2 lg:py-16 lg:pl-4 lg:pr-14">
-            {kicker && <p className="rounded-lg bg-brand-teal/10 px-3 py-1.5 text-xs font-bold uppercase text-brand-teal sm:px-3.5 sm:text-sm sm:tracking-wide">{kicker}</p>}
-            <h2 id="cta-title" className="mt-6 text-balance text-4xl font-bold leading-[1.1] tracking-tight text-primary md:text-5xl md:leading-[1.08]">{title}</h2>
-            {body && <p className="mt-5 max-w-xl leading-relaxed text-foreground/80 md:text-lg">{body}</p>}
-            {label && <Link href={href} className="group mt-8 inline-flex h-14 w-full max-w-sm items-center justify-center gap-2 rounded-xl border-[1.5px] border-brand-teal bg-white text-base font-semibold text-brand-teal transition-colors hover:bg-brand-teal hover:text-white">
-              {label} <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-            </Link>}
-          </div>
         </div>
       </div>
     </section>

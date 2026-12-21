@@ -40,10 +40,10 @@ describe("landing page content", () => {
   it("fills in sections a stored version doesn't have", () => {
     const old = copy() as any;
     old.order = old.order.slice(0, 3);
-    delete old.sections.cta;
+    delete old.sections.corporates;
     const c = resolveLanding(old);
     expect([...c.order].sort()).toEqual([...MOVABLE].sort());
-    expect(c.sections.cta).toEqual(DEFAULT_LANDING.sections.cta);
+    expect(c.sections.corporates).toEqual(DEFAULT_LANDING.sections.corporates);
   });
 });
 
@@ -62,7 +62,7 @@ describe("draft, publish, restore", () => {
   it("restores an earlier version as a new one and keeps the draft", async () => {
     const first = (await landingHistory(admin)).versions[0]!;
     await publishLanding(admin, copy());
-    const c = copy(); c.hidden = ["cta"];
+    const c = copy(); c.hidden = ["corporates"];
     await saveLandingDraft(admin, c);
     await restoreLanding(admin, first.id);
     expect((await getLanding()).hidden).toEqual(["industries"]);

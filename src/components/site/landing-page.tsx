@@ -6,7 +6,7 @@ import { visibleSections, type LandingContent, type LandingSections, type Movabl
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CardCarousel } from "./card-carousel";
 import { Hero } from "./hero";
-import { ArrowLink, CtaBand, Eyebrow, Section, WRAP } from "./marketing";
+import { ArrowLink, Eyebrow, Section, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
 import { WhyShowcase } from "./why-showcase";
 import { displayItalic } from "./fonts";
@@ -290,7 +290,6 @@ export function LandingPage({ content, hiring = 0 }: { content: LandingContent; 
     industries: () => <Industries key="industries" s={c.industries} />,
     training: () => <Training key="training" s={c.training} />,
     corporates: () => <Corporates key="corporates" s={c.corporates} />,
-    cta: () => <CtaBand key="cta" kicker={c.cta.eyebrow} title={c.cta.title} body={c.cta.text} href={c.cta.href} label={c.cta.button} image={c.cta.image} />,
   };
   return <>{visibleSections(content).map((id, i) => draw[id](i === 0))}</>;
 }

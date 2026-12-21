@@ -136,13 +136,6 @@ export const DEFAULT_SECTIONS = {
     button: "Register Your Company", href: "/register?type=COMPANY",
     image: photo("corporateTeam", "30% 50%"),
   },
-  cta: {
-    eyebrow: "Students · Colleges · Corporates",
-    title: "Your Journey Starts Here.",
-    text: "Whether you are a student looking for your first opportunity, a college preparing students for the future, or a corporate searching for talent, we bring everyone together. Let's build a stronger connection between education, skills and employment.",
-    button: "Join Our Ecosystem", href: "/#who",
-    image: photo("ctaStudents"),
-  },
   footer: {
     title: "About Us",
     text: "We are building an integrated career development and recruitment ecosystem that connects students, educational institutions, training providers and corporates. Our mission is to improve employability, strengthen industry-academia connections and create meaningful career opportunities.",
@@ -155,7 +148,7 @@ export const DEFAULT_SECTIONS = {
 export type LandingSections = typeof DEFAULT_SECTIONS;
 export type SectionId = keyof LandingSections;
 /** Sections that can be moved and hidden, in their built-in order. The footer always closes the page. */
-export const MOVABLE = ["home", "who", "offer", "how", "why", "industries", "training", "corporates", "cta"] as const satisfies readonly SectionId[];
+export const MOVABLE = ["home", "who", "offer", "how", "why", "industries", "training", "corporates"] as const satisfies readonly SectionId[];
 export type MovableId = (typeof MOVABLE)[number];
 
 export type LandingContent = { order: MovableId[]; hidden: MovableId[]; sections: LandingSections };
@@ -192,7 +185,6 @@ export const SECTION_DEFS: Record<SectionId, SectionDef> = {
   industries: { name: "Industries", hint: "Cards with a cut-out photo", fields: [menu, eyebrow, title, text], list: { key: "cards", label: "Industries", item: "industry", min: 1, max: 12, fields: [{ ...image, hint: "Looks best as a PNG or WebP with a transparent background." }, cardTitle] } },
   training: { name: "Training & skill development", hint: "Focus areas beside a photo", fields: [menu, eyebrow, title, highlight, { key: "lead", label: "Opening line", type: "textarea", max: 300, optional: true }, text, image, { key: "badge", label: "Text on the photo", type: "text", max: 60, optional: true }, { key: "listTitle", label: "Heading of the list", type: "text", max: 60, optional: true }, button, href], list: { key: "cards", label: "Focus areas", item: "focus area", min: 1, max: 12, fields: [iconField, cardTitle] } },
   corporates: { name: "For corporates", hint: "Benefits on a team photo", fields: [menu, eyebrow, title, text, image, { key: "listTitle", label: "Heading of the list", type: "text", max: 60, optional: true }, { key: "points", label: "Benefits (one per line)", type: "lines", max: 12 }, button, href] },
-  cta: { name: "Closing call to action", hint: "The last panel before the footer", fields: [eyebrow, title, text, image, button, href] },
   footer: { name: "Footer: About us", hint: "Always at the bottom of every page of the website", fields: [title, { ...text, max: 800 }, { key: "instagram", label: "Instagram link", type: "link", optional: true }, { key: "facebook", label: "Facebook link", type: "link", optional: true }, { key: "x", label: "X link", type: "link", optional: true }] },
 };
 
