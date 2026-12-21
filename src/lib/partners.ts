@@ -7,3 +7,10 @@
 export type Partner = { name: string; logo?: string };
 
 export const PARTNERS: Partner[] = [];
+
+/**
+ * Leading Indian IT employers, shown by name under the hero while there are no partners: the companies whose
+ * roles our training prepares students for. They are not partners, so names only, never their logos, and the
+ * strip says there is no affiliation.
+ */
+export const TOP_IT_COMPANIES = ["TCS", "Infosys", "Wipro", "HCLTech", "Tech Mahindra", "LTIMindtree", "Mphasis", "Persistent Systems", "Coforge", "Hexaware", "Zoho"];
