@@ -46,6 +46,14 @@ describe("every section's figures", () => {
     expect(await orgOverview(admin, "COLLEGE")).toMatchObject({ total: 1, verified: 1, pending: 0 });
   });
 
+  it("count every account, and the colleges and employers still to be verified", async () => {
+    // Two admins, a company owner, a placement officer and two students.
+    expect(await commandCenter(admin)).toMatchObject({ users: 6, students: 2, colleges: 1, pendingColleges: 0, employers: 1, pendingEmployers: 0 });
+    const waiting = await db.organization.create({ data: { type: "COLLEGE", name: "Waiting College", slug: "waiting-college", officialEmail: "tpo@waiting.test", status: "PENDING" } });
+    expect(await commandCenter(admin)).toMatchObject({ colleges: 2, pendingColleges: 1, pendingEmployers: 0 });
+    await db.organization.delete({ where: { id: waiting.id } });
+  });
+
   it("count records from before a field was added, which don't have it at all", async () => {
     const ticket = await createTicket(student, { subject: "Old ticket", body: "From before tickets had a category", priority: "MEDIUM" });
     const item = await db.contentItem.create({ data: { kind: "BANNER", title: "Old banner", body: "Hello", published: true } });

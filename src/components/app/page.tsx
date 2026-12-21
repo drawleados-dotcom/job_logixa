@@ -45,7 +45,8 @@ const TONE = {
   destructive: "bg-destructive/10 text-destructive",
 } as const;
 
-export function KpiCard({ label, value, hint, icon: Icon, href, tone = "default" }: { label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: LucideIcon; href?: string; tone?: keyof typeof TONE }) {
+/** A figure on a tile. `pending`: how many of them wait for a decision, beside the figure (red when there are any). */
+export function KpiCard({ label, value, pending, hint, icon: Icon, href, tone = "default" }: { label: string; value: React.ReactNode; pending?: number; hint?: React.ReactNode; icon?: LucideIcon; href?: string; tone?: keyof typeof TONE }) {
   const body = (
     <Card className={cn("relative h-full p-5 transition-shadow", href && "group hover:shadow-lg")}>
       <div className="flex items-start justify-between gap-3">
@@ -55,7 +56,10 @@ export function KpiCard({ label, value, hint, icon: Icon, href, tone = "default"
         </div>
         {href && <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />}
       </div>
-      <div className="mt-4 font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{value}</div>
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{value}</span>
+        {pending != null && <span className={cn("text-sm font-semibold tabular-nums", pending ? "text-destructive" : "text-muted-foreground")}>{pending} pending</span>}
+      </div>
       {hint && <div className="mt-2 text-xs text-muted-foreground">{hint}</div>}
     </Card>
   );
