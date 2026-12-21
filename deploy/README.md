@@ -84,6 +84,12 @@ so it can only run that script (no shell, no forwarding), and the script only de
 
 ## The previous version at /demo-old
 
+**Switched off on 21 December 2026:** `/demo-old` leads to the home page. Its portal pages rely on the layout for the
+sign-in check, which Next.js skips on a click from page to page, so they showed live data to anyone. The `app-old`
+container may still run, but nothing outside the server reaches it. Before switching it on again (restore the rewrites
+in `next.config.ts`), give every page on the `demo-old` branch its own `requirePortal(...)`, as on `main`.
+The rest of this section describes how it worked.
+
 The design before the December 2026 redesign stays available at https://logixa.drawlead.com/demo-old:
 
 - Its code is the `demo-old` branch: the old `main` plus `basePath: "/demo-old"` (and a few links, forms and images that Next doesn't prefix by itself). It is never merged, so it has no pull request: CI runs on every push to `demo-old` (its own `ci.yml`; `main` has none) and publishes `logixa-app:<tree id>`.
