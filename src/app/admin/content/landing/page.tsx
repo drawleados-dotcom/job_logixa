@@ -1,4 +1,4 @@
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { getLandingDraft, landingHistory } from "@/lib/services/landing";
 import { PageHeader, StatusBadge } from "@/components/app/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { LandingEditor } from "./editor";
 
 /** Content & CMS → Landing page: the website's sections, their order, visibility, texts and images. */
 export default async function LandingEditorPage() {
-  const actor = await getActor();
+  const actor = await requirePortal("SUPER_ADMIN");
   const [content, { draft, versions }] = await Promise.all([getLandingDraft(actor), landingHistory(actor)]);
   return (
     <>

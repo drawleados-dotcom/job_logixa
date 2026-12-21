@@ -1,11 +1,11 @@
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PageHeader } from "@/components/app/page";
 import { JobForm } from "@/components/forms/job-form";
 import { jobFormOptions } from "../options";
 import { previewNextRequisitionId } from "@/lib/services/requisition";
 
 export default async function NewJob({ searchParams }: { searchParams: Promise<{ driveId?: string }> }) {
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const [{ colleges, drives, degrees, approvalRequired }, requisitionPreview] = await Promise.all([jobFormOptions(actor!.org!.id), previewNextRequisitionId(actor!.org!.id)]);
   return (
     <>

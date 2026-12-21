@@ -1,4 +1,4 @@
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { collegeAnalytics } from "@/lib/services/analytics";
 import { PageHeader, KpiCard } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import { MetricDefinitions } from "@/components/app/metric-definitions";
 export default async function CollegeAnalytics({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const { year } = await searchParams;
   const y = Number(year) || undefined;
-  const a = await collegeAnalytics(await getActor(), { year: y });
+  const a = await collegeAnalytics(await requirePortal("COLLEGE"), { year: y });
   const eligibleRows = Object.values(a.eligibilityReport.reduce<Record<string, { dept: string; total: number; eligible: number; cgpaSum: number; cgpaN: number; backlog: number }>>((m, r) => {
     const g = (m[r.dept || "—"] ??= { dept: r.dept || "—", total: 0, eligible: 0, cgpaSum: 0, cgpaN: 0, backlog: 0 });
     g.total++; if (r.eligible) g.eligible++; if (r.cgpa != null) { g.cgpaSum += r.cgpa; g.cgpaN++; } if (r.backlogs > 0) g.backlog++;

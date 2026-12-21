@@ -1,3 +1,4 @@
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +17,7 @@ const KINDS = [
 const AUDIENCES = [{ value: "GENERAL", label: "Everyone" }, { value: "STUDENT", label: "Students" }, { value: "EMPLOYER", label: "Employers" }, { value: "COLLEGE", label: "Colleges" }];
 
 export default async function ContentLibrary({ searchParams }: { searchParams: Promise<{ audience?: string }> }) {
+  await requirePortal("SUPER_ADMIN");
   const { audience } = await searchParams; // narrows the FAQs
   const items = await db.contentItem.findMany({ orderBy: [{ kind: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }] });
   return (

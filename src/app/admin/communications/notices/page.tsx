@@ -1,4 +1,4 @@
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { getAllSettings, SETTING_DEFAULTS } from "@/lib/services/settings";
 import { NOTICES, type NoticeId } from "@/lib/notices";
 import { PageHeader } from "@/components/app/page";
@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { NoticeForm } from "./form";
 
 export default async function NoticesPage() {
-  const [actor, s] = await Promise.all([getActor(), getAllSettings()]);
+  const [actor, s] = await Promise.all([requirePortal("SUPER_ADMIN"), getAllSettings()]);
   return (
     <>
       <PageHeader title="Notices" back={{ href: "/admin/communications", label: "Communications Center" }} description="The wording of notices the platform sends by itself, in the app and by email. Words in {braces} are filled in when a notice is sent." />

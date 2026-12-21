@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarDays, GraduationCap, School, CheckCircle2, UserX, Megaphone, Layers, Handshake, UserCheck, Clock } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { collegeDashboard, collegeAnalytics } from "@/lib/services/analytics";
 import { PageHeader, KpiCard } from "@/components/app/page";
 import { ActivityFeed, HatchRows, Spotlight } from "@/components/app/dashboard";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/utils";
 
 export default async function CollegeDashboard() {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const [d, a] = await Promise.all([collegeDashboard(actor), collegeAnalytics(actor)]);
   return (
     <>

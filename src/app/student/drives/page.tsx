@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { listDrivesForStudent } from "@/lib/services/drives";
 import { studentAnnouncements } from "@/lib/services/announcements";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/app/page";
@@ -28,7 +28,7 @@ function Announcements({ items }: { items: Awaited<ReturnType<typeof studentAnno
 }
 
 export default async function StudentDrives() {
-  const actor = await getActor();
+  const actor = await requirePortal("STUDENT");
   const [{ student, drives }, announcements] = await Promise.all([listDrivesForStudent(actor), studentAnnouncements(actor, 10)]);
   if (student.collegeLinkStatus !== "VERIFIED")
     return (<><PageHeader title="Placement drives" /><EmptyState icon={Megaphone} title="Campus drives need a verified college" description={student.collegeLinkStatus === "PENDING" ? "Your college hasn't verified you yet." : "Add your college in My profile → Academic to request verification."} action={<Link href="/student/profile#academic" className="text-sm font-medium text-primary">Go to profile →</Link>} /></>);

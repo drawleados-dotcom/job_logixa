@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { getCollegeStudent, collegeOptions } from "@/lib/services/college";
 import { NotFoundError } from "@/lib/errors";
 import { privateUrl } from "@/lib/storage";
@@ -16,7 +16,7 @@ import { StudentRecordForm } from "./record-form";
 import { Lock } from "lucide-react";
 
 export default async function CollegeStudent({ params }: { params: Promise<{ id: string }> }) {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   let data;
   try { data = await getCollegeStudent(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { student: s, consent } = data;

@@ -1,12 +1,12 @@
 import { KeyRound, ScrollText, ShieldAlert, UserCog } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { securityOverview } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
 import { plural } from "@/lib/utils";
 
 const LOG = "/admin/audit";
 export default async function SecurityAndAudit() {
-  const actor = await getActor();
+  const actor = await requirePortal("SUPER_ADMIN");
   const s = await securityOverview(actor);
   const admins = actor?.role === "SUPER_ADMIN" ? "/admin/admins" : undefined;
   return (

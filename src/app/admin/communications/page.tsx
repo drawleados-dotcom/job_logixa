@@ -1,12 +1,12 @@
 import { Bell, FileText, MailWarning, Megaphone } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { communicationsOverview } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
 import { NOTICES } from "@/lib/notices";
 import { plural } from "@/lib/utils";
 
 export default async function CommunicationsCenter() {
-  const c = await communicationsOverview(await getActor());
+  const c = await communicationsOverview(await requirePortal("SUPER_ADMIN"));
   const notices = "/admin/communications/notices";
   return (
     <AdminSection

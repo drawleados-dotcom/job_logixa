@@ -1,4 +1,5 @@
 import type { ApplicationStage, Prisma } from "@prisma/client";
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -13,6 +14,7 @@ const VIEWS = {
   mismatch: { title: "Status mismatches", hint: "The stage and the offer say different things. The employer corrects it by moving the candidate or updating the offer.", where: async () => mismatchWhere },
 };
 export default async function AdminApplications({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await requirePortal("SUPER_ADMIN");
   const sp = await searchParams;
   const page = pageParam(sp.page);
   const view = VIEWS[sp.view as keyof typeof VIEWS];

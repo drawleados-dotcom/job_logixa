@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Briefcase, CircleCheck, CircleX, MapPin, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
 import { PageHeader, Pagination, EmptyState } from "@/components/app/page";
 import { JobTiles } from "./job-tiles";
@@ -13,7 +13,7 @@ import { listSavedSearches } from "@/lib/services/saved-searches";
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const actor = await getActor();
+  const actor = await requirePortal("STUDENT");
   // Find Jobs opens on Recommended for you: the open jobs the student is eligible for that match the skills in
   // their resume. Open jobs has every open job, and marks the ones the student is not eligible for; a search (the
   // keyword and city bars here, a saved search or a link) and saved jobs are listed there too. Eligible jobs (no tab;

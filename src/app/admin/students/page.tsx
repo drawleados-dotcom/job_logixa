@@ -1,5 +1,5 @@
 import { BadgeCheck, Flag, GraduationCap, UserCheck } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { studentOverview } from "@/lib/services/admin-overview";
 import { AdminSection } from "@/components/app/admin-section";
 import { toListIfFiltered } from "@/lib/list-redirect";
@@ -8,7 +8,7 @@ import { plural } from "@/lib/utils";
 const LIST = "/admin/students/all";
 export default async function StudentManagement({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await toListIfFiltered(searchParams, LIST);
-  const actor = await getActor();
+  const actor = await requirePortal("SUPER_ADMIN");
   const s = await studentOverview(actor);
   const isSuper = actor?.role === "SUPER_ADMIN";
   return (

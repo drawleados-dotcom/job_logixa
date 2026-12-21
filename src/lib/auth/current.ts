@@ -56,7 +56,9 @@ export async function requestMeta() {
 }
 
 /**
- * Page-level gate for portal layouts. Redirects unauthenticated users to /login, users who
+ * Page-level gate for the portals. Every page calls it itself, not only the portal's layout: going from
+ * page to page, Next.js renders only the page, so the layout's check doesn't run (tests/page-access.test.ts
+ * fails for a page without it). Redirects unauthenticated users to /login, users who
  * have not finished onboarding to /onboarding, and users in the wrong portal to their own.
  * (Data access is still authorised again inside every service call.)
  */

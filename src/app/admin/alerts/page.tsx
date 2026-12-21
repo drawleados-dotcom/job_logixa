@@ -1,10 +1,10 @@
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { platformNotes } from "@/lib/services/admin-overview";
 import { PageHeader } from "@/components/app/page";
 import { RowsCard } from "@/components/app/admin-section";
 
 export default async function Alerts() {
-  const { alerts, suggestions } = await platformNotes(await getActor());
+  const { alerts, suggestions } = await platformNotes(await requirePortal("SUPER_ADMIN"));
   return (
     <>
       <PageHeader title="Alerts & suggestions" back={{ href: "/admin", label: "Command Center" }} description="Worked out from live data each time you open this page. An entry goes away once the matter is settled." />

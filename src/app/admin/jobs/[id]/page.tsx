@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, DL } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import { ModerationButtons, ReviewButtons } from "../moderate";
 import { formatDate, humanize } from "@/lib/utils";
 
 export default async function AdminJobReview({ params }: { params: Promise<{ id: string }> }) {
+  await requirePortal("SUPER_ADMIN");
   const job = await db.job.findUnique({ where: { id: (await params).id }, include: { questions: { orderBy: { sortOrder: "asc" } }, org: { select: { name: true, status: true, website: true } }, createdBy: { select: { name: true, email: true } }, _count: { select: { applications: true } } } });
   if (!job) notFound();
   return (

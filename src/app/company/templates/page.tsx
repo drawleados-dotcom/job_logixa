@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FileText, Link2, MessageSquareText, Workflow } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { listOfferTemplates } from "@/lib/services/hiring";
 import { getStageSettings } from "@/lib/services/pipeline";
 import { getStageTemplates } from "@/lib/services/stage-messages";
@@ -25,7 +25,7 @@ const TABS = [
 export default async function TemplatesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const sp = await searchParams;
   const tab = TABS.find((t) => t.value === sp.tab)?.value ?? "messages";
-  const actor = (await getActor())!;
+  const actor = await requirePortal("COMPANY");
   const orgId = actor.org!.id;
   const role = actor.memberRole!;
   const canRecruit = RECRUITER_ROLES.includes(role);
@@ -116,7 +116,7 @@ async function HiringStages({ orgId, isOwner }: { orgId: string; isOwner: boolea
 }
 
 async function OfferLetters({ isAdmin, canDelete, canEdit }: { isAdmin: boolean; canDelete: boolean; canEdit: boolean }) {
-  const templates = await listOfferTemplates(await getActor());
+  const templates = await listOfferTemplates(await requirePortal("COMPANY"));
   return (
     <>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">

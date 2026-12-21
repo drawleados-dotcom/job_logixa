@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Briefcase, CalendarClock, Gift, Send } from "lucide-react";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { listStudentApplications } from "@/lib/services/applications";
 import { assetUrl } from "@/lib/storage";
 import { PageHeader, EmptyState, KpiCard } from "@/components/app/page";
@@ -10,7 +10,7 @@ import { ApplicationsTable, type AppRow } from "./applications-table";
 
 export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<{ stage?: string }> }) {
   const { stage } = await searchParams;
-  const { apps, saved } = await listStudentApplications(await getActor());
+  const { apps, saved } = await listStudentApplications(await requirePortal("STUDENT"));
   const logos = new Map<string, string | null>();
   for (const key of new Set([...apps.map((a) => a.job.org.logoKey), ...saved.map((s) => s.job.org.logoKey)].filter(Boolean) as string[])) logos.set(key, await assetUrl(key));
 

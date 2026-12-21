@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { PLACEMENT_ROLES } from "@/lib/permissions";
 import { PageHeader } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PolicyForm } from "./form";
 
 export default async function PlacementPolicyPage() {
-  const actor = await getActor();
+  const actor = await requirePortal("COLLEGE");
   const org = await db.organization.findUniqueOrThrow({ where: { id: actor!.org!.id }, select: { placementPolicy: true } });
   const canEdit = PLACEMENT_ROLES.includes(actor!.memberRole!);
   return (

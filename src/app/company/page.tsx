@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Briefcase, CalendarDays, FilePlus2, Handshake, Plus, Star, Users } from "lucide-react";
 import { db } from "@/lib/db";
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { RECRUITER_ROLES } from "@/lib/auth/guards";
 import { companyDashboard } from "@/lib/services/analytics";
 import { TREND_RANGES, toTrendRange } from "@/lib/periods";
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 /** Employer dashboard (requirement 6.2). Every figure links to the records behind it. */
 export default async function CompanyDashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const range = toTrendRange((await searchParams).range);
-  const actor = await getActor();
+  const actor = await requirePortal("COMPANY");
   const d = await companyDashboard(actor, range);
   // Recruiters can schedule right here; the form picks interviewers from the team.
   const canRecruit = RECRUITER_ROLES.includes(actor!.memberRole!);

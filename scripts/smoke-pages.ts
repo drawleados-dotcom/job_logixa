@@ -125,6 +125,21 @@ async function main() {
   // Signed out: /admin is the administrators' sign-in; other admin pages lead there.
   await check("/admin", null, failures);
   await check("/admin/jobs", null, failures, "/admin?next=%2Fadmin%2Fjobs");
+  // A menu click renders only the page, not the portal's layout: the page itself must turn away an ended session and another account.
+  console.log("\n── menu clicks without access");
+  const companyToken = await sessionFor("hr@nimbus.dev"), studentToken = await sessionFor("priya@student.dev");
+  for (const portal of ["student", "company", "college", "admin"] as const) {
+    for (const path of portals[portal]!.paths.filter((p) => p.startsWith(`/${portal}/`))) {
+      for (const [who, token] of [["ended session", "ended"], ["other account", portal === "student" ? companyToken : studentToken]] as const) {
+        const tree = ["", { children: [portal, { children: ["from", { children: ["__PAGE__", {}] }] }] }, null, null, true];
+        const url = new URL(BASE + path);
+        url.searchParams.set("_rsc", "smoke");
+        const res = await fetch(url, { redirect: "manual", headers: { RSC: "1", "Next-Router-State-Tree": encodeURIComponent(JSON.stringify(tree)), cookie: `${SESSION_COOKIE}=${token}` } });
+        const ok = (await res.text()).includes("NEXT_REDIRECT") || res.headers.has("location");
+        if (!ok) { console.log(`FAIL ${res.status} ${path} (${who}: not turned away)`); failures.push(`${path} (${who})`); }
+      }
+    }
+  }
   // Exports return files
   const adminToken = await sessionFor("admin@logixa.dev");
   for (const url of ["/api/export/admin?report=placements&format=xlsx", "/api/export/admin?report=users", "/api/health"]) {

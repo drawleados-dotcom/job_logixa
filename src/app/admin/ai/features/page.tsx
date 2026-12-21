@@ -1,4 +1,4 @@
-import { getActor } from "@/lib/auth/current";
+import { requirePortal } from "@/lib/auth/current";
 import { aiOverview } from "@/lib/services/admin-overview";
 import { PageHeader, StatusBadge, DL } from "@/components/app/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +7,7 @@ import { plural } from "@/lib/utils";
 import { aiFeatures } from "./features";
 
 export default async function AiFeatures() {
-  const actor = await getActor();
+  const actor = await requirePortal("SUPER_ADMIN");
   const a = await aiOverview(actor);
   return (
     <>
