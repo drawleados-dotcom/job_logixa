@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { AlarmClock, ArrowDown, ArrowRight, ArrowUp, CalendarDays, CalendarPlus, Check, FileText, Handshake, Minus, TriangleAlert, type LucideIcon } from "lucide-react";
+import { AlarmClock, ArrowDown, ArrowRight, ArrowUp, CalendarDays, CalendarPlus, Check, FileText, Handshake, Minus, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { HEALTH_BANDS, healthBand, indicatorTone, type HealthPart } from "@/lib/recruitment-health";
+import { HEALTH_STROKE, HEALTH_TEXT } from "@/lib/health-tone";
+import { healthBand } from "@/lib/recruitment-health";
 import { SEVERITY_TONE } from "@/lib/bottlenecks";
 import type { companyDashboard } from "@/lib/services/analytics";
 import { cn, timeAgo } from "@/lib/utils";
 import { ROUND_LABEL } from "@/lib/constants";
+import { HealthReport } from "./health-report";
 import { ScheduleInterview } from "@/app/company/candidates/[id]/interviews";
 
 type Data = Awaited<ReturnType<typeof companyDashboard>>;
@@ -54,44 +55,27 @@ export function StatTile({ label, value, icon: Icon, href, active }: { label: st
   return href ? <Link href={href} aria-current={active ? "true" : undefined} className="block h-full rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{tile}</Link> : tile;
 }
 
-const RING = { success: "stroke-success", warning: "stroke-warning", destructive: "stroke-destructive" } as const;
-const HEALTH_COLOR = { success: "text-success", warning: "text-warning", destructive: "text-destructive" } as const;
-const BAR = { success: "bg-success", warning: "bg-warning", destructive: "bg-destructive" } as const;
-
-const IndicatorBar = ({ percent, label }: { percent: number | null; label: string }) => (
-  <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? undefined} aria-valuetext={percent == null ? "No data" : undefined} className="h-2 overflow-hidden rounded-full bg-foreground/[0.07]">
-    <div className={cn("h-full rounded-full", percent != null && BAR[indicatorTone(percent)])} style={{ width: `${percent ?? 0}%` }} />
-  </div>
-);
-
-/** An indicator's change since the previous period, in points; nothing when either period has no data. */
-function IndicatorTrend({ part, before }: { part: HealthPart; before?: HealthPart }) {
-  if (part.percent == null || before?.percent == null) return null;
-  const change = part.percent - before.percent;
-  return <span className={cn("text-xs font-medium", change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground")}>{change ? `${change > 0 ? "+" : "−"}${plural(Math.abs(change), "pt")}` : "No change"}</span>;
-}
-
+/** The score and what it means; the indicators behind it open in the full report. */
 export function HealthPanel({ health, period }: { health: Data["health"]; period: string }) {
-  const { score, previous, parts, previousParts, recommendations, priorities } = health;
-  const before = (p: HealthPart) => previousParts?.find((x) => x.key === p.key);
+  const { score, previous, parts, previousParts, recommendations } = health;
   const band = score == null ? null : healthBand(score);
   const noData = parts.filter((p) => p.percent == null).map((p) => p.label);
   const change = score == null || previous == null ? null : score - previous;
   const ChangeIcon = !change ? Minus : change > 0 ? ArrowUp : ArrowDown;
   return (
     <Panel title="Recruitment Health">
-      <div className="flex flex-col items-center gap-6 sm:flex-row">
-        <div className="relative h-40 w-40 shrink-0" role="img" aria-label={score == null ? "No score yet" : `Recruitment health ${score} out of 100`}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 sm:flex-row sm:gap-8">
+        <div className="relative h-40 w-40 shrink-0 sm:h-52 sm:w-52" role="img" aria-label={score == null ? "No score yet" : `Recruitment health ${score} out of 100`}>
           <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
             <circle cx="60" cy="60" r="52" fill="none" strokeWidth="13" className="stroke-foreground/[0.07]" />
-            {!!score && <circle cx="60" cy="60" r="52" fill="none" strokeWidth="13" strokeLinecap="round" pathLength={100} strokeDasharray={100} strokeDashoffset={100 - score} className={cn("animate-ring", RING[band!.tone])} />}
+            {!!score && <circle cx="60" cy="60" r="52" fill="none" strokeWidth="13" strokeLinecap="round" pathLength={100} strokeDasharray={100} strokeDashoffset={100 - score} className={cn("animate-ring", HEALTH_STROKE[band!.tone])} />}
           </svg>
           <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-            <span className={cn("font-display text-4xl font-semibold tracking-tight", band && HEALTH_COLOR[band.tone])}>{score ?? "–"}</span>
+            <span className={cn("font-display text-4xl font-semibold tracking-tight sm:text-5xl", band && HEALTH_TEXT[band.tone])}>{score ?? "–"}</span>
             <span className="ml-1 mt-2 text-sm text-muted-foreground">/ 100</span>
           </div>
         </div>
-        <div className="flex flex-col items-center gap-2 sm:items-start sm:self-stretch sm:border-l sm:pl-6 sm:justify-center">
+        <div className="flex flex-col items-center gap-2 sm:min-h-52 sm:items-start sm:justify-center sm:border-l sm:pl-8">
           {band ? <Badge variant={band.tone} className="px-3 py-1 text-sm">{band.label}</Badge> : <p className="max-w-[15rem] text-center text-sm text-muted-foreground sm:text-left">{noData.length === parts.length ? "Nothing to score for this period yet. The score builds as recruitment activity is recorded." : `The score needs all five indicators. No data yet for ${noData.join(", ")}.`}</p>}
           {change != null && (
             <div>
@@ -101,73 +85,9 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
               <div className="text-xs text-muted-foreground">vs. previous {period} ({previous})</div>
             </div>
           )}
-          <Dialog>
-            <DialogTrigger className={linkClass}>View health report<ArrowRight aria-hidden="true" className="h-4 w-4" /></DialogTrigger>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Recruitment health report</DialogTitle>
-                <DialogDescription>{score == null ? "There is no score for this period yet." : `${score} out of 100: Recruitment Health Score is calculated using the weighted indicators below.`}</DialogDescription>
-              </DialogHeader>
-              <p className="text-xs text-muted-foreground">
-                Recruitment Health Score = (Screening Speed × 0.25) + (Candidate Response × 0.20) + (Interview Progress × 0.20) + (Pipeline Movement × 0.20) + (Offer Follow-through × 0.15)
-              </p>
-              <ul className="space-y-4">
-                {parts.map((p) => (
-                  <li key={p.label}>
-                    <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm"><span className="font-medium">{p.label}</span><span className="flex items-baseline gap-2 font-semibold tabular-nums"><IndicatorTrend part={p} before={before(p)} /><span>{p.percent == null ? "No data" : `${p.percent}%`} · Weight: {Math.round(p.weight * 100)}%</span></span></div>
-                    <div className="mb-1.5"><IndicatorBar percent={p.percent} label={p.label} /></div>
-                    <p className="text-xs text-muted-foreground">{p.hint}{p.total > 0 && ` · ${p.met} of ${p.total}`}</p>
-                  </li>
-                ))}
-                <li className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total</span><span>100%</span></li>
-              </ul>
-              {recommendations.length > 0 && (
-                <section className="space-y-3 border-t pt-4">
-                  <h3 className="text-sm font-semibold">Recommendations</h3>
-                  <ul className="space-y-3">
-                    {recommendations.map((r) => (
-                      <li key={r.key} className="text-sm"><span className={cn("font-medium", HEALTH_COLOR[r.tone])}>{r.label} · {r.percent}%</span><p className="text-muted-foreground">{r.recommendation}</p></li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              <ul className="space-y-2 border-t pt-4">
-                {HEALTH_BANDS.map((item) => (
-                  <li key={item.label} className="flex gap-3 text-xs">
-                    <span className={cn("w-28 shrink-0 font-semibold", HEALTH_COLOR[item.tone])}>{item.min}-{item.max} · {item.label}</span>
-                    <span className="text-muted-foreground">{item.meaning}</span>
-                  </li>
-                ))}
-              </ul>
-              <Button asChild variant="outline"><Link href="/company/analytics">Open analytics</Link></Button>
-            </DialogContent>
-          </Dialog>
+          <HealthReport score={score} parts={parts} previousParts={previousParts} recommendations={recommendations} period={period} className={linkClass} />
         </div>
       </div>
-      <ul className="mt-5 space-y-3 border-t pt-4">
-        {parts.map((p) => (
-          <li key={p.key} title={p.hint}>
-            <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-              <span className="truncate font-medium">{p.label}</span>
-              <span className="flex shrink-0 items-baseline gap-2 tabular-nums"><IndicatorTrend part={p} before={before(p)} /><span className="font-semibold">{p.percent == null ? "No data" : `${p.percent}%`}</span></span>
-            </div>
-            <IndicatorBar percent={p.percent} label={p.label} />
-          </li>
-        ))}
-      </ul>
-      {priorities.length > 0 && (
-        <div className="mt-4 border-t pt-4">
-          <h3 className="mb-2 text-sm font-semibold">Priority actions</h3>
-          <ul className="space-y-2">
-            {priorities.map((r) => (
-              <li key={r.key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-                <span className="flex items-center gap-2"><TriangleAlert aria-hidden="true" className={cn("h-4 w-4 shrink-0", HEALTH_COLOR[r.tone])} /><span>{r.label} is at {r.percent}%</span></span>
-                <MoreLink href={r.href}>{r.action}</MoreLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </Panel>
   );
 }
