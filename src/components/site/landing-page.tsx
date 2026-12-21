@@ -40,10 +40,7 @@ const withBold = (text: string) => text.split(/\*\*(.+?)\*\*/).map((part, i) => 
 
 type Props<K extends MovableId> = { s: LandingSections[K] };
 
-/**
- * Who we serve: soft gradient, one card per audience. The icon sits on the card's top edge, half outside it,
- * and a band in the icon's colours fills the card from the top down to where the icon ends.
- */
+/** Who we serve: soft gradient, one card per audience. */
 function Who({ s }: Props<"who">) {
   return (
     <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-20 overflow-hidden bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f4f5f8_25%,#f6f4f2_62%,#ffffff_90%)] py-16 md:py-24">
@@ -57,15 +54,14 @@ function Who({ s }: Props<"who">) {
             const look = AUDIENCE_LOOKS[i % AUDIENCE_LOOKS.length]!;
             const Icon = SITE_ICONS[c.icon];
             return (
-            <article key={i} role="listitem" className="relative isolate mt-[67px] flex w-[85%] shrink-0 snap-start flex-col items-center rounded-[28px] bg-white/60 px-7 pb-9 text-center shadow-[0_24px_48px_-36px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.06] backdrop-blur sm:w-[calc(50%-10px)] lg:w-[calc((100%-40px)/3)]">
-              <div aria-hidden="true" className={`absolute inset-x-0 top-0 -z-10 h-[67px] rounded-t-[28px] bg-gradient-to-r ${look.ring}`} />
-              {/* 134px across (h-32 + the ring): half of it is the band's height and the card's top margin. */}
-              <div className={`relative -mt-[67px] rounded-full bg-gradient-to-br p-[3px] shadow-lg ${look.ring}`}>
+            <article key={i} role="listitem" className="relative isolate flex w-[85%] shrink-0 snap-start flex-col items-center overflow-hidden rounded-[28px] bg-white/60 px-7 pb-9 pt-14 text-center shadow-[0_24px_48px_-36px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.06] backdrop-blur sm:w-[calc(50%-10px)] lg:w-[calc((100%-40px)/3)]">
+              <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[62%] bg-[linear-gradient(rgba(15,23,42,0.055)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,0.055)_1px,transparent_1px)] bg-[size:46px_46px] bg-[position:center_top] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" />
+              <div className={`relative rounded-full bg-gradient-to-br p-[3px] shadow-lg ${look.ring}`}>
                 <div className="flex h-32 w-32 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#262a3d,#06070d_70%)]">
                   <Icon className={`h-14 w-14 drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)] ${look.icon}`} strokeWidth={1.6} aria-hidden="true" />
                 </div>
               </div>
-              <h3 className="mt-8 whitespace-nowrap text-lg font-semibold uppercase leading-tight tracking-tight min-[400px]:text-xl sm:text-2xl">{c.title}</h3>
+              <h3 className="mt-12 whitespace-nowrap text-lg font-semibold uppercase leading-tight tracking-tight min-[400px]:text-xl sm:text-2xl">{c.title}</h3>
               {c.text && <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{c.text}</p>}
               {c.tag && <p className="mt-3 text-sm font-semibold text-brand-teal">{c.tag}</p>}
             </article>
