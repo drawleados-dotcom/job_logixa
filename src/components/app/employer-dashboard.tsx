@@ -11,6 +11,7 @@ import type { companyDashboard } from "@/lib/services/analytics";
 import { cn, timeAgo } from "@/lib/utils";
 import { ROUND_LABEL } from "@/lib/constants";
 import { HealthReport } from "./health-report";
+import { ScrollAfter } from "./scroll-after";
 import { ScheduleInterview } from "@/app/company/candidates/[id]/interviews";
 
 type Data = Awaited<ReturnType<typeof companyDashboard>>;
@@ -95,10 +96,13 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
 export function BottlenecksPanel({ rows }: { rows: Data["bottlenecks"] }) {
   return (
     <Panel title="Hiring Bottlenecks" note="Active candidates past your recruitment SLA, by step">
-      <ul className="divide-y rounded-2xl border">
+      {/* Four steps, then scroll: the border stays put around the part that moves. */}
+      <div className="overflow-hidden rounded-2xl border">
+      <ScrollAfter rows={4} initial={243} label="Hiring bottlenecks" className="ml-0 rounded-2xl pl-0 pr-0 focus-visible:ring-inset">
+      <ul className="divide-y">
         {rows.map((r) => (
           <li key={r.kind}>
-            <Link href={`/company/bottlenecks#${r.kind}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-sm transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/60">
+            <Link href={`/company/bottlenecks#${r.kind}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
               <span className="min-w-0">
                 <span className="block font-medium">{r.title.replace(" Bottleneck", "")}</span>
                 <span className="block text-xs text-muted-foreground">{r.active === 0 ? "No candidates at this step" : `${r.overdue} of ${r.active} overdue · ${r.rate}%`}</span>
@@ -108,6 +112,8 @@ export function BottlenecksPanel({ rows }: { rows: Data["bottlenecks"] }) {
           </li>
         ))}
       </ul>
+      </ScrollAfter>
+      </div>
       <div className="mt-auto pt-4"><MoreLink href="/company/bottlenecks">View bottleneck report</MoreLink></div>
     </Panel>
   );
