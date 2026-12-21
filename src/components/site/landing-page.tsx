@@ -61,7 +61,7 @@ function Who({ s }: Props<"who">) {
                   <Icon className={`h-14 w-14 drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)] ${look.icon}`} strokeWidth={1.6} aria-hidden="true" />
                 </div>
               </div>
-              <h3 className="mt-12 text-2xl font-semibold uppercase leading-tight tracking-tight">{/^for /i.test(c.title) ? <>{c.title.slice(0, 3)}<br />{c.title.slice(4)}</> : c.title}</h3>
+              <h3 className="mt-12 whitespace-nowrap text-lg font-semibold uppercase leading-tight tracking-tight min-[400px]:text-xl sm:text-2xl">{c.title}</h3>
               {c.text && <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{c.text}</p>}
               {c.tag && <p className="mt-3 text-sm font-semibold text-brand-teal">{c.tag}</p>}
             </article>
