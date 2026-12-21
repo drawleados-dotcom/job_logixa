@@ -7,6 +7,7 @@ import { AppError, NotFoundError } from "../errors";
 import { audit } from "../audit";
 import { notify, orgMemberIds } from "../notify";
 import { requireAdmin, requireSuperAdmin } from "../auth/guards";
+import { confirmPassword } from "../auth/confirm-password";
 import type { Actor } from "../auth/actor";
 import { storage } from "../storage";
 import { coerceSetting, getSetting, SETTING_DEFAULTS, type SettingKey } from "./settings";
@@ -114,14 +115,14 @@ export async function setUserStatus(actor: Actor | null, userId: string, status:
  * registrations, internships, tickets, notifications, sessions and sign-in methods. This also
  * removes the activity feed about the student, the emails and SMS sent to them, staff
  * notifications and logged emails that link to their records, and their uploaded files. The audit
- * log keeps who deleted whom. `confirmEmail` must repeat the student's email.
+ * log keeps who deleted whom. `password` is the admin's own.
  */
-export async function deleteStudentAccount(actor: Actor | null, userId: string, confirmEmail: string, ip?: string) {
+export async function deleteStudentAccount(actor: Actor | null, userId: string, password: string, ip?: string) {
   const admin = requireAdmin(actor);
+  await confirmPassword(admin, password);
   const u = await loadStudent(userId);
   if (!u) throw new NotFoundError("Student");
   if (u.role !== "STUDENT") throw new AppError("Only student accounts can be deleted here");
-  if (confirmEmail.trim().toLowerCase() !== u.email) throw new AppError("Type the student's email exactly to confirm");
   await purgeStudent(u, admin.id, ip);
 }
 
@@ -181,9 +182,8 @@ function removeFiles(keys: (string | null | undefined)[]) {
 export type BulkDeleteResult = { deleted: number; skipped: { name: string; reason: string }[] };
 const MAX_BULK_DELETE = 100;
 
-/** The ids to delete, de-duplicated; the typed confirmation must be DELETE. */
-function deleteIds(ids: string[], confirm: string) {
-  if (confirm.trim() !== "DELETE") throw new AppError("Type DELETE to confirm");
+/** The ids to delete, de-duplicated. */
+function deleteIds(ids: string[]) {
   const unique = [...new Set(ids.filter((id) => typeof id === "string" && id))];
   if (!unique.length) throw new AppError("Select at least one row");
   if (unique.length > MAX_BULK_DELETE) throw new AppError(`Delete at most ${MAX_BULK_DELETE} at a time`);
@@ -197,10 +197,15 @@ const errorText = (e: unknown) => (e instanceof AppError ? e.message : "Could no
  * (as deleteStudentAccount). Staff accounts take their memberships, notes and interview feedback;
  * jobs, interviews and messages they created stay, without the author. Skipped: Super Admins, the
  * admin's own account, and the only owner of an organization (delete the organization instead).
+ * `password` is the admin's own, as in the deletes below.
  */
-export async function deleteUsers(actor: Actor | null, userIds: string[], confirm: string, ip?: string): Promise<BulkDeleteResult> {
+export async function deleteUsers(actor: Actor | null, userIds: string[], password: string, ip?: string): Promise<BulkDeleteResult> {
   const admin = requireSuperAdmin(actor);
-  const ids = deleteIds(userIds, confirm);
+  await confirmPassword(admin, password);
+  return purgeUsers(admin, deleteIds(userIds), ip);
+}
+
+async function purgeUsers(admin: Actor, ids: string[], ip?: string): Promise<BulkDeleteResult> {
   const result: BulkDeleteResult = { deleted: 0, skipped: [] };
   for (const id of ids) {
     const u = await db.user.findUnique({ where: { id }, include: { memberships: { include: { org: { select: { id: true, name: true } } } } } });
@@ -235,12 +240,13 @@ export async function deleteUsers(actor: Actor | null, userIds: string[], confir
 }
 
 /** Recruiters & staff: deletes the accounts of these org members (see deleteUsers). */
-export async function deleteOrgMembers(actor: Actor | null, memberIds: string[], confirm: string, ip?: string) {
-  requireSuperAdmin(actor);
-  const ids = deleteIds(memberIds, confirm);
+export async function deleteOrgMembers(actor: Actor | null, memberIds: string[], password: string, ip?: string) {
+  const admin = requireSuperAdmin(actor);
+  await confirmPassword(admin, password);
+  const ids = deleteIds(memberIds);
   const members = await db.orgMember.findMany({ where: { id: { in: ids } }, select: { userId: true } });
   if (!members.length) return { deleted: 0, skipped: [] } satisfies BulkDeleteResult;
-  return deleteUsers(actor, members.map((m) => m.userId), confirm, ip);
+  return purgeUsers(admin, deleteIds(members.map((m) => m.userId)), ip);
 }
 
 /**
@@ -250,9 +256,10 @@ export async function deleteOrgMembers(actor: Actor | null, memberIds: string[],
  * organization are deleted too, since their account has nothing left to open. The audit log keeps
  * who deleted what.
  */
-export async function deleteOrganizations(actor: Actor | null, orgIds: string[], confirm: string, ip?: string): Promise<BulkDeleteResult> {
+export async function deleteOrganizations(actor: Actor | null, orgIds: string[], password: string, ip?: string): Promise<BulkDeleteResult> {
   const admin = requireSuperAdmin(actor);
-  const ids = deleteIds(orgIds, confirm);
+  await confirmPassword(admin, password);
+  const ids = deleteIds(orgIds);
   const result: BulkDeleteResult = { deleted: 0, skipped: [] };
   for (const id of ids) {
     const org = await db.organization.findUnique({

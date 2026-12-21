@@ -66,18 +66,18 @@ export async function importOrganizationsAction(fd: FormData) {
 export async function userStatusAction(userId: string, status: UserStatus) {
   return run(async () => { await admin.setUserStatus(await getActor(), userId, status, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, status === "SUSPENDED" ? "User suspended" : "User reactivated");
 }
-/** Permanently deletes a student account; `confirmEmail` repeats the student's email. */
-export async function deleteStudentAction(userId: string, confirmEmail: string) {
-  return run(async () => { await admin.deleteStudentAccount(await getActor(), userId, confirmEmail, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, "Student account deleted");
+/** Permanently deletes a student account. Every delete here takes the admin's own password. */
+export async function deleteStudentAction(userId: string, password: string) {
+  return run(async () => { await admin.deleteStudentAccount(await getActor(), userId, password, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, "Student account deleted");
 }
-/** Super Admin delete and bulk delete: organizations, user accounts, or org members' accounts. `confirm` must be DELETE. */
-export async function bulkDeleteAction(kind: "org" | "user" | "member", ids: string[], confirm: string) {
+/** Super Admin delete and bulk delete: organizations, user accounts, or org members' accounts. */
+export async function bulkDeleteAction(kind: "org" | "user" | "member", ids: string[], password: string) {
   return run(async () => {
     const actor = await getActor();
     const ip = (await requestMeta()).ip;
-    const r = kind === "org" ? await admin.deleteOrganizations(actor, ids, confirm, ip)
-      : kind === "member" ? await admin.deleteOrgMembers(actor, ids, confirm, ip)
-      : await admin.deleteUsers(actor, ids, confirm, ip);
+    const r = kind === "org" ? await admin.deleteOrganizations(actor, ids, password, ip)
+      : kind === "member" ? await admin.deleteOrgMembers(actor, ids, password, ip)
+      : await admin.deleteUsers(actor, ids, password, ip);
     revalidatePath("/admin", "layout");
     return r;
   });
@@ -114,8 +114,8 @@ export async function invitePlatformAdminAction(values: { name: string; email: s
 export async function saveContentAction(id: string | null, values: platform.ContentInput) {
   return run(async () => { await platform.upsertContent(await getActor(), id, values); revalidatePath("/", "layout"); return true; }, "Content saved");
 }
-export async function deleteContentAction(id: string) {
-  return run(async () => { await platform.deleteContent(await getActor(), id); revalidatePath("/", "layout"); return true; }, "Content deleted");
+export async function deleteContentAction(id: string, password: string) {
+  return run(async () => { await platform.deleteContent(await getActor(), id, password); revalidatePath("/", "layout"); return true; }, "Content deleted");
 }
 export async function contactHandledAction(id: string, handled: boolean) {
   return run(async () => { await platform.setContactHandled(await getActor(), id, handled); revalidatePath("/admin", "layout"); return true; }, handled ? "Marked as handled" : "Reopened");
@@ -123,8 +123,8 @@ export async function contactHandledAction(id: string, handled: boolean) {
 export async function platformAnnouncementAction(values: AnnouncementInput) {
   return run(async () => { await createPlatformAnnouncement(await getActor(), values); revalidatePath("/admin", "layout"); return true; }, "Announcement published");
 }
-export async function deletePlatformAnnouncementAction(id: string) {
-  return run(async () => { await deleteAnnouncement(await getActor(), id); revalidatePath("/admin", "layout"); return true; }, "Announcement deleted");
+export async function deletePlatformAnnouncementAction(id: string, password: string) {
+  return run(async () => { await deleteAnnouncement(await getActor(), id, password); revalidatePath("/admin", "layout"); return true; }, "Announcement deleted");
 }
 export async function overrideAcademicsAction(studentId: string, verified: boolean, reason: string) {
   return run(async () => { await adminOverrideAcademics(await getActor(), studentId, verified, reason, (await requestMeta()).ip); revalidatePath("/admin", "layout"); return true; }, "Override recorded in the audit log");

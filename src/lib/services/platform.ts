@@ -8,6 +8,7 @@ import { notify } from "../notify";
 import { emailLayout, sendEmail } from "../email";
 import { rateLimit } from "../rate-limit";
 import { requireAdmin, requireSuperAdmin } from "../auth/guards";
+import { confirmPassword } from "../auth/confirm-password";
 import { issueToken } from "../auth/service";
 import type { Actor } from "../auth/actor";
 import { contactSchema, contentSchema, type ContactInput, type ContentInput } from "../validation/site";
@@ -51,8 +52,9 @@ export async function upsertContent(actor: Actor | null, id: string | null, inpu
   return id;
 }
 
-export async function deleteContent(actor: Actor | null, id: string) {
+export async function deleteContent(actor: Actor | null, id: string, password: string) {
   const admin = requireAdmin(actor);
+  await confirmPassword(admin, password);
   const r = await db.contentItem.deleteMany({ where: { id } });
   if (!r.count) throw new NotFoundError("Content");
   await audit({ actorId: admin.id, action: "content.deleted", entityType: "ContentItem", entityId: id });

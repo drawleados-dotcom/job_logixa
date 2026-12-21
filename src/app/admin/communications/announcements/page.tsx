@@ -2,7 +2,7 @@ import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader } from "@/components/app/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ActionButton } from "@/components/app/action-button";
+import { AdminDeleteButton } from "@/components/app/admin-delete";
 import { deletePlatformAnnouncementAction } from "@/server/actions/admin";
 import { timeAgo } from "@/lib/utils";
 import { AUDIENCES } from "./audiences";
@@ -19,7 +19,7 @@ export default async function PlatformAnnouncements() {
         <Card><CardHeader><CardTitle>Published</CardTitle></CardHeader><CardContent className="space-y-3">
           {announcements.length === 0 ? <p className="text-sm text-muted-foreground">No announcements yet.</p> : announcements.map((a) => (
             <div key={a.id} className="rounded-2xl border p-4">
-              <div className="flex items-start justify-between gap-2"><div className="text-sm font-medium">{a.title}</div><ActionButton size="sm" variant="ghost" className="text-destructive" confirm={{ title: "Delete this announcement?", description: "It leaves this list. Notifications people already have stay." }} action={deletePlatformAnnouncementAction.bind(null, a.id)}>Delete</ActionButton></div>
+              <div className="flex items-start justify-between gap-2"><div className="text-sm font-medium">{a.title}</div><AdminDeleteButton title={`Delete “${a.title}”?`} description="This can't be undone. The announcement leaves this list. Notifications people already have stay." action={deletePlatformAnnouncementAction.bind(null, a.id)} /></div>
               <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{a.body}</p>
               <p className="mt-1 text-xs text-muted-foreground">{AUDIENCES.find((x) => x.value === (a.audience ?? "STUDENT"))?.label} · {timeAgo(a.createdAt)}</p>
             </div>

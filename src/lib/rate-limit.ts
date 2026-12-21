@@ -16,4 +16,7 @@ export function rateLimit(key: string, limit = 10, windowMs = 60_000) {
   if (b.count > limit) throw new RateLimitError();
 }
 
+/** Forgets the tries so far, once one succeeded. */
+export function clearRateLimit(key: string) { buckets.delete(key); }
+
 export function resetRateLimits() { buckets.clear(); }

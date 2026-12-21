@@ -1,10 +1,11 @@
-import { Eye, EyeOff, Trash2 } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { requireSuperAdminPage } from "@/lib/auth/current";
 import { templatesForAdmin } from "@/lib/services/resume-templates";
 import { DEFAULT_RESUME_TEMPLATE, RESUME_KINDS, layoutInfo } from "@/lib/resume-templates";
 import { ResumeSheet } from "@/app/student/resumes/resume-sheet";
 import { PageHeader } from "@/components/app/page";
 import { ActionButton } from "@/components/app/action-button";
+import { AdminDeleteButton } from "@/components/app/admin-delete";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { deleteTemplateAction, templateActiveAction } from "@/server/actions/plans";
@@ -37,7 +38,7 @@ export default async function ResumeTemplates() {
                   <div className="mt-auto flex flex-wrap gap-2 pt-5">
                     <TemplateDialog plans={plans} template={t} />
                     {!fixed && <ActionButton size="sm" variant="outline" action={templateActiveAction.bind(null, t.id, !t.active)}>{t.active ? <><EyeOff /> Hide</> : <><Eye /> Show</>}</ActionButton>}
-                    {!fixed && <ActionButton size="sm" variant="ghost" className="text-destructive" action={deleteTemplateAction.bind(null, t.id)} confirm={{ title: `Delete the ${t.name} template?`, description: "Students can't pick it any more. Resumes they already saved with it stay." }}><Trash2 /> Delete</ActionButton>}
+                    {!fixed && <AdminDeleteButton title={`Delete the ${t.name} template?`} description="This can't be undone. Students can't pick it any more. Resumes they already saved with it stay." action={deleteTemplateAction.bind(null, t.id)} />}
                   </div>
                   {fixed && <p className="mt-3 text-xs text-muted-foreground">The builder starts on this one, so it is always there for everyone.</p>}
                 </div>

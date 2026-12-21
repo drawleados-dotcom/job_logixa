@@ -2,7 +2,7 @@ import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ActionButton } from "@/components/app/action-button";
+import { AdminDeleteButton } from "@/components/app/admin-delete";
 import { deleteContentAction } from "@/server/actions/admin";
 import Link from "next/link";
 import { cn, humanize } from "@/lib/utils";
@@ -49,7 +49,7 @@ export default async function ContentLibrary({ searchParams }: { searchParams: P
                         </div>
                         <div className="flex gap-1">
                           <ContentDialog kind={r.kind} item={JSON.parse(JSON.stringify(r))} />
-                          <ActionButton size="sm" variant="ghost" className="text-destructive" confirm="Delete this item?" action={deleteContentAction.bind(null, r.id)}>Delete</ActionButton>
+                          <AdminDeleteButton title={`Delete “${r.title}”?`} action={deleteContentAction.bind(null, r.id)} />
                         </div>
                       </li>
                     ))}

@@ -8,6 +8,7 @@ import { notify } from "../notify";
 import { rateLimit } from "../rate-limit";
 import type { Actor } from "../auth/actor";
 import { ORG_ADMIN_ROLES, requireActor, requireOrg, requireStudent, requireSuperAdmin } from "../auth/guards";
+import { confirmPassword } from "../auth/confirm-password";
 import { BILLING_CYCLES, DEFAULT_PLANS, PLAN_AUDIENCES, planRequestSchema, planSchema, priceLabel, priceOf, subscriptionRuns, type PlanInfo, type PlanInput, type PlanRequestInput } from "../plans";
 import { formatDate, plural } from "../utils";
 
@@ -69,8 +70,9 @@ async function planUse(now = new Date()) {
   return use;
 }
 
-export async function deletePlan(actor: Actor | null, id: string) {
+export async function deletePlan(actor: Actor | null, id: string, password: string) {
   const admin = requireSuperAdmin(actor);
+  await confirmPassword(admin, password);
   const plan = await storedPlan(id);
   if (plan.free) throw new AppError("The free plan is what everyone starts on, so it can't be deleted");
   const [use, waiting, onlyHere] = await Promise.all([
