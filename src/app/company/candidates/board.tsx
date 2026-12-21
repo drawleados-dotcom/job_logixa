@@ -33,7 +33,7 @@ function CandidateCard({ item, canMove, onOpen, stages, templates, companyName }
         </button>
         {canMove && <button type="button" ref={setActivatorNodeRef} {...listeners} {...attributes} aria-label={`Drag ${name} to another stage`} className="cursor-grab touch-none rounded-md p-1 text-muted-foreground hover:bg-muted"><GripVertical className="h-4 w-4" /></button>}
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5"><StatusBadge status={item.stage} label={stageName(stages, item)} /><span className="text-[11px] text-muted-foreground">{timeAgo(item.stageChangedAt)}</span></div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5"><StatusBadge status={item.stage} label={stageName(stages, item)} /><span className="text-[11px] text-muted-foreground" suppressHydrationWarning>{timeAgo(item.stageChangedAt)}</span></div>
       <div className="mt-3 space-y-2">
         <Link href={`/company/candidates/${item.id}`} className="block text-xs font-semibold text-primary hover:underline" aria-label={`View ${name}'s profile`}>View profile</Link>
         {canMove && <StageControl app={item} candidate={{ id: item.id, name, jobTitle: item.job.title }} stages={stages} templates={templates} companyName={companyName} className="h-8 w-full min-w-0 text-xs" />}
