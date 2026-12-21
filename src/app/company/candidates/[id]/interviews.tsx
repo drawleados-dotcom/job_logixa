@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, CheckCircle2 } from "lucide-react";
 import { interviewSchema, rescheduleSchema, feedbackSchema } from "@/lib/validation/hiring";
 import { scheduleInterviewAction, rescheduleInterviewAction, interviewStatusAction, feedbackAction, interviewOutcomeAction, declineRescheduleAction } from "@/server/actions/company";
 import { toast } from "sonner";
@@ -81,25 +81,46 @@ function Reschedule({ interview, appId }: { interview: any; appId: string }) {
   );
 }
 
-function Feedback({ interview, appId }: { interview: any; appId: string }) {
-  const [open, setOpen] = React.useState(false);
+/** What this person already submitted for the interview, if anything. */
+type OwnFeedback = { score: number; recommendation: string; strengths: string | null; weaknesses: string | null; comments: string | null; sharedWithCandidate: boolean };
+
+function FeedbackForm({ interview, appId, own, onDone }: { interview: any; appId: string; own?: OwnFeedback; onDone: () => void }) {
   const { form, onSubmit, pending } = useActionForm(feedbackSchema, (v) => feedbackAction(interview.id, v, appId), {
-    defaultValues: { score: 7, recommendation: "HIRE", sharedWithCandidate: false } as never, onSuccess: () => setOpen(false),
+    defaultValues: (own
+      ? { score: own.score, recommendation: own.recommendation, strengths: own.strengths ?? "", weaknesses: own.weaknesses ?? "", comments: own.comments ?? "", sharedWithCandidate: own.sharedWithCandidate }
+      : { score: 7, recommendation: "HIRE", sharedWithCandidate: false }) as never,
+    onSuccess: onDone,
   });
   return (
+    <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2" noValidate>
+      <FInput form={form} name="score" label="Score (1–10)" type="number" min={1} max={10} required />
+      <FSelect form={form} name="recommendation" label="Recommendation" options={[{ value: "STRONG_HIRE", label: "Strong hire" }, { value: "HIRE", label: "Hire" }, { value: "HOLD", label: "Hold" }, { value: "NO_HIRE", label: "No hire" }]} />
+      <FTextarea form={form} name="strengths" label="Strengths" rows={3} />
+      <FTextarea form={form} name="weaknesses" label="Concerns" rows={3} />
+      <FTextarea form={form} name="comments" label="Comments" rows={3} className="sm:col-span-2" />
+      <FCheckbox form={form} name="sharedWithCandidate" label="Share this feedback with the candidate" className="sm:col-span-2" />
+      <div className="flex justify-end sm:col-span-2"><Button type="submit" loading={pending}>{own ? "Save changes" : "Submit"}</Button></div>
+    </form>
+  );
+}
+
+/**
+ * Each person gives one scorecard per interview. Once theirs is in, the button gives way to a note
+ * that it's submitted, with Edit to change it. `optional`: someone else's is in and this person isn't on the panel.
+ */
+function Feedback({ interview, appId, own, optional }: { interview: any; appId: string; own?: OwnFeedback; optional: boolean }) {
+  const [open, setOpen] = React.useState(false);
+  return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm">Submit feedback</Button></DialogTrigger>
+      {own ? (
+        <span className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-success">
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />Feedback submitted
+          <DialogTrigger asChild><button type="button" aria-label="Edit feedback" className="rounded px-1 font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Edit</button></DialogTrigger>
+        </span>
+      ) : <DialogTrigger asChild><Button size="sm" variant={optional ? "outline" : undefined}>{optional ? "Add my feedback" : "Submit feedback"}</Button></DialogTrigger>}
       <DialogContent wide>
-        <DialogHeader><DialogTitle>Interview feedback</DialogTitle></DialogHeader>
-        <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2" noValidate>
-          <FInput form={form} name="score" label="Score (1–10)" type="number" min={1} max={10} required />
-          <FSelect form={form} name="recommendation" label="Recommendation" options={[{ value: "STRONG_HIRE", label: "Strong hire" }, { value: "HIRE", label: "Hire" }, { value: "HOLD", label: "Hold" }, { value: "NO_HIRE", label: "No hire" }]} />
-          <FTextarea form={form} name="strengths" label="Strengths" rows={3} />
-          <FTextarea form={form} name="weaknesses" label="Concerns" rows={3} />
-          <FTextarea form={form} name="comments" label="Comments" rows={3} className="sm:col-span-2" />
-          <FCheckbox form={form} name="sharedWithCandidate" label="Share this feedback with the candidate" className="sm:col-span-2" />
-          <div className="flex justify-end sm:col-span-2"><Button type="submit" loading={pending}>Submit</Button></div>
-        </form>
+        <DialogHeader><DialogTitle>{own ? "Edit interview feedback" : "Interview feedback"}</DialogTitle></DialogHeader>
+        <FeedbackForm interview={interview} appId={appId} own={own} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -124,6 +145,7 @@ function Outcome({ interview, appId }: { interview: any; appId: string }) {
   );
 }
 
+/** `interview.feedback` holds only the signed-in person's own scorecard; `_count.feedback` counts everyone's. */
 export function InterviewActions({ interview, appId, canRecruit, isPanelist }: { interview: any; appId: string; canRecruit: boolean; isPanelist: boolean }) {
   const started = new Date(interview.scheduledAt) <= new Date();
   return (
@@ -133,7 +155,7 @@ export function InterviewActions({ interview, appId, canRecruit, isPanelist }: {
       {interview.status === "SCHEDULED" && canRecruit && <ActionButton size="sm" variant="outline" confirm={{ title: "Cancel this interview?", description: "The candidate will be notified.", input: { label: "Reason (shared with the candidate)", multiline: true }, confirmLabel: "Cancel interview" }} action={(reason) => interviewStatusAction(interview.id, "CANCELLED", appId, reason)}>Cancel</ActionButton>}
       {interview.status === "SCHEDULED" && canRecruit && started && <ActionButton size="sm" variant="outline" action={() => interviewStatusAction(interview.id, "COMPLETED", appId)}>Mark completed</ActionButton>}
       {interview.status === "SCHEDULED" && canRecruit && started && <ActionButton size="sm" variant="outline" action={() => interviewStatusAction(interview.id, "NO_SHOW", appId)}>No-show</ActionButton>}
-      {interview.status !== "CANCELLED" && started && (canRecruit || isPanelist) && <Feedback interview={interview} appId={appId} />}
+      {interview.status !== "CANCELLED" && started && (canRecruit || isPanelist) && <Feedback interview={interview} appId={appId} own={interview.feedback?.[0]} optional={!isPanelist && interview._count?.feedback > 0} />}
     </div>
   );
 }

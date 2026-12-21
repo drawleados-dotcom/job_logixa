@@ -143,15 +143,19 @@ export async function submitFeedback(actor: Actor | null, interviewId: string, i
   if (!isPanelist && !RECRUITER_ROLES.includes(memberRole)) throw new ForbiddenError("Only panel members or recruiters can submit feedback");
   if (iv.status === "CANCELLED") throw new AppError("Cannot give feedback on a cancelled interview");
   if (iv.scheduledAt > new Date()) throw new AppError("Feedback can be submitted after the interview starts");
+  const key = { interviewId_authorId: { interviewId, authorId: actor!.id } };
+  const before = await db.interviewFeedback.findUnique({ where: key, select: { sharedWithCandidate: true } });
   await db.$transaction(async (tx) => {
-    await tx.interviewFeedback.upsert({ where: { interviewId_authorId: { interviewId, authorId: actor!.id } }, update: v, create: { ...v, interviewId, authorId: actor!.id } });
+    // An emptied box, or one left out, clears what was there: an update would skip undefined.
+    await tx.interviewFeedback.upsert({ where: key, update: { ...v, strengths: v.strengths || null, weaknesses: v.weaknesses || null, comments: v.comments || null }, create: { ...v, interviewId, authorId: actor!.id } });
     if (iv.status === "SCHEDULED") {
       await tx.interview.update({ where: { id: iv.id }, data: { status: "COMPLETED" } });
       await interviewEvent(tx, { interviewId: iv.id, action: "COMPLETED", actorId: actor!.id, reason: "Feedback submitted" });
     }
-    await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: iv.applicationId, action: "interview.feedback", summary: `${actor!.name} submitted ${ROUND_LABEL[iv.round]} feedback (${v.score}/10, ${v.recommendation.replace("_", " ").toLowerCase()})` }, tx);
+    await activity({ orgId, actorId: actor!.id, entityType: "Application", entityId: iv.applicationId, action: "interview.feedback", summary: `${actor!.name} ${before ? "updated" : "submitted"} ${ROUND_LABEL[iv.round]} feedback (${v.score}/10, ${v.recommendation.replace("_", " ").toLowerCase()})` }, tx);
   });
-  if (v.sharedWithCandidate) await notify({ userIds: [iv.application.student.userId], type: "interview.feedback", title: `Interview feedback shared`, body: `${actor!.org!.name} shared feedback from your ${ROUND_LABEL[iv.round]}.`, link: `/student/applications/${iv.applicationId}` });
+  // Told once: saving a change to feedback they can already see doesn't notify them again.
+  if (v.sharedWithCandidate && !before?.sharedWithCandidate) await notify({ userIds: [iv.application.student.userId], type: "interview.feedback", title: `Interview feedback shared`, body: `${actor!.org!.name} shared feedback from your ${ROUND_LABEL[iv.round]}.`, link: `/student/applications/${iv.applicationId}` });
 }
 
 /** Records the final decision for an interview round (pass / hold / fail). */

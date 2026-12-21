@@ -128,7 +128,7 @@ export async function interviewStatusAction(id: string, status: Extract<Intervie
   return run(async () => { await hiring.setInterviewStatus(await getActor(), id, status, reason?.slice(0, 500)); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Interview updated");
 }
 export async function feedbackAction(id: string, values: unknown, appId: string) {
-  return run(async () => { await hiring.submitFeedback(await getActor(), id, values); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Feedback submitted");
+  return run(async () => { await hiring.submitFeedback(await getActor(), id, values); rp(`/company/candidates/${appId}`, "/company/interviews"); return true; }, "Feedback saved");
 }
 
 export async function createOfferAction(values: OfferInput) {
