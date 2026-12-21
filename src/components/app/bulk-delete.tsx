@@ -1,13 +1,10 @@
 "use client";
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2, X } from "lucide-react";
 import { bulkDeleteAction } from "@/server/actions/admin";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AdminDeleteDialog } from "./admin-delete";
 
 type Kind = "org" | "user" | "member";
 
@@ -73,47 +70,18 @@ export function DeleteRowButton({ kind, id, name }: { kind: Kind; id: string; na
 function DeleteDialog({ open, onOpenChange, kind, ids, title, warning, onDone }: {
   open: boolean; onOpenChange: (o: boolean) => void; kind: Kind; ids: string[]; title: string; warning: string; onDone?: () => void;
 }) {
-  const router = useRouter();
-  const [typed, setTyped] = React.useState("");
-  const [pending, start] = React.useTransition();
-  const inputId = React.useId();
-  const ready = typed.trim() === "DELETE";
-
-  const remove = () => start(async () => {
-    const r = await bulkDeleteAction(kind, ids, typed);
-    if (!r.ok) { toast.error(r.error); return; }
-    const { deleted, skipped } = r.data;
-    if (deleted) toast.success(`Deleted ${deleted} of ${ids.length}`);
-    for (const s of skipped.slice(0, 5)) toast.warning(`Skipped ${s.name}`, { description: s.reason });
-    if (skipped.length > 5) toast.warning(`${skipped.length - 5} more skipped`);
-    onOpenChange(false);
-    setTyped("");
-    onDone?.();
-    router.refresh();
-  });
-
   return (
-    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setTyped(""); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>This is permanent and can&apos;t be undone.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3 text-sm">
-          <p className="text-muted-foreground">{warning}</p>
-          <p className="text-muted-foreground">The audit log keeps a record of what you deleted.</p>
-          <div className="space-y-1.5">
-            <Label htmlFor={inputId}>Type <b className="font-semibold text-foreground">DELETE</b> to confirm</Label>
-            <Input id={inputId} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} placeholder="DELETE"
-              onKeyDown={(e) => { if (e.key === "Enter" && ready && !pending) remove(); }} />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>Cancel</Button>
-          <Button variant="destructive" onClick={remove} disabled={!ready} loading={pending}>Delete permanently</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <AdminDeleteDialog open={open} onOpenChange={onOpenChange} title={title} description="This is permanent and can't be undone."
+      action={(password) => bulkDeleteAction(kind, ids, password)}
+      onDone={({ deleted, skipped }) => {
+        if (deleted) toast.success(`Deleted ${deleted} of ${ids.length}`);
+        for (const s of skipped.slice(0, 5)) toast.warning(`Skipped ${s.name}`, { description: s.reason });
+        if (skipped.length > 5) toast.warning(`${skipped.length - 5} more skipped`);
+        onDone?.();
+      }}>
+      <p className="text-muted-foreground">{warning}</p>
+      <p className="text-muted-foreground">The audit log keeps a record of what you deleted.</p>
+    </AdminDeleteDialog>
   );
 }
 

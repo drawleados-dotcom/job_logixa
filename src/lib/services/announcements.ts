@@ -4,6 +4,7 @@ import { NotFoundError, AppError } from "../errors";
 import { audit } from "../audit";
 import { notify } from "../notify";
 import { requireAdmin, requireOrg, requireStudent } from "../auth/guards";
+import { confirmPassword } from "../auth/confirm-password";
 import { PLACEMENT_ROLES } from "../permissions";
 import { PORTAL_HOME, type Actor } from "../auth/actor";
 
@@ -43,11 +44,12 @@ export async function createPlatformAnnouncement(actor: Actor | null, input: Ann
   return { id: a.id };
 }
 
-export async function deleteAnnouncement(actor: Actor | null, id: string) {
+/** `password`: for a platform announcement, the admin's own. */
+export async function deleteAnnouncement(actor: Actor | null, id: string, password?: string) {
   const a = await db.announcement.findUnique({ where: { id } });
   if (!a) throw new NotFoundError("Announcement");
   if (a.orgId) requireOrg(actor, "COLLEGE", { roles: PLACEMENT_ROLES });
-  else requireAdmin(actor);
+  else await confirmPassword(requireAdmin(actor), password);
   if (a.orgId && a.orgId !== actor!.org?.id) throw new NotFoundError("Announcement");
   await db.announcement.delete({ where: { id } });
 }

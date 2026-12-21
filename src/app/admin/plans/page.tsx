@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Check, Eye, EyeOff, Trash2, Users } from "lucide-react";
+import { Check, Eye, EyeOff, Users } from "lucide-react";
 import { requireSuperAdminPage } from "@/lib/auth/current";
 import { plansForAdmin } from "@/lib/services/plans";
 import { templateCounts } from "@/lib/services/resume-templates";
 import { PLAN_AUDIENCE_IDS, PLAN_AUDIENCES, toPlanAudience, yearlySaving } from "@/lib/plans";
 import { PageHeader } from "@/components/app/page";
 import { ActionButton } from "@/components/app/action-button";
+import { AdminDeleteButton } from "@/components/app/admin-delete";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -62,7 +63,7 @@ export default async function PlansAndPrices({ searchParams }: { searchParams: P
                   <div className="flex flex-wrap gap-2">
                     <PlanDialog audience={audience} plan={p} />
                     {!p.free && <ActionButton size="sm" variant="outline" action={planActiveAction.bind(null, p.id, !p.active)}>{p.active ? <><EyeOff /> Hide</> : <><Eye /> Show</>}</ActionButton>}
-                    {!p.free && <ActionButton size="sm" variant="ghost" className="text-destructive" action={deletePlanAction.bind(null, p.id)} confirm={{ title: `Delete the ${p.name} plan?`, description: "This can't be undone. To stop selling it for now, hide it instead." }}><Trash2 /> Delete</ActionButton>}
+                    {!p.free && <AdminDeleteButton title={`Delete the ${p.name} plan?`} description="This can't be undone. To stop selling it for now, hide it instead." action={deletePlanAction.bind(null, p.id)} />}
                   </div>
                 </div>
               </Card>

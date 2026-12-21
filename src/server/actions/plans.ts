@@ -19,8 +19,8 @@ export async function savePlanAction(id: string | null, values: PlanInput) {
 export async function planActiveAction(id: string, active: boolean) {
   return run(async () => { await plans.setPlanActive(await getActor(), id, active); refresh(); return true; }, active ? "Plan is on sale" : "Plan hidden");
 }
-export async function deletePlanAction(id: string) {
-  return run(async () => { await plans.deletePlan(await getActor(), id); refresh(); return true; }, "Plan deleted");
+export async function deletePlanAction(id: string, password: string) {
+  return run(async () => { await plans.deletePlan(await getActor(), id, password); refresh(); return true; }, "Plan deleted");
 }
 export async function approvePlanRequestAction(id: string, note?: string) {
   return run(async () => { await plans.decidePlanRequest(await getActor(), id, true, note); refresh(); return true; }, "Plan activated, and they were told");
@@ -38,8 +38,8 @@ export async function saveTemplateAction(id: string | null, values: ResumeTempla
 export async function templateActiveAction(id: string, active: boolean) {
   return run(async () => { await templates.setTemplateActive(await getActor(), id, active); refresh(); return true; }, active ? "Students can use the template" : "Template hidden from students");
 }
-export async function deleteTemplateAction(id: string) {
-  return run(async () => { await templates.deleteTemplate(await getActor(), id); refresh(); return true; }, "Template deleted");
+export async function deleteTemplateAction(id: string, password: string) {
+  return run(async () => { await templates.deleteTemplate(await getActor(), id, password); refresh(); return true; }, "Template deleted");
 }
 export async function previewTemplateAction(values: z.input<typeof templateColorsSchema>) {
   return run(async () => templates.previewTemplate(await getActor(), values));

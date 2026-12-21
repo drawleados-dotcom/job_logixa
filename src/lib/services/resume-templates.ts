@@ -4,6 +4,7 @@ import { AppError, NotFoundError } from "../errors";
 import { audit } from "../audit";
 import type { Actor } from "../auth/actor";
 import { requireSuperAdmin } from "../auth/guards";
+import { confirmPassword } from "../auth/confirm-password";
 import { layoutResume } from "../resume-pdf";
 import { SAMPLE_RESUME } from "../resume-sample";
 import {
@@ -99,8 +100,9 @@ export async function setTemplateActive(actor: Actor | null, id: string, active:
 }
 
 /** Resumes already saved with it are PDFs, so they stay. */
-export async function deleteTemplate(actor: Actor | null, id: string) {
+export async function deleteTemplate(actor: Actor | null, id: string, password: string) {
   const admin = requireSuperAdmin(actor);
+  await confirmPassword(admin, password);
   const t = await storedTemplate(id);
   if (id === DEFAULT_RESUME_TEMPLATE) throw new AppError("The resume builder starts on this template, so it can't be deleted");
   await db.resumeTemplate.delete({ where: { id } });

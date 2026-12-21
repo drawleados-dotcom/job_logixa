@@ -74,12 +74,12 @@ beforeAll(async () => {
 });
 
 describe("Admin: delete a student account", () => {
-  it("is for admins only, for student accounts only, and needs the email typed back", async () => {
-    await expect(deleteStudentAccount(company, priya.id, priya.email)).rejects.toThrow(/Admin access required/);
-    await expect(deleteStudentAccount(karan, priya.id, priya.email)).rejects.toThrow(/Admin access required/);
-    await expect(deleteStudentAccount(platformAdmin, company.id, company.email)).rejects.toThrow(/Only student accounts/);
-    await expect(deleteStudentAccount(platformAdmin, superAdmin.id, superAdmin.email)).rejects.toThrow(/Only student accounts/);
-    await expect(deleteStudentAccount(platformAdmin, priya.id, "karan@student.test")).rejects.toThrow(/Type the student's email/);
+  it("is for admins only, for student accounts only, and needs the admin's own password", async () => {
+    await expect(deleteStudentAccount(company, priya.id, PASSWORD)).rejects.toThrow(/Admin access required/);
+    await expect(deleteStudentAccount(karan, priya.id, PASSWORD)).rejects.toThrow(/Admin access required/);
+    await expect(deleteStudentAccount(platformAdmin, company.id, PASSWORD)).rejects.toThrow(/Only student accounts/);
+    await expect(deleteStudentAccount(platformAdmin, superAdmin.id, PASSWORD)).rejects.toThrow(/Only student accounts/);
+    for (const wrong of ["", priya.email, "DELETE", PASSWORD.toLowerCase(), ` ${PASSWORD}`]) await expect(deleteStudentAccount(platformAdmin, priya.id, wrong)).rejects.toThrow(/password/i);
     expect(await db.user.count({ where: { id: priya.id } })).toBe(1);
   });
 
@@ -91,7 +91,7 @@ describe("Admin: delete a student account", () => {
     expect(await db.emailOutbox.count({ where: { to: priya.email } })).toBeGreaterThan(0);
     expect(await db.emailOutbox.count({ where: { channel: "SMS", to: priya.phone! } })).toBeGreaterThan(0);
 
-    await deleteStudentAccount(platformAdmin, priya.id, " Priya@Student.test ");
+    await deleteStudentAccount(platformAdmin, priya.id, PASSWORD);
 
     expect(await belongingTo([priya.id, profileId, priyaAppId])).toEqual({});
     expect(await db.emailOutbox.count({ where: { to: { in: [priya.email, priya.phone!] } } })).toBe(0);
@@ -110,7 +110,7 @@ describe("Admin: delete a student account", () => {
   });
 
   it("works for a Super Admin too", async () => {
-    await deleteStudentAccount(superAdmin, karan.id, karan.email);
+    await deleteStudentAccount(superAdmin, karan.id, PASSWORD);
     expect(await db.user.findUnique({ where: { id: karan.id } })).toBeNull();
     expect(await db.application.count()).toBe(0);
   });

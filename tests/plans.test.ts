@@ -13,7 +13,7 @@ import {
 } from "@/lib/services/plans";
 import { deleteTemplate, listTemplates, saveTemplate, setTemplateActive, templateCounts, templatesForAdmin, templatesForStudent } from "@/lib/services/resume-templates";
 import { buildResume, downloadResume, resumeBuilderStart } from "@/lib/services/student";
-import { makeAdmin, makeCollege, makeCompany, makeStudent, resetDb } from "./helpers";
+import { PASSWORD, makeAdmin, makeCollege, makeCompany, makeStudent, resetDb } from "./helpers";
 
 const planInput = (over: Partial<PlanInput> = {}): PlanInput => ({ audience: "STUDENT", name: "Gold", monthlyPrice: 150, yearlyPrice: 1500, features: "Line one\n\nLine two\nLine one", active: true, ...over });
 const template = { layout: "executive" as const, name: "Forest", description: "A green executive", color: "#14532d", bandColor: null, everyPlan: true, planIds: [] };
@@ -56,7 +56,7 @@ describe("Plans", () => {
       await expect(savePlan(a, null, planInput())).rejects.toThrow();
       await expect(savePlan(a, "student-plus", planInput())).rejects.toThrow();
       await expect(setPlanActive(a, "student-plus", true)).rejects.toThrow();
-      await expect(deletePlan(a, "student-plus")).rejects.toThrow();
+      await expect(deletePlan(a, "student-plus", PASSWORD)).rejects.toThrow();
       await expect(plansForAdmin(a, "STUDENT")).rejects.toThrow();
       await expect(listPlanRequests(a, { open: true })).rejects.toThrow();
       await expect(setStudentPlan(a, student.studentId!, { planId: "student-pro", status: "ACTIVE" })).rejects.toThrow();
@@ -73,7 +73,7 @@ describe("Plans", () => {
     expect((await plansPage(company)).plans.map((p) => p.name)).toEqual(["Free"]);
     // The audience of a plan can't change.
     expect(await savePlan(admin, gold.id, planInput({ name: "Gold+", yearlyPrice: null, monthlyPrice: 175, audience: "COMPANY" }))).toMatchObject({ audience: "STUDENT", name: "Gold+", monthlyPrice: 175, yearlyPrice: null });
-    await deletePlan(admin, gold.id);
+    await deletePlan(admin, gold.id, PASSWORD);
     expect((await listPlans()).map((p) => p.id).sort()).toEqual(DEFAULT_PLANS.map((p) => p.id).sort());
   });
 
@@ -83,7 +83,7 @@ describe("Plans", () => {
     await expect(savePlan(admin, null, planInput({ monthlyPrice: 9.5 }))).rejects.toThrow(/whole rupees/);
     expect(await savePlan(admin, "student-free", planInput({ name: "Starter", active: false }))).toMatchObject({ name: "Starter", free: true, active: true, monthlyPrice: null, yearlyPrice: null });
     await expect(setPlanActive(admin, "student-free", false)).rejects.toThrow(/can't be hidden/);
-    await expect(deletePlan(admin, "student-free")).rejects.toThrow(/can't be deleted/);
+    await expect(deletePlan(admin, "student-free", PASSWORD)).rejects.toThrow(/can't be deleted/);
   });
 
   it("works out what a year saves", () => {
@@ -177,9 +177,9 @@ describe("Asking for a plan", () => {
 
   it("can't delete a plan someone has or is waiting for, but can hide it", async () => {
     const r = await openRequest(student, "student-plus");
-    await expect(deletePlan(admin, "student-plus")).rejects.toThrow(/waiting/);
+    await expect(deletePlan(admin, "student-plus", PASSWORD)).rejects.toThrow(/waiting/);
     await decidePlanRequest(admin, r.id, true);
-    await expect(deletePlan(admin, "student-plus")).rejects.toThrow(/1 student is on this plan/);
+    await expect(deletePlan(admin, "student-plus", PASSWORD)).rejects.toThrow(/1 student is on this plan/);
     expect((await plansForAdmin(admin, "STUDENT")).plans.find((p) => p.id === "student-plus")!.subscribers).toBe(1);
     await setPlanActive(admin, "student-plus", false);
     // Still listed for the student who has it.
@@ -228,7 +228,7 @@ describe("Resume templates of the Super Admin", () => {
     for (const a of [student, company, { ...admin, role: "PLATFORM_ADMIN" } as Actor, null]) {
       await expect(saveTemplate(a, null, template)).rejects.toThrow();
       await expect(setTemplateActive(a, "executive", false)).rejects.toThrow();
-      await expect(deleteTemplate(a, "executive")).rejects.toThrow();
+      await expect(deleteTemplate(a, "executive", PASSWORD)).rejects.toThrow();
       await expect(templatesForAdmin(a)).rejects.toThrow();
     }
   });
@@ -261,13 +261,13 @@ describe("Resume templates of the Super Admin", () => {
 
   it("hides and deletes templates, except the one the builder starts on", async () => {
     await setTemplateActive(admin, "executive", false);
-    await deleteTemplate(admin, "profile");
+    await deleteTemplate(admin, "profile", PASSWORD);
     const ids = (await templatesForStudent(student.studentId!)).map((t) => t.id);
     expect(ids).not.toContain("executive");
     expect(ids).not.toContain("profile");
     for (const id of ["executive", "profile"]) await expect(downloadResume(student, { ...details, template: id, kind: "resume" })).rejects.toThrow(/no longer offered/);
     await expect(setTemplateActive(admin, "classic", false)).rejects.toThrow(/can't be hidden/);
-    await expect(deleteTemplate(admin, "classic")).rejects.toThrow(/can't be deleted/);
+    await expect(deleteTemplate(admin, "classic", PASSWORD)).rejects.toThrow(/can't be deleted/);
     // Classic can be renamed and recoloured, but stays for everyone.
     expect(await saveTemplate(admin, "classic", { ...template, name: "Simple", everyPlan: false, planIds: ["student-pro"] })).toMatchObject({ layout: "classic", name: "Simple", everyPlan: true, planIds: [] });
   });
@@ -297,7 +297,7 @@ describe("Resume templates of the Super Admin", () => {
 
   it("hides a template when its only plan is deleted, instead of giving it to everyone", async () => {
     const [one, two] = [await saveTemplate(admin, null, { ...template, everyPlan: false, planIds: ["student-pro"] }), await saveTemplate(admin, null, { ...template, name: "Both", everyPlan: false, planIds: ["student-pro", "student-plus"] })];
-    await deletePlan(admin, "student-pro");
+    await deletePlan(admin, "student-pro", PASSWORD);
     const row = (id: string) => db.resumeTemplate.findUnique({ where: { id } });
     expect(await row(one.id)).toMatchObject({ active: false, everyPlan: false, planIds: [] });
     expect(await row(two.id)).toMatchObject({ active: true, planIds: ["student-plus"] });
@@ -313,8 +313,8 @@ describe("Deleted accounts", () => {
       await decidePlanRequest(admin, (await openRequest(a, planId)).id, true);
       await openRequest(a, planId);
     }
-    await deleteStudentAccount(admin, s.id, s.email);
-    expect(await deleteOrganizations(admin, [c.org!.id], "DELETE")).toMatchObject({ deleted: 1 });
+    await deleteStudentAccount(admin, s.id, PASSWORD);
+    expect(await deleteOrganizations(admin, [c.org!.id], PASSWORD)).toMatchObject({ deleted: 1 });
     expect(await db.planRequest.count()).toBe(0);
     expect(await db.studentSubscription.count()).toBe(0);
     expect(await db.subscription.count({ where: { orgId: c.org!.id } })).toBe(0);
