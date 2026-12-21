@@ -13,6 +13,8 @@ import { resumeSkills } from "./resume-ats";
 import { listDrivesForStudent } from "./drives";
 import { listSavedJobs } from "./saved-jobs";
 import { skillKey } from "./job-match";
+import { rescoreOutdated } from "./resume-ats";
+import { getSetting } from "./settings";
 import { getRecruitmentSla, healthApplications, interviewRoundFor, needsInterviewTimeWhere, scorecardsDueWhere } from "./recruitment-pace";
 import { healthAdvice, recruitmentHealth } from "../recruitment-health";
 import { bottlenecks as detectBottlenecks } from "./bottlenecks";
@@ -109,7 +111,7 @@ export async function studentDashboard(actor: Actor | null) {
     searchJobs(actor, { view: "eligible", closingWithin: CLOSING_SOON_DAYS, sort: "deadline" }),
     listDrivesForStudent(actor),
     listSavedJobs(actor),
-    db.resume.findMany({ where: { studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, fileKey: true, isDefault: true, atsScore: true, createdAt: true } }),
+    db.resume.findMany({ where: { studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, fileKey: true, mimeType: true, source: true, isDefault: true, atsScore: true, atsVersion: true, createdAt: true } }).then(async (r) => ((await getSetting("aiReadiness")) ? rescoreOutdated(r) : r)),
     db.notification.findMany({ where: { userId: a.id }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, title: true, body: true, link: true, readAt: true, createdAt: true } }),
     db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: {
       placementStatus: true, skills: true, skillDetails: true, collegeLinkStatus: true, collegeName: true, college: { select: { name: true } },

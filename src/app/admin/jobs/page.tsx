@@ -30,7 +30,7 @@ export default async function JobsAndDrives({ searchParams }: { searchParams: Pr
       insights={[
         { title: "Job Quality", note: j.quality ? `${plural(j.quality, "flagged or duplicate job")}` : "No flagged or duplicate jobs", href: `${LIST}?view=quality` },
         { title: "Drive Conflicts", note: j.conflicts ? `${plural(j.conflicts, "drive")} on the same day for one college or company` : "No drives clash", href: "/admin/drives?view=conflicts" },
-        { title: "Publishing Rules", note: j.approvalOn ? "New jobs need approval before going live" : "New jobs go live without approval", href: "/admin/settings/platform#approvals" },
+        { title: "Publishing Rules", note: j.approvalOn ? "New jobs need approval, unless set otherwise per employer" : "New jobs go live without approval, unless set otherwise per employer", href: "/admin/settings/platform#approvals" },
       ]}
     />
   );

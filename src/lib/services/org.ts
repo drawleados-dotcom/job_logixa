@@ -9,7 +9,7 @@ import { hashPassword } from "../auth/password";
 import { requireOrg, ORG_ADMIN_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { ORG_ROLES_COLLEGE, ORG_ROLES_COMPANY } from "../constants";
-import { brandingSchema, collegeProfileSchema, companyProfileSchema, inviteMemberSchema, memberRoleSchema, notificationPrefsSchema, recruitmentSlaSchema, type BrandingInput, type CollegeProfileInput, type CompanyProfileInput, type RecruitmentSlaInput } from "../validation/org";
+import { brandingSchema, collegeOnboardingSchema, collegeProfileSchema, companyOnboardingSchema, companyProfileSchema, hrContactSchema, inviteMemberSchema, memberRoleSchema, notificationPrefsSchema, placementContactSchema, recruitmentSlaSchema, type BrandingInput, type CollegeOnboardingInput, type CollegeProfileInput, type CompanyOnboardingInput, type CompanyProfileInput, type HrContactInput, type PlacementContactInput, type RecruitmentSlaInput } from "../validation/org";
 import { HR_APPROVER_ROLES } from "../permissions";
 import { NOTIFICATION_KEYS } from "../notification-prefs";
 import { slugify } from "../utils";
@@ -32,9 +32,9 @@ async function notifyAdminsAwaitingApproval(actor: Actor) {
   });
 }
 
-export async function updateCompanyProfile(actor: Actor | null, input: CompanyProfileInput, opts: { completeOnboarding?: boolean } = {}) {
+export async function updateCompanyProfile(actor: Actor | null, input: CompanyProfileInput | CompanyOnboardingInput, opts: { completeOnboarding?: boolean } = {}) {
   const { orgId } = requireOrg(actor, "COMPANY", { roles: ORG_ADMIN_ROLES });
-  const { acceptDeclaration, declarationName, ...data } = companyProfileSchema.parse(input);
+  const { acceptDeclaration, declarationName, ...data } = (opts.completeOnboarding ? companyOnboardingSchema : companyProfileSchema).parse(input);
   const org = await db.organization.findUniqueOrThrow({ where: { id: orgId } });
   // The authorized-representative declaration must be accepted once (at onboarding at the latest)
   const declaration = acceptDeclaration && declarationName ? { declarationName, declarationAcceptedAt: org.declarationAcceptedAt ?? new Date() } : {};
@@ -47,9 +47,9 @@ export async function updateCompanyProfile(actor: Actor | null, input: CompanyPr
   if (opts.completeOnboarding) await notifyAdminsAwaitingApproval(actor!);
 }
 
-export async function updateCollegeProfile(actor: Actor | null, input: CollegeProfileInput, opts: { completeOnboarding?: boolean } = {}) {
+export async function updateCollegeProfile(actor: Actor | null, input: CollegeProfileInput | CollegeOnboardingInput, opts: { completeOnboarding?: boolean } = {}) {
   const { orgId } = requireOrg(actor, "COLLEGE", { roles: ORG_ADMIN_ROLES });
-  const { departments, ...data } = collegeProfileSchema.parse(input);
+  const { departments, ...data } = (opts.completeOnboarding ? collegeOnboardingSchema : collegeProfileSchema).parse(input);
   await db.$transaction(async (tx) => {
     await tx.organization.update({ where: { id: orgId }, data });
     if (departments) {
@@ -63,6 +63,26 @@ export async function updateCollegeProfile(actor: Actor | null, input: CollegePr
     await audit({ actorId: actor!.id, orgId, action: opts.completeOnboarding ? "org.onboarded" : "org.profile_updated", entityType: "Organization", entityId: orgId }, tx);
   });
   if (opts.completeOnboarding) await notifyAdminsAwaitingApproval(actor!);
+}
+
+/** The HR contact or placement officer, asked for on the first visit after approval while it is missing. */
+export async function contactToAdd(actor: Actor): Promise<{ type: "COMPANY" | "COLLEGE"; values: Record<string, string> } | null> {
+  if (!actor.org || !actor.memberRole || !ORG_ADMIN_ROLES.includes(actor.memberRole)) return null;
+  const o = await db.organization.findUnique({ where: { id: actor.org.id }, select: { type: true, hrContactName: true, hrContactDesignation: true, hrContactEmail: true, hrContactPhone: true, placementOfficer: true, placementEmail: true, placementPhone: true } });
+  if (!o) return null;
+  if (o.type === "COMPANY") {
+    if (o.hrContactName && o.hrContactEmail && o.hrContactPhone) return null;
+    return { type: o.type, values: { hrContactName: o.hrContactName ?? "", hrContactDesignation: o.hrContactDesignation ?? "", hrContactEmail: o.hrContactEmail ?? "", hrContactPhone: o.hrContactPhone ?? "" } };
+  }
+  if (o.placementOfficer && o.placementEmail) return null;
+  return { type: o.type, values: { placementOfficer: o.placementOfficer ?? "", placementEmail: o.placementEmail ?? "", placementPhone: o.placementPhone ?? "" } };
+}
+
+export async function saveContact(actor: Actor | null, input: HrContactInput | PlacementContactInput) {
+  const type = actor?.org?.type ?? "COMPANY";
+  const { orgId } = requireOrg(actor, type, { roles: ORG_ADMIN_ROLES });
+  await db.organization.update({ where: { id: orgId }, data: type === "COMPANY" ? hrContactSchema.parse(input) : placementContactSchema.parse(input) });
+  await audit({ actorId: actor!.id, orgId, action: "org.contact_updated", entityType: "Organization", entityId: orgId });
 }
 
 export async function setOrgLogo(actor: Actor | null, key: string) {

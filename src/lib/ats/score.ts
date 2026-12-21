@@ -1,5 +1,10 @@
 import type { AtsReport, KeywordResult } from "./types";
 
+/** Goes up when the scoring changes: scores kept from an older version are worked out again (rescoreOutdated). */
+export const ATS_VERSION = 2;
+/** Checked, and found not to be a resume. */
+export const isNotResume = (r: { atsScore: number | null; atsVersion: number | null }) => r.atsScore === null && r.atsVersion === ATS_VERSION;
+
 /** Words and colours for an ATS score (0–100), shared by the report and the Resumes page. */
 export function scoreLabel(score: number) {
   return score >= 80 ? "Excellent" : score >= 65 ? "Good" : score >= 50 ? "Needs work" : "Poor";

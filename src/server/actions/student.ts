@@ -2,14 +2,14 @@
 import { revalidatePath } from "next/cache";
 import { run } from "@/lib/action";
 import { getActor } from "@/lib/auth/current";
-import { saveUpload } from "@/lib/storage";
+import { saveUpload, storage } from "@/lib/storage";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { rateLimit } from "@/lib/rate-limit";
 import * as student from "@/lib/services/student";
 import { getJobForStudent, toggleSaveJob } from "@/lib/services/jobs";
 import { recordAi } from "@/lib/services/ai";
-import { addAiResumeSkills, atsJobInput, scoreResume } from "@/lib/services/resume-ats";
+import { addAiResumeSkills, atsJobInput, checkUploadedResume, scoreResume } from "@/lib/services/resume-ats";
 import { getSetting, requireFeatureOn } from "@/lib/services/settings";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
 import { confirmInterview, requestInterviewReschedule, respondToOffer } from "@/lib/services/hiring";
@@ -56,14 +56,16 @@ export async function uploadResumeAction(fd: FormData) {
     const actor = await getActor();
     if (!actor?.studentId) throw new AppError("Student account required", 403);
     const f = await saveUpload(fd.get("file") as File, "resume", `resumes/${actor.studentId}`);
-    const resume = await student.addUploadedResume(actor, f, String(fd.get("name") ?? ""));
-    // Score the resume straight away so the Resumes page shows its ATS score. A file that can't be read
-    // is still saved; the student sees why on the ATS page.
-    let score: number | null = null;
-    // Not while Career Readiness is switched off (AI Control Center).
-    if (await getSetting("aiReadiness")) try { score = (await scoreResume(resume)).baseScore; } catch { /* checked again on the ATS page */ }
+    // Is it a resume? One that isn't, or can't be read, is not kept.
+    const ats = await checkUploadedResume(f).catch(async (e) => {
+      await storage().remove(f.key).catch((err) => console.error("[storage] remove failed", err));
+      throw e;
+    });
+    // No score while Career Readiness is switched off (AI Control Center).
+    const scored = (await getSetting("aiReadiness")) ? ats : null;
+    await student.addUploadedResume(actor, f, String(fd.get("name") ?? ""), scored);
     rp("/student/resumes");
-    return score;
+    return scored?.atsScore ?? null;
   });
   return res.ok ? { ...res, message: res.data === null ? "Resume uploaded" : `Resume uploaded · ATS score ${res.data}/100` } : res;
 }

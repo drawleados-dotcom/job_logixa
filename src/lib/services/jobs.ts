@@ -8,6 +8,7 @@ import type { Actor } from "../auth/actor";
 import { jobSchema, jobSearchSchema, type JobInput, type JobSearch } from "../validation/job";
 import { getSetting } from "./settings";
 import { noticeText } from "./notices";
+import { jobApprovalRequired } from "./org-approval";
 import { assertRequisitionAvailable, reserveRequisitionId } from "./requisition";
 import { findJobPage } from "./job-sort";
 import { resumeSkills } from "./resume-ats";
@@ -100,8 +101,8 @@ export async function setJobStatus(actor: Actor | null, jobId: string, requested
   if (!ALLOWED[job.status].includes(requested)) throw new AppError(`Cannot change a ${humanStatus(job.status)} job to ${humanStatus(requested)}`);
   if (requested === "PUBLISHED" && job.moderationStatus === "REMOVED") throw new ForbiddenError("This job was removed by moderation and cannot be published");
   if (requested === "PUBLISHED" && job.deadline && job.deadline < new Date()) throw new AppError("Set a future application deadline before publishing");
-  // First publication needs platform approval when the setting is on (re-publishing a paused job does not)
-  const status: JobStatus = requested === "PUBLISHED" && job.status === "DRAFT" && (await getSetting("requireJobApproval")) ? "PENDING_APPROVAL" : requested;
+  // First publication needs platform approval when this employer's setting, or else the platform's, says so (re-publishing a paused job does not)
+  const status: JobStatus = requested === "PUBLISHED" && job.status === "DRAFT" && (await jobApprovalRequired(orgId)) ? "PENDING_APPROVAL" : requested;
   const now = new Date();
   await db.$transaction(async (tx) => {
     await tx.job.update({

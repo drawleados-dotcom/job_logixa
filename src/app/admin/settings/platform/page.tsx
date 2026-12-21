@@ -10,7 +10,7 @@ export default async function AdminSettings() {
   const [s, actor] = await Promise.all([getAllSettings(), requirePortal("SUPER_ADMIN")]);
   return (
     <>
-      <PageHeader title="Platform settings" back={{ href: "/admin/settings", label: "System Settings" }} description="Platform rules, master data and integrations." />
+      <PageHeader title="Platform settings" back={{ href: "/admin/settings", label: "System Settings" }} description="Platform rules and integrations." />
       <div className="grid gap-6 lg:w-3/4">
         <Card><CardHeader><CardTitle>Platform rules</CardTitle></CardHeader><CardContent><SystemSettingsForm values={s} readOnly={actor!.role !== "SUPER_ADMIN"} /></CardContent></Card>
         <Card id="integrations" className="scroll-mt-24"><CardHeader><CardTitle>Integrations (from environment)</CardTitle></CardHeader><CardContent>

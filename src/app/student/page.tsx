@@ -6,7 +6,7 @@ import { requirePortal } from "@/lib/auth/current";
 import { CLOSING_SOON_DAYS, studentDashboard } from "@/lib/services/analytics";
 import { assetUrl } from "@/lib/storage";
 import { completionMessage } from "@/lib/profile-strength";
-import { scoreLabel, scoreTone } from "@/lib/ats/score";
+import { isNotResume, scoreLabel, scoreTone } from "@/lib/ats/score";
 import { getSetting } from "@/lib/services/settings";
 import { ROUND_LABEL, STUDENT_STAGE_LABEL } from "@/lib/constants";
 import { confirmInterviewAction } from "@/server/actions/student";
@@ -301,7 +301,7 @@ export default async function StudentDashboard() {
                 <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs">
                   {r.isDefault && <Badge variant="success">Default</Badge>}
                   {readiness && <Link href={`/student/resumes/ats?resumeId=${r.id}`} className="rounded-full font-medium text-primary hover:underline">
-                    {r.atsScore === null ? "Check ATS score" : <Badge variant={scoreTone(r.atsScore)}>ATS {r.atsScore} · {scoreLabel(r.atsScore)}</Badge>}
+                    {isNotResume(r) ? <Badge variant="destructive">Not a resume</Badge> : r.atsScore === null ? "Check ATS score" : <Badge variant={scoreTone(r.atsScore)}>ATS {r.atsScore} · {scoreLabel(r.atsScore)}</Badge>}
                   </Link>}
                 </div>
               </li>

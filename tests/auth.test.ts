@@ -69,14 +69,14 @@ describe("2. Company registration and login", () => {
     expect(a.memberRole).toBe("OWNER");
     expect(await db.subscription.count({ where: { orgId: a.org!.id } })).toBe(1);
 
-    const profile = { name: "Acme Corp", industry: "Software", companySize: "11-50", description: "Acme builds rockets and roadrunner traps.", city: "Pune", country: "India", officialEmail: "hr@acme.test", hrContactName: "Ravi", hrContactDesignation: "HR Manager", hrContactEmail: "hr@acme.test", hrContactPhone: "+91 20 4000 1234", registrationId: "U12345MH2020PTC000001" };
+    const profile = { name: "Acme Corp", industry: "Software", companySize: "11-50", description: "Acme builds rockets and roadrunner traps.", city: "Pune", country: "India", officialEmail: "hr@acme.test", phone: "+91 20 4000 1234", registrationId: "U12345MH2020PTC000001" };
     // 6.1: the authorized representative declaration is required to complete onboarding
     await expect(updateCompanyProfile(a, profile, { completeOnboarding: true })).rejects.toThrow(/declaration/);
     await updateCompanyProfile(a, { ...profile, declarationName: "Ravi Kumar", acceptDeclaration: true }, { completeOnboarding: true });
     const org = await db.organization.findUniqueOrThrow({ where: { id: a.org!.id } });
     expect(org.declarationName).toBe("Ravi Kumar");
     expect(org.declarationAcceptedAt).not.toBeNull();
-    expect(org.hrContactDesignation).toBe("HR Manager");
+    expect(org.phone).toBe("+91 20 4000 1234");
     a = await actor(user.id);
     expect(a.onboarded).toBe(true);
 
@@ -96,7 +96,7 @@ describe("3. College registration and login", () => {
     const { token } = await loginWithPassword("tpo@iit.test", PASSWORD);
     expect(await userIdFromSession(token)).toBe(user.id);
     const { updateCollegeProfile } = await import("@/lib/services/org");
-    await updateCollegeProfile(await actor(user.id), { name: "Institute of Tech", city: "Chennai", country: "India", officialEmail: "tpo@iit.test", placementOfficer: "Dr Meena", placementEmail: "tpo@iit.test", departments: "Computer Science:CSE, Electronics:ECE" }, { completeOnboarding: true });
+    await updateCollegeProfile(await actor(user.id), { name: "Institute of Tech", city: "Chennai", country: "India", officialEmail: "tpo@iit.test", phone: "044 2257 8001", departments: "Computer Science:CSE, Electronics:ECE" }, { completeOnboarding: true });
     const a = await actor(user.id);
     expect(a.org?.type).toBe("COLLEGE");
     expect(await db.department.count({ where: { orgId: a.org!.id } })).toBe(2);

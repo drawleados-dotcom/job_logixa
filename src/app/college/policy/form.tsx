@@ -21,7 +21,7 @@ export function PolicyForm({ policy, disabled }: { policy: Policy; disabled?: bo
           <h3 className="text-sm font-semibold">Offers & applications</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <FInput form={form} name="maxOffersPerStudent" label="Max offers a student may accept" type="number" min={1} hint="Empty = no limit" />
-            <FInput form={form} name="maxActiveApplications" label="Max active applications per student" type="number" min={1} hint="Empty = platform default" />
+            <FInput form={form} name="maxActiveApplications" label="Max active applications per student" type="number" min={1} hint="Empty = no limit" />
           </div>
           <FCheckbox form={form} name="blockAfterPlacement" label="Placed students can't apply to further jobs (except dream offers)" />
           <FInput form={form} name="dreamOfferMinSalary" label="Dream-offer threshold (annual CTC, ₹)" type="number" min={0} className="max-w-xs" />

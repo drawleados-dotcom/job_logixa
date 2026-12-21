@@ -10,6 +10,7 @@ import { ADMIN_ROLES } from "../permissions";
 import { businessDue, LIMITED_STAGES, slaOf, stageSlaDays } from "../recruitment-sla";
 import { plural } from "../utils";
 import { subscriptionName, subscriptionRuns } from "../plans";
+import { approvalLateWhere, awaitingApprovalWhere } from "./org-approval";
 import { getSetting } from "./settings";
 import { aiUsage } from "./ai";
 
@@ -53,10 +54,11 @@ export const flaggedCompaniesWhere: Prisma.OrganizationWhereInput = { type: "COM
 export async function orgOverview(actor: Actor | null, type: "COMPANY" | "COLLEGE") {
   requireAdmin(actor);
   const select = { id: true, type: true, name: true, status: true, city: true, industry: true, _count: { select: { students: true, jobs: true } } } as const;
-  const [by, flagged, waiting, newest, staff, names, partnerships] = await Promise.all([
+  const [by, pending, flagged, waiting, newest, staff, names, partnerships] = await Promise.all([
     db.organization.groupBy({ by: ["status"], where: { type }, _count: true }),
+    db.organization.count({ where: { type, ...awaitingApprovalWhere } }),
     type === "COMPANY" ? db.organization.count({ where: flaggedCompaniesWhere }) : 0,
-    db.organization.findMany({ where: { type, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 2, select }),
+    db.organization.findMany({ where: { type, ...awaitingApprovalWhere }, orderBy: { createdAt: "asc" }, take: 2, select }),
     db.organization.findMany({ where: { type, status: { not: "PENDING" } }, orderBy: { createdAt: "desc" }, take: 4, select }),
     db.orgMember.count({ where: { org: { type } } }),
     type === "COLLEGE" ? db.institutionName.count({ where: { status: "PENDING" } }) : 0,
@@ -64,7 +66,7 @@ export async function orgOverview(actor: Actor | null, type: "COMPANY" | "COLLEG
   ]);
   const of = (s: string) => by.find((r) => r.status === s)?._count ?? 0;
   return {
-    total: by.reduce((n, r) => n + r._count, 0), verified: of("VERIFIED"), pending: of("PENDING"), suspended: of("SUSPENDED"),
+    total: by.reduce((n, r) => n + r._count, 0), verified: of("VERIFIED"), pending, suspended: of("SUSPENDED"),
     flagged, staff, names, partnerships, rows: [...waiting, ...newest].slice(0, 4),
   };
 }
@@ -197,11 +199,11 @@ export async function approvalOverview(actor: Actor | null, now = new Date()) {
   requireAdmin(actor);
   const cutoff = subDays(now, REVIEW_DAYS);
   const [colleges, companies, jobs, names, lateOrgs, lateJobs, resolvedToday, flagged, rejected, fourEyes] = await Promise.all([
-    db.organization.count({ where: { type: "COLLEGE", status: "PENDING" } }),
-    db.organization.count({ where: { type: "COMPANY", status: "PENDING" } }),
+    db.organization.count({ where: { type: "COLLEGE", ...awaitingApprovalWhere } }),
+    db.organization.count({ where: { type: "COMPANY", ...awaitingApprovalWhere } }),
     db.job.count({ where: { status: "PENDING_APPROVAL" } }),
     db.institutionName.count({ where: { status: "PENDING" } }),
-    db.organization.count({ where: { status: "PENDING", createdAt: { lt: cutoff } } }),
+    db.organization.count({ where: approvalLateWhere(cutoff) }),
     db.job.count({ where: { status: "PENDING_APPROVAL", submittedAt: { lt: cutoff, not: null } } }),
     db.auditLog.count({ where: { action: { in: DECISION_ACTIONS }, createdAt: { gte: startOfDay(now) } } }),
     db.job.count({ where: { moderationStatus: "FLAGGED" } }),
@@ -390,8 +392,8 @@ export async function commandCenter(actor: Actor | null, now = new Date()) {
     db.organization.count({ where: { type: "COLLEGE" } }),
     db.organization.count({ where: { type: "COMPANY" } }),
     db.job.count({ where: { status: "PUBLISHED", moderationStatus: { not: "REMOVED" } } }),
-    db.organization.count({ where: { type: "COLLEGE", status: "PENDING" } }),
-    db.organization.count({ where: { type: "COMPANY", status: "PENDING" } }),
+    db.organization.count({ where: { type: "COLLEGE", ...awaitingApprovalWhere } }),
+    db.organization.count({ where: { type: "COMPANY", ...awaitingApprovalWhere } }),
     db.placementDrive.count({ where: { status: { in: ["PUBLISHED", "ONGOING"] }, driveDate: thisWeek(now) } }),
     platformNotes(actor, now),
     db.application.count({ where: { stage: { in: ACTIVE_STAGES } } }),

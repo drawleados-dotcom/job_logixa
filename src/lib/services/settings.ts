@@ -5,13 +5,12 @@ import { AppError } from "../errors";
 /** Platform rules editable by a Super Admin (System settings). Defaults apply until changed. */
 export const SETTING_DEFAULTS = {
   requireOrgVerification: true as boolean,
-  /** Open business decision #3: jobs need platform approval before they go live. */
+  /** Jobs need platform approval before they go live. An employer's own setting (All employers) comes first: jobApprovalRequired. */
   requireJobApproval: false as boolean,
   /** Open business decision #1: "OPEN" = any student may register; "PARTNER_COLLEGES" = only students of colleges on Logixa. */
   studentRegistrationMode: "OPEN" as string,
   requirePhoneVerification: true as boolean,
   requireMfaForAdmins: false as boolean,
-  maxActiveApplicationsPerStudent: 50 as number,
   maintenanceBanner: "" as string,
   /** Two different admins must approve a new company or college before it is verified. */
   fourEyesApproval: false as boolean,
@@ -32,7 +31,7 @@ export const SETTING_DEFAULTS = {
   noticeVerifiedBody: "You now have full access to Logixa." as string,
   noticeDriveTitle: "Placement drive: {drive}" as string,
   noticeDriveBody: "You're eligible for {drive} on {date}. {deadline}" as string,
-  /** Master data used in registration / profile / job eligibility dropdowns. */
+  /** The choices in the registration / profile / job eligibility dropdowns. Not on the settings page. */
   masterDegrees: [
     "B.E.", "B.Tech", "B.Sc", "BCA", "B.Com", "BBA", "B.A.", "B.Arch", "B.Pharm", "Diploma",
     "M.E.", "M.Tech", "M.Sc", "MCA", "MBA", "M.Com", "M.A.", "Ph.D",

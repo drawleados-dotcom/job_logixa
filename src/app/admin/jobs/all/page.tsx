@@ -36,7 +36,7 @@ export default async function JobModeration({ searchParams }: { searchParams: Pr
         actions={sp.view === "expired" && total > 0 && <ActionButton variant="accent" confirm={{ title: `Archive ${plural(total, "expired listing")}?`, description: "They can't be reopened. Employers keep the applications and can duplicate a job to post it again.", confirmLabel: "Archive all" }} action={archiveExpiredJobsAction}>Archive all</ActionButton>} />
       {!view && <Card className="mb-6 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="font-semibold">Awaiting approval ({pending.length})</h2><p className="text-xs text-muted-foreground">Job approval is <b>{approvalOn ? "required" : "off"}</b> for new postings · change it in System settings.</p></div>
+          <div><h2 className="font-semibold">Awaiting approval ({pending.length})</h2><p className="text-xs text-muted-foreground">Job approval is <b>{approvalOn ? "required" : "off"}</b> for new postings, unless an employer has its own setting in <Link href="/admin/companies/all" className="text-primary hover:underline">All employers</Link>.</p></div>
         </div>
         {pending.length === 0 ? <p className="text-sm text-muted-foreground">No jobs are waiting for review.</p> : (
           <Table><THead><TR><TH>Job</TH><TH>Company</TH><TH>Submitted</TH><TH></TH></TR></THead>

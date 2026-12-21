@@ -79,6 +79,10 @@ export type AtsReport = {
   score: number;
   /** Score without the job match: stored on the resume and shown on the Resumes page. */
   baseScore: number;
+  /** Why the score without a job isn't higher, when something essential is missing. */
+  held?: string;
+  /** Set when the file isn't a resume, saying why: the scores are 0 and mean nothing. */
+  notResume?: string;
   label: string;
   categories: { key: CategoryKey; label: string; score: number; weight: number }[];
   checks: AtsCheck[];

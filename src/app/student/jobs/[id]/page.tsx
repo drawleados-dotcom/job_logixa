@@ -51,7 +51,8 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   // Career Readiness is switched off (AI Control Center).
   const defaultResume = readiness && resumes[0] ? await db.resume.findUnique({ where: { id: resumes[0].id } }) : null;
   const ats = defaultResume ? await scoreResume(defaultResume, atsJobInput(job)).catch(() => null) : null;
-  const atsSkills = ats ? skillsMatch(ats) : null;
+  const notResume = ats?.notResume;
+  const atsSkills = ats && !notResume ? skillsMatch(ats) : null;
 
   const kind = job.drive ? "Campus drive" : job.employmentType === "INTERNSHIP" ? "Open internship" : "Open job";
   const undisclosed = job.employmentType === "INTERNSHIP" ? !job.stipend : !job.salaryMin && !job.salaryMax;
@@ -158,10 +159,12 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
                 <h2 className="flex items-center gap-2 font-semibold"><FileSearch aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-teal" />Resume ATS score</h2>
                 {defaultResume && <p className="mt-0.5 truncate text-xs text-muted-foreground">{defaultResume.name}</p>}
               </div>
-              {ats && <div className="shrink-0 text-right"><div className="font-display text-2xl font-medium leading-none tabular-nums">{ats.score}<span className="text-sm text-muted-foreground">/100</span></div><div className="mt-1 text-[11px] text-muted-foreground">{scoreLabel(ats.score)}</div></div>}
+              {ats && !notResume && <div className="shrink-0 text-right"><div className="font-display text-2xl font-medium leading-none tabular-nums">{ats.score}<span className="text-sm text-muted-foreground">/100</span></div><div className="mt-1 text-[11px] text-muted-foreground">{scoreLabel(ats.score)}</div></div>}
             </div>
             {atsSkills ? <div className="mt-4"><SkillsMatchView match={atsSkills} compact /></div>
               : !defaultResume ? <p className="mt-3 text-sm text-muted-foreground">Add a resume to see how well it matches this job. You also need one to apply.</p>
+              
+              : notResume ? <p className="mt-3 text-sm text-muted-foreground">{notResume}</p>
               : !ats && <p className="mt-3 text-sm text-muted-foreground">We couldn&apos;t read this resume. Open the full check to see why.</p>}
             <Link href={defaultResume ? `/student/resumes/ats?jobId=${job.id}&resumeId=${defaultResume.id}` : "/student/resumes"} className="mt-4 inline-block text-xs font-semibold text-brand-teal hover:underline">{defaultResume ? "See the full ATS report" : "Add a resume"}</Link>
           </section>}

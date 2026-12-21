@@ -1,6 +1,7 @@
 import {
   ACRONYM_STOPLIST, ACTION_VERBS, BUZZWORDS, ING_TO_PAST, IRREGULAR_PAST, MISSPELLINGS, PERSONAL_DETAILS, PLACES, PRESENT_VERBS, SECTION_HEADINGS, SKILLS, TECH_CASING, WEAK_PHRASES,
 } from "./dictionaries";
+import { whyNotResume } from "./resume-check";
 import { scoreLabel } from "./score";
 import type { AtsCheck, AtsReport, BulletRewrite, CategoryKey, CheckStatus, ExtractedResume, GrammarIssue, IssueType, JobMatch, KeywordResult } from "./types";
 
@@ -91,9 +92,12 @@ for (const [key, { names }] of Object.entries(SECTION_HEADINGS)) for (const n of
 const normHeading = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
 const isUpper = (s: string) => /[A-Z]/.test(s) && s === s.toUpperCase();
 
+/** "E D U C A T I O N", as design tools set headings → "EDUCATION". Words are set apart by two or more spaces. */
+const joinSpacedLetters = (s: string) => (/^\s*(?:[A-Za-z&] ){3,}[A-Za-z]/.test(s) && !/[A-Za-z]{2}/.test(s) ? s.trim().split(/\s{2,}/).map((w) => w.replace(/ /g, "")).join(" ") : s);
+
 /** The section a line opens, if it is a heading. `inline` is content after "Skills: …" on the same line. */
 export function matchHeading(line: string): { key: string; inline?: string } | null {
-  const raw = line.replace(/^[•\s]+/, "").replace(/\s+/g, " ").trim();
+  const raw = joinSpacedLetters(line.replace(/^[•\s]+/, "")).replace(/\s+/g, " ").trim();
   if (raw.length < 3 || raw.length > 60) return null;
   const n = normHeading(raw);
   const exact = HEADING_KEY.get(n);
@@ -349,6 +353,27 @@ export function findGrammarIssues(text: string, masked: string, bullets: Bullet[
 
 // ───────── job match ─────────
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** Years of work shown by the date ranges in an Experience section, overlaps counted once. Null when it has none. */
+export function yearsOfExperience(text: string, now = new Date()): number | null {
+  const point = "(?:(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?,?\\s*'?)|(?:(0?[1-9]|1[0-2])[/.-]))?((?:19|20)\\d{2})";
+  const month = (name?: string, no?: string) => (name ? MONTHS.indexOf(name.toLowerCase()) : no ? Number(no) - 1 : null);
+  const nowAt = now.getFullYear() * 12 + now.getMonth();
+  const ranges: [number, number][] = [];
+  for (const m of text.matchAll(new RegExp(`${point}\\s*(?:-|–|—|to|till|until)\\s*(?:${point}|(present|current|now|till date|date|ongoing))`, "gi"))) {
+    const from = Number(m[3]) * 12 + (month(m[1], m[2]) ?? 0);
+    // "2021 - 2023" without months is two years; with months the last one counts too.
+    const toMonth = month(m[4], m[5]);
+    const to = m[7] ? nowAt + 1 : Number(m[6]) * 12 + (toMonth === null ? 0 : toMonth + 1);
+    if (to > from && from <= nowAt) ranges.push([from, Math.min(to, nowAt + 1)]);
+  }
+  if (!ranges.length) return null;
+  ranges.sort((a, b) => a[0] - b[0]);
+  let months = 0, end = 0;
+  for (const [from, to] of ranges) { months += Math.max(0, to - Math.max(from, end)); end = Math.max(end, to); }
+  return Math.round((months / 12) * 10) / 10;
+}
+
 type Keyword = { name: string; kind: KeywordResult["kind"]; weight: number; aliases: string[] };
 
 /** The skill list's entry for a name or any other way of writing it ("ReactJS" → React). */
@@ -448,13 +473,14 @@ function matchJob(job: JobInput, resumeMasked: string): JobMatch & { stuffed: st
 const CATEGORY_LABEL: Record<CategoryKey, string> = {
   match: "Skills match", background: "Education & experience", parse: "ATS parseability", contact: "Contact details", sections: "Sections & structure", content: "Content & impact", grammar: "Grammar & spelling",
 };
-const BASE_WEIGHTS: Partial<Record<CategoryKey, number>> = { parse: 25, contact: 10, sections: 20, content: 25, grammar: 20 };
+/** What the resume says counts most. Being readable, and tidy, is expected of every resume. */
+const BASE_WEIGHTS: Partial<Record<CategoryKey, number>> = { parse: 15, contact: 10, sections: 20, content: 45, grammar: 10 };
 /** With a job: 90% skills (required > preferred > other > soft), 10% education and experience. */
 const JOB_WEIGHTS: Partial<Record<CategoryKey, number>> = { match: 90, background: 10 };
 const CREDIT: Record<CheckStatus, number> = { pass: 1, warn: 0.5, fail: 0 };
 const grade = (n: number, warnFrom: number, failFrom: number): CheckStatus => (n >= failFrom ? "fail" : n >= warnFrom ? "warn" : "pass");
 
-export function analyzeResume(input: ExtractedResume, meta: { id: string; name: string }, job?: JobInput | null, now = new Date()): AtsReport {
+export function analyzeResume(input: ExtractedResume, meta: { id: string; name: string; /** Made by the Resume Builder, so not checked for being a resume. */ built?: boolean }, job?: JobInput | null, now = new Date()): AtsReport {
   const raw = input.text.slice(0, MAX_TEXT);
   const undecodable = (raw.match(/�/g)?.length ?? 0) + (raw.match(/\(cid:\d+\)/g)?.length ?? 0);
   const text = normalizeText(raw);
@@ -485,6 +511,16 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
   const contentQualitySignal = keyboardMatches.length > 0 || suspiciousWords.length > 0 || repeatedPhrases > 0;
   const skillsFound = SKILLS.filter((s) => !s.soft && countAliases(masked, s.aliases) > 0).map((s) => s.name);
   const techy = skillsFound.filter((n) => !["Excel", "MS Office", "PowerPoint", "Sales", "Accounting", "Negotiation", "Customer Service", "Recruitment", "Canva", "Tally"].includes(n)).length >= 3;
+
+  const notResume = meta.built ? null : whyNotResume({
+    text, words, pages: input.pages, contact, sections: new Set(sections.map((s) => s.key)), skills: skillsFound.length,
+    hasDegree: DEGREES.some((d) => d.patterns.some((re) => re.test(masked))),
+  });
+
+  // A heading alone isn't a section: each needs something under it.
+  const educationWords = wordList(sectionText("education")).length;
+  const listedSkills = sectionText("skills").split(/[,|•;\n\t]|\s{2,}|\s[-–]\s/).map((x) => x.replace(/^[^:]*:\s*/, "").trim()).filter((x) => x.length > 1);
+  const filled = { work: workWords.length >= 25, education: educationWords >= 4, skills: listedSkills.length >= 3 };
 
   const checks: AtsCheck[] = [];
   const check = (category: CategoryKey, id: string, label: string, status: CheckStatus, detail: string, fix: string | undefined, weight: number, credit?: number) =>
@@ -546,11 +582,11 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
   check("sections", "headings", "Standard headings", recognised.size >= 3 ? "pass" : recognised.size >= 2 ? "warn" : "fail",
     `Found: ${[...recognised].map((k) => SECTION_HEADINGS[k]?.label ?? k).join(", ") || "none"}.`,
     "Put each section under a clear heading on its own line: Summary, Experience, Projects, Education, Skills, Certifications.", 3);
-  check("sections", "experience", "Experience", has("experience") ? "pass" : has("projects") ? "warn" : "fail",
-    has("experience") ? "Experience section found." : has("projects") ? "No Experience section (Projects found)." : "No Experience or Projects section.",
-    has("projects") ? "Fine for a fresher — but add internships, freelance, part-time or volunteer work under an “Experience” heading if you have any." : "Add an Experience or Projects section that shows what you have built or done.", 4);
-  check("sections", "education", "Education", has("education") ? "pass" : "fail", has("education") ? "Education section found." : "No Education section.", "Add an “Education” section with degree, institution, year and CGPA.", 4);
-  check("sections", "skills", "Skills", has("skills") ? "pass" : "fail", has("skills") ? "Skills section found." : "No Skills section.", "Add a “Skills” section listing your tools and technologies — ATS match keywords against it.", 4);
+  check("sections", "experience", "Experience", !filled.work ? "fail" : has("experience") ? "pass" : "warn",
+    !has("experience") && !has("projects") ? "No Experience or Projects section." : !filled.work ? `Only ${plural(workWords.length, "word")} under Experience and Projects.` : has("experience") ? "Experience section found." : "No Experience section (Projects found).",
+    !filled.work && (has("experience") || has("projects")) ? "Say what you did for each role and project: what you built, the tools you used and the result." : has("projects") ? "Fine for a fresher — but add internships, freelance, part-time or volunteer work under an “Experience” heading if you have any." : "Add an Experience or Projects section that shows what you have built or done.", 5, filled.work && !has("experience") ? 0.75 : undefined);
+  check("sections", "education", "Education", filled.education ? "pass" : "fail", filled.education ? "Education section found." : has("education") ? "The Education section is almost empty." : "No Education section.", "Add an “Education” section with degree, institution, year and CGPA.", 4);
+  check("sections", "skills", "Skills", filled.skills ? "pass" : "fail", filled.skills ? "Skills section found." : has("skills") ? `The Skills section lists only ${plural(listedSkills.length, "skill")}.` : "No Skills section.", "Add a “Skills” section listing your tools and technologies — ATS match keywords against it.", 4);
   check("sections", "summary", "Summary", has("summary") ? "pass" : "warn", has("summary") ? "Summary section found." : "No Summary or Objective.", "Add a 2–3 line summary: who you are, your strongest skills, and the role you want.", 2);
   check("sections", "extras", "Certifications or achievements", has("certifications") || has("achievements") ? "pass" : "warn",
     has("certifications") || has("achievements") ? "Certifications or achievements listed." : "No Certifications or Achievements section.",
@@ -568,7 +604,7 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
       : contentQualitySignal
         ? "Some project or experience text may contain unusual or repeated wording. Review it for accidental filler or typing errors."
         : "Project and experience text does not show obvious keyboard-mash or repeated passages.",
-    "Replace accidental filler with 2–4 concise bullets for each project: what you built, the tools you used, and a result you can support.", 10);
+    "Replace accidental filler with 2–4 concise bullets for each project: what you built, the tools you used, and a result you can support.", 3); // nonsense text is also capped at 49 below
   if (input.pages && input.pages > 2) check("content", "pages", "Page count", "fail", `${input.pages} pages.`, "Keep it to one page as a fresher, two pages at most.", 2);
   check("content", "bullets", "Bullet points", marked >= 3 ? "pass" : "warn", marked >= 3 ? `${plural(marked, "bullet point")} under experience and projects.` : "Experience and projects are written as paragraphs, not bullet points.", "Describe each role and project in 2–5 bullet points, one achievement per bullet.", 2);
   const quantified = bullets.filter((b) => hasMetric(b.text)).length;
@@ -576,11 +612,11 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
   if (bullets.length >= 3) {
     const q = quantified / bullets.length, v = verbStarts / bullets.length;
     check("content", "metrics", "Quantified results", q >= 0.4 ? "pass" : q >= 0.2 ? "warn" : "fail", `${quantified} of ${bullets.length} bullets include a number or measurable result.`,
-      "Add numbers: users served, % faster, time or money saved, team size, rank or marks. E.g. “Cut page load time by 40%”.", 4, Math.min(1, q / 0.4));
+      "Add numbers: users served, % faster, time or money saved, team size, rank or marks. E.g. “Cut page load time by 40%”.", 6, Math.min(1, q / 0.4));
     check("content", "action-verbs", "Action verbs", v >= 0.7 ? "pass" : v >= 0.4 ? "warn" : "fail", `${verbStarts} of ${bullets.length} bullets start with a strong action verb.`,
-      "Start every bullet with a past-tense action verb: Built, Led, Designed, Automated, Improved, Reduced.", 4, Math.min(1, v / 0.7));
+      "Start every bullet with a past-tense action verb: Built, Led, Designed, Automated, Improved, Reduced.", 5, Math.min(1, v / 0.7));
   } else {
-    check("content", "metrics", "Quantified results", "warn", "Too few bullet points to show measurable results.", "Add bullet points with numbers: users, % improvement, time saved, rank.", 4);
+    check("content", "metrics", "Quantified results", "warn", "Too few bullet points to show measurable results.", "Add bullet points with numbers: users, % improvement, time saved, rank.", 6);
   }
   const prose = `${bullets.map((b) => b.text).join("\n")}\n${summary}`;
   const weak = WEAK_PHRASES.filter((w) => w.pattern.test(prose));
@@ -605,9 +641,18 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
     check("content", "bullet-punctuation", "Consistent punctuation", "warn", `${ended} of ${bullets.length} bullets end with a full stop.`, "End all bullets the same way — all with full stops or none.", 1);
   }
   if (has("skills")) {
-    const items = sectionText("skills").split(/[,|•;\n\t]|\s{2,}|\s[-–]\s/).map((x) => x.replace(/^[^:]*:\s*/, "").trim()).filter((x) => x.length > 1);
+    const items = listedSkills;
     check("content", "skills-count", "Skills listed", items.length < 5 ? "warn" : items.length > 40 ? "warn" : "pass", `${plural(items.length, "skill")} listed.`,
       items.length < 5 ? "List at least 8–15 relevant skills: languages, frameworks, tools and platforms." : "Trim the list to the 15–25 skills most relevant to the jobs you want.", 2);
+  }
+  // Skills only listed are a claim; the ones used in a role or project are evidence.
+  const skillsText = maskLinks(sectionText("skills")), workMasked = maskLinks(workText);
+  const claimed = SKILLS.filter((s) => !s.soft && countAliases(skillsText, s.aliases) > 0);
+  if (claimed.length >= 3) {
+    const shown = claimed.filter((s) => countAliases(workMasked, s.aliases) > 0), share = shown.length / claimed.length;
+    check("content", "skills-shown", "Skills backed by your work", share >= 0.4 ? "pass" : share >= 0.2 ? "warn" : "fail",
+      `${shown.length} of ${claimed.length} listed skills appear in your experience or projects.`,
+      `Show where you used them: name the skill in the project or role. Not shown yet: ${quote(claimed.filter((s) => !shown.includes(s)).map((s) => s.name), 6)}.`, 4, Math.min(1, share / 0.4));
   }
   const personal = PERSONAL_DETAILS.filter((p) => p.pattern.test(text)).map((p) => p.label);
   if (personal.length) check("content", "personal", "No personal details", "warn", `Includes ${personal.join(", ")}.`, "Remove personal details such as date of birth, gender, marital status, religion and parents' names — they aren't needed and can introduce bias.", 2);
@@ -627,6 +672,8 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
   const issueCounts: Record<IssueType, number> = { spelling: 0, grammar: 0, capitalization: 0, punctuation: 0, style: 0 };
   for (const i of issues) issueCounts[i.type]++;
   const examples = (type: IssueType) => quote([...new Set(issues.filter((i) => i.type === type).map((i) => i.found))], 3);
+  // Few mistakes in little text says little.
+  if (words < 150) check("grammar", "sample", "Enough text to check", words < 80 ? "fail" : "warn", `Only ${plural(words, "word")} to check.`, "Add detail to your experience and projects. With so little text, having no mistakes doesn't say much.", 8, words / 150);
   check("grammar", "spelling", "Spelling", grade(issueCounts.spelling, 1, 3), issueCounts.spelling ? `${plural(issueCounts.spelling, "possible misspelling")}: ${examples("spelling")}.` : "No common misspellings found.", "Correct the words listed under Grammar & spelling — typos are the first thing recruiters notice.", 5);
   check("grammar", "grammar", "Grammar", grade(issueCounts.grammar, 1, 3), issueCounts.grammar ? `${plural(issueCounts.grammar, "grammar issue")}: ${examples("grammar")}.` : "No grammar issues found.", "Fix the repeated words, articles (a/an) and capitalisation listed under Grammar & spelling.", 4);
   check("grammar", "capitalization", "Capitalisation", grade(issueCounts.capitalization, 1, 4), issueCounts.capitalization ? `${plural(issueCounts.capitalization, "capitalisation issue")}: ${examples("capitalization")}.` : "Technology names and bullets are capitalised correctly.", "Write technology names the official way (JavaScript, GitHub, MySQL) and start bullets with a capital letter.", 3);
@@ -662,10 +709,12 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
     else check("background", "education", "Education", has("education") ? "pass" : "fail", has("education") ? "Education section found." : "No Education section.",
       "Add an “Education” section with degree, institution, year and CGPA.", 1);
     const minYears = job.experienceMin ?? 0;
-    const expStatus: CheckStatus = has("experience") ? "pass" : has("projects") ? (minYears > 0 ? "warn" : "pass") : "fail";
+    // The years are read from the dates; without dates, an Experience section is taken at its word.
+    const years = has("experience") ? yearsOfExperience(sectionText("experience"), now) : null;
+    const expStatus: CheckStatus = minYears > 0 && years !== null ? (years >= minYears ? "pass" : years >= minYears / 2 ? "warn" : "fail") : has("experience") ? "pass" : has("projects") ? (minYears > 0 ? "warn" : "pass") : "fail";
     check("background", "job-experience", "Experience for this job", expStatus,
       minYears > 0
-        ? (has("experience") ? `Experience section found. The job asks for ${plural(minYears, "year")} or more.` : `The job asks for ${plural(minYears, "year")} of experience, and there's no Experience section.`)
+        ? (years !== null ? `Your dates add up to ${plural(years, "year")}. The job asks for ${plural(minYears, "year")} or more.` : has("experience") ? `Experience section found. The job asks for ${plural(minYears, "year")} or more.` : `The job asks for ${plural(minYears, "year")} of experience, and there's no Experience section.`)
         : (has("experience") || has("projects") ? "Experience or projects found — enough for a fresher role." : "No Experience or Projects section."),
       minYears > 0 ? "List internships and jobs under an “Experience” heading with start and end dates, so the years are clear." : "Add projects or internships that show you using the job's skills.", 1);
   }
@@ -676,6 +725,14 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
     const total = list.reduce((n, c) => n + c.weight, 0);
     return total ? Math.round((100 * list.reduce((n, c) => n + c.weight * (c.credit ?? CREDIT[c.status]), 0)) / total) : 100;
   };
+  // What a recruiter can't do without holds the resume's own score down, however tidy the rest is.
+  const absent = [!filled.work && "no experience or projects described", !filled.education && "no education details", !filled.skills && "no skills listed", !contact.email && "no email", !contact.phone && "no phone number"].filter(Boolean) as string[];
+  const limits: [number, string][] = [
+    ...(absent.length ? [[absent.length === 1 ? 69 : absent.length === 2 ? 55 : 45, absent.join(", ")] as [number, string]] : []),
+    ...(words < 80 ? [[45, `only ${words} words`] as [number, string]] : words < 150 ? [[64, `only ${words} words`] as [number, string]] : []),
+  ];
+  const limit = limits.sort((a, b) => a[0] - b[0])[0];
+  let held: string | undefined;
   const overall = (weights: Partial<Record<CategoryKey, number>>) => {
     const entries = Object.entries(weights) as [CategoryKey, number][];
     const sum = entries.reduce((n, [, w]) => n + w, 0);
@@ -684,6 +741,8 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
     if (words < 30 || (input.kind === "pdf" && input.pages && input.layout.scannedPages >= input.pages)) s = Math.min(s, 20);
     // A resume can be perfectly extractable while its main work descriptions are meaningless.
     if (severeContentProblem) s = Math.min(s, 49);
+    if (weights === BASE_WEIGHTS && limit && s > limit[0]) { s = limit[0]; held = `Held at ${limit[0]}: ${limit[1]}.`; }
+    if (notResume) s = 0;
     return s;
   };
   const weights = job ? JOB_WEIGHTS : BASE_WEIGHTS;
@@ -712,7 +771,9 @@ export function analyzeResume(input: ExtractedResume, meta: { id: string; name: 
     resume: { id: meta.id, name: meta.name, fileType: input.kind === "pdf" ? "PDF" : "DOCX", pages: input.pages, words, sizeKb: Math.round(input.sizeBytes / 1024) },
     score,
     baseScore,
-    label: scoreLabel(score),
+    held: notResume ? undefined : held,
+    notResume: notResume ?? undefined,
+    label: notResume ? "Not a resume" : scoreLabel(score),
     categories,
     checks,
     suggestions,
