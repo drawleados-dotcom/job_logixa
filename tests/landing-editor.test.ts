@@ -45,6 +45,14 @@ describe("landing page content", () => {
     expect([...c.order].sort()).toEqual([...MOVABLE].sort());
     expect(c.sections.corporates).toEqual(DEFAULT_LANDING.sections.corporates);
   });
+
+  it("gives audience cards saved before they had photos the built-in ones, and keeps their own wording", () => {
+    const old = copy() as any;
+    for (const card of old.sections.home.cards) { delete card.image; card.eyebrow = "I'm here"; card.text = ""; }
+    const cards = resolveLanding(old).sections.home.cards;
+    expect(cards.map((c) => c.image)).toEqual(DEFAULT_LANDING.sections.home.cards.map((c) => c.image));
+    expect(cards.every((c) => c.eyebrow === "I'm here" && c.text === "")).toBe(true);
+  });
 });
 
 describe("draft, publish, restore", () => {

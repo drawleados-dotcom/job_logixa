@@ -34,9 +34,9 @@ export const DEFAULT_SECTIONS = {
     titleEnd: "Career Opportunities.",
     text: "Connecting students with industry-ready skills, helping colleges strengthen placements, and enabling corporates to discover and hire the right talent.",
     cards: [
-      { eyebrow: "For Students", title: "Learn, build &", highlight: "get hired.", text: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", button: "Explore jobs", href: "/student/jobs" },
-      { eyebrow: "For Colleges", title: "Grow your", highlight: "placements.", text: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", button: "Register your institution", href: "/register?type=COLLEGE" },
-      { eyebrow: "For Companies", title: "Find your", highlight: "next hire.", text: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", button: "Start hiring", href: "/register?type=COMPANY" },
+      { image: photo("studying", "80% 30%"), eyebrow: "For Students", title: "Learn, build &", highlight: "get hired.", text: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek.", button: "Explore jobs", href: "/student/jobs" },
+      { image: photo("campus", "60% 60%"), eyebrow: "For Colleges", title: "Grow your", highlight: "placements.", text: "Strengthen your placement ecosystem through industry connections, student development programs, internships, live projects and campus recruitment opportunities.", button: "Register your institution", href: "/register?type=COLLEGE" },
+      { image: photo("interview", "50% 40%"), eyebrow: "For Companies", title: "Find your", highlight: "next hire.", text: "Find the right talent for your organization. Post job requirements, connect with qualified candidates, shortlist applicants and streamline your recruitment process.", button: "Start hiring", href: "/register?type=COMPANY" },
     ],
   },
   who: {
@@ -176,7 +176,7 @@ export const SECTION_DEFS: Record<SectionId, SectionDef> = {
   home: {
     name: "Hero", hint: "The first thing visitors see: the heading among floating photos, then one card per audience",
     fields: [menu, title, { ...highlight, label: "Word on the coloured strip" }, { key: "titleEnd", label: "Second line of the heading", type: "text", max: 60, optional: true }, text],
-    list: { key: "cards", label: "Audience cards", item: "card", min: 3, max: 3, fields: [{ ...eyebrow, max: 40 }, { ...cardTitle, label: "Heading", max: 60 }, { ...highlight, label: "Coloured end of the heading" }, { ...cardText, max: 400 }, { ...button, max: 30 }, href] },
+    list: { key: "cards", label: "Audience cards", item: "card", min: 3, max: 3, fields: [image, { ...eyebrow, max: 40 }, { ...cardTitle, label: "Heading", max: 60 }, { ...highlight, label: "Coloured end of the heading" }, { ...cardText, max: 400 }, { ...button, max: 30 }, href] },
   },
   who: { name: "Who we serve", hint: "One card per audience", fields: [menu, title, text], list: { key: "cards", label: "Audiences", item: "audience", min: 1, max: 6, fields: [iconField, cardTitle, { ...cardText, max: 400 }, { key: "tag", label: "Short line", type: "text", max: 60, optional: true }] } },
   offer: { name: "What we offer", hint: "Photo cards", fields: [menu, eyebrow, title, highlight, text], list: { key: "cards", label: "Offers", item: "offer", min: 1, max: 12, fields: [image, cardTitle, cardText] } },
