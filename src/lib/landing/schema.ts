@@ -29,9 +29,9 @@ const icon = (name: IconName): IconName => name;
 export const DEFAULT_SECTIONS = {
   home: {
     menu: "Home",
-    title: "From Classroom to",
-    highlight: "Career.",
-    text: "Empowering students with industry-ready skills, connecting colleges with career opportunities, and helping corporates discover the right talent.",
+    title: "One Platform. Infinite Career",
+    highlight: "Opportunities.",
+    text: "Connecting students with industry-ready skills, helping colleges strengthen placements, and enabling corporates to discover and hire the right talent.",
     strip: "A single platform where learning meets opportunity and talent meets industry.",
     cards: [
       { eyebrow: "For Students", title: "Learn, build &", highlight: "get hired.", text: "Turn your education into a career. Discover job opportunities, internships, industry-oriented training and practical live projects to build the skills employers seek." },
