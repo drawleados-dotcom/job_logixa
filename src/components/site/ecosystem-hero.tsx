@@ -79,17 +79,17 @@ function Ecosystem() {
 const PORTALS: { type: "STUDENT" | "COLLEGE" | "COMPANY"; who: string; kicker: string; text: string; icon: LucideIcon; photo: Photo; focus: string; shell: string; tile: string; kickerTone: string }[] = [
   {
     type: "STUDENT", who: "I am a Student", kicker: "Student portal", icon: GraduationCap, photo: SITE_IMAGES.studying, focus: "50% 45%",
-    text: "Find jobs, internships, training and career guidance, and track every application in one place.",
+    text: "Find jobs, internships, and career guidance.",
     shell: "bg-[linear-gradient(160deg,#e8f4ff_0%,#f3f9ff_60%,#ffffff_100%)] ring-sky-200/70", tile: "bg-sky-100 text-sky-700", kickerTone: "text-sky-700",
   },
   {
     type: "COLLEGE", who: "I am a College", kicker: "College portal", icon: Landmark, photo: SITE_IMAGES.classroom, focus: "50% 50%",
-    text: "Manage campus placements, track student readiness and connect your students with employers.",
+    text: "Manage campus placements and connect with employers.",
     shell: "bg-[linear-gradient(160deg,#e3f8f3_0%,#f1fbf8_60%,#ffffff_100%)] ring-teal-200/70", tile: "bg-teal-100 text-teal-700", kickerTone: "text-teal-700",
   },
   {
     type: "COMPANY", who: "I am an Employer", kicker: "Employer portal", icon: BriefcaseBusiness, photo: SITE_IMAGES.handshake, focus: "50% 40%",
-    text: "Post jobs, discover emerging talent and manage your recruitment from shortlist to hire.",
+    text: "Find emerging talent and manage recruitment.",
     shell: "bg-[linear-gradient(160deg,#eaf8e8_0%,#f4fbf2_60%,#ffffff_100%)] ring-emerald-200/70", tile: "bg-emerald-100 text-emerald-700", kickerTone: "text-emerald-700",
   },
 ];
