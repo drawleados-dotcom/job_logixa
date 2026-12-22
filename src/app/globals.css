@@ -133,3 +133,17 @@ body [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-b
   color: hsl(var(--muted-foreground));
 }
 body [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+
+/*
+ * Arial on a page that asks for it (a <span data-type="arial" hidden> in it; /dummy for now), header and footer
+ * included, the logo's wordmark excepted. Headings 700, descriptions 400, buttons and the menu 600; eyebrow labels
+ * (semibold or bold already) keep their weight.
+ */
+body:has([data-type="arial"]) *:not([data-wordmark], [data-wordmark] *) { font-family: Arial, Helvetica, sans-serif; }
+body:has([data-type="arial"]) [data-wordmark] { font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif; }
+body:has([data-type="arial"]) :is(p, li, dd):not([class*="font-semibold"], [class*="font-bold"], [class*="font-extrabold"]) { font-weight: 400; }
+body:has([data-type="arial"]) :is(button, a:is([class*="rounded-full"], [class*="rounded-xl"], [class*="rounded-lg"]):is([class*="h-10"], [class*="h-11"], [class*="h-12"], [class*="h-14"], [class*="py-2.5"])),
+body:has([data-type="arial"]) :is(button, a:is([class*="rounded-full"], [class*="rounded-xl"], [class*="rounded-lg"]):is([class*="h-10"], [class*="h-11"], [class*="h-12"], [class*="h-14"], [class*="py-2.5"])) * { font-weight: 600; }
+body:has([data-type="arial"]) :is(nav[aria-label="Main"], nav[aria-label="Mobile"]) a { font-weight: 600; }
+body:has([data-type="arial"]) :is(h1, h2, h3, h4, h5, h6),
+body:has([data-type="arial"]) :is(h1, h2, h3, h4, h5, h6) * { font-weight: 700; }
