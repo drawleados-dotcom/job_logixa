@@ -136,11 +136,14 @@ export function EcosystemHero() {
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(45%_40%_at_8%_15%,rgba(59,108,240,0.14),transparent_70%),radial-gradient(45%_45%_at_80%_45%,rgba(2,150,130,0.16),transparent_70%)]" />
         <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 [mask-image:radial-gradient(55%_70%_at_75%_45%,black,transparent)]" />
 
-        <section className={`${WRAP} grid items-center gap-12 pb-16 pt-12 md:pb-20 md:pt-16 lg:grid-cols-[1fr_1.05fr] lg:gap-8 lg:pb-24`}>
-          <div className="max-w-xl animate-rise">
+        <section className={`${WRAP} grid items-center gap-12 pb-16 pt-12 md:pb-20 md:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:pb-24`}>
+          <div className="animate-rise">
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-brand-teal">Connecting Talent. Enabling Careers.</p>
-            <h1 className="mt-5 text-balance font-display text-[2.6rem] font-extrabold leading-[1.05] tracking-tight text-brand-navy sm:text-6xl lg:text-[4rem]">
-              Where Talent Meets <span className="text-brand-teal">Opportunity</span>
+            {/* Two lines from tablets up: "Where Talent Meets" is about 12.4em wide, so the size follows the
+                column's width (the whole screen below lg, about half of it beside the picture) */}
+            <h1 className="mt-5 font-display text-[2.5rem] font-extrabold leading-[1.08] tracking-tight text-brand-navy sm:text-[length:min(7.4vw,3.75rem)] lg:text-[length:min(3.8vw,3.25rem)]">
+              <span className="block sm:whitespace-nowrap">Where Talent Meets</span>
+              <span className="block">Opportunity</span>
             </h1>
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-foreground/70 md:text-xl md:leading-relaxed">
               One connected platform empowering students to build careers, colleges to drive placements, and employers to discover the right talent.
