@@ -5,6 +5,7 @@ import { BriefcaseBusiness, GraduationCap, Landmark } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { LogoMark } from "@/components/brand/logo";
 import { WRAP } from "./marketing";
+import { CompanyStrip } from "./hero";
 
 /**
  * The /home-demo version of the top of the home page: a split hero (headline on the left, the three audiences
@@ -94,7 +95,7 @@ const PORTALS: { type: "STUDENT" | "COLLEGE" | "COMPANY"; who: string; kicker: s
   },
 ];
 
-function Portals() {
+function Portals({ hiring }: { hiring: number }) {
   return (
     <section id="portals" aria-labelledby="portals-title" className="scroll-mt-24 bg-card py-16 md:py-20">
       <div className={WRAP}>
@@ -128,12 +129,15 @@ function Portals() {
             </article>
           ))}
         </div>
+
+        {/* The companies marquee, shared with the home page's hero */}
+        <CompanyStrip hiring={hiring} className="mt-16 md:mt-20" />
       </div>
     </section>
   );
 }
 
-export function EcosystemHero() {
+export function EcosystemHero({ hiring = 0 }: { hiring?: number }) {
   return (
     <>
       <div id="home" className="relative isolate scroll-mt-32 overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f1f7ff_45%,#eefaf7_100%)]">
@@ -160,7 +164,7 @@ export function EcosystemHero() {
           </div>
         </section>
       </div>
-      <Portals />
+      <Portals hiring={hiring} />
     </>
   );
 }
