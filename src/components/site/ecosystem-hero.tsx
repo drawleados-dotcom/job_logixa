@@ -19,22 +19,30 @@ import { CompanyStrip } from "./hero";
 type Photo = { src: string; alt: string };
 
 /**
- * The illustration is drawn on a 500 × 400 grid: the SVG lines use its units, the photos and the hub sit at the
- * same spots in percent (x / 5, y / 4), so everything stays aligned at every size.
+ * The illustration is drawn on a 500 × 400 grid: the SVG lines use its units, the scenes, labels and hub sit at
+ * the same spots in percent (x / 5, y / 4), so everything stays aligned at every size.
+ *
+ * Each scene is a cut-out on a round platform: students top left, employers on the right, the college bottom
+ * left. Its label sits on the platform's front edge, where its line to the hub (226, 214) starts.
  */
-const NODES: { photo: Photo; label: string; icon: LucideIcon; tone: string; box: string; focus: string; delay: string }[] = [
-  { photo: SITE_IMAGES.teamLaptop, label: "Students", icon: GraduationCap, tone: "text-sky-600", box: "left-[10%] top-0 w-[38%]", focus: "50% 40%", delay: "0s" },
-  { photo: SITE_IMAGES.interview, label: "Employers", icon: BriefcaseBusiness, tone: "text-emerald-600", box: "left-[70%] top-[37.5%] w-[30%]", focus: "50% 35%", delay: "0.5s" },
-  { photo: SITE_IMAGES.campus, label: "Colleges", icon: Landmark, tone: "text-teal-600", box: "left-[8%] bottom-0 w-[38%]", focus: "50% 60%", delay: "1s" },
+const SCENES: { image: { src: string; width: number; height: number }; box: string; sizes: string }[] = [
+  { image: SITE_IMAGES.ecoStudents, box: "left-0 top-0 w-[46%]", sizes: "(min-width: 640px) 280px, 48vw" },
+  { image: SITE_IMAGES.ecoEmployers, box: "left-[52.4%] top-[21%] w-[47.6%]", sizes: "(min-width: 640px) 280px, 48vw" },
+  { image: SITE_IMAGES.ecoCollege, box: "left-0 top-[70.5%] w-[54%]", sizes: "(min-width: 640px) 320px, 54vw" },
 ];
-/** Each audience to the hub at (276, 205), and the two outer arcs between the audiences. */
-const SPOKES = ["M225 142 Q236 196 276 205", "M350 206 Q330 214 276 205", "M215 258 Q228 212 276 205"];
-const ARCS = ["M240 40 Q425 30 425 150", "M230 385 Q425 395 425 262"];
-const JOINTS: [number, number][] = [[225, 142], [350, 206], [215, 258]];
+/** Where each label's line starts (its joint), and which side of the joint the label sits on. */
+const LABELS: { label: string; icon: LucideIcon; tone: string; at: [number, number]; side: "left" | "right" }[] = [
+  { label: "Students", icon: GraduationCap, tone: "text-sky-600", at: [120, 150], side: "left" },
+  { label: "Employers", icon: BriefcaseBusiness, tone: "text-emerald-600", at: [335, 244], side: "right" },
+  { label: "Colleges", icon: Landmark, tone: "text-teal-600", at: [250, 380], side: "left" },
+];
+/** From each joint to the hub's edge, and the two outer arcs between the scenes (they tuck under the scenes). */
+const SPOKES = ["M120 150 Q170 170 194 190", "M335 244 Q292 244 262 228", "M250 380 Q262 300 226 254"];
+const ARCS = ["M228 132 Q296 36 350 88", "M268 372 Q446 396 462 250"];
 
 function Ecosystem() {
   return (
-    <div aria-hidden="true" className="relative mx-auto aspect-[5/4] w-full max-w-[560px]">
+    <div aria-hidden="true" className="relative mx-auto aspect-[5/4] w-full max-w-[580px]">
       <svg viewBox="0 0 500 400" className="absolute inset-0 h-full w-full overflow-visible" fill="none">
         <defs>
           <linearGradient id="eco-line" x1="0" y1="0" x2="1" y2="1">
@@ -51,28 +59,41 @@ function Ecosystem() {
         ))}
       </svg>
 
-      {NODES.map((n) => (
-        <div key={n.label} className={`absolute ${n.box} animate-float`} style={{ animationDelay: n.delay }}>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-white shadow-[0_28px_44px_-24px_rgba(15,35,90,0.5)] ring-4 ring-white">
-            <Image src={n.photo.src} alt="" fill sizes="(min-width: 1024px) 220px, 40vw" style={{ objectPosition: n.focus }} className="object-cover" />
-          </div>
-          <span className="absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-sm font-semibold leading-none text-brand-navy shadow-[0_10px_22px_-12px_rgba(15,35,90,0.5)] ring-1 ring-brand-teal/20">
-            <n.icon className={`h-4 w-4 ${n.tone}`} />{n.label}
+      {/* The scenes, each with a soft shadow under its platform */}
+      {SCENES.map(({ image, box, sizes }) => (
+        <div key={image.src} className={`absolute isolate ${box}`}>
+          <div className="absolute inset-x-[6%] -bottom-[5%] -z-10 h-[16%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(15,35,90,0.22),transparent)] blur-md" />
+          <Image src={image.src} alt="" width={image.width} height={image.height} sizes={sizes} priority className="h-auto w-full drop-shadow-[0_18px_22px_rgba(15,35,90,0.12)]" />
+        </div>
+      ))}
+
+      {/* The hub: Talentsphere, where the three meet; a glass sphere with a slowly turning orbit */}
+      <div className="absolute left-[37.2%] top-[43.5%] aspect-square w-[16%]">
+        <div className="absolute -inset-[55%] rounded-full bg-[radial-gradient(closest-side,rgba(45,212,191,0.32),transparent)]" />
+        <div className="absolute -inset-[22%] animate-[spin_36s_linear_infinite] rounded-full border border-dashed border-brand-teal/40 motion-reduce:animate-none" />
+        <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_32%_28%,#ffffff_0%,#eafcf8_38%,#b4efe3_72%,#6fd8c6_100%)] shadow-[0_22px_44px_-14px_rgba(2,149,131,0.65),inset_0_-10px_18px_rgba(2,149,131,0.28),inset_0_6px_12px_rgba(255,255,255,0.95)] ring-[3px] ring-white/90">
+          <span className="absolute left-[16%] top-[10%] h-[24%] w-[42%] -rotate-[24deg] rounded-full bg-white/75 blur-[3px]" />
+          <LogoMark className="relative h-auto w-[56%]" />
+        </div>
+      </div>
+
+      {/* Each label on its platform's front edge, beside the joint where its line starts */}
+      {LABELS.map(({ label, icon: Icon, tone, at: [x, y], side }) => (
+        <div key={label} className="absolute z-20" style={{ left: `${x / 5}%`, top: `${y / 4}%` }}>
+          <span className={`absolute top-1/2 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-white py-1.5 text-xs font-semibold leading-none text-brand-navy shadow-[0_10px_22px_-12px_rgba(15,35,90,0.55)] ring-1 ring-brand-teal/25 sm:py-2 sm:text-sm ${side === "left" ? "right-[-3px] pl-3 pr-5 sm:pl-3.5" : "left-[-3px] pl-5 pr-3 sm:pr-3.5"}`}>
+            <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${tone}`} />{label}
           </span>
         </div>
       ))}
 
-      {/* The hub: Talentsphere, where the three meet */}
-      <div className="absolute left-[46.4%] top-[40.25%] aspect-square w-[17.6%]">
-        <div className="absolute -inset-[35%] rounded-full bg-[radial-gradient(closest-side,rgba(45,212,191,0.35),transparent)]" />
-        <div className="relative flex h-full w-full items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#e6fbf6_55%,#b9efe3_100%)] shadow-[0_18px_40px_-14px_rgba(2,149,131,0.6),inset_0_-6px_14px_rgba(2,149,131,0.18)] ring-[3px] ring-white">
-          <LogoMark className="h-auto w-[58%]" />
-        </div>
-      </div>
-
-      {/* The joints on top of the photos' edges */}
-      <svg viewBox="0 0 500 400" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-        {JOINTS.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="5" fill="#fff" stroke="hsl(var(--brand-teal))" strokeWidth="3" />)}
+      {/* The joints, on top of everything */}
+      <svg viewBox="0 0 500 400" className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible">
+        {LABELS.map(({ at: [x, y] }) => (
+          <g key={`${x}-${y}`}>
+            <circle cx={x} cy={y} r="10" fill="#2dd4bf" fillOpacity="0.22" />
+            <circle cx={x} cy={y} r="5.5" fill="hsl(var(--brand-teal))" stroke="#fff" strokeWidth="2.5" />
+          </g>
+        ))}
       </svg>
     </div>
   );
@@ -237,6 +258,16 @@ export function EcosystemHero({ hiring = 0 }: { hiring?: number }) {
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-foreground/70 md:text-xl md:leading-relaxed">
               One connected platform empowering students to build careers, colleges to drive placements, and employers to discover the right talent.
             </p>
+            {/* Same look as the portal cards' buttons: filled navy first, outlined second. Get started leads to the
+                portal cards, where visitors choose who they are before signing up. */}
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href="#portals" className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-navy px-7 text-[15px] font-semibold text-white shadow-[0_14px_28px_-14px_rgba(15,35,90,0.6)] transition-colors hover:bg-brand-navy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
+                Get Started<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <Link href="/jobs" className="inline-flex h-12 items-center justify-center rounded-xl border-[1.5px] border-brand-navy/25 bg-white px-7 text-[15px] font-semibold text-brand-navy transition-colors hover:border-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
+                Browse Jobs
+              </Link>
+            </div>
           </div>
 
           {/* Decorative: the same three audiences are named in the text and the cards below */}
