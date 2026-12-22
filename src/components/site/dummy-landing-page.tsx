@@ -3,8 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, Network, Search, Target } from "lucide-react";
+import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, MapPin, Network, Search, Target } from "lucide-react";
 import { SITE_BRAND } from "@/lib/brand";
+import type { OpenJobPreview } from "@/lib/services/landing";
+import { formatMoney, formatSalaryRange } from "@/lib/utils";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DummyHero } from "./dummy-hero";
@@ -320,8 +322,8 @@ const INTEL = {
   title: "Smarter Decisions. Better Career Outcomes.",
   text: "Actionable insights tailored to students, colleges and employers.",
   button: "Explore TalentSphere Intelligence",
-  href: "/register",
-  footer: "TalentSphere by Logixa • Connecting Talent. Enabling Careers.",
+  // Down to Three Portals. One Ecosystem. in the hero (dummy-hero.tsx)
+  href: "#portals",
 };
 
 /** One card per audience: a health score ring, an insight bar and a copilot panel, in the card's own tint. */
@@ -346,7 +348,7 @@ function ScoreRing({ value }: { value: number }) {
   );
 }
 
-/** Intelligence: a centred heading over three score cards, a button and a closing line. */
+/** Intelligence: a centred heading over three score cards and a button. */
 function Intelligence() {
   return (
     <section id="intelligence" aria-labelledby="intelligence-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[40px]">
@@ -381,15 +383,17 @@ function Intelligence() {
         </ul>
 
         <div className="mt-9 flex justify-center">
-          <Link href={INTEL.href} className="inline-flex h-[62px] w-full max-w-[460px] items-center justify-center gap-2 rounded-xl bg-[#0c2350] px-6 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:text-[21px]">
+          <a href={INTEL.href} className="inline-flex h-[62px] w-full max-w-[460px] items-center justify-center gap-2 rounded-xl bg-[#0c2350] px-6 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:text-[21px]">
             {INTEL.button} <span aria-hidden="true">→</span>
-          </Link>
+          </a>
         </div>
-        <p className="mt-4 text-center text-base text-[#6b7a8c]">{INTEL.footer}</p>
       </div>
     </section>
   );
 }
+
+/** The student sign-in, where this section's jobs and button lead. */
+const STUDENT_SIGN_IN = "/login?as=student";
 
 /** Jobs, internships & campus opportunities on /dummy: written here rather than in Content & CMS while the design is tried out. */
 const OPPS = {
@@ -399,8 +403,8 @@ const OPPS = {
   placeholder: "Search by Job Title, Skill, Company, or Location",
   search: "Search Jobs",
   button: "Explore Opportunities",
-  href: "/student/jobs",
-  footer: "TalentSphere by Logixa • Connecting Talent. Enabling Careers.",
+  href: STUDENT_SIGN_IN,
+  jobs: "Open in the portal now",
 };
 
 /** Three cards on the first row and two centred under them on computers. */
@@ -412,8 +416,39 @@ const OPP_CARDS: { tag: string; title: string; text: string; href: string }[] = 
   { tag: "Employers", title: "Featured Employers", text: "Explore organizations recruiting talent.", href: "/student/jobs" },
 ];
 
-/** Opportunities: a centred heading, a job search bar, five opportunity cards, a button and a closing line. */
-function Opportunities() {
+const EMPLOYMENT: Record<string, string> = { FULL_TIME: "Full-time", PART_TIME: "Part-time", INTERNSHIP: "Internship", CONTRACT: "Contract" };
+const WORK_MODE: Record<string, string> = { REMOTE: "Remote", HYBRID: "Hybrid", ONSITE: "On-site" };
+
+/** "₹4,00,000 – ₹6,00,000" a year, or an internship's stipend a month; nothing when neither was given. */
+function pay(j: OpenJobPreview) {
+  if (j.employmentType === "INTERNSHIP" && j.stipend) return `${formatMoney(j.stipend, j.currency)} / month`;
+  return j.salaryMin || j.salaryMax ? formatSalaryRange(j.salaryMin, j.salaryMax, j.currency) : null;
+}
+
+/** One open job: its title, company and terms. It goes to the student sign-in, and from there straight to the job. */
+function OpenJobCard({ j }: { j: OpenJobPreview }) {
+  const salary = pay(j);
+  return (
+    <li className="w-full sm:w-[calc((100%-50px)/2)] lg:w-[calc((100%-100px)/3)]">
+      <Link href={`${STUDENT_SIGN_IN}&next=${encodeURIComponent(`/student/jobs/${j.id}`)}`} className="group flex h-full flex-col rounded-[20px] bg-white px-6 pb-6 pt-[22px] shadow-[0_18px_40px_-32px_rgba(15,42,74,0.25)] ring-1 ring-transparent transition hover:ring-[#0f9a9a]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f9a9a]">
+        <span className="inline-flex h-8 w-fit items-center rounded-lg bg-[#e3f4f2] px-3 text-sm font-bold uppercase text-[#0e7c86]">{EMPLOYMENT[j.employmentType] ?? "Job"}</span>
+        <h3 className="mt-5 line-clamp-2 text-xl font-bold tracking-tight text-[#0f2a4a]">{j.title}</h3>
+        <p className="mt-1.5 truncate text-base font-semibold text-[#4a5b6e]">{j.company}</p>
+        <p className="mt-4 flex items-start gap-2 text-base text-[#56677a]">
+          <MapPin aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#0f9a9a]" />
+          <span className="line-clamp-1">{[j.location, WORK_MODE[j.workMode]].filter(Boolean).join(" · ")}</span>
+        </p>
+        {salary && <p className="mt-1.5 text-base text-[#56677a]">{salary}</p>}
+        <span className="mt-auto pt-5 text-[17px] font-bold text-[#0e8a8a] group-hover:underline">
+          Sign in to apply <span aria-hidden="true">→</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** Opportunities: a centred heading, a job search bar, five opportunity cards, the jobs open now and a button. */
+function Opportunities({ jobs }: { jobs: OpenJobPreview[] }) {
   return (
     <section id="opportunities" aria-labelledby="opportunities-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[40px]">
       {/* The large mint circle in the top-right corner */}
@@ -449,12 +484,21 @@ function Opportunities() {
           ))}
         </ul>
 
-        <div className="mt-4 flex justify-center">
+        {jobs.length > 0 && (
+          <div className="mt-[52px]">
+            <h3 className="text-center text-2xl font-bold tracking-tight text-[#0f2a4a] md:text-[28px]">{OPPS.jobs}</h3>
+            {/* Spaced like the cards above, a short last row centred */}
+            <ul className="mx-auto mt-8 flex max-w-xl flex-wrap justify-center gap-6 sm:max-w-none sm:gap-x-[50px] sm:gap-y-10">
+              {jobs.map((j) => <OpenJobCard key={j.id} j={j} />)}
+            </ul>
+          </div>
+        )}
+
+        <div className="mt-10 flex justify-center">
           <Link href={OPPS.href} className="inline-flex h-[60px] w-full max-w-[416px] items-center justify-center gap-2 rounded-xl bg-[#0c2350] px-6 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:text-[21px]">
             {OPPS.button} <span aria-hidden="true">→</span>
           </Link>
         </div>
-        <p className="mt-5 text-center text-base text-[#6b7a8c]">{OPPS.footer}</p>
       </div>
     </section>
   );
@@ -621,16 +665,16 @@ function Corporates({ s }: Props<"corporates">) {
 
 /**
  * The landing page: its visible sections in the order an admin put them (lib/landing/schema.ts). Their ids are
- * the website menu's links. `hiring` is the number of verified companies with open jobs.
+ * the website menu's links. `hiring` is the number of verified companies with open jobs, `jobs` the newest open jobs.
  */
-export function DummyLandingPage({ content, hiring = 0 }: { content: LandingContent; hiring?: number }) {
+export function DummyLandingPage({ content, hiring = 0, jobs = [] }: { content: LandingContent; hiring?: number; jobs?: OpenJobPreview[] }) {
   const c = content.sections;
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
     home: (first) => <DummyHero key="home" hiring={hiring} first={first} />,
     who: () => <Who key="who" />,
     offer: () => <Offer key="offer" />,
     // The intelligence and opportunities sections have no place of their own in Content & CMS yet: they follow How It Works
-    how: () => <Fragment key="how"><How /><Intelligence /><Opportunities /></Fragment>,
+    how: () => <Fragment key="how"><How /><Intelligence /><Opportunities jobs={jobs} /></Fragment>,
     why: () => <Why key="why" />,
     industries: () => <Industries key="industries" s={c.industries} />,
     training: () => <Training key="training" s={c.training} />,

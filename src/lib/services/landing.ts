@@ -42,6 +42,43 @@ export async function hiringCompanyCount(): Promise<number> {
   }
 }
 
+/** An open job as the landing page shows it: enough for a card, nothing a student would need to be signed in for. */
+export type OpenJobPreview = {
+  id: string; title: string; company: string; location: string; workMode: string; employmentType: string;
+  salaryMin: number | null; salaryMax: number | null; currency: string; stipend: number | null;
+};
+
+/**
+ * The newest open jobs any student may apply to (published, verified company, not past the deadline, open to all
+ * colleges, not a campus drive), for the landing page. Read at most every 5 minutes; none if they can't be read.
+ */
+let openJobs: { at: number; jobs: OpenJobPreview[] } | null = null;
+export async function openJobsPreview(): Promise<OpenJobPreview[]> {
+  if (openJobs && Date.now() - openJobs.at < 5 * 60_000) return openJobs.jobs;
+  try {
+    const now = new Date();
+    const rows = await db.job.findMany({
+      // A field never written (older records) counts as empty, like null
+      where: {
+        status: "PUBLISHED", moderationStatus: { not: "REMOVED" }, collegeRestriction: "OPEN_TO_ALL", org: { status: "VERIFIED" },
+        AND: [
+          { OR: [{ driveId: null }, { driveId: { isSet: false } }] },
+          { OR: [{ deadline: null }, { deadline: { isSet: false } }, { deadline: { gte: now } }] },
+        ],
+      },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: 6,
+      select: { id: true, title: true, location: true, workMode: true, employmentType: true, salaryMin: true, salaryMax: true, currency: true, stipend: true, org: { select: { name: true } } },
+    });
+    const jobs = rows.map(({ org, ...j }) => ({ ...j, company: org.name }));
+    openJobs = { at: Date.now(), jobs };
+    return jobs;
+  } catch (e) {
+    console.error("[landing] could not read open jobs", e);
+    return [];
+  }
+}
+
 /** What an admin edits and previews: the draft, or the live page when there's none. */
 export async function getLandingDraft(actor: Actor | null): Promise<LandingContent> {
   requireAdmin(actor);
