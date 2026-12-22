@@ -164,12 +164,16 @@ const EMPOWER: { title: string; tagline: [string, string]; points: string[]; but
 function Empower() {
   return (
     <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-24 overflow-hidden bg-[linear-gradient(180deg,#ffffff_0%,#f3f8ff_35%,#eefaf7_100%)] py-16 md:py-24">
-      <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-teal-100/70 blur-[2px]" />
+      {/* Soft layered glow at the top right: a wide teal haze, a brighter mint core, a faint sky edge */}
+      <div aria-hidden="true" className="pointer-events-none absolute -right-48 -top-48 -z-10 h-[34rem] w-[34rem] rounded-full bg-teal-200/50 blur-[90px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[20rem] w-[20rem] rounded-full bg-emerald-100/80 blur-[60px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute right-24 top-16 -z-10 h-[14rem] w-[14rem] rounded-full bg-sky-200/40 blur-[70px]" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(40%_30%_at_8%_70%,rgba(59,108,240,0.08),transparent_70%)]" />
       <div className={WRAP}>
-        <div className="mx-auto max-w-3xl text-center">
+        <div className="mx-auto max-w-3xl text-center lg:max-w-none">
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-brand-teal">Why Talentsphere</p>
-          <h2 id="who-title" className="mt-4 text-balance font-display text-3xl font-bold tracking-tight text-brand-navy md:text-[2.75rem] md:leading-tight">One Platform. Endless Career Possibilities.</h2>
+          {/* One line from laptops up: the size follows the screen's width so it always fits */}
+          <h2 id="who-title" className="mt-4 text-balance font-display text-3xl font-bold tracking-tight text-brand-navy md:text-[2.75rem] md:leading-tight lg:whitespace-nowrap lg:text-[length:min(3.5vw,2.75rem)]">One Platform. Endless Career Possibilities.</h2>
           <p className="mt-3 text-muted-foreground md:text-lg">Everything students, colleges and employers need to move forward, together.</p>
         </div>
 
