@@ -108,8 +108,8 @@ function Who() {
               <div className={`relative isolate flex h-40 items-center justify-center overflow-hidden md:h-44 ${c.panel}`}>
                 <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 opacity-70 [mask-image:radial-gradient(60%_70%_at_50%_50%,black,transparent)]" />
                 <div aria-hidden="true" className={`absolute -z-10 h-36 w-36 rounded-full blur-2xl ${c.glow}`} />
-                {/* Large drawings on a short panel: about 24px above and below */}
-                <div className="h-28 transition-transform duration-500 ease-out group-hover:scale-105 md:h-32"><c.art /></div>
+                {/* The drawings: 92px tall on phones, 108px on computers */}
+                <div className="h-[92px] transition-transform duration-500 ease-out group-hover:scale-105 md:h-[108px]"><c.art /></div>
               </div>
 
               <div className="flex flex-1 flex-col px-6 pb-7 pt-7 md:px-8 md:pb-8">
