@@ -258,16 +258,6 @@ export function EcosystemHero({ hiring = 0 }: { hiring?: number }) {
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-foreground/70 md:text-xl md:leading-relaxed">
               One connected platform empowering students to build careers, colleges to drive placements, and employers to discover the right talent.
             </p>
-            {/* Same look as the portal cards' buttons: filled navy first, outlined second. Get started leads to the
-                portal cards, where visitors choose who they are before signing up. */}
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="#portals" className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-navy px-7 text-[15px] font-semibold text-white shadow-[0_14px_28px_-14px_rgba(15,35,90,0.6)] transition-colors hover:bg-brand-navy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
-                Get Started<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <Link href="/jobs" className="inline-flex h-12 items-center justify-center rounded-xl border-[1.5px] border-brand-navy/25 bg-white px-7 text-[15px] font-semibold text-brand-navy transition-colors hover:border-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
-                Browse Jobs
-              </Link>
-            </div>
           </div>
 
           {/* Decorative: the same three audiences are named in the text and the cards below */}
