@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowDown, BriefcaseBusiness, GraduationCap, Landmark } from "lucide-react";
+import { BriefcaseBusiness, GraduationCap, Landmark } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { LogoMark } from "@/components/brand/logo";
 import { WRAP } from "./marketing";
@@ -148,12 +148,6 @@ export function EcosystemHero() {
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-foreground/70 md:text-xl md:leading-relaxed">
               One connected platform empowering students to build careers, colleges to drive placements, and employers to discover the right talent.
             </p>
-            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
-              <a href="#portals" className="group inline-flex h-12 items-center gap-2.5 rounded-xl bg-brand-navy px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-navy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
-                Choose your portal <ArrowDown aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-y-0.5" />
-              </a>
-              <a href="#how" className="inline-flex h-12 items-center text-[15px] font-semibold text-brand-navy underline-offset-4 hover:underline">See how it works</a>
-            </div>
           </div>
 
           {/* Decorative: the same three audiences are named in the text and the cards below */}
