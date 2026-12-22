@@ -157,15 +157,18 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
       <div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#e3f0fc_0%,#e1f0fc_32%,#cde9fb_56%,#b6e1fa_78%,#a1d8f8_100%)]">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(172deg,transparent_6%,rgba(255,255,255,0.7)_30%,rgba(255,255,255,0.55)_50%,transparent_68%),linear-gradient(155deg,transparent_58%,rgba(255,255,255,0.22)_68%,transparent_76%,transparent_82%,rgba(255,255,255,0.16)_88%,transparent_94%)]" />
         <section className={`${WRAP} grid items-center gap-8 py-[40px] lg:grid-cols-[39fr_61fr] lg:gap-0`}>
-          <div className="animate-rise lg:pr-4">
+          {/* The reference's typeface: Plus Jakarta Sans here, though the page is in Arial (the ! beats the page-wide rule) */}
+          <div className="animate-rise !font-display lg:pr-4 [&_*]:!font-display">
             {/* Colours taken from the reference illustration: teal eyebrow, deep navy heading, dark slate description */}
-            <p className="text-lg font-semibold text-[#1a7f7a] sm:text-xl lg:text-[length:min(1.75vw,1.45rem)]">{HERO_TEXT.eyebrow}</p>
-            {/* "Where Talent Meets" is about 8.7 times the font size wide: as large as the column allows on one line */}
-            <h1 className="mt-6 font-display text-[2.5rem] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0f1a3a] sm:text-[3.25rem] lg:mt-7 lg:text-[length:min(4.1vw,3.4rem)]">
+            <p className="text-lg font-semibold text-[#1a7f7a] sm:text-xl lg:text-[1.7vw]">{HERO_TEXT.eyebrow}</p>
+            {/* Sizes from the reference, in vw so they keep its proportions: "Where Talent Meets" (9.2 times the font size) spans 35% of the band.
+                Never wider than the column, which is 39% of the band less 55px of margins on computers, the screen less 34px on phones */}
+            <h1 className="mt-6 text-[length:min(2.5rem,calc((100vw-34px)/9.25))] !font-extrabold leading-[1.06] [&_*]:!font-extrabold tracking-[-0.025em] text-[#0f1a3a] sm:text-[3.25rem] lg:mt-[2.3vw] lg:text-[length:min(3.85vw,calc((39vw-55px)/9.25))] lg:leading-[1.1]">
               <span className="block sm:whitespace-nowrap">Where Talent Meets</span>
               <span className="block">Opportunity</span>
             </h1>
-            <p className="mt-5 max-w-[31rem] text-pretty text-lg leading-relaxed text-[#2a2d40] lg:mt-7 lg:text-[length:min(1.5vw,1.2rem)] lg:leading-[1.7]">{HERO_TEXT.text}</p>
+            {/* Breaks after "careers," and "employers", as in the reference: 23.6em at most, and small enough that the 22.7em second line fits the column */}
+            <p className="mt-5 max-w-[31rem] text-lg leading-relaxed text-[#2a2d40] lg:mt-[2.4vw] lg:max-w-[23.6em] lg:text-[length:min(1.6vw,calc((39vw-55px)/22.8))] lg:leading-[1.4]">{HERO_TEXT.text}</p>
           </div>
 
           {/* Decorative: the same three audiences are named in the words beside it and the cards below */}
