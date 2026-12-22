@@ -1,11 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, BadgeCheck, BriefcaseBusiness, GraduationCap, Landmark } from "lucide-react";
+import { BadgeCheck, BriefcaseBusiness, GraduationCap, Landmark } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { PARTNERS, TOP_IT_COMPANIES, type Partner } from "@/lib/partners";
 import { displayItalic } from "./fonts";
-import type { LandingSections } from "@/lib/landing/schema";
 import { WRAP } from "./marketing";
 import { LogoMark } from "@/components/brand/logo";
 
@@ -108,28 +107,59 @@ function EcosystemPicture() {
 }
 
 /**
- * Looks of the three audience cards, by position. Their photos and texts are content (Content & CMS → Landing page).
+ * The three portals under the hero, each with its own sign-in and sign-up. Written here, like the hero's words,
+ * while the design is tried out. Each card takes the colour of its badge in the picture above.
  */
-const AUDIENCE_LOOKS = [
+const PORTALS: { type: "STUDENT" | "COLLEGE" | "COMPANY"; title: string; portal: string; text: string; icon: LucideIcon; tile: string; glow: string; register: string }[] = [
   {
-    shell: "bg-[linear-gradient(155deg,#13204a_0%,#0f1a3b_55%,#0a1129_100%)] text-white shadow-[0_32px_64px_-32px_rgba(15,26,61,0.7)]",
-    glow: "bg-[radial-gradient(60%_45%_at_100%_0%,rgba(45,212,191,0.26),transparent_70%),radial-gradient(55%_40%_at_0%_100%,rgba(139,92,246,0.28),transparent_70%)]",
-    kicker: "text-teal-300", accent: "text-teal-300", body: "text-white/70",
-    cta: "bg-teal-300 text-[#0f1a3b] hover:bg-teal-200 focus-visible:ring-teal-300 focus-visible:ring-offset-[#0f1a3b]", ctaDot: "bg-[#0f1a3b] text-teal-300",
+    type: "STUDENT", title: "For Students", portal: "student portal", icon: GraduationCap,
+    text: "Find jobs, internships and career guidance.",
+    tile: "bg-[#13204a] text-teal-300", glow: "bg-[radial-gradient(70%_60%_at_100%_0%,rgba(59,108,240,0.16),transparent_70%)]",
+    register: "bg-[#13204a] hover:bg-[#1c2d63] focus-visible:ring-[#13204a]",
   },
   {
-    shell: "bg-[linear-gradient(160deg,#dff8ef_0%,#effaf6_50%,#fbfffd_100%)] ring-1 ring-teal-700/10 shadow-[0_32px_64px_-40px_rgba(13,148,136,0.45)]",
-    glow: "bg-[radial-gradient(55%_45%_at_100%_0%,rgba(45,212,191,0.3),transparent_70%)]",
-    kicker: "text-teal-700", accent: "text-brand-teal", body: "text-muted-foreground",
-    cta: "bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-teal-700", ctaDot: "bg-white/20 text-white",
+    type: "COLLEGE", title: "For Colleges", portal: "college portal", icon: Landmark,
+    text: "Manage campus placements and connect with employers.",
+    tile: "bg-teal-700 text-white", glow: "bg-[radial-gradient(70%_60%_at_100%_0%,rgba(45,212,191,0.2),transparent_70%)]",
+    register: "bg-teal-700 hover:bg-teal-800 focus-visible:ring-teal-700",
   },
   {
-    shell: "bg-[linear-gradient(160deg,#fde8f3_0%,#f8eefb_50%,#fefcff_100%)] ring-1 ring-fuchsia-600/10 shadow-[0_32px_64px_-40px_rgba(192,38,211,0.4)]",
-    glow: "bg-[radial-gradient(55%_45%_at_100%_0%,rgba(244,114,182,0.28),transparent_70%)]",
-    kicker: "text-fuchsia-700", accent: "text-fuchsia-600", body: "text-muted-foreground",
-    cta: "bg-fuchsia-600 text-white hover:bg-fuchsia-700 focus-visible:ring-fuchsia-600", ctaDot: "bg-white/20 text-white",
+    type: "COMPANY", title: "For Employers", portal: "employer portal", icon: BriefcaseBusiness,
+    text: "Find emerging talent and manage recruitment.",
+    tile: "bg-fuchsia-600 text-white", glow: "bg-[radial-gradient(70%_60%_at_100%_0%,rgba(236,72,153,0.14),transparent_70%)]",
+    register: "bg-fuchsia-600 hover:bg-fuchsia-700 focus-visible:ring-fuchsia-600",
   },
 ];
+
+/** "Three Portals. One Ecosystem.": a glass card per audience with Log in (outlined) beside Register (filled). */
+function Portals() {
+  return (
+    <div id="portals" className="mt-14 scroll-mt-24 lg:mt-20">
+      <h2 className="animate-rise text-balance text-center font-display text-3xl font-semibold tracking-tight text-foreground [animation-delay:200ms] md:text-[2.6rem] md:leading-tight">Three Portals. One Ecosystem.</h2>
+      <div className="mt-8 grid gap-5 sm:grid-cols-2 md:mt-10 lg:grid-cols-3 lg:gap-6">
+        {PORTALS.map((p, i) => (
+          <article key={p.type} className={`relative isolate flex animate-rise flex-col overflow-hidden rounded-[28px] bg-white/70 p-6 shadow-[0_30px_60px_-36px_rgba(15,35,90,0.45)] ring-1 ring-white backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-[0_36px_70px_-34px_rgba(15,35,90,0.5)] md:p-7 ${i === 2 ? "sm:col-span-2 lg:col-span-1" : ""}`} style={{ animationDelay: `${260 + i * 80}ms` }}>
+            <div aria-hidden="true" className={`absolute inset-0 -z-10 ${p.glow}`} />
+            <div className="flex items-center gap-4">
+              <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-[0_10px_20px_-10px_rgba(15,35,90,0.6)] ring-[3px] ring-white ${p.tile}`}><p.icon className="h-6 w-6" /></span>
+              <h3 className="font-display text-2xl font-semibold tracking-tight text-foreground">{p.title}</h3>
+            </div>
+            <p className="mt-4 text-pretty text-[15px] leading-relaxed text-muted-foreground md:text-base">{p.text}</p>
+            {/* At the bottom of every card, so the buttons line up across the row */}
+            <div className="mt-auto grid grid-cols-2 gap-3 pt-7">
+              <Link href={`/login?as=${p.type}`} className="inline-flex h-12 items-center justify-center rounded-full bg-white text-[15px] font-semibold text-foreground ring-1 ring-foreground/15 transition hover:ring-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground">
+                Log in<span className="sr-only"> to the {p.portal}</span>
+              </Link>
+              <Link href={`/register?type=${p.type}`} className={`inline-flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-white shadow-[0_12px_24px_-14px_rgba(15,35,90,0.7)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${p.register}`}>
+                Register<span className="sr-only"> for the {p.portal}</span>
+              </Link>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** One scrolling row, repeated so it always fills the screen. Hover pauses it. */
 function Marquee({ items }: { items: Partner[] }) {
@@ -176,8 +206,8 @@ function CompanyStrip({ hiring }: { hiring: number }) {
   );
 }
 
-/** The /dummy hero: words beside a picture of the ecosystem, then the three audiences and the company names, as on the home page. */
-export function DummyHero({ s, hiring = 0, first }: { s: LandingSections["home"]; hiring?: number; first: boolean }) {
+/** The /dummy hero: words beside a picture of the ecosystem, then the three portals and the company names. */
+export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boolean }) {
   return (
     <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f3f7ff_40%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(50%_32%_at_12%_10%,rgba(59,108,240,0.14),transparent_70%),radial-gradient(45%_30%_at_90%_12%,rgba(2,150,130,0.14),transparent_70%),radial-gradient(40%_22%_at_50%_62%,rgba(236,72,153,0.08),transparent_70%)]" />
@@ -203,35 +233,7 @@ export function DummyHero({ s, hiring = 0, first }: { s: LandingSections["home"]
           <EcosystemPicture />
         </div>
 
-        {/* The three audiences */}
-        <div className="mt-12 grid gap-5 lg:mt-16 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
-          {s.cards.map((card, i) => ({ ...card, ...AUDIENCE_LOOKS[i % AUDIENCE_LOOKS.length]! })).map((c, i) => (
-            <article key={i} className={`relative isolate flex animate-rise flex-col overflow-hidden rounded-[28px] p-3 ${i === 2 ? "lg:col-span-2 xl:col-span-1" : ""} ${c.shell}`} style={{ animationDelay: `${220 + i * 80}ms` }}>
-              <div aria-hidden="true" className={`absolute inset-0 -z-10 ${c.glow}`} />
-              {/* The third card is two columns wide on tablets, so its photo is flatter there */}
-              <div className={`relative overflow-hidden rounded-[18px] aspect-[16/10] ${i === 2 ? "lg:aspect-[24/9] xl:aspect-[16/10]" : ""}`}>
-                <Image src={c.image.src} alt={c.image.alt} fill priority={i === 0} sizes={i === 2 ? "(min-width: 1280px) 410px, 100vw" : "(min-width: 1280px) 410px, (min-width: 1024px) 50vw, 100vw"} style={{ objectPosition: c.image.focus }} className="object-cover" />
-              </div>
-              <div className="flex flex-1 flex-col px-4 pb-5 pt-7 md:px-6 md:pb-6">
-                <p className={`font-mono text-xs font-bold uppercase tracking-[0.24em] ${c.kicker}`}>{c.eyebrow}</p>
-                {/* The coloured end always gets its own line, so the headings match across the cards */}
-                <h2 className="mt-4 text-[2rem] font-semibold leading-[1.1] tracking-tight md:text-[2.4rem]">
-                  {c.title}{c.highlight && <> <em className={`${displayItalic.className} block whitespace-nowrap font-semibold ${c.accent}`}>{c.highlight}</em></>}
-                </h2>
-                {c.text && <p className={`mt-4 text-[15px] leading-relaxed ${c.body}`}>{c.text}</p>}
-                {/* Pushed to the bottom of the card, so the buttons line up across a row of cards */}
-                {c.button && c.href && (
-                  <div className="mt-auto pt-6">
-                    <Link href={c.href} className={`group inline-flex h-12 w-fit items-center gap-3 rounded-full pl-6 pr-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${c.cta}`}>
-                      {c.button}
-                      <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-full transition-transform group-hover:rotate-45 ${c.ctaDot}`}><ArrowUpRight className="h-4 w-4" /></span>
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
+        <Portals />
 
         <CompanyStrip hiring={hiring} />
       </section>
