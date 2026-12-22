@@ -1,6 +1,7 @@
 /** A copy of landing-page.tsx for /dummy: change it freely, the home page does not use it. */
 import Image from "next/image";
 import Link from "next/link";
+import { Fragment } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, Network, Target } from "lucide-react";
 import { SITE_BRAND } from "@/lib/brand";
@@ -312,6 +313,83 @@ function How() {
   );
 }
 
+/** Career & recruitment intelligence on /dummy: written here rather than in Content & CMS while the design is tried out. */
+const INTEL = {
+  eyebrow: "AI-Powered Career & Recruitment Intelligence",
+  title: "Smarter Decisions. Better Career Outcomes.",
+  text: "Actionable insights tailored to students, colleges and employers.",
+  button: "Explore TalentSphere Intelligence",
+  href: "/register",
+  footer: "TalentSphere by Logixa • Connecting Talent. Enabling Careers.",
+};
+
+/** One card per audience: a health score ring, an insight bar and a copilot panel, in the card's own tint. */
+const INTEL_CARDS: { title: string; score: string; value: number; insight: string; bar: number; copilot: string; tint: string }[] = [
+  { title: "Students", score: "Career Health Score", value: 76, insight: "Skill Gap Insights", bar: 65, copilot: "AI Career Copilot", tint: "bg-[#e8f5fb]" },
+  { title: "Colleges", score: "Placement Health Score", value: 82, insight: "Placement Bottlenecks", bar: 72, copilot: "AI Placement Copilot", tint: "bg-[#e3f6f2]" },
+  { title: "Employers", score: "Recruitment Health Score", value: 79, insight: "Hiring Bottlenecks", bar: 78, copilot: "Recruitment Insights", tint: "bg-[#eef7e7]" },
+];
+
+/** A ring filled clockwise from the top to `value` out of 100, the score written in its middle. */
+function ScoreRing({ value }: { value: number }) {
+  const r = 90;
+  const length = 2 * Math.PI * r;
+  return (
+    <div className="relative mx-auto h-[208px] w-[208px]">
+      <svg viewBox="0 0 208 208" aria-hidden="true" className="h-full w-full -rotate-90">
+        <circle cx="104" cy="104" r={r} fill="none" stroke="#e4efef" strokeWidth="20" />
+        <circle cx="104" cy="104" r={r} fill="none" stroke="#0f9a9a" strokeWidth="20" strokeLinecap="round" strokeDasharray={`${(length * value) / 100} ${length}`} />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-[32px] font-bold tabular-nums text-[#0f2a4a]">{value} / 100</span>
+    </div>
+  );
+}
+
+/** Intelligence: a centred heading over three score cards, a button and a closing line. */
+function Intelligence() {
+  return (
+    <section id="intelligence" aria-labelledby="intelligence-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-20 md:py-24">
+      {/* The large mint circle in the top-right corner */}
+      <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
+
+      <div className={WRAP}>
+        <div className="mx-auto max-w-5xl text-center">
+          <p className="text-sm font-bold uppercase tracking-[0.02em] text-[#0f9a9a] md:text-[17px]">{INTEL.eyebrow}</p>
+          <h2 id="intelligence-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{INTEL.title}</h2>
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{INTEL.text}</p>
+        </div>
+
+        <ul className="mx-auto mt-14 grid max-w-xl gap-10 md:mt-16 lg:max-w-none lg:grid-cols-3">
+          {INTEL_CARDS.map((c) => (
+            <li key={c.title} className="flex flex-col rounded-[24px] bg-white p-[18px] pb-10 shadow-[0_18px_40px_-30px_rgba(15,42,74,0.25)]">
+              <h3 className={`flex h-16 items-center rounded-2xl px-[18px] text-[26px] font-bold tracking-tight text-[#0f2a4a] ${c.tint}`}>{c.title}</h3>
+              <div className="px-2.5">
+                <p className="mt-8 text-[19px] font-semibold text-[#4a5b6e]">{c.score}</p>
+                <div className="mt-4"><ScoreRing value={c.value} /></div>
+                <div className="mt-7 rounded-2xl bg-[#f5fafa] px-5 py-5">
+                  <p className="text-[19px] font-bold text-[#0f2a4a]">{c.insight}</p>
+                  <span aria-hidden="true" className="mt-5 block h-2 rounded-full bg-[#14a3a3]" style={{ width: `${c.bar}%` }} />
+                </div>
+                <div className={`mt-5 rounded-2xl px-5 py-5 ${c.tint}`}>
+                  <p className="text-[20px] font-bold text-[#0f2a4a]">{c.copilot}</p>
+                  <p className="mt-1.5 text-base text-[#56677a]">View personalized recommendations</p>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-9 flex justify-center">
+          <Link href={INTEL.href} className="inline-flex h-[62px] w-full max-w-[460px] items-center justify-center gap-2 rounded-xl bg-[#0c2350] px-6 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:text-[21px]">
+            {INTEL.button} <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+        <p className="mt-4 text-center text-base text-[#6b7a8c]">{INTEL.footer}</p>
+      </div>
+    </section>
+  );
+}
+
 /** Why Talentsphere on /dummy: written here rather than in Content & CMS while the design is tried out. */
 const WHY = {
   eyebrow: "Why Talentsphere?",
@@ -479,7 +557,8 @@ export function DummyLandingPage({ content, hiring = 0 }: { content: LandingCont
     home: (first) => <DummyHero key="home" hiring={hiring} first={first} />,
     who: () => <Who key="who" />,
     offer: () => <Offer key="offer" />,
-    how: () => <How key="how" />,
+    // The intelligence section has no place of its own in Content & CMS yet: it follows How It Works
+    how: () => <Fragment key="how"><How /><Intelligence /></Fragment>,
     why: () => <Why key="why" />,
     industries: () => <Industries key="industries" s={c.industries} />,
     training: () => <Training key="training" s={c.training} />,
