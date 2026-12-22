@@ -76,20 +76,20 @@ function Ecosystem() {
   );
 }
 
-const PORTALS: { type: "STUDENT" | "COLLEGE" | "COMPANY"; who: string; kicker: string; text: string; icon: LucideIcon; shell: string; tile: string; kickerTone: string }[] = [
+const PORTALS: { type: "STUDENT" | "COLLEGE" | "COMPANY"; who: string; kicker: string; text: string; icon: LucideIcon; photo: Photo; focus: string; shell: string; tile: string; kickerTone: string }[] = [
   {
-    type: "STUDENT", who: "I am a Student", kicker: "Student portal", icon: GraduationCap,
-    text: "Find jobs, internships, training and career guidance, and track every application in one place.",
+    type: "STUDENT", who: "I am a Student", kicker: "Student portal", icon: GraduationCap, photo: SITE_IMAGES.studying, focus: "50% 45%",
+    text: "Find jobs, internships, and career guidance.",
     shell: "bg-[linear-gradient(160deg,#e8f4ff_0%,#f3f9ff_60%,#ffffff_100%)] ring-sky-200/70", tile: "bg-sky-100 text-sky-700", kickerTone: "text-sky-700",
   },
   {
-    type: "COLLEGE", who: "I am a College", kicker: "College portal", icon: Landmark,
-    text: "Manage campus placements, track student readiness and connect your students with employers.",
+    type: "COLLEGE", who: "I am a College", kicker: "College portal", icon: Landmark, photo: SITE_IMAGES.classroom, focus: "50% 50%",
+    text: "Manage campus placements and connect with employers.",
     shell: "bg-[linear-gradient(160deg,#e3f8f3_0%,#f1fbf8_60%,#ffffff_100%)] ring-teal-200/70", tile: "bg-teal-100 text-teal-700", kickerTone: "text-teal-700",
   },
   {
-    type: "COMPANY", who: "I am an Employer", kicker: "Employer portal", icon: BriefcaseBusiness,
-    text: "Post jobs, discover emerging talent and manage your recruitment from shortlist to hire.",
+    type: "COMPANY", who: "I am an Employer", kicker: "Employer portal", icon: BriefcaseBusiness, photo: SITE_IMAGES.handshake, focus: "50% 40%",
+    text: "Find emerging talent and manage recruitment.",
     shell: "bg-[linear-gradient(160deg,#eaf8e8_0%,#f4fbf2_60%,#ffffff_100%)] ring-emerald-200/70", tile: "bg-emerald-100 text-emerald-700", kickerTone: "text-emerald-700",
   },
 ];
@@ -105,8 +105,12 @@ function Portals() {
 
         <div className="mt-10 grid gap-5 md:grid-cols-3 lg:gap-6">
           {PORTALS.map((p, i) => (
-            <article key={p.type} className={`flex animate-rise flex-col rounded-[24px] p-6 ring-1 transition-shadow duration-300 hover:shadow-[0_24px_48px_-28px_rgba(15,35,90,0.35)] md:p-7 ${p.shell}`} style={{ animationDelay: `${i * 80}ms` }}>
-              <div className="flex items-center gap-3">
+            <article key={p.type} className={`group flex animate-rise flex-col rounded-[24px] p-6 ring-1 transition-shadow duration-300 hover:shadow-[0_24px_48px_-28px_rgba(15,35,90,0.35)] md:p-7 ${p.shell}`} style={{ animationDelay: `${i * 80}ms` }}>
+              {/* Decorative: the heading below already says who the card is for */}
+              <div className="relative -mx-2 -mt-2 aspect-[16/10] overflow-hidden rounded-[18px] bg-white shadow-[0_18px_36px_-24px_rgba(15,35,90,0.45)] ring-1 ring-black/5 md:-mx-3 md:-mt-3">
+                <Image src={p.photo.src} alt="" fill sizes="(min-width: 1280px) 400px, (min-width: 768px) 33vw, 100vw" style={{ objectPosition: p.focus }} className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+              </div>
+              <div className="mt-6 flex items-center gap-3">
                 <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${p.tile}`}><p.icon className="h-6 w-6" /></span>
                 <p className={`text-xs font-bold uppercase tracking-[0.16em] ${p.kickerTone}`}>{p.kicker}</p>
               </div>
