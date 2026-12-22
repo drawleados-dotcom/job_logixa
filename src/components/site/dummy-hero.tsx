@@ -155,10 +155,12 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
     <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
       {/* The band: pale on the left, sky blue on the right, with a soft light across it, as in the illustration */}
       {/* Colours sampled from the reference: light blue at the left's top and bottom, a whiter streak through the middle behind the words */}
-      {/* On computers the band has the reference's proportions and its picture fills it, the words on the left over it */}
-      <div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#e3f0fc_0%,#e1f0fc_32%,#cde9fb_56%,#b6e1fa_78%,#a1d8f8_100%)] lg:aspect-[2140/773] lg:bg-none">
+      {/* 30px above and below. On computers the picture keeps the reference's proportions between them, the words on
+          the left over it; the 30px strips carry on its top and bottom edges' colours (sampled from it) */}
+      <div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#e3f0fc_0%,#e1f0fc_32%,#cde9fb_56%,#b6e1fa_78%,#a1d8f8_100%)] lg:bg-[linear-gradient(90deg,#e6f0fb_0%,#e6f1fc_20%,#d2ebfc_35%,#c6e6f9_55%,#b8e2f8_75%,#9fdbfc_90%,#90d3f9_100%),linear-gradient(90deg,#def4f9_0%,#d0ebfa_25%,#bde2f6_45%,#b6e0f7_60%,#b4e1fa_85%,#aedffa_100%)] lg:bg-[length:100%_50%] lg:bg-no-repeat lg:py-[30px] lg:[background-position:top,bottom]">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(172deg,transparent_6%,rgba(255,255,255,0.7)_30%,rgba(255,255,255,0.55)_50%,transparent_68%),linear-gradient(155deg,transparent_58%,rgba(255,255,255,0.22)_68%,transparent_76%,transparent_82%,rgba(255,255,255,0.16)_88%,transparent_94%)] lg:hidden" />
-        <section className={`${WRAP} grid items-center gap-8 py-[50px] lg:h-full lg:grid-cols-[39fr_61fr] lg:gap-0 lg:pb-[3.2vw] lg:pt-0`}>
+        <div className="relative lg:aspect-[2140/773]">
+        <section className={`${WRAP} grid items-center gap-8 py-[30px] lg:h-full lg:grid-cols-[39fr_61fr] lg:gap-0 lg:pb-[3.2vw] lg:pt-0`}>
           {/* The reference's typeface: Plus Jakarta Sans here, though the page is in Arial (the ! beats the page-wide rule) */}
           <div className="animate-rise !font-display lg:pr-4 [&_*]:!font-display">
             {/* Colours taken from the reference illustration: teal eyebrow, deep navy heading, dark slate description */}
@@ -175,8 +177,8 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
 
           {/* Decorative: the same three audiences are named in the words beside it and the cards below.
               Phones: the illustration's part of the picture, its edges faded into the band.
-              Computers: the whole picture behind the band */}
-          <div className="animate-rise [animation-delay:120ms] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,#000_7%,#000_93%,transparent),linear-gradient(to_bottom,transparent,#000_6%,#000_94%,transparent)] lg:absolute lg:inset-0 lg:-z-10 lg:[animation-delay:0ms] lg:[mask-image:none]">
+              Computers: the whole picture behind the words, its top and bottom edges faded into the strips */}
+          <div className="animate-rise [animation-delay:120ms] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,#000_7%,#000_93%,transparent),linear-gradient(to_bottom,transparent,#000_6%,#000_94%,transparent)] lg:absolute lg:inset-0 lg:-z-10 lg:[animation-delay:0ms] lg:[mask-image:linear-gradient(to_bottom,transparent,#000_3%,#000_96%,transparent)]">
             <Image
               src={HERO_ART.src} alt="" width={HERO_ART.width} height={HERO_ART.height} priority
               sizes={`(min-width: 1024px) 100vw, ${Math.ceil(100 / (1 - HERO_ART.artFrom))}vw`}
@@ -184,6 +186,7 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
             />
           </div>
         </section>
+        </div>
       </div>
 
       <section className={`${WRAP} pb-[50px]`}>
