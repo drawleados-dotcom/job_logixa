@@ -283,7 +283,7 @@ function Corporates({ s }: Props<"corporates">) {
 export function DummyLandingPage({ content, hiring = 0 }: { content: LandingContent; hiring?: number }) {
   const c = content.sections;
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
-    home: (first) => <DummyHero key="home" s={c.home} hiring={hiring} first={first} />,
+    home: (first) => <DummyHero key="home" hiring={hiring} first={first} />,
     who: () => <Who key="who" s={c.who} />,
     offer: () => <Offer key="offer" s={c.offer} />,
     how: () => <How key="how" s={c.how} />,
