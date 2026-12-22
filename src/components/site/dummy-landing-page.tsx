@@ -276,9 +276,15 @@ function How() {
 
       <div className={WRAP}>
         <Tabs defaultValue="0">
+<<<<<<< HEAD
           <div className="mx-auto max-w-5xl text-center">
             <p className="text-sm font-semibold uppercase text-[#0f9a9a] md:text-[17px]">{STEPS.eyebrow}</p>
             <h2 id="how-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{STEPS.title}</h2>
+=======
+          <div className="mx-auto max-w-5xl text-center lg:max-w-none">
+            <p className="text-sm font-bold uppercase tracking-[0.02em] text-[#0f9a9a] md:text-[17px]">{STEPS.eyebrow}</p>
+            <h2 id="how-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl lg:whitespace-nowrap lg:text-[clamp(2rem,3.3vw,2.875rem)]">{STEPS.title}</h2>
+>>>>>>> dummy-announcement-white
             <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{STEPS.text}</p>
           </div>
 
