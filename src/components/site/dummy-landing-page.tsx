@@ -8,6 +8,7 @@ import { SITE_BRAND } from "@/lib/brand";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DummyHero } from "./dummy-hero";
+import { DUMMY_HIDDEN } from "./dummy-sections";
 import { ArrowLink, Eyebrow, Section, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
 
@@ -564,5 +565,7 @@ export function DummyLandingPage({ content, hiring = 0 }: { content: LandingCont
     training: () => <Training key="training" s={c.training} />,
     corporates: () => <Corporates key="corporates" s={c.corporates} />,
   };
-  return <>{visibleSections(content).map((id, i) => draw[id](i === 0))}</>;
+  // Our Industry Connect and Training & Skill Development are left out here (dummy-sections.ts)
+  const shown = visibleSections({ ...content, hidden: [...content.hidden, ...DUMMY_HIDDEN] });
+  return <>{shown.map((id, i) => draw[id](i === 0))}</>;
 }
