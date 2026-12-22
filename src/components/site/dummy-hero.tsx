@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import type { ReactElement } from "react";
 import { PARTNERS, TOP_IT_COMPANIES, type Partner } from "@/lib/partners";
 import { displayItalic } from "./fonts";
 import { WRAP } from "./marketing";
@@ -18,64 +18,83 @@ const HERO_TEXT = {
  */
 const HERO_ART = { src: "/images/site/dummy-hero-ecosystem.webp", width: 1216, height: 720 };
 
+/** The portal icons, filled, in each card's own colour. */
+function StudentIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
+      <path fill="currentColor" d="M16 5 1.5 12 16 19l11.5-5.55V21h2v-8.55L30.5 12 16 5Z" />
+      <path fill="currentColor" d="M7 16.4v5.1c0 2.1 4 4.5 9 4.5s9-2.4 9-4.5v-5.1l-9 4.35-9-4.35Z" />
+      <rect x="26.6" y="20.4" width="3.8" height="4.6" rx="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+function CollegeIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
+      <path fill="currentColor" d="M16 3 3 9.2V12h26V9.2L16 3Zm0 3.3a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4Z" />
+      <path fill="currentColor" d="M5.5 14h3.2v10H5.5zM11.4 14h3.2v10h-3.2zM17.4 14h3.2v10h-3.2zM23.3 14h3.2v10h-3.2zM4 25.5h24V28H4zM2.5 28.8h27V31h-27z" />
+    </svg>
+  );
+}
+function EmployerIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
+      <path fill="currentColor" d="M12.5 4h7a2.5 2.5 0 0 1 2.5 2.5V8h5.5A2.5 2.5 0 0 1 30 10.5V16H2v-5.5A2.5 2.5 0 0 1 4.5 8H10V6.5A2.5 2.5 0 0 1 12.5 4Zm0 2.4V8h7V6.4h-7Z" />
+      <path fill="currentColor" d="M2 17.6h11.5V20a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-2.4H30v8.9A2.5 2.5 0 0 1 27.5 29h-23A2.5 2.5 0 0 1 2 26.5v-8.9Z" />
+    </svg>
+  );
+}
+
 /**
- * The three portals under the hero: who it is for, a line on what they get, their way in and Log in. Written here, like the hero's words, while the design is tried out. Soft faded colours: mint for
- * students, light green for colleges, the brand's blue for corporates.
+ * The three portals under the hero: who it is for, a line on what they get, then Log in and Register side by side.
+ * Written here, like the hero's words, while the design is tried out. Soft colours: sky blue for students,
+ * mint for colleges, light green for employers.
  */
 const PORTALS: {
-  type: "STUDENT" | "COLLEGE" | "COMPANY"; who: string; text: string;
-  button: string; href: string;
-  shell: string; kicker: string; cta: string; login: string;
+  type: "STUDENT" | "COLLEGE" | "COMPANY"; login: "student" | "college" | "company"; who: string; text: string;
+  Icon: (p: { className?: string }) => ReactElement; shell: string; icon: string;
 }[] = [
   {
-    type: "STUDENT", who: "I’m Student",
-    text: "Develop skills, find jobs and internships, and get career guidance.",
-    button: "Explore Jobs", href: "/student/jobs",
-    shell: "bg-[linear-gradient(135deg,#e4f5ef_0%,#eef9f5_55%,#f8fcfb_100%)] ring-[#cdebe0]",
-    kicker: "text-[#2f7a60]",
-    cta: "bg-[linear-gradient(135deg,#2f7d62,#3b9373)] hover:brightness-110 focus-visible:ring-[#2f7d62]",
-    login: "border-[#2f7d62]/35 text-[#256a52] hover:border-[#2f7d62] focus-visible:ring-[#2f7d62]",
+    type: "STUDENT", login: "student", who: "For Students", Icon: StudentIcon,
+    text: "Find jobs, internships, and career guidance.",
+    shell: "bg-[linear-gradient(120deg,#dcedfb_0%,#e7f3fd_50%,#f0f7fe_100%)] ring-[#cfe4f6]",
+    icon: "text-[#127a86]",
   },
   {
-    type: "COLLEGE", who: "I’m College",
+    type: "COLLEGE", login: "college", who: "For Colleges", Icon: CollegeIcon,
     text: "Manage campus placements and connect with employers.",
-    button: "Register Institution", href: "/register?type=COLLEGE",
-    shell: "bg-[linear-gradient(135deg,#ebf5e6_0%,#f2f9ee_55%,#fafdf8_100%)] ring-[#d8ebcf]",
-    kicker: "text-[#2b6a4b]",
-    cta: "bg-[linear-gradient(135deg,#21573f,#2d6e51)] hover:brightness-110 focus-visible:ring-[#21573f]",
-    login: "border-[#21573f]/35 text-[#21573f] hover:border-[#21573f] focus-visible:ring-[#21573f]",
+    shell: "bg-[linear-gradient(120deg,#dcf2ee_0%,#e6f6f3_50%,#f0faf8_100%)] ring-[#cbe9e2]",
+    icon: "text-[#169a8b]",
   },
   {
-    type: "COMPANY", who: "I’m Corporate",
+    type: "COMPANY", login: "company", who: "For Employers", Icon: EmployerIcon,
     text: "Find emerging talent and manage recruitment.",
-    button: "Start Hiring", href: "/register?type=COMPANY",
-    shell: "bg-[linear-gradient(135deg,#e8effd_0%,#f1f5fe_55%,#fafcff_100%)] ring-[#d6e1f7]",
-    kicker: "text-brand-blue",
-    cta: "bg-[linear-gradient(135deg,hsl(var(--brand-navy)),hsl(var(--brand-blue)))] hover:brightness-125 focus-visible:ring-brand-navy",
-    login: "border-[hsl(var(--brand-blue)/0.3)] text-brand-navy hover:border-brand-blue focus-visible:ring-brand-blue",
+    shell: "bg-[linear-gradient(120deg,#e5f3df_0%,#edf7e9_50%,#f5fbf2_100%)] ring-[#d6ebcc]",
+    icon: "text-[#2f9455]",
   },
 ];
 
-/** "Three Portals. One Ecosystem.": side-by-side cards, each with its way in (filled) above Log in (outlined). */
+/** "Three Portals. One Ecosystem.": side-by-side cards, each with Log in (outlined) beside Register (filled). */
 function Portals() {
   return (
     <div id="portals" className="mt-14 scroll-mt-24 lg:mt-20">
-      <h2 className="animate-rise text-balance text-center font-display text-3xl font-semibold tracking-tight text-foreground [animation-delay:200ms] md:text-[2.6rem] md:leading-tight">Three Portals. One Ecosystem.</h2>
+      <h2 className="animate-rise text-balance text-center font-display text-3xl font-bold tracking-tight text-[#0b1f4d] [animation-delay:200ms] md:text-[2.6rem] md:leading-tight">Three Portals. One Ecosystem.</h2>
       <div className="mt-8 grid gap-5 md:mt-10 md:grid-cols-2 xl:grid-cols-3 xl:gap-6">
         {PORTALS.map((p, i) => (
-          <article key={p.type} className={`flex animate-rise flex-col rounded-[26px] p-6 shadow-[0_24px_48px_-34px_rgba(15,35,90,0.35)] ring-1 transition duration-300 hover:-translate-y-1 hover:shadow-[0_30px_56px_-32px_rgba(15,35,90,0.4)] md:p-7 ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""} ${p.shell}`} style={{ animationDelay: `${260 + i * 80}ms` }}>
-            <div className="flex flex-1 flex-col">
-              <h3 className={`font-display text-[1.6rem] font-bold leading-tight tracking-tight sm:text-[1.75rem] xl:text-[1.5rem] min-[1340px]:text-[1.65rem] ${p.kicker}`}>{p.who}</h3>
-              <p className="mt-2 text-pretty text-[15px] leading-relaxed text-foreground/65">{p.text}</p>
-              {/* At the bottom of every card, so the buttons line up across the row */}
-              <div className="mt-auto flex flex-wrap gap-3 pt-6">
-                <Link href={p.href} className={`group inline-flex h-11 items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-6 text-[13.5px] font-semibold text-white shadow-[0_12px_22px_-14px_rgba(15,35,90,0.7)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${p.cta}`}>
-                  {p.button}<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-                <Link href={`/login?as=${p.type}`} className={`inline-flex h-11 items-center justify-center rounded-full border-[1.5px] bg-white/70 px-7 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${p.login}`}>
-                  Log in<span className="sr-only"> as a {p.who.replace("I’m ", "").toLowerCase()}</span>
-                </Link>
-              </div>
+          <article key={p.type} className={`flex animate-rise flex-col rounded-[20px] p-6 shadow-[0_16px_36px_-30px_rgba(15,35,90,0.35)] ring-1 md:p-7 ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""} ${p.shell}`} style={{ animationDelay: `${260 + i * 80}ms` }}>
+            <div className="flex items-center gap-3.5">
+              <p.Icon className={`h-9 w-9 shrink-0 ${p.icon}`} />
+              <h3 className="font-display text-[1.4rem] font-bold leading-tight tracking-tight text-[#0b1f4d]">{p.who}</h3>
+            </div>
+            <p className="mt-4 text-pretty text-[16px] leading-relaxed text-[#1e2a3d]">{p.text}</p>
+            {/* At the bottom of every card, so the buttons line up across the row */}
+            <div className="mt-auto grid grid-cols-2 gap-3 pt-6">
+              <Link href={`/login?as=${p.login}`} className="inline-flex h-12 items-center justify-center rounded-xl border-[1.5px] border-[#0b1f4d] bg-white text-[15px] font-bold text-[#0b1f4d] transition-colors hover:bg-[#0b1f4d]/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b1f4d] focus-visible:ring-offset-2">
+                Log in<span className="sr-only"> as {p.who.replace("For ", "").toLowerCase().replace(/s$/, "")}</span>
+              </Link>
+              <Link href={`/register?type=${p.type}`} className="inline-flex h-12 items-center justify-center rounded-xl bg-[#0b1f4d] text-[15px] font-bold text-white shadow-[0_10px_20px_-12px_rgba(11,31,77,0.8)] transition hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b1f4d] focus-visible:ring-offset-2">
+                Register<span className="sr-only"> as {p.who.replace("For ", "").toLowerCase().replace(/s$/, "")}</span>
+              </Link>
             </div>
           </article>
         ))}
