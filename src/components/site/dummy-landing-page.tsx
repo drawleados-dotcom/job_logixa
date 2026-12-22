@@ -101,11 +101,11 @@ function Who() {
         <div className="mx-auto mt-12 grid max-w-xl gap-6 md:mt-16 lg:max-w-none lg:grid-cols-3">
           {WHO_CARDS.map((c) => (
             <article key={c.title} className="group flex flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_24px_50px_-34px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgba(15,35,90,0.45)]">
-              <div className={`relative isolate flex h-52 items-center justify-center overflow-hidden md:h-56 ${c.panel}`}>
+              <div className={`relative isolate flex h-40 items-center justify-center overflow-hidden md:h-44 ${c.panel}`}>
                 <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 opacity-70 [mask-image:radial-gradient(60%_70%_at_50%_50%,black,transparent)]" />
-                <div aria-hidden="true" className={`absolute -z-10 h-28 w-28 rounded-full blur-2xl ${c.glow}`} />
-                {/* Drawings at 70% of their former size (128px / 144px) */}
-                <div className="h-[90px] transition-transform duration-500 ease-out group-hover:scale-105 md:h-[100px]"><c.art /></div>
+                <div aria-hidden="true" className={`absolute -z-10 h-36 w-36 rounded-full blur-2xl ${c.glow}`} />
+                {/* Large drawings on a short panel: about 24px above and below */}
+                <div className="h-28 transition-transform duration-500 ease-out group-hover:scale-105 md:h-32"><c.art /></div>
               </div>
 
               <div className="flex flex-1 flex-col px-6 pb-7 pt-7 md:px-8 md:pb-8">
@@ -142,7 +142,6 @@ const DIFF = {
   eyebrow: "What Makes Talentsphere Different?",
   title: "Beyond Job Listings. Built for Career Success.",
   text: "Intelligent tools for every stage of the career and recruitment journey.",
-  footer: "TalentSphere by Logixa • Connecting Talent. Enabling Careers.",
 };
 
 const DIFF_TEAL = "#0e7c86";
@@ -227,50 +226,84 @@ function Offer() {
             );
           })}
         </ul>
-
-        <p className="mt-16 text-center text-[15px] text-[#6b7b8c]">{DIFF.footer}</p>
       </div>
     </section>
   );
 }
 
-/** How it works: deep navy band, glass tabs and a five-step journey. */
-function How({ s }: Props<"how">) {
+/** How Talentsphere works on /dummy: written here rather than in Content & CMS while the design is tried out. */
+const STEPS = {
+  eyebrow: "How Talentsphere Works",
+  title: "From Potential to Possibility, in Three Simple Steps",
+  text: "Choose your journey and see how TalentSphere helps you move forward.",
+};
+
+const STEP_TABS: { label: string; steps: { title: string; text: string }[] }[] = [
+  {
+    label: "For Students",
+    steps: [
+      { title: "Create your career profile.", text: "Build a profile showcasing skills, education and goals." },
+      { title: "Discover opportunities and improve readiness.", text: "Find relevant roles and strengthen career preparation." },
+      { title: "Apply, interview, and progress toward employment.", text: "Track applications, interviews and career milestones." },
+    ],
+  },
+  {
+    label: "For Colleges",
+    steps: [
+      { title: "Set up your placement cell.", text: "Add your institution, departments and student batches." },
+      { title: "Connect with employers and plan campus drives.", text: "Invite recruiters and schedule placement drives." },
+      { title: "Track placements and improve outcomes.", text: "Monitor offers, placement health and student readiness." },
+    ],
+  },
+  {
+    label: "For Employers",
+    steps: [
+      { title: "Post jobs and internships.", text: "Describe roles, skills and eligibility in minutes." },
+      { title: "Discover and match the right talent.", text: "Find candidates and run campus recruitment drives." },
+      { title: "Interview, select, and hire.", text: "Track your pipeline from shortlist to offer." },
+    ],
+  },
+];
+
+/** How it works: a centred heading, three journey tabs and three numbered step cards; its id is the menu's "How It Works" link. */
+function How() {
   return (
-    <section id="how" aria-labelledby="how-title" className="relative isolate scroll-mt-20 overflow-clip py-20 text-white md:py-28">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(45%_40%_at_12%_8%,rgba(2,149,131,0.38),transparent_70%),radial-gradient(40%_40%_at_92%_28%,rgba(124,58,237,0.3),transparent_70%),radial-gradient(55%_45%_at_50%_100%,rgba(37,99,235,0.32),transparent_70%),linear-gradient(180deg,#06133a,#0a2266)]" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(60%_55%_at_50%_0%,black,transparent)]" />
+    <section id="how" aria-labelledby="how-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-20 md:py-24">
+      {/* The large mint circle in the top-right corner */}
+      <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
+
       <div className={WRAP}>
         <Tabs defaultValue="0">
-          <div className="mx-auto max-w-3xl text-center">
-            {s.eyebrow && <p className="text-sm font-semibold text-teal-300">{s.eyebrow}</p>}
-            <h2 id="how-title" className="mt-3 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">{s.title}</h2>
+          <div className="mx-auto max-w-5xl text-center">
+            <p className="text-sm font-bold uppercase tracking-[0.02em] text-[#0f9a9a] md:text-[17px]">{STEPS.eyebrow}</p>
+            <h2 id="how-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{STEPS.title}</h2>
+            <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{STEPS.text}</p>
           </div>
+
           <div className="mt-10 flex justify-center">
-            <TabsList aria-label="How it works for" className="h-auto bg-white/10 p-1.5 text-white/75 ring-1 ring-white/15 backdrop-blur">
-              {s.tabs.map((g, i) => (
-                <TabsTrigger key={i} value={String(i)} className="h-11 gap-2.5 px-4 before:hidden hover:text-white sm:pl-1.5 data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:before:hidden sm:pr-5">
-                  <span className="relative hidden h-8 w-8 shrink-0 overflow-hidden rounded-full ring-2 ring-white/30 sm:block"><Image src={g.image.src} alt="" fill sizes="32px" className="object-cover" style={{ objectPosition: g.image.focus }} /></span>
-                  {g.title}
+            <TabsList variant="soft" aria-label="How it works for" className="grid w-full max-w-[744px] grid-cols-3 gap-2 overflow-visible rounded-2xl bg-white p-2 shadow-[0_12px_30px_-24px_rgba(15,42,74,0.3)]">
+              {STEP_TABS.map((g, i) => (
+                <TabsTrigger key={g.label} value={String(i)} className="h-[54px] rounded-xl bg-[#eef6f6] px-2 text-[15px] font-bold text-[#0f2a4a] hover:bg-[#e3f1f1] data-[state=active]:bg-[#0c2350] data-[state=active]:text-white data-[state=active]:before:hidden sm:text-lg">
+                  {g.label}
                 </TabsTrigger>
               ))}
             </TabsList>
           </div>
-          {s.tabs.map((g, i) => (
+
+          {STEP_TABS.map((g, i) => (
             // Every tab stays in the page, so search engines find its text.
-            <TabsContent key={i} value={String(i)} forceMount className="mt-14 data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-0">
-              <ol className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:gap-5">
-                <span aria-hidden="true" className="absolute left-[8%] right-[8%] top-14 hidden h-px bg-gradient-to-r from-teal-300/0 via-teal-300/60 to-violet-300/0 lg:block" />
+            <TabsContent key={g.label} value={String(i)} forceMount className="mx-auto mt-9 max-w-[1245px] data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-0">
+              <ol className="space-y-8">
                 {g.steps.map((st, n) => (
-                  <li key={n} className="relative flex items-center gap-4 rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10 backdrop-blur-md transition-colors hover:bg-white/[0.1] lg:flex-col lg:gap-0 lg:px-5 lg:pb-7 lg:pt-7 lg:text-center">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-300 via-sky-400 to-violet-500 p-[2px] shadow-[0_0_32px_-6px_rgba(45,212,191,0.7)]">
-                      <span className="flex h-full w-full items-center justify-center rounded-full bg-[#0b1d52] font-display text-lg font-semibold tabular-nums">{String(n + 1).padStart(2, "0")}</span>
-                    </span>
-                    <p className="font-medium leading-relaxed text-white/90 lg:mt-5">{st}</p>
+                  <li key={st.title} className="flex items-center gap-6 rounded-[20px] bg-white px-6 py-[30px] shadow-[0_18px_40px_-32px_rgba(15,42,74,0.25)] sm:gap-12 sm:px-12">
+                    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#dff4f0] text-2xl font-bold tabular-nums text-[#0e7c86] sm:h-[100px] sm:w-[100px] sm:text-[34px]">{String(n + 1).padStart(2, "0")}</span>
+                    <div>
+                      <h3 className="text-xl font-bold leading-snug tracking-tight text-[#0f2a4a] sm:text-[26px]">{st.title}</h3>
+                      <p className="mt-3 text-base text-[#56677a] sm:text-[19px]">{st.text}</p>
+                    </div>
                   </li>
                 ))}
               </ol>
-              {g.button && <div className="mt-12 flex justify-center"><ArrowLink href={g.href} tone="teal">{g.button}</ArrowLink></div>}
             </TabsContent>
           ))}
         </Tabs>
@@ -446,7 +479,7 @@ export function DummyLandingPage({ content, hiring = 0 }: { content: LandingCont
     home: (first) => <DummyHero key="home" hiring={hiring} first={first} />,
     who: () => <Who key="who" />,
     offer: () => <Offer key="offer" />,
-    how: () => <How key="how" s={c.how} />,
+    how: () => <How key="how" />,
     why: () => <Why key="why" />,
     industries: () => <Industries key="industries" s={c.industries} />,
     training: () => <Training key="training" s={c.training} />,
