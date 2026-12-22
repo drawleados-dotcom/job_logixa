@@ -8,8 +8,7 @@ import { SITE_BRAND } from "@/lib/brand";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DummyHero } from "./dummy-hero";
-import { DUMMY_HIDDEN } from "./dummy-sections";
-import { ArrowLink, Eyebrow, Section, WRAP } from "./marketing";
+import { ArrowLink, Eyebrow, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
 
 const INDUSTRY_TONES = ["from-sky-200 to-sky-50", "from-teal-200 to-teal-50", "from-amber-200 to-amber-50", "from-indigo-200 to-indigo-50", "from-violet-200 to-violet-50", "from-emerald-200 to-emerald-50"];
@@ -91,11 +90,11 @@ const WHO_CARDS: { title: string; tagline: [string, string]; points: string[]; b
 /** Who we serve: a centred heading over the three audience cards; its id is the website menu's "Ecosystem" link. */
 function Who() {
   return (
-    <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-20 overflow-clip bg-white py-20 md:py-28">
+    <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-20 overflow-clip bg-white py-[25px]">
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
-          <p className="font-mono text-xs font-bold uppercase tracking-[0.28em] text-brand-teal md:text-sm">{WHO.eyebrow}</p>
+          <p className="text-sm font-semibold uppercase text-brand-teal md:text-base">{WHO.eyebrow}</p>
           <h2 id="who-title" className="mt-4 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHO.title}</h2>
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHO.text}</p>
         </div>
@@ -198,13 +197,13 @@ const DIFF_CARDS: { title: string; text: [string, string] }[] = [
 /** What makes us different: a centred heading over six feature cards; its id stays "offer" for the menu's link. */
 function Offer() {
   return (
-    <section id="offer" aria-labelledby="offer-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-20 md:py-24">
+    <section id="offer" aria-labelledby="offer-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[25px]">
       {/* The large mint circle in the top-right corner */}
       <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
-          <p className="text-sm font-bold uppercase tracking-[0.02em] text-[#0f9a9a] md:text-[17px]">{DIFF.eyebrow}</p>
+          <p className="text-sm font-semibold uppercase text-[#0f9a9a] md:text-[17px]">{DIFF.eyebrow}</p>
           <h2 id="offer-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{DIFF.title}</h2>
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{DIFF.text}</p>
         </div>
@@ -270,14 +269,14 @@ const STEP_TABS: { label: string; steps: { title: string; text: string }[] }[] =
 /** How it works: a centred heading, three journey tabs and three numbered step cards; its id is the menu's "How It Works" link. */
 function How() {
   return (
-    <section id="how" aria-labelledby="how-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-20 md:py-24">
+    <section id="how" aria-labelledby="how-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[25px]">
       {/* The large mint circle in the top-right corner */}
       <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
 
       <div className={WRAP}>
         <Tabs defaultValue="0">
           <div className="mx-auto max-w-5xl text-center">
-            <p className="text-sm font-bold uppercase tracking-[0.02em] text-[#0f9a9a] md:text-[17px]">{STEPS.eyebrow}</p>
+            <p className="text-sm font-semibold uppercase text-[#0f9a9a] md:text-[17px]">{STEPS.eyebrow}</p>
             <h2 id="how-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{STEPS.title}</h2>
             <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{STEPS.text}</p>
           </div>
@@ -349,13 +348,13 @@ function ScoreRing({ value }: { value: number }) {
 /** Intelligence: a centred heading over three score cards, a button and a closing line. */
 function Intelligence() {
   return (
-    <section id="intelligence" aria-labelledby="intelligence-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-20 md:py-24">
+    <section id="intelligence" aria-labelledby="intelligence-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[25px]">
       {/* The large mint circle in the top-right corner */}
       <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
-          <p className="text-sm font-bold uppercase tracking-[0.02em] text-[#0f9a9a] md:text-[17px]">{INTEL.eyebrow}</p>
+          <p className="text-sm font-semibold uppercase text-[#0f9a9a] md:text-[17px]">{INTEL.eyebrow}</p>
           <h2 id="intelligence-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{INTEL.title}</h2>
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{INTEL.text}</p>
         </div>
@@ -414,7 +413,7 @@ const WHY_CARDS: { icon: LucideIcon; title: string; text: string; tile: string; 
 /** Why choose us: a centred heading over six reason cards, three across on computers. */
 function Why() {
   return (
-    <section id="why" aria-labelledby="why-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f7fbff_30%,#f4fbf9_100%)] py-20 md:py-28">
+    <section id="why" aria-labelledby="why-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f7fbff_30%,#f4fbf9_100%)] py-[25px]">
       {/* Two soft circles in the corners, as on the reference */}
       <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.22),rgba(45,212,191,0.06)_60%,transparent_72%)]" />
       <div aria-hidden="true" className="absolute -bottom-48 -left-40 -z-10 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(59,108,240,0.14),rgba(59,108,240,0.04)_60%,transparent_72%)]" />
@@ -423,23 +422,23 @@ function Why() {
       <div className={WRAP}>
         {/* Wide enough for the heading on one line on computers */}
         <div className="mx-auto max-w-5xl text-center">
-          <p className="font-mono text-xs font-bold uppercase tracking-[0.28em] text-brand-teal md:text-sm">{WHY.eyebrow}</p>
+          <p className="text-sm font-semibold uppercase text-brand-teal md:text-base">{WHY.eyebrow}</p>
           <h2 id="why-title" className="mt-4 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHY.title}</h2>
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHY.text}</p>
         </div>
 
         <ul className="mt-12 grid gap-5 sm:grid-cols-2 md:mt-16 lg:grid-cols-3 lg:gap-6">
           {WHY_CARDS.map((c) => (
-            <li key={c.title} className="group relative isolate flex flex-col overflow-hidden rounded-[28px] bg-white/85 p-7 shadow-[0_24px_50px_-34px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] backdrop-blur transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgba(15,35,90,0.45)] md:p-8">
+            <li key={c.title} className="group relative isolate flex flex-col overflow-hidden rounded-[28px] bg-white/85 p-5 shadow-[0_24px_50px_-34px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] backdrop-blur transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgba(15,35,90,0.45)]">
               {/* The tile fills with its colour on hover */}
               <span aria-hidden="true" className={`relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl ring-1 ${c.tile}`}>
                 <span className={`absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${c.solid}`} />
-                <c.icon className="relative h-8 w-8 transition-colors duration-300 group-hover:text-white" strokeWidth={1.75} />
+                <c.icon className="relative h-11 w-11 transition-colors duration-300 group-hover:text-white" strokeWidth={1.6} />
               </span>
-              <h3 className="mt-7 font-display text-xl font-semibold tracking-tight text-foreground md:text-[1.35rem]">{c.title}</h3>
+              <h3 className="mt-5 font-display text-xl font-semibold tracking-tight text-foreground md:text-[1.35rem]">{c.title}</h3>
               <p className="mt-3 text-pretty text-[15px] leading-relaxed text-muted-foreground md:text-base">{c.text}</p>
               {/* The bar under the text grows on hover */}
-              <div aria-hidden="true" className="mt-auto pt-7"><span className={`block h-1 w-12 rounded-full bg-gradient-to-r transition-[width] duration-300 group-hover:w-24 ${c.solid}`} /></div>
+              <div aria-hidden="true" className="mt-auto pt-5"><span className={`block h-1 w-12 rounded-full bg-gradient-to-r transition-[width] duration-300 group-hover:w-24 ${c.solid}`} /></div>
             </li>
           ))}
         </ul>
@@ -451,7 +450,8 @@ function Why() {
 /** Our industry connect. */
 function Industries({ s }: Props<"industries">) {
   return (
-    <Section tone="tint" id="industries" labelledBy="industries-title">
+    <section id="industries" aria-labelledby="industries-title" className="scroll-mt-20 bg-tint py-[25px]">
+      <div className={WRAP}>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
         <div className="pb-4 sm:col-span-2 lg:col-span-3 xl:col-span-2 xl:self-center xl:pb-0 xl:pr-10">
           {s.eyebrow && <Eyebrow>{s.eyebrow}</Eyebrow>}
@@ -468,14 +468,15 @@ function Industries({ s }: Props<"industries">) {
             </div>
         ))}
       </div>
-    </Section>
+      </div>
+    </section>
   );
 }
 
 /** Training & skill development: mint gradient, glass chips, framed photo with floating glass. */
 function Training({ s }: Props<"training">) {
   return (
-    <section id="training" aria-labelledby="training-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#eefaf6_30%,#f2f9f8_70%,#f8f7fb_100%)] py-20 md:py-28">
+    <section id="training" aria-labelledby="training-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#eefaf6_30%,#f2f9f8_70%,#f8f7fb_100%)] py-[25px]">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(34%_26%_at_86%_32%,rgba(45,212,191,0.22),transparent_70%),radial-gradient(30%_24%_at_8%_68%,rgba(125,211,252,0.24),transparent_70%)]" />
       <div className={`${WRAP} grid items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-16`}>
         <div>
@@ -517,7 +518,7 @@ function Training({ s }: Props<"training">) {
 /** For corporates: the team photo fills the panel, a frosted glass card holds the pitch. */
 function Corporates({ s }: Props<"corporates">) {
   return (
-    <section id="corporates" aria-labelledby="corporates-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,#f8f7fb_0%,#f6f4fb_50%,#ffffff_100%)] py-20 md:py-28">
+    <section id="corporates" aria-labelledby="corporates-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,#f8f7fb_0%,#f6f4fb_50%,#ffffff_100%)] py-[25px]">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(34%_26%_at_12%_30%,rgba(167,139,250,0.18),transparent_70%),radial-gradient(30%_24%_at_88%_70%,rgba(251,191,146,0.2),transparent_70%)]" />
       <div className={WRAP}>
         <div className="relative overflow-hidden rounded-[36px] bg-card shadow-[0_50px_100px_-60px_rgba(15,23,42,0.6)] ring-1 ring-black/[0.04]">
@@ -565,7 +566,5 @@ export function DummyLandingPage({ content, hiring = 0 }: { content: LandingCont
     training: () => <Training key="training" s={c.training} />,
     corporates: () => <Corporates key="corporates" s={c.corporates} />,
   };
-  // Our Industry Connect and Training & Skill Development are left out here (dummy-sections.ts)
-  const shown = visibleSections({ ...content, hidden: [...content.hidden, ...DUMMY_HIDDEN] });
-  return <>{shown.map((id, i) => draw[id](i === 0))}</>;
+  return <>{visibleSections(content).map((id, i) => draw[id](i === 0))}</>;
 }

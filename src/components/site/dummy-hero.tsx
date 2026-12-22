@@ -77,7 +77,7 @@ const PORTALS: {
 /** "Three Portals. One Ecosystem.": side-by-side cards, each with Log in (outlined) beside Register (filled). */
 function Portals() {
   return (
-    <div id="portals" className="mt-14 scroll-mt-24 lg:mt-20">
+    <div id="portals" className="scroll-mt-24 pt-[25px]">
       <h2 className="animate-rise text-balance text-center font-display text-3xl font-bold tracking-tight text-[#0b1f4d] [animation-delay:200ms] md:text-[2.6rem] md:leading-tight">Three Portals. One Ecosystem.</h2>
       <div className="mt-8 grid gap-5 md:mt-10 md:grid-cols-2 xl:grid-cols-3 xl:gap-6">
         {PORTALS.map((p, i) => (
@@ -132,7 +132,7 @@ function CompanyStrip({ hiring }: { hiring: number }) {
   const partners = PARTNERS.length > 0;
   const items = partners ? PARTNERS : TOP_IT_COMPANIES.map((name) => ({ name }));
   return (
-    <div className="mt-20 md:mt-24">
+    <div className="mt-[50px]">
       {partners
         ? <h2 className="mx-auto max-w-3xl text-balance text-center text-2xl font-medium tracking-tight text-foreground/85 md:text-[2rem] md:leading-tight">Colleges and companies growing with <em className={displayItalic.className}>Talentsphere.</em></h2>
         : <h2 className="mx-auto max-w-3xl text-balance text-center text-2xl font-medium tracking-tight text-foreground/85 md:text-[2rem] md:leading-tight">Build the skills <em className={displayItalic.className}>India’s top IT companies</em> hire for.</h2>}
@@ -156,10 +156,10 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
       {/* Colours sampled from the reference: light blue at the left's top and bottom, a whiter streak through the middle behind the words */}
       <div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#e3f0fc_0%,#e1f0fc_32%,#cde9fb_56%,#b6e1fa_78%,#a1d8f8_100%)]">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(172deg,transparent_6%,rgba(255,255,255,0.7)_30%,rgba(255,255,255,0.55)_50%,transparent_68%),linear-gradient(155deg,transparent_58%,rgba(255,255,255,0.22)_68%,transparent_76%,transparent_82%,rgba(255,255,255,0.16)_88%,transparent_94%)]" />
-        <section className={`${WRAP} grid items-center gap-8 pb-6 pt-14 sm:pt-16 lg:grid-cols-[39fr_61fr] lg:gap-0 lg:py-16 xl:py-20`}>
+        <section className={`${WRAP} grid items-center gap-8 py-[25px] lg:grid-cols-[39fr_61fr] lg:gap-0`}>
           <div className="animate-rise lg:pr-4">
             {/* Colours taken from the reference illustration: teal eyebrow, deep navy heading, dark slate description */}
-            <p className="text-lg font-bold tracking-[-0.01em] text-[#1a7f7a] sm:text-xl lg:text-[length:min(1.75vw,1.45rem)]">{HERO_TEXT.eyebrow}</p>
+            <p className="text-lg font-semibold text-[#1a7f7a] sm:text-xl lg:text-[length:min(1.75vw,1.45rem)]">{HERO_TEXT.eyebrow}</p>
             {/* "Where Talent Meets" is about 8.7 times the font size wide: as large as the column allows on one line */}
             <h1 className="mt-6 font-display text-[2.5rem] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0f1a3a] sm:text-[3.25rem] lg:mt-7 lg:text-[length:min(4.1vw,3.4rem)]">
               <span className="block sm:whitespace-nowrap">Where Talent Meets</span>
@@ -175,7 +175,7 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
         </section>
       </div>
 
-      <section className={`${WRAP} pb-14 md:pb-16`}>
+      <section className={`${WRAP} pb-[25px]`}>
         <Portals />
 
         <CompanyStrip hiring={hiring} />
