@@ -33,4 +33,8 @@ export const SITE_IMAGES = {
   sectorBanking: { src: "/images/site/industry-banking.webp", alt: "A smiling finance professional", credit: null, width: 317, height: 359 },
   sectorBusiness: { src: "/images/site/industry-business.webp", alt: "A business professional in a suit", credit: null, width: 527, height: 386 },
   sectorEngineering: { src: "/images/site/industry-engineering.webp", alt: "Site engineers in hard hats", credit: null, width: 137, height: 264 },
+  // Illustrations for the /home-demo hero, each cut out of one supplied picture (transparent), on a round platform.
+  ecoStudents: { src: "/images/site/eco-students.webp", alt: "Two students working together at a laptop", credit: null, width: 600, height: 400 },
+  ecoEmployers: { src: "/images/site/eco-employers.webp", alt: "Two recruiters talking beside a shortlist of candidates", credit: null, width: 620, height: 440 },
+  ecoCollege: { src: "/images/site/eco-college.webp", alt: "A college building with columns and steps", credit: null, width: 720, height: 284 },
 } as const;
