@@ -1,110 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
-import { ArrowRight, BadgeCheck, BriefcaseBusiness, GraduationCap, Landmark } from "lucide-react";
-import { SITE_IMAGES } from "@/lib/site-images";
+import { ArrowRight } from "lucide-react";
 import { PARTNERS, TOP_IT_COMPANIES, type Partner } from "@/lib/partners";
-import { displayItalic } from "./fonts";
+import { displayItalic, heroSans } from "./fonts";
 import { WRAP } from "./marketing";
-import { LogoMark } from "@/components/brand/logo";
 
 /** The hero's words on /dummy, written here rather than in Content & CMS while the design is tried out. */
 const HERO_TEXT = {
   eyebrow: "Connecting Talent. Enabling Careers.",
   title: "Where Talent Meets Opportunity",
-  text: "One connected platform empowering students to build careers, colleges to drive placements, and employers to discover the right talent.",
+  text: "One platform for students to launch careers, colleges to manage placements, and employers to hire emerging talent.",
 };
 
 /**
- * The three sides of the ecosystem around the brand mark, placed on a square: x, y are the centre and size the width,
- * all as a percentage of the square. Each one is joined to the centre by a line, bent a little by its control point.
+ * The illustration beside the hero's words: students, colleges and employers on their platforms, joined through a
+ * glass sphere. One picture (1216 × 720) on the same light blue as the band behind it, its edges faded into it.
  */
-const NODES: { photo: { src: string }; focus: string; x: number; y: number; size: number; bend: [number, number]; icon: LucideIcon; badge: string; badgeSpot: string; delay: string }[] = [
-  { photo: SITE_IMAGES.hero, focus: "50% 30%", x: 23, y: 22, size: 37, bend: [40, 28], icon: GraduationCap, badge: "bg-[#13204a] text-teal-300", badgeSpot: "left-[4%] top-[4%]", delay: "0s" },
-  { photo: SITE_IMAGES.corporateTeam, focus: "55% 40%", x: 82, y: 50, size: 32, bend: [66, 40], icon: BriefcaseBusiness, badge: "bg-emerald-400 text-emerald-950", badgeSpot: "right-[2%] top-[2%]", delay: "0.8s" },
-  { photo: SITE_IMAGES.lecture, focus: "50% 50%", x: 28, y: 80, size: 32, bend: [34, 62], icon: Landmark, badge: "bg-teal-700 text-white", badgeSpot: "bottom-[2%] left-[2%]", delay: "1.6s" },
-];
-
-/**
- * Students, colleges and employers joined through Talentsphere, with no words: a photo for each around the brand
- * mark, lines running between them, and two small cards (a match, people joining) floating in the gaps.
- */
-function EcosystemPicture() {
-  return (
-    <div role="img" aria-label="Students, colleges and employers connected through Talentsphere" className="relative mx-auto aspect-square w-full max-w-[600px] animate-rise [animation-delay:160ms]">
-      {/* Soft light behind it all, and two slowly turning orbits */}
-      <div aria-hidden="true" className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.24),rgba(59,108,240,0.12)_45%,transparent_70%)] blur-2xl" />
-      <div aria-hidden="true" className="absolute inset-[12%] rounded-full border border-dashed border-primary/15 motion-safe:animate-[spin_90s_linear_infinite]">
-        <span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-teal shadow-[0_0_12px_2px_rgba(45,212,191,0.6)]" />
-      </div>
-      <div aria-hidden="true" className="absolute inset-[29%] rounded-full border border-brand-teal/20 motion-safe:animate-[spin_60s_linear_infinite_reverse]">
-        <span className="absolute bottom-0 left-1/2 h-2 w-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-[#3b6cf0] shadow-[0_0_10px_2px_rgba(59,108,240,0.5)]" />
-      </div>
-
-      {/* The lines from the centre to each side: a faint track, and dashes running along it */}
-      <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 h-full w-full overflow-visible">
-        <defs>
-          <linearGradient id="eco-line" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#14b8a6" />
-            <stop offset="100%" stopColor="#3b6cf0" />
-          </linearGradient>
-        </defs>
-        {NODES.map((n, i) => {
-          const d = `M50 50 Q${n.bend[0]} ${n.bend[1]} ${n.x} ${n.y}`;
-          return (
-            <g key={i}>
-              <path d={d} fill="none" stroke="url(#eco-line)" strokeOpacity={0.35} strokeWidth={7} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-              <path d={d} fill="none" stroke="url(#eco-line)" strokeWidth={3} vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeDasharray="4 8" className="animate-flow" />
-            </g>
-          );
-        })}
-      </svg>
-
-      {/* The brand mark in a glass ball at the centre */}
-      <div aria-hidden="true" className="absolute left-1/2 top-1/2 w-[20%] -translate-x-1/2 -translate-y-1/2">
-        <div className="flex aspect-square items-center justify-center rounded-full bg-[radial-gradient(circle_at_32%_26%,#ffffff_0%,#effcf9_45%,#c7f0e6_100%)] shadow-[0_0_0_10px_rgba(255,255,255,0.5),0_0_70px_14px_rgba(45,212,191,0.35),inset_0_-10px_24px_rgba(13,148,136,0.18)] ring-1 ring-white">
-          <LogoMark className="h-auto w-[58%]" />
-        </div>
-      </div>
-
-      {/* Students, employers, colleges */}
-      {NODES.map((n, i) => (
-        <div key={i} aria-hidden="true" className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${n.x}%`, top: `${n.y}%`, width: `${n.size}%` }}>
-          <div className="relative animate-float" style={{ animationDelay: n.delay }}>
-            <div className="aspect-square rounded-full bg-white/70 p-[5%] shadow-[0_30px_60px_-28px_rgba(15,35,90,0.5)] ring-1 ring-white backdrop-blur">
-              <div className="relative h-full w-full overflow-hidden rounded-full">
-                <Image src={n.photo.src} alt="" fill priority={i === 0} sizes="(min-width: 1024px) 240px, 40vw" style={{ objectPosition: n.focus }} className="object-cover" />
-              </div>
-            </div>
-            <span className={`absolute ${n.badgeSpot} flex h-9 w-9 items-center justify-center rounded-full shadow-[0_10px_20px_-10px_rgba(15,35,90,0.6)] ring-[3px] ring-white sm:h-11 sm:w-11 ${n.badge}`}>
-              <n.icon className="h-4 w-4 sm:h-5 sm:w-5" />
-            </span>
-          </div>
-        </div>
-      ))}
-
-      {/* A match: a tick and two lines standing for a profile (wide enough screens only) */}
-      <div aria-hidden="true" className="absolute left-[56%] top-[13%] hidden animate-float sm:block" style={{ animationDelay: "0.4s" }}>
-        <div className="flex items-center gap-2.5 rounded-2xl bg-white/90 py-2.5 pl-2.5 pr-4 shadow-[0_18px_36px_-18px_rgba(15,35,90,0.45)] ring-1 ring-black/[0.04] backdrop-blur">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-white"><BadgeCheck className="h-4 w-4" /></span>
-          <span className="flex flex-col gap-1.5"><span className="h-1.5 w-16 rounded-full bg-foreground/15" /><span className="h-1.5 w-10 rounded-full bg-brand-teal/40" /></span>
-        </div>
-      </div>
-
-      {/* People joining: three faces and a plus */}
-      <div aria-hidden="true" className="absolute bottom-[10%] right-[6%] hidden animate-float sm:block" style={{ animationDelay: "1.2s" }}>
-        <div className="flex items-center rounded-full bg-white/90 p-1.5 pr-2 shadow-[0_18px_36px_-18px_rgba(15,35,90,0.45)] ring-1 ring-black/[0.04] backdrop-blur">
-          {[SITE_IMAGES.heroStudent, SITE_IMAGES.heroGraduate, SITE_IMAGES.sectorBanking].map((p, i) => (
-            <span key={i} className="-ml-2 h-9 w-9 overflow-hidden rounded-full bg-gradient-to-br from-sky-200 to-teal-200 ring-2 ring-white first:ml-0">
-              <Image src={p.src} alt="" width={72} height={72} className="h-full w-full object-cover object-top" />
-            </span>
-          ))}
-          <span className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full bg-brand-teal text-lg font-semibold leading-none text-white ring-2 ring-white">+</span>
-        </div>
-      </div>
-    </div>
-  );
-}
+const HERO_ART = { src: "/images/site/dummy-hero-ecosystem.webp", width: 1216, height: 720 };
 
 /**
  * The three portals under the hero: who it is for, a line on what they get, their way in and Log in. Written here, like the hero's words, while the design is tried out. Soft faded colours: mint for
@@ -217,34 +129,31 @@ function CompanyStrip({ hiring }: { hiring: number }) {
   );
 }
 
-/** The /dummy hero: words beside a picture of the ecosystem, then the three portals and the company names. */
+/** The /dummy hero: words beside the illustration on a light blue band, then the three portals and the company names. */
 export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boolean }) {
   return (
-    <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f3f7ff_40%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(50%_32%_at_12%_10%,rgba(59,108,240,0.14),transparent_70%),radial-gradient(45%_30%_at_90%_12%,rgba(2,150,130,0.14),transparent_70%),radial-gradient(40%_22%_at_50%_62%,rgba(236,72,153,0.08),transparent_70%)]" />
-      <div aria-hidden="true" className="dot-grid absolute inset-x-0 top-0 -z-10 h-[720px] [mask-image:radial-gradient(60%_60%_at_50%_30%,black,transparent)]" />
-
-      <section className={`${WRAP} pb-14 pt-10 md:pb-16 md:pt-14 lg:pt-12`}>
-        {/* Words on the left, the ecosystem on the right; one above the other on phones and tablets */}
-        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-8 xl:grid-cols-[1.1fr_1fr] xl:gap-14">
-          <div className="mx-auto max-w-[580px] text-center lg:mx-0 lg:max-w-none lg:text-left">
-            <p className="inline-flex animate-rise items-center gap-2.5 rounded-full bg-white/75 px-4 py-2 text-sm font-semibold text-brand-teal xl:px-5 xl:py-2.5 xl:text-[15px] shadow-[0_8px_20px_-14px_rgba(15,35,90,0.4)] ring-1 ring-brand-teal/15 backdrop-blur">
-              <span aria-hidden="true" className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-brand-teal/60 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-teal" />
-              </span>
-              {HERO_TEXT.eyebrow}
-            </p>
-            {/* Two lines on computers: as large as the column allows, "Meets Opportunity" being 8.8 times the font size wide */}
-            <h1 className="mt-6 animate-rise text-balance font-display text-[2.6rem] font-semibold leading-[1.06] tracking-tight text-foreground [animation-delay:60ms] sm:text-5xl md:text-[3.5rem] lg:text-[calc(5.4vw-4px)] xl:mt-7 xl:text-[4.25rem] min-[1400px]:text-[4.5rem]">
-              {HERO_TEXT.title}
+    <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
+      {/* The band: pale on the left, sky blue on the right, with a soft light across it, as in the illustration */}
+      <div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#f1f7fc_0%,#e2f1fc_38%,#c6e7fb_72%,#a6daf8_100%)]">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_18%_95%,rgba(255,255,255,0.6),transparent_70%),linear-gradient(160deg,transparent_55%,rgba(255,255,255,0.22)_70%,transparent_85%)]" />
+        <section className={`${WRAP} grid items-center gap-6 pt-10 lg:grid-cols-[39fr_61fr] lg:gap-0 lg:py-4`}>
+          <div className="animate-rise lg:pr-4">
+            <p className={`${heroSans.className} text-lg font-bold tracking-[-0.01em] text-[#1a7f78] sm:text-xl lg:text-[length:min(1.6vw,1.3rem)]`}>{HERO_TEXT.eyebrow}</p>
+            <h1 className={`${heroSans.className} mt-5 text-[2.35rem] font-extrabold leading-[1.12] tracking-[-0.02em] text-[#0b1a3e] sm:text-5xl lg:mt-7 lg:text-[length:min(3.85vw,3.15rem)]`}>
+              <span className="block sm:whitespace-nowrap">Where Talent Meets</span>
+              <span className="block">Opportunity</span>
             </h1>
-            <p className="mt-6 max-w-[620px] animate-rise text-pretty text-lg leading-relaxed text-muted-foreground [animation-delay:120ms] md:text-xl lg:mx-0 xl:mt-8 xl:text-[1.4rem] xl:leading-[1.6]">{HERO_TEXT.text}</p>
+            <p className={`${heroSans.className} mt-6 max-w-[30rem] text-base font-medium leading-[1.65] text-[#262b40] sm:text-lg lg:mt-8 lg:text-[length:min(1.45vw,1.15rem)]`}>{HERO_TEXT.text}</p>
           </div>
 
-          <EcosystemPicture />
-        </div>
+          {/* Decorative: the same three audiences are named in the words beside it and the cards below */}
+          <div className="animate-rise [animation-delay:120ms] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,#000_7%,#000_95%,transparent),linear-gradient(to_bottom,transparent,#000_3%,#000_96%,transparent)]">
+            <Image src={HERO_ART.src} alt="" width={HERO_ART.width} height={HERO_ART.height} priority sizes="(min-width: 1320px) 790px, (min-width: 1024px) 61vw, 100vw" className="h-auto w-full" />
+          </div>
+        </section>
+      </div>
 
+      <section className={`${WRAP} pb-14 md:pb-16`}>
         <Portals />
 
         <CompanyStrip hiring={hiring} />
