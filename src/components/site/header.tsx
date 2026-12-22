@@ -10,8 +10,10 @@ import { MobileNav } from "./mobile-nav";
 import { SiteNav } from "./site-nav";
 import { SignInMenu } from "./sign-in-menu";
 import { HeaderShell } from "./header-shell";
+import { AnnouncementSpot } from "./announcement-spot";
+import { DummyAnnouncement } from "./dummy-announcement";
 
-/** The running line above the header. It scrolls away with the page; the header stays. Hover pauses it. */
+/** The running line above the header (on /dummy another one sits under it: announcement-spot.tsx). It scrolls away with the page; the header stays. Hover pauses it. */
 function Announcement() {
   // Two equal halves: the animation moves by one half, so the loop has no visible seam.
   const line = Array.from({ length: 16 }, (_, i) => i);
@@ -29,14 +31,14 @@ function Announcement() {
   );
 }
 
-/** The running line, then the full-width navigation bar (header-shell.tsx). `landing`: the page whose sections are the menu. */
+/** The running line, then the full-width navigation bar (header-shell.tsx), or the other way round on some pages. `landing`: the page whose sections are the menu. */
 export async function SiteHeader({ landing }: { landing: LandingContent }) {
   const actor = await getActor();
   const sections = landingMenu(landing);
   const dashboard = actor ? (actor.onboarded || isAdminRole(actor.role) ? PORTAL_HOME[actor.role] : "/onboarding") : null;
   return (
     <>
-      <Announcement />
+      <AnnouncementSpot><Announcement /></AnnouncementSpot>
       <HeaderShell>
         <div className="shrink-0"><Logo brand="site" className="origin-left transition-transform duration-300 ease-out xl:scale-[1.12] xl:group-data-[compact=true]/hdr:scale-100" /></div>
         {/* Between lg and xl the menu is a little smaller and tighter, so every entry fits beside the button */}
@@ -52,6 +54,7 @@ export async function SiteHeader({ landing }: { landing: LandingContent }) {
         </div>
         <MobileNav sections={sections} dashboard={dashboard} />
       </HeaderShell>
+      <AnnouncementSpot below><DummyAnnouncement /></AnnouncementSpot>
     </>
   );
 }
