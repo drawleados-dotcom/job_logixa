@@ -3,13 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, MapPin, Network, Search, Target } from "lucide-react";
+import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, MapPin, Network, Target } from "lucide-react";
 import { SITE_BRAND } from "@/lib/brand";
 import type { OpenJobPreview } from "@/lib/services/landing";
 import { formatMoney, formatSalaryRange } from "@/lib/utils";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DummyHero } from "./dummy-hero";
+import { DummyJobSearch } from "./dummy-job-search";
 import { DUMMY_HIDDEN } from "./dummy-sections";
 import { ArrowLink, Eyebrow, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
@@ -400,11 +401,9 @@ const OPPS = {
   eyebrow: "Jobs, Internships & Campus Opportunities",
   title: "Explore Opportunities That Move Careers Forward",
   text: "Discover relevant opportunities from employers and institutions.",
-  placeholder: "Search by Job Title, Skill, Company, or Location",
   search: "Search Jobs",
   button: "Explore Opportunities",
   href: STUDENT_SIGN_IN,
-  jobs: "Open in the portal now",
 };
 
 /** Three cards on the first row and two centred under them on computers. */
@@ -461,15 +460,8 @@ function Opportunities({ jobs }: { jobs: OpenJobPreview[] }) {
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{OPPS.text}</p>
         </div>
 
-        {/* The search goes to Find Jobs with the keyword filled in */}
-        <form action="/student/jobs" role="search" className="mx-auto mt-14 flex max-w-[1318px] flex-col gap-3 rounded-[20px] bg-white p-4 shadow-[0_12px_30px_-24px_rgba(15,42,74,0.3)] sm:flex-row sm:gap-[18px] sm:p-[18px]">
-          <label className="flex h-[60px] flex-1 items-center gap-4 rounded-xl bg-[#f4f8f9] px-6 sm:h-[68px] sm:gap-6 sm:px-8">
-            <Search aria-hidden="true" className="h-6 w-6 shrink-0 text-[#0f9a9a]" strokeWidth={2.2} />
-            <span className="sr-only">Search jobs</span>
-            <input type="search" name="q" placeholder={OPPS.placeholder} className="h-full w-full min-w-0 bg-transparent text-lg text-[#0f2a4a] outline-none placeholder:text-[#6b7a8c] sm:text-xl" />
-          </label>
-          <button type="submit" className="h-[60px] shrink-0 rounded-xl bg-[#0c2350] px-10 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:h-[68px] sm:w-[220px] sm:text-[21px]">{OPPS.search}</button>
-        </form>
+        {/* The search works like Find Jobs on the student portal: a keyword and a location, with suggestions */}
+        <DummyJobSearch button={OPPS.search} />
 
         <ul className="mx-auto mt-[52px] flex max-w-xl flex-wrap justify-center gap-6 sm:max-w-none sm:gap-x-[50px] sm:gap-y-10">
           {OPP_CARDS.map((c) => (
@@ -485,10 +477,9 @@ function Opportunities({ jobs }: { jobs: OpenJobPreview[] }) {
         </ul>
 
         {jobs.length > 0 && (
-          <div className="mt-[52px]">
-            <h3 className="text-center text-2xl font-bold tracking-tight text-[#0f2a4a] md:text-[28px]">{OPPS.jobs}</h3>
-            {/* Spaced like the cards above, a short last row centred */}
-            <ul className="mx-auto mt-8 flex max-w-xl flex-wrap justify-center gap-6 sm:max-w-none sm:gap-x-[50px] sm:gap-y-10">
+          <div className="mt-10 sm:mt-[52px]">
+            {/* The jobs open now, spaced like the cards above, a short last row centred */}
+            <ul aria-label="Jobs open now" className="mx-auto flex max-w-xl flex-wrap justify-center gap-6 sm:max-w-none sm:gap-x-[50px] sm:gap-y-10">
               {jobs.map((j) => <OpenJobCard key={j.id} j={j} />)}
             </ul>
           </div>
