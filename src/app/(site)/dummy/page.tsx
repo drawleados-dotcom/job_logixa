@@ -12,6 +12,6 @@ export const metadata: Metadata = {
 /** A copy of the home page to try changes on. It shows the published landing content through its own copy of the component. */
 export default async function Dummy() {
   const [content, hiring] = await Promise.all([getLanding(), hiringCompanyCount()]);
-  // Asks for Arial on this page (globals.css); a marker beside the sections, so they stay #main's direct children
-  return <><span data-type="arial" hidden /><DummyLandingPage content={content} hiring={hiring} /></>;
+  // Asks for Arial and 50px side space on this page (globals.css); a marker beside the sections, so they stay #main's direct children
+  return <><span data-type="arial" data-gutter="50" hidden /><DummyLandingPage content={content} hiring={hiring} /></>;
 }

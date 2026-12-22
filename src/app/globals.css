@@ -147,3 +147,8 @@ body:has([data-type="arial"]) :is(button, a:is([class*="rounded-full"], [class*=
 body:has([data-type="arial"]) :is(nav[aria-label="Main"], nav[aria-label="Mobile"]) a { font-weight: 600; }
 body:has([data-type="arial"]) :is(h1, h2, h3, h4, h5, h6),
 body:has([data-type="arial"]) :is(h1, h2, h3, h4, h5, h6) * { font-weight: 700; }
+
+/* The page's side space at 50px from tablets up, on a page that asks for it (data-gutter="50"; /dummy): the content container no longer stops at 1320px. */
+@media (min-width: 768px) {
+  body:has([data-gutter="50"]) [class*="max-w-[1320px]"] { max-width: none; padding-left: 50px; padding-right: 50px; }
+}
