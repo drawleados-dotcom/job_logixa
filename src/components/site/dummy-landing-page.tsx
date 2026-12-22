@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, Network, Target } from "lucide-react";
+import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, Network, Search, Target } from "lucide-react";
 import { SITE_BRAND } from "@/lib/brand";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -391,6 +391,75 @@ function Intelligence() {
   );
 }
 
+/** Jobs, internships & campus opportunities on /dummy: written here rather than in Content & CMS while the design is tried out. */
+const OPPS = {
+  eyebrow: "Jobs, Internships & Campus Opportunities",
+  title: "Explore Opportunities That Move Careers Forward",
+  text: "Discover relevant opportunities from employers and institutions.",
+  placeholder: "Search by Job Title, Skill, Company, or Location",
+  search: "Search Jobs",
+  button: "Explore Opportunities",
+  href: "/student/jobs",
+  footer: "TalentSphere by Logixa • Connecting Talent. Enabling Careers.",
+};
+
+/** Three cards on the first row and two centred under them on computers. */
+const OPP_CARDS: { tag: string; title: string; text: string; href: string }[] = [
+  { tag: "Job Search", title: "Latest Job Opportunities", text: "Explore current roles and openings.", href: "/student/jobs" },
+  { tag: "Internships", title: "Internship Opportunities", text: "Find practical industry experience.", href: "/student/internships" },
+  { tag: "Campus Drives", title: "Campus Placement Drives", text: "Discover institution-led hiring events.", href: "/student/drives" },
+  { tag: "Early Careers", title: "Entry-Level Positions", text: "Start your professional journey.", href: "/student/jobs?experience=0" },
+  { tag: "Employers", title: "Featured Employers", text: "Explore organizations recruiting talent.", href: "/student/jobs" },
+];
+
+/** Opportunities: a centred heading, a job search bar, five opportunity cards, a button and a closing line. */
+function Opportunities() {
+  return (
+    <section id="opportunities" aria-labelledby="opportunities-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[25px]">
+      {/* The large mint circle in the top-right corner */}
+      <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
+
+      <div className={WRAP}>
+        <div className="mx-auto max-w-5xl text-center lg:max-w-none">
+          <p className="text-sm font-semibold uppercase text-[#0f9a9a] md:text-[17px]">{OPPS.eyebrow}</p>
+          <h2 id="opportunities-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl lg:whitespace-nowrap lg:text-[clamp(2rem,3.3vw,2.875rem)]">{OPPS.title}</h2>
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{OPPS.text}</p>
+        </div>
+
+        {/* The search goes to Find Jobs with the keyword filled in */}
+        <form action="/student/jobs" role="search" className="mx-auto mt-14 flex max-w-[1318px] flex-col gap-3 rounded-[20px] bg-white p-4 shadow-[0_12px_30px_-24px_rgba(15,42,74,0.3)] sm:flex-row sm:gap-[18px] sm:p-[18px]">
+          <label className="flex h-[60px] flex-1 items-center gap-4 rounded-xl bg-[#f4f8f9] px-6 sm:h-[68px] sm:gap-6 sm:px-8">
+            <Search aria-hidden="true" className="h-6 w-6 shrink-0 text-[#0f9a9a]" strokeWidth={2.2} />
+            <span className="sr-only">Search jobs</span>
+            <input type="search" name="q" placeholder={OPPS.placeholder} className="h-full w-full min-w-0 bg-transparent text-lg text-[#0f2a4a] outline-none placeholder:text-[#6b7a8c] sm:text-xl" />
+          </label>
+          <button type="submit" className="h-[60px] shrink-0 rounded-xl bg-[#0c2350] px-10 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:h-[68px] sm:w-[220px] sm:text-[21px]">{OPPS.search}</button>
+        </form>
+
+        <ul className="mx-auto mt-[52px] flex max-w-xl flex-wrap justify-center gap-6 sm:max-w-none sm:gap-x-[50px] sm:gap-y-10">
+          {OPP_CARDS.map((c) => (
+            <li key={c.title} className="flex w-full flex-col rounded-[20px] bg-white px-6 pb-7 pt-[22px] shadow-[0_18px_40px_-32px_rgba(15,42,74,0.25)] sm:w-[calc((100%-50px)/2)] lg:w-[calc((100%-100px)/3)]">
+              <span className="inline-flex h-9 w-fit min-w-[144px] items-center justify-center rounded-xl bg-[#e3f4f2] px-2 text-[15px] font-bold uppercase text-[#0e7c86]">{c.tag}</span>
+              <h3 className="mt-[30px] text-2xl font-bold tracking-tight text-[#0f2a4a]">{c.title}</h3>
+              <p className="mt-4 text-lg text-[#56677a]">{c.text}</p>
+              <Link href={c.href} className="mt-5 w-fit text-[19px] font-bold text-[#0e8a8a] hover:underline">
+                Explore <span aria-hidden="true">→</span><span className="sr-only"> {c.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-4 flex justify-center">
+          <Link href={OPPS.href} className="inline-flex h-[60px] w-full max-w-[416px] items-center justify-center gap-2 rounded-xl bg-[#0c2350] px-6 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:text-[21px]">
+            {OPPS.button} <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+        <p className="mt-5 text-center text-base text-[#6b7a8c]">{OPPS.footer}</p>
+      </div>
+    </section>
+  );
+}
+
 /** Why Talentsphere on /dummy: written here rather than in Content & CMS while the design is tried out. */
 const WHY = {
   eyebrow: "Why Talentsphere?",
@@ -560,8 +629,8 @@ export function DummyLandingPage({ content, hiring = 0 }: { content: LandingCont
     home: (first) => <DummyHero key="home" hiring={hiring} first={first} />,
     who: () => <Who key="who" />,
     offer: () => <Offer key="offer" />,
-    // The intelligence section has no place of its own in Content & CMS yet: it follows How It Works
-    how: () => <Fragment key="how"><How /><Intelligence /></Fragment>,
+    // The intelligence and opportunities sections have no place of their own in Content & CMS yet: they follow How It Works
+    how: () => <Fragment key="how"><How /><Intelligence /><Opportunities /></Fragment>,
     why: () => <Why key="why" />,
     industries: () => <Industries key="industries" s={c.industries} />,
     training: () => <Training key="training" s={c.training} />,
