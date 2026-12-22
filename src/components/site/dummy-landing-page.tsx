@@ -1,6 +1,7 @@
 /** A copy of landing-page.tsx for /dummy: change it freely, the home page does not use it. */
 import Image from "next/image";
-import { Check, GraduationCap } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, Network, Target } from "lucide-react";
 import { SITE_BRAND } from "@/lib/brand";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
@@ -9,7 +10,6 @@ import { CardCarousel } from "./card-carousel";
 import { DummyHero } from "./dummy-hero";
 import { ArrowLink, Eyebrow, Section, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
-import { WhyShowcase } from "./why-showcase";
 import { displayItalic } from "./fonts";
 
 /** Colours by position, repeated when there are more cards. */
@@ -36,8 +36,6 @@ function Laurel({ className = "" }: { className?: string }) {
   );
 }
 
-/** Text with **bold** parts. */
-const withBold = (text: string) => text.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? <strong key={i} className="font-semibold text-foreground">{part}</strong> : part));
 
 type Props<K extends MovableId> = { s: LandingSections[K] };
 
@@ -160,17 +158,58 @@ function How({ s }: Props<"how">) {
   );
 }
 
-/** Why choose us: pinned intro, reasons scrolling past, on a soft premium gradient. */
-function Why({ s }: Props<"why">) {
+/** Why Talentsphere on /dummy: written here rather than in Content & CMS while the design is tried out. */
+const WHY = {
+  eyebrow: "Why Talentsphere?",
+  title: "One Platform. Endless Career Possibilities.",
+  text: "Everything students, colleges and employers need to move forward, together.",
+};
+
+/**
+ * The six reasons, each in one of the site's colours: `tile` is the icon's resting tile, `solid` the tile on hover
+ * and the bar under the text.
+ */
+const WHY_CARDS: { icon: LucideIcon; title: string; text: string; tile: string; solid: string }[] = [
+  { icon: Target, title: "Smart Career Matching", text: "Connect students with relevant jobs and internships.", tile: "bg-teal-50 text-teal-700 ring-teal-700/10", solid: "from-teal-500 to-teal-700" },
+  { icon: Bot, title: "AI-Powered Career Guidance", text: "Personalized recommendations for career development.", tile: "bg-blue-50 text-[#3b6cf0] ring-[#3b6cf0]/10", solid: "from-[#5b85f5] to-[#2f59d6]" },
+  { icon: ChartNoAxesCombined, title: "Career & Placement Intelligence", text: "Actionable insights for students, colleges, and employers.", tile: "bg-indigo-50 text-[#13204a] ring-[#13204a]/10", solid: "from-[#24366e] to-[#13204a]" },
+  { icon: BriefcaseBusiness, title: "Simplified Recruitment", text: "Manage hiring from discovery to selection.", tile: "bg-emerald-50 text-emerald-600 ring-emerald-600/10", solid: "from-emerald-400 to-emerald-600" },
+  { icon: Landmark, title: "Campus-to-Career Connection", text: "Connect academic talent with industry opportunities.", tile: "bg-cyan-50 text-cyan-700 ring-cyan-700/10", solid: "from-cyan-500 to-cyan-700" },
+  { icon: Network, title: "Connected Ecosystem", text: "Bring students, colleges, and employers together.", tile: "bg-sky-50 text-sky-700 ring-sky-700/10", solid: "from-sky-500 to-[#3b6cf0]" },
+];
+
+/** Why choose us: a centred heading over six reason cards, three across on computers. */
+function Why() {
   return (
-    <section id="why" aria-labelledby="why-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f6f4fb_14%,#f8f6fa_86%,hsl(var(--tint))_100%)] py-20 md:py-28">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(38%_26%_at_82%_22%,rgba(167,139,250,0.24),transparent_70%),radial-gradient(32%_24%_at_12%_55%,rgba(45,212,191,0.14),transparent_70%),radial-gradient(34%_22%_at_70%_80%,rgba(251,191,146,0.2),transparent_70%)]" />
+    <section id="why" aria-labelledby="why-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f7fbff_30%,#f4fbf9_100%)] py-20 md:py-28">
+      {/* Two soft circles in the corners, as on the reference */}
+      <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.22),rgba(45,212,191,0.06)_60%,transparent_72%)]" />
+      <div aria-hidden="true" className="absolute -bottom-48 -left-40 -z-10 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(59,108,240,0.14),rgba(59,108,240,0.04)_60%,transparent_72%)]" />
+      <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 [mask-image:radial-gradient(50%_40%_at_50%_20%,black,transparent)]" />
+
       <div className={WRAP}>
-        <WhyShowcase items={s.cards} intro={<>
-          {s.eyebrow && <Eyebrow>{s.eyebrow}</Eyebrow>}
-          <h2 id="why-title" className="mt-3 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">{s.title}</h2>
-          {s.text && <p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">{withBold(s.text)}</p>}
-        </>} />
+        {/* Wide enough for the heading on one line on computers */}
+        <div className="mx-auto max-w-5xl text-center">
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.28em] text-brand-teal md:text-sm">{WHY.eyebrow}</p>
+          <h2 id="why-title" className="mt-4 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHY.title}</h2>
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHY.text}</p>
+        </div>
+
+        <ul className="mt-12 grid gap-5 sm:grid-cols-2 md:mt-16 lg:grid-cols-3 lg:gap-6">
+          {WHY_CARDS.map((c) => (
+            <li key={c.title} className="group relative isolate flex flex-col overflow-hidden rounded-[28px] bg-white/85 p-7 shadow-[0_24px_50px_-34px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] backdrop-blur transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgba(15,35,90,0.45)] md:p-8">
+              {/* The tile fills with its colour on hover */}
+              <span aria-hidden="true" className={`relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl ring-1 ${c.tile}`}>
+                <span className={`absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${c.solid}`} />
+                <c.icon className="relative h-8 w-8 transition-colors duration-300 group-hover:text-white" strokeWidth={1.75} />
+              </span>
+              <h3 className="mt-7 font-display text-xl font-semibold tracking-tight text-foreground md:text-[1.35rem]">{c.title}</h3>
+              <p className="mt-3 text-pretty text-[15px] leading-relaxed text-muted-foreground md:text-base">{c.text}</p>
+              {/* The bar under the text grows on hover */}
+              <div aria-hidden="true" className="mt-auto pt-7"><span className={`block h-1 w-12 rounded-full bg-gradient-to-r transition-[width] duration-300 group-hover:w-24 ${c.solid}`} /></div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
@@ -287,7 +326,7 @@ export function DummyLandingPage({ content, hiring = 0 }: { content: LandingCont
     who: () => <Who key="who" s={c.who} />,
     offer: () => <Offer key="offer" s={c.offer} />,
     how: () => <How key="how" s={c.how} />,
-    why: () => <Why key="why" s={c.why} />,
+    why: () => <Why key="why" />,
     industries: () => <Industries key="industries" s={c.industries} />,
     training: () => <Training key="training" s={c.training} />,
     corporates: () => <Corporates key="corporates" s={c.corporates} />,
