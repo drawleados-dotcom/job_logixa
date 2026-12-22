@@ -4,31 +4,14 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, Network, Target } from "lucide-react";
 import { SITE_BRAND } from "@/lib/brand";
-import { SITE_IMAGES } from "@/lib/site-images";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DummyHero } from "./dummy-hero";
 import { ArrowLink, Eyebrow, Section, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
-import { displayItalic } from "./fonts";
 
 const INDUSTRY_TONES = ["from-sky-200 to-sky-50", "from-teal-200 to-teal-50", "from-amber-200 to-amber-50", "from-indigo-200 to-indigo-50", "from-violet-200 to-violet-50", "from-emerald-200 to-emerald-50"];
 
-
-/** A small laurel branch beside a section eyebrow; mirror it with -scale-x-100. */
-function Laurel({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 24" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
-      <path d="M11 23C6.5 19.5 4.6 14.2 5.6 7.5" />
-      <path d="M5.6 7.5C4 6.2 3.6 4.3 4.4 2.6 6 3.6 6.6 5.5 5.6 7.5Z" />
-      <path d="M5.2 11.3C3.3 10.6 2.2 8.9 2.3 7 4.1 7.6 5.2 9.3 5.2 11.3Z" />
-      <path d="M5.8 15.2C3.8 15 2.3 13.7 1.9 11.8 3.8 12 5.3 13.3 5.8 15.2Z" />
-      <path d="M7.6 18.9C5.6 19.1 3.9 18.1 3.1 16.4 5 16.2 6.8 17.2 7.6 18.9Z" />
-      <path d="M6.4 10.8C7.9 9.6 9.7 9.4 11.1 10.2 9.8 11.5 7.9 11.7 6.4 10.8Z" />
-      <path d="M7.2 14.8C8.8 13.9 10.6 13.9 11.9 14.9 10.4 16 8.6 16 7.2 14.8Z" />
-    </svg>
-  );
-}
 
 
 type Props<K extends MovableId> = { s: LandingSections[K] };
@@ -154,42 +137,98 @@ function Who() {
   );
 }
 
-/** What we offer: six glass cards on a soft blurred gradient. */
-function Offer({ s }: Props<"offer">) {
+/** What makes Talentsphere different on /dummy: written here rather than in Content & CMS while the design is tried out. */
+const DIFF = {
+  eyebrow: "What Makes Talentsphere Different?",
+  title: "Beyond Job Listings. Built for Career Success.",
+  text: "Intelligent tools for every stage of the career and recruitment journey.",
+  footer: "TalentSphere by Logixa • Connecting Talent. Enabling Careers.",
+};
+
+const DIFF_TEAL = "#0e7c86";
+const DIFF_NAVY = "#0f2a4a";
+
+function FaceIcon() {
   return (
-    <section id="offer" aria-labelledby="offer-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,#ffffff_0%,#f7f6fa_16%,#f6f4fa_84%,hsl(var(--tint))_100%)] py-20 md:py-28">
-      {/* Blurred photos at the edges and soft colour glows behind the glass */}
-      <div aria-hidden="true" className="pointer-events-none absolute -left-32 top-[16%] -z-20 h-[64%] w-[36%] opacity-35 [mask-image:radial-gradient(closest-side,black,transparent)]">
-        <Image src={SITE_IMAGES.campus.src} alt="" fill sizes="36vw" className="scale-110 object-cover blur-2xl brightness-125 saturate-125" />
-      </div>
-      <div aria-hidden="true" className="pointer-events-none absolute -right-32 top-[26%] -z-20 h-[60%] w-[36%] opacity-35 [mask-image:radial-gradient(closest-side,black,transparent)]">
-        <Image src={SITE_IMAGES.classroom.src} alt="" fill sizes="36vw" className="scale-110 object-cover blur-2xl brightness-125 saturate-125" />
-      </div>
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(34%_22%_at_28%_40%,rgba(196,181,253,0.38),transparent_70%),radial-gradient(32%_22%_at_74%_56%,rgba(240,171,252,0.26),transparent_70%),radial-gradient(30%_20%_at_50%_72%,rgba(165,180,252,0.3),transparent_70%)]" />
+    <svg viewBox="0 0 48 48" aria-hidden="true" className="h-12 w-12">
+      <rect x="6" y="6" width="36" height="36" rx="9" fill="none" stroke={DIFF_TEAL} strokeWidth="4" />
+      <circle cx="18" cy="20" r="3" fill={DIFF_NAVY} />
+      <circle cx="30" cy="20" r="3" fill={DIFF_NAVY} />
+      <path d="M16.5 29.5c4.5 3.6 10.5 3.6 15 0" fill="none" stroke={DIFF_TEAL} strokeWidth="3.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" className="h-12 w-12">
+      <circle cx="24" cy="24" r="18" fill="none" stroke={DIFF_TEAL} strokeWidth="4" />
+      <path d="M15 25l6.5 6.5L33 17" fill="none" stroke={DIFF_NAVY} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function BarsIcon() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" className="h-12 w-12">
+      <rect x="8" y="28" width="9" height="14" rx="2" fill={DIFF_TEAL} />
+      <rect x="20" y="18" width="9" height="24" rx="2" fill={DIFF_TEAL} />
+      <rect x="32" y="6" width="9" height="36" rx="2" fill={DIFF_TEAL} />
+    </svg>
+  );
+}
+
+/** Each column keeps one icon and one panel colour, as on the reference. */
+const DIFF_COLUMNS = [
+  { icon: FaceIcon, panel: "bg-[#e6f6fb]" },
+  { icon: CheckIcon, panel: "bg-[#e2f6f1]" },
+  { icon: BarsIcon, panel: "bg-[#eef7e6]" },
+];
+
+const DIFF_CARDS: { title: string; text: [string, string] }[] = [
+  { title: "AI Career Copilot", text: ["Personalized guidance", "for students."] },
+  { title: "Student Career Health Score", text: ["Measure career preparation", "and improvement."] },
+  { title: "College Placement Intelligence", text: ["Identify placement gaps", "and opportunities."] },
+  { title: "Recruitment Health Intelligence", text: ["Understand recruitment", "performance and bottlenecks."] },
+  { title: "Smart Talent Matching", text: ["Match candidates with", "suitable opportunities."] },
+  { title: "Connected Campus Recruitment", text: ["Coordinate recruitment between", "institutions and employers."] },
+];
+
+/** What makes us different: a centred heading over six feature cards; its id stays "offer" for the menu's link. */
+function Offer() {
+  return (
+    <section id="offer" aria-labelledby="offer-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-20 md:py-24">
+      {/* The large mint circle in the top-right corner */}
+      <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
 
       <div className={WRAP}>
-        <div className="mx-auto max-w-6xl text-center">
-          {s.eyebrow && <p className="flex items-center justify-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-foreground sm:text-sm">
-            <Laurel className="h-6 w-4 shrink-0" /><span className="pl-[0.35em]">{s.eyebrow}</span><Laurel className="h-6 w-4 shrink-0 -scale-x-100" />
-          </p>}
-          <h2 id="offer-title" className="mt-4 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">{s.title}{s.highlight && <> <em className={displayItalic.className}>{s.highlight}</em></>}</h2>
-          {s.text && <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">{s.text}</p>}
+        <div className="mx-auto max-w-5xl text-center">
+          <p className="text-sm font-bold uppercase tracking-[0.02em] text-[#0f9a9a] md:text-[17px]">{DIFF.eyebrow}</p>
+          <h2 id="offer-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{DIFF.title}</h2>
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{DIFF.text}</p>
         </div>
 
-        <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-          {s.cards.map((o, i) => (
-            <li key={i} className="group relative isolate flex flex-col overflow-hidden rounded-[22px] bg-gradient-to-br from-white/75 via-white/45 to-violet-100/40 p-2.5 text-center shadow-[0_30px_60px_-44px_rgba(76,29,149,0.5)] ring-1 ring-white/90 backdrop-blur-xl transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_36px_70px_-40px_rgba(76,29,149,0.6)]">
-              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
-                <Image src={o.image.src} alt={o.image.alt} fill sizes="(min-width: 1024px) 30vw, (min-width: 640px) 48vw, 100vw" style={{ objectPosition: o.image.focus }} className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-                <span aria-hidden="true" className="absolute right-0 top-0 h-28 w-40 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-[size:22px_22px] [mask-image:radial-gradient(100%_100%_at_100%_0%,black,transparent_75%)]" />
-              </div>
-              <div className="flex flex-1 flex-col items-center px-5 pb-8 pt-7">
-                <h3 className="max-w-[16rem] text-balance text-xl font-semibold uppercase leading-tight tracking-tight">{o.title}</h3>
-                {o.text && <p className="mt-3 max-w-[19rem] text-[15px] leading-relaxed text-foreground/75">{o.text}</p>}
-              </div>
-            </li>
-          ))}
+        <ul className="mt-14 grid gap-8 sm:grid-cols-2 md:mt-[72px] lg:grid-cols-3">
+          {DIFF_CARDS.map((c, i) => {
+            const { icon: Icon, panel } = DIFF_COLUMNS[i % DIFF_COLUMNS.length];
+            return (
+              <li key={c.title} className="group flex flex-col rounded-[24px] bg-white p-[22px] shadow-[0_18px_40px_-30px_rgba(15,42,74,0.25)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_28px_56px_-30px_rgba(15,42,74,0.35)]">
+                <div className={`flex h-24 items-center rounded-2xl px-4 ${panel}`}>
+                  <span className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-[#dcf2ef]/80"><Icon /></span>
+                </div>
+                <div className="flex flex-1 flex-col px-2.5 pt-7">
+                  <h3 className="text-[22px] font-bold leading-snug tracking-tight text-[#0f2a4a]">{c.title}</h3>
+                  <p className="mt-5 text-[19px] leading-[1.75] text-[#56677a]">
+                    <span className="block">{c.text[0]}</span><span className="block">{c.text[1]}</span>
+                  </p>
+                  <div aria-hidden="true" className="mt-auto pt-4"><span className="block h-1 w-[76px] rounded-full bg-[#14a3a3] transition-[width] duration-300 group-hover:w-28" /></div>
+                </div>
+              </li>
+            );
+          })}
         </ul>
+
+        <p className="mt-16 text-center text-[15px] text-[#6b7b8c]">{DIFF.footer}</p>
       </div>
     </section>
   );
@@ -406,7 +445,7 @@ export function DummyLandingPage({ content, hiring = 0 }: { content: LandingCont
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
     home: (first) => <DummyHero key="home" hiring={hiring} first={first} />,
     who: () => <Who key="who" />,
-    offer: () => <Offer key="offer" s={c.offer} />,
+    offer: () => <Offer key="offer" />,
     how: () => <How key="how" s={c.how} />,
     why: () => <Why key="why" />,
     industries: () => <Industries key="industries" s={c.industries} />,
