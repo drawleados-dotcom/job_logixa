@@ -20,7 +20,7 @@ export default async function HomeDemo() {
   const [content, hiring] = await Promise.all([getLanding(), hiringCompanyCount()]);
   return (
     <>
-      <EcosystemHero />
+      <EcosystemHero hiring={hiring} />
       <LandingPage content={{ ...content, hidden: [...content.hidden, "home"] }} hiring={hiring} />
     </>
   );

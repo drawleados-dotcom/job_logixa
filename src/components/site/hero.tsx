@@ -85,11 +85,11 @@ function Marquee({ items }: { items: Partner[] }) {
 /** The hiring count shows under the names only from this many companies up. */
 const MIN_HIRING_SHOWN = 10;
 
-function CompanyStrip({ hiring }: { hiring: number }) {
+export function CompanyStrip({ hiring, className = "mt-20 md:mt-24" }: { hiring: number; className?: string }) {
   const partners = PARTNERS.length > 0;
   const items = partners ? PARTNERS : TOP_IT_COMPANIES.map((name) => ({ name }));
   return (
-    <div className="mt-20 md:mt-24">
+    <div className={className}>
       {partners
         ? <h2 className="mx-auto max-w-3xl text-balance text-center text-2xl font-medium tracking-tight text-foreground/85 md:text-[2rem] md:leading-tight">Colleges and companies growing with <em className={displayItalic.className}>Talentsphere.</em></h2>
         : <h2 className="mx-auto max-w-3xl text-balance text-center text-2xl font-medium tracking-tight text-foreground/85 md:text-[2rem] md:leading-tight">Build the skills <em className={displayItalic.className}>India’s top IT companies</em> hire for.</h2>}
