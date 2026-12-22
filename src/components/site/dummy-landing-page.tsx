@@ -399,15 +399,6 @@ const OPPS = {
   href: STUDENT_SIGN_IN,
 };
 
-/** Three cards on the first row and two centred under them on computers. */
-const OPP_CARDS: { tag: string; title: string; text: string; href: string }[] = [
-  { tag: "Job Search", title: "Latest Job Opportunities", text: "Explore current roles and openings.", href: "/student/jobs" },
-  { tag: "Internships", title: "Internship Opportunities", text: "Find practical industry experience.", href: "/student/internships" },
-  { tag: "Campus Drives", title: "Campus Placement Drives", text: "Discover institution-led hiring events.", href: "/student/drives" },
-  { tag: "Early Careers", title: "Entry-Level Positions", text: "Start your professional journey.", href: "/student/jobs?experience=0" },
-  { tag: "Employers", title: "Featured Employers", text: "Explore organizations recruiting talent.", href: "/student/jobs" },
-];
-
 const EMPLOYMENT: Record<string, string> = { FULL_TIME: "Full-time", PART_TIME: "Part-time", INTERNSHIP: "Internship", CONTRACT: "Contract" };
 const WORK_MODE: Record<string, string> = { REMOTE: "Remote", HYBRID: "Hybrid", ONSITE: "On-site" };
 
@@ -439,7 +430,7 @@ function OpenJobCard({ j }: { j: OpenJobPreview }) {
   );
 }
 
-/** Opportunities: a centred heading, a job search bar, five opportunity cards, the jobs open now and a button. */
+/** Opportunities: a centred heading, a job search bar, the jobs open now and a button. */
 function Opportunities({ jobs }: { jobs: OpenJobPreview[] }) {
   return (
     <section id="opportunities" aria-labelledby="opportunities-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[50px]">
@@ -454,22 +445,9 @@ function Opportunities({ jobs }: { jobs: OpenJobPreview[] }) {
         {/* The search works like Find Jobs on the student portal: a keyword and a location, with suggestions */}
         <DummyJobSearch button={OPPS.search} />
 
-        <ul className="mx-auto mt-[52px] flex max-w-xl flex-wrap justify-center gap-6 sm:max-w-none sm:gap-x-[50px] sm:gap-y-10">
-          {OPP_CARDS.map((c) => (
-            <li key={c.title} className="flex w-full flex-col rounded-[20px] bg-white px-6 pb-7 pt-[22px] shadow-[0_18px_40px_-32px_rgba(15,42,74,0.25)] sm:w-[calc((100%-50px)/2)] lg:w-[calc((100%-100px)/3)]">
-              <span className="inline-flex h-9 w-fit min-w-[144px] items-center justify-center rounded-xl bg-[#e3f4f2] px-2 text-[15px] font-bold uppercase text-[#0e7c86]">{c.tag}</span>
-              <h3 className="mt-[30px] text-2xl font-bold tracking-tight text-[#0f2a4a]">{c.title}</h3>
-              <p className="mt-4 text-lg text-[#56677a]">{c.text}</p>
-              <Link href={c.href} className="mt-5 w-fit text-[19px] font-bold text-[#0e8a8a] hover:underline">
-                Explore <span aria-hidden="true">→</span><span className="sr-only"> {c.title}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-
         {jobs.length > 0 && (
           <div className="mt-10 sm:mt-[52px]">
-            {/* The jobs open now, spaced like the cards above, a short last row centred */}
+            {/* The jobs open now, three across on computers, a short last row centred */}
             <ul aria-label="Jobs open now" className="mx-auto flex max-w-xl flex-wrap justify-center gap-6 sm:max-w-none sm:gap-x-[50px] sm:gap-y-10">
               {jobs.map((j) => <OpenJobCard key={j.id} j={j} />)}
             </ul>
