@@ -17,7 +17,6 @@ const AUDIENCE_LOOKS = [
   { ring: "from-amber-300 to-orange-500", icon: "text-amber-300" },
   { ring: "from-emerald-300 to-teal-500", icon: "text-emerald-300" },
 ];
-const INDUSTRY_TONES = ["from-sky-200 to-sky-50", "from-teal-200 to-teal-50", "from-amber-200 to-amber-50", "from-indigo-200 to-indigo-50", "from-violet-200 to-violet-50", "from-emerald-200 to-emerald-50"];
 
 
 /** A small laurel branch beside a section eyebrow; mirror it with -scale-x-100. */
@@ -188,9 +187,6 @@ function Industries({ s }: Props<"industries">) {
         {s.cards.map(({ image, title }, i) => (
             <div key={i} className="group relative isolate flex h-48 flex-col overflow-hidden rounded-3xl border bg-card p-6 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-xl focus-visible:border-primary sm:h-64 lg:h-72">
               <h3 className="text-xl font-semibold leading-snug transition-colors group-hover:text-primary">{title}</h3>
-              {/* A soft circle in the industry's colour behind the people */}
-              <span aria-hidden="true" className={`absolute -bottom-10 -right-10 -z-20 aspect-square h-[78%] rounded-full bg-gradient-to-tr ${INDUSTRY_TONES[i % INDUSTRY_TONES.length]} transition-transform duration-500 group-hover:scale-110`} />
-              <span aria-hidden="true" className="absolute -bottom-20 -right-20 -z-20 aspect-square h-[115%] rounded-full border border-primary/[0.06]" />
               <Image src={image.src} alt="" width={image.width} height={image.height} className="absolute bottom-0 right-0 -z-10 h-[70%] w-auto max-w-[63%] sm:h-[62%] object-contain object-right-bottom transition-transform duration-300 group-hover:scale-105 [transform-origin:bottom_right]" />
             </div>
         ))}

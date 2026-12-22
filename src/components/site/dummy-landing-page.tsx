@@ -15,7 +15,6 @@ import { DUMMY_HIDDEN } from "./dummy-sections";
 import { ArrowLink, Eyebrow, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
 
-const INDUSTRY_TONES = ["from-sky-200 to-sky-50", "from-teal-200 to-teal-50", "from-amber-200 to-amber-50", "from-indigo-200 to-indigo-50", "from-violet-200 to-violet-50", "from-emerald-200 to-emerald-50"];
 
 
 
@@ -144,7 +143,7 @@ function Who() {
 
 /** What makes Talentsphere different on /dummy: written here rather than in Content & CMS while the design is tried out. */
 const DIFF = {
-  eyebrow: "What Makes Talentsphere Different?",
+  eyebrow: "What Makes Talentsphere Different",
   title: "Beyond Job Listings. Built for Career Success.",
   text: "Intelligent tools for every stage of the career and recruitment journey.",
 };
@@ -202,8 +201,6 @@ const DIFF_CARDS: { title: string; text: [string, string] }[] = [
 function Offer() {
   return (
     <section id="offer" aria-labelledby="offer-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[50px]">
-      {/* The large mint circle in the top-right corner */}
-      <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
@@ -274,8 +271,6 @@ const STEP_TABS: { label: string; steps: { title: string; text: string }[] }[] =
 function How() {
   return (
     <section id="how" aria-labelledby="how-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[50px]">
-      {/* The large mint circle in the top-right corner */}
-      <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
 
       <div className={WRAP}>
         <Tabs defaultValue="0">
@@ -353,8 +348,6 @@ function ScoreRing({ value }: { value: number }) {
 function Intelligence() {
   return (
     <section id="intelligence" aria-labelledby="intelligence-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[50px]">
-      {/* The large mint circle in the top-right corner */}
-      <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
@@ -450,8 +443,6 @@ function OpenJobCard({ j }: { j: OpenJobPreview }) {
 function Opportunities({ jobs }: { jobs: OpenJobPreview[] }) {
   return (
     <section id="opportunities" aria-labelledby="opportunities-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[50px]">
-      {/* The large mint circle in the top-right corner */}
-      <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center lg:max-w-none">
@@ -497,7 +488,7 @@ function Opportunities({ jobs }: { jobs: OpenJobPreview[] }) {
 
 /** Why Talentsphere on /dummy: written here rather than in Content & CMS while the design is tried out. */
 const WHY = {
-  eyebrow: "Why Talentsphere?",
+  eyebrow: "Why Talentsphere",
   title: "One Platform. Endless Career Possibilities.",
   text: "Everything students, colleges and employers need to move forward, together.",
 };
@@ -519,9 +510,6 @@ const WHY_CARDS: { icon: LucideIcon; title: string; text: string; tile: string; 
 function Why() {
   return (
     <section id="why" aria-labelledby="why-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f7fbff_30%,#f4fbf9_100%)] py-[50px]">
-      {/* Two soft circles in the corners, as on the reference */}
-      <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.22),rgba(45,212,191,0.06)_60%,transparent_72%)]" />
-      <div aria-hidden="true" className="absolute -bottom-48 -left-40 -z-10 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(59,108,240,0.14),rgba(59,108,240,0.04)_60%,transparent_72%)]" />
       <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 [mask-image:radial-gradient(50%_40%_at_50%_20%,black,transparent)]" />
 
       <div className={WRAP}>
@@ -566,9 +554,6 @@ function Industries({ s }: Props<"industries">) {
         {s.cards.map(({ image, title }, i) => (
             <div key={i} className="group relative isolate flex h-48 flex-col overflow-hidden rounded-3xl border bg-card p-6 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-xl focus-visible:border-primary sm:h-64 lg:h-72">
               <h3 className="text-xl font-semibold leading-snug transition-colors group-hover:text-primary">{title}</h3>
-              {/* A soft circle in the industry's colour behind the people */}
-              <span aria-hidden="true" className={`absolute -bottom-10 -right-10 -z-20 aspect-square h-[78%] rounded-full bg-gradient-to-tr ${INDUSTRY_TONES[i % INDUSTRY_TONES.length]} transition-transform duration-500 group-hover:scale-110`} />
-              <span aria-hidden="true" className="absolute -bottom-20 -right-20 -z-20 aspect-square h-[115%] rounded-full border border-primary/[0.06]" />
               <Image src={image.src} alt="" width={image.width} height={image.height} className="absolute bottom-0 right-0 -z-10 h-[70%] w-auto max-w-[63%] sm:h-[62%] object-contain object-right-bottom transition-transform duration-300 group-hover:scale-105 [transform-origin:bottom_right]" />
             </div>
         ))}
