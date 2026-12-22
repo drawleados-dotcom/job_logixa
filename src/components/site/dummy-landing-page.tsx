@@ -106,10 +106,7 @@ const WHO_CARDS: { title: string; tagline: [string, string]; points: string[]; b
 /** Who we serve: a centred heading over the three audience cards; its id is the website menu's "Ecosystem" link. */
 function Who() {
   return (
-    <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f6faff_40%,#f2fbf8_100%)] py-20 md:py-28">
-      {/* A soft mint circle at the top right, as on the reference, and a faint blue glow at the left */}
-      <div aria-hidden="true" className="absolute -right-44 -top-44 -z-10 h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.24),rgba(45,212,191,0.07)_60%,transparent_72%)]" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(36%_28%_at_6%_72%,rgba(59,108,240,0.08),transparent_70%)]" />
+    <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-20 overflow-clip bg-white py-20 md:py-28">
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
@@ -123,8 +120,9 @@ function Who() {
             <article key={c.title} className="group flex flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_24px_50px_-34px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgba(15,35,90,0.45)]">
               <div className={`relative isolate flex h-52 items-center justify-center overflow-hidden md:h-56 ${c.panel}`}>
                 <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 opacity-70 [mask-image:radial-gradient(60%_70%_at_50%_50%,black,transparent)]" />
-                <div aria-hidden="true" className={`absolute -z-10 h-40 w-40 rounded-full blur-2xl ${c.glow}`} />
-                <div className="h-32 transition-transform duration-500 ease-out group-hover:scale-105 md:h-36"><c.art /></div>
+                <div aria-hidden="true" className={`absolute -z-10 h-28 w-28 rounded-full blur-2xl ${c.glow}`} />
+                {/* Drawings at 70% of their former size (128px / 144px) */}
+                <div className="h-[90px] transition-transform duration-500 ease-out group-hover:scale-105 md:h-[100px]"><c.art /></div>
               </div>
 
               <div className="flex flex-1 flex-col px-6 pb-7 pt-7 md:px-8 md:pb-8">
