@@ -21,7 +21,7 @@ const HERO_TEXT = {
  */
 const NODES: { photo: { src: string }; focus: string; x: number; y: number; size: number; bend: [number, number]; icon: LucideIcon; badge: string; badgeSpot: string; delay: string }[] = [
   { photo: SITE_IMAGES.hero, focus: "50% 30%", x: 23, y: 22, size: 37, bend: [40, 28], icon: GraduationCap, badge: "bg-[#13204a] text-teal-300", badgeSpot: "left-[4%] top-[4%]", delay: "0s" },
-  { photo: SITE_IMAGES.corporateTeam, focus: "55% 40%", x: 82, y: 50, size: 32, bend: [66, 40], icon: BriefcaseBusiness, badge: "bg-fuchsia-600 text-white", badgeSpot: "right-[2%] top-[2%]", delay: "0.8s" },
+  { photo: SITE_IMAGES.corporateTeam, focus: "55% 40%", x: 82, y: 50, size: 32, bend: [66, 40], icon: BriefcaseBusiness, badge: "bg-emerald-400 text-emerald-950", badgeSpot: "right-[2%] top-[2%]", delay: "0.8s" },
   { photo: SITE_IMAGES.lecture, focus: "50% 50%", x: 28, y: 80, size: 32, bend: [34, 62], icon: Landmark, badge: "bg-teal-700 text-white", badgeSpot: "bottom-[2%] left-[2%]", delay: "1.6s" },
 ];
 
@@ -115,19 +115,19 @@ const PORTALS: { type: "STUDENT" | "COLLEGE" | "COMPANY"; title: string; portal:
     type: "STUDENT", title: "For Students", portal: "student portal", icon: GraduationCap,
     text: "Find jobs, internships and career guidance.",
     tile: "bg-[#13204a] text-teal-300", glow: "bg-[radial-gradient(70%_60%_at_100%_0%,rgba(59,108,240,0.16),transparent_70%)]",
-    register: "bg-[#13204a] hover:bg-[#1c2d63] focus-visible:ring-[#13204a]",
+    register: "bg-[#13204a] text-white hover:bg-[#1c2d63] focus-visible:ring-[#13204a]",
   },
   {
     type: "COLLEGE", title: "For Colleges", portal: "college portal", icon: Landmark,
     text: "Manage campus placements and connect with employers.",
     tile: "bg-teal-700 text-white", glow: "bg-[radial-gradient(70%_60%_at_100%_0%,rgba(45,212,191,0.2),transparent_70%)]",
-    register: "bg-teal-700 hover:bg-teal-800 focus-visible:ring-teal-700",
+    register: "bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-teal-700",
   },
   {
     type: "COMPANY", title: "For Employers", portal: "employer portal", icon: BriefcaseBusiness,
     text: "Find emerging talent and manage recruitment.",
-    tile: "bg-fuchsia-600 text-white", glow: "bg-[radial-gradient(70%_60%_at_100%_0%,rgba(236,72,153,0.14),transparent_70%)]",
-    register: "bg-fuchsia-600 hover:bg-fuchsia-700 focus-visible:ring-fuchsia-600",
+    tile: "bg-emerald-400 text-emerald-950", glow: "bg-[radial-gradient(70%_60%_at_100%_0%,rgba(52,211,153,0.2),transparent_70%)]",
+    register: "bg-emerald-400 text-emerald-950 hover:bg-emerald-300 focus-visible:ring-emerald-500",
   },
 ];
 
@@ -150,7 +150,7 @@ function Portals() {
               <Link href={`/login?as=${p.type}`} className="inline-flex h-12 items-center justify-center rounded-full bg-white text-[15px] font-semibold text-foreground ring-1 ring-foreground/15 transition hover:ring-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground">
                 Log in<span className="sr-only"> to the {p.portal}</span>
               </Link>
-              <Link href={`/register?type=${p.type}`} className={`inline-flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-white shadow-[0_12px_24px_-14px_rgba(15,35,90,0.7)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${p.register}`}>
+              <Link href={`/register?type=${p.type}`} className={`inline-flex h-12 items-center justify-center rounded-full text-[15px] font-semibold shadow-[0_12px_24px_-14px_rgba(15,35,90,0.7)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${p.register}`}>
                 Register<span className="sr-only"> for the {p.portal}</span>
               </Link>
             </div>
