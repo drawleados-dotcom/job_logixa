@@ -1,0 +1,165 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
+import { ArrowDown, BriefcaseBusiness, GraduationCap, Landmark } from "lucide-react";
+import { SITE_IMAGES } from "@/lib/site-images";
+import { LogoMark } from "@/components/brand/logo";
+import { WRAP } from "./marketing";
+
+/**
+ * The /home-demo version of the top of the home page: a split hero (headline on the left, the three audiences
+ * linked to Talentsphere on the right), then one portal card per audience with its own sign-in and sign-up.
+ *
+ * Reading order, strongest first: the headline, the supporting line, the calls to action; in the cards, who
+ * it is for ("I am a Student"), what they get, then Register (filled) beside Log in (outlined).
+ */
+
+type Photo = { src: string; alt: string };
+
+/**
+ * The illustration is drawn on a 500 × 400 grid: the SVG lines use its units, the photos and the hub sit at the
+ * same spots in percent (x / 5, y / 4), so everything stays aligned at every size.
+ */
+const NODES: { photo: Photo; label: string; icon: LucideIcon; tone: string; box: string; focus: string; delay: string }[] = [
+  { photo: SITE_IMAGES.teamLaptop, label: "Students", icon: GraduationCap, tone: "text-sky-600", box: "left-[10%] top-0 w-[38%]", focus: "50% 40%", delay: "0s" },
+  { photo: SITE_IMAGES.interview, label: "Employers", icon: BriefcaseBusiness, tone: "text-emerald-600", box: "left-[70%] top-[37.5%] w-[30%]", focus: "50% 35%", delay: "0.5s" },
+  { photo: SITE_IMAGES.campus, label: "Colleges", icon: Landmark, tone: "text-teal-600", box: "left-[8%] bottom-0 w-[38%]", focus: "50% 60%", delay: "1s" },
+];
+/** Each audience to the hub at (276, 205), and the two outer arcs between the audiences. */
+const SPOKES = ["M225 142 Q236 196 276 205", "M350 206 Q330 214 276 205", "M215 258 Q228 212 276 205"];
+const ARCS = ["M240 40 Q425 30 425 150", "M230 385 Q425 395 425 262"];
+const JOINTS: [number, number][] = [[225, 142], [350, 206], [215, 258]];
+
+function Ecosystem() {
+  return (
+    <div aria-hidden="true" className="relative mx-auto aspect-[5/4] w-full max-w-[560px]">
+      <svg viewBox="0 0 500 400" className="absolute inset-0 h-full w-full overflow-visible" fill="none">
+        <defs>
+          <linearGradient id="eco-line" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="hsl(var(--brand-teal))" stopOpacity="0.25" />
+            <stop offset="1" stopColor="#2dd4bf" />
+          </linearGradient>
+        </defs>
+        {ARCS.map((d) => <path key={d} d={d} stroke="hsl(var(--brand-teal))" strokeOpacity="0.28" strokeWidth="1.5" />)}
+        {SPOKES.map((d) => (
+          <g key={d}>
+            <path d={d} stroke="url(#eco-line)" strokeWidth="6" strokeOpacity="0.25" strokeLinecap="round" />
+            <path d={d} stroke="url(#eco-line)" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 8" className="animate-flow" />
+          </g>
+        ))}
+      </svg>
+
+      {NODES.map((n) => (
+        <div key={n.label} className={`absolute ${n.box} animate-float`} style={{ animationDelay: n.delay }}>
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-white shadow-[0_28px_44px_-24px_rgba(15,35,90,0.5)] ring-4 ring-white">
+            <Image src={n.photo.src} alt="" fill sizes="(min-width: 1024px) 220px, 40vw" style={{ objectPosition: n.focus }} className="object-cover" />
+          </div>
+          <span className="absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-sm font-semibold leading-none text-brand-navy shadow-[0_10px_22px_-12px_rgba(15,35,90,0.5)] ring-1 ring-brand-teal/20">
+            <n.icon className={`h-4 w-4 ${n.tone}`} />{n.label}
+          </span>
+        </div>
+      ))}
+
+      {/* The hub: Talentsphere, where the three meet */}
+      <div className="absolute left-[46.4%] top-[40.25%] aspect-square w-[17.6%]">
+        <div className="absolute -inset-[35%] rounded-full bg-[radial-gradient(closest-side,rgba(45,212,191,0.35),transparent)]" />
+        <div className="relative flex h-full w-full items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#e6fbf6_55%,#b9efe3_100%)] shadow-[0_18px_40px_-14px_rgba(2,149,131,0.6),inset_0_-6px_14px_rgba(2,149,131,0.18)] ring-[3px] ring-white">
+          <LogoMark className="h-auto w-[58%]" />
+        </div>
+      </div>
+
+      {/* The joints on top of the photos' edges */}
+      <svg viewBox="0 0 500 400" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+        {JOINTS.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="5" fill="#fff" stroke="hsl(var(--brand-teal))" strokeWidth="3" />)}
+      </svg>
+    </div>
+  );
+}
+
+const PORTALS: { type: "STUDENT" | "COLLEGE" | "COMPANY"; who: string; kicker: string; text: string; icon: LucideIcon; shell: string; tile: string; kickerTone: string }[] = [
+  {
+    type: "STUDENT", who: "I am a Student", kicker: "Student portal", icon: GraduationCap,
+    text: "Find jobs, internships, training and career guidance, and track every application in one place.",
+    shell: "bg-[linear-gradient(160deg,#e8f4ff_0%,#f3f9ff_60%,#ffffff_100%)] ring-sky-200/70", tile: "bg-sky-100 text-sky-700", kickerTone: "text-sky-700",
+  },
+  {
+    type: "COLLEGE", who: "I am a College", kicker: "College portal", icon: Landmark,
+    text: "Manage campus placements, track student readiness and connect your students with employers.",
+    shell: "bg-[linear-gradient(160deg,#e3f8f3_0%,#f1fbf8_60%,#ffffff_100%)] ring-teal-200/70", tile: "bg-teal-100 text-teal-700", kickerTone: "text-teal-700",
+  },
+  {
+    type: "COMPANY", who: "I am an Employer", kicker: "Employer portal", icon: BriefcaseBusiness,
+    text: "Post jobs, discover emerging talent and manage your recruitment from shortlist to hire.",
+    shell: "bg-[linear-gradient(160deg,#eaf8e8_0%,#f4fbf2_60%,#ffffff_100%)] ring-emerald-200/70", tile: "bg-emerald-100 text-emerald-700", kickerTone: "text-emerald-700",
+  },
+];
+
+function Portals() {
+  return (
+    <section id="portals" aria-labelledby="portals-title" className="scroll-mt-24 bg-card py-16 md:py-20">
+      <div className={WRAP}>
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 id="portals-title" className="text-balance font-display text-3xl font-bold tracking-tight text-brand-navy md:text-[2.75rem] md:leading-tight">Three Portals. One Ecosystem.</h2>
+          <p className="mt-3 text-muted-foreground md:text-lg">Choose who you are to sign in or create your account.</p>
+        </div>
+
+        <div className="mt-10 grid gap-5 md:grid-cols-3 lg:gap-6">
+          {PORTALS.map((p, i) => (
+            <article key={p.type} className={`flex animate-rise flex-col rounded-[24px] p-6 ring-1 transition-shadow duration-300 hover:shadow-[0_24px_48px_-28px_rgba(15,35,90,0.35)] md:p-7 ${p.shell}`} style={{ animationDelay: `${i * 80}ms` }}>
+              <div className="flex items-center gap-3">
+                <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${p.tile}`}><p.icon className="h-6 w-6" /></span>
+                <p className={`text-xs font-bold uppercase tracking-[0.16em] ${p.kickerTone}`}>{p.kicker}</p>
+              </div>
+              <h3 className="mt-6 font-display text-2xl font-bold tracking-tight text-brand-navy md:text-[1.75rem]">{p.who}</h3>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-muted-foreground">{p.text}</p>
+              {/* At the bottom of every card, so the buttons line up across the row */}
+              <div className="mt-auto grid grid-cols-2 gap-3 pt-7">
+                <Link href={`/login?as=${p.type}`} className="inline-flex h-12 items-center justify-center rounded-xl border-[1.5px] border-brand-navy/25 bg-white text-[15px] font-semibold text-brand-navy transition-colors hover:border-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
+                  Log in<span className="sr-only"> to the {p.kicker.toLowerCase()}</span>
+                </Link>
+                <Link href={`/register?type=${p.type}`} className="inline-flex h-12 items-center justify-center rounded-xl bg-brand-navy text-[15px] font-semibold text-white transition-colors hover:bg-brand-navy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
+                  Register<span className="sr-only"> for the {p.kicker.toLowerCase()}</span>
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function EcosystemHero() {
+  return (
+    <>
+      <div id="home" className="relative isolate scroll-mt-32 overflow-hidden bg-[linear-gradient(180deg,#eaf1ff_0%,#f1f7ff_45%,#eefaf7_100%)]">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(45%_40%_at_8%_15%,rgba(59,108,240,0.14),transparent_70%),radial-gradient(45%_45%_at_80%_45%,rgba(2,150,130,0.16),transparent_70%)]" />
+        <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 [mask-image:radial-gradient(55%_70%_at_75%_45%,black,transparent)]" />
+
+        <section className={`${WRAP} grid items-center gap-12 pb-16 pt-12 md:pb-20 md:pt-16 lg:grid-cols-[1fr_1.05fr] lg:gap-8 lg:pb-24`}>
+          <div className="max-w-xl animate-rise">
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-brand-teal">Connecting Talent. Enabling Careers.</p>
+            <h1 className="mt-5 text-balance font-display text-[2.6rem] font-extrabold leading-[1.05] tracking-tight text-brand-navy sm:text-6xl lg:text-[4rem]">
+              Where Talent Meets <span className="text-brand-teal">Opportunity</span>
+            </h1>
+            <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-foreground/70 md:text-xl md:leading-relaxed">
+              One connected platform empowering students to build careers, colleges to drive placements, and employers to discover the right talent.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <a href="#portals" className="group inline-flex h-12 items-center gap-2.5 rounded-xl bg-brand-navy px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-navy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
+                Choose your portal <ArrowDown aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-y-0.5" />
+              </a>
+              <a href="#how" className="inline-flex h-12 items-center text-[15px] font-semibold text-brand-navy underline-offset-4 hover:underline">See how it works</a>
+            </div>
+          </div>
+
+          {/* Decorative: the same three audiences are named in the text and the cards below */}
+          <div className="hidden animate-rise [animation-delay:120ms] sm:block">
+            <Ecosystem />
+          </div>
+        </section>
+      </div>
+      <Portals />
+    </>
+  );
+}

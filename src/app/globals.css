@@ -92,8 +92,11 @@
 .animate-rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .animate-ring { animation: ring 1.2s cubic-bezier(0.3, 0.7, 0.2, 1) 0.15s backwards; transition: stroke-dashoffset 0.8s ease-out; }
 .animate-grow { animation: grow 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
+/* Dashes moving along a line, toward its end (the hub of the ecosystem illustration). */
+@keyframes flow { to { stroke-dashoffset: -24; } }
+.animate-flow { animation: flow 1.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee, .animate-rise, .animate-ring, .animate-float, .animate-grow { animation: none; transition: none; }
+  .animate-marquee, .animate-rise, .animate-ring, .animate-float, .animate-grow, .animate-flow { animation: none; transition: none; }
   .animate-page-progress { animation: none; width: 100%; }
   html { scroll-behavior: auto; }
 }
