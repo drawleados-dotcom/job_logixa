@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { BriefcaseBusiness, GraduationCap, Landmark } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Check, GraduationCap, Landmark } from "lucide-react";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { LogoMark } from "@/components/brand/logo";
 import { WRAP } from "./marketing";
@@ -9,7 +9,8 @@ import { CompanyStrip } from "./hero";
 
 /**
  * The /home-demo version of the top of the home page: a split hero (headline on the left, the three audiences
- * linked to Talentsphere on the right), then one portal card per audience with its own sign-in and sign-up.
+ * linked to Talentsphere on the right), then one portal card per audience with its own sign-in and sign-up,
+ * the companies marquee, and "Who we empower" (what each audience gets).
  *
  * Reading order, strongest first: the headline, the supporting line, the calls to action; in the cards, who
  * it is for ("I am a Student"), what they get, then Register (filled) beside Log in (outlined).
@@ -137,6 +138,82 @@ function Portals({ hiring }: { hiring: number }) {
   );
 }
 
+/** Who we empower: one card per audience, what each gets, and a link to its page. */
+const EMPOWER: { title: string; tagline: [string, string]; points: string[]; button: string; href: string; icon: LucideIcon; panel: string; glow: string; tone: string }[] = [
+  {
+    title: "For Students", tagline: ["Build Skills. Discover Opportunities.", "Launch Your Career."], icon: GraduationCap,
+    points: ["Jobs and internships", "AI Career Copilot", "Career Readiness Score", "Resume building and optimization", "Skill gap analysis", "Application and interview tracking"],
+    button: "Explore Student Portal", href: "/for-students",
+    panel: "bg-[linear-gradient(160deg,#e3f1ff_0%,#eef7ff_100%)]", glow: "bg-sky-300/40", tone: "text-sky-700",
+  },
+  {
+    title: "For Colleges", tagline: ["Empower Students.", "Accelerate Placements."], icon: Landmark,
+    points: ["Student placement management", "Employer and campus-drive connections", "College Placement Health Score", "AI Placement Copilot", "Placement analytics", "Student career readiness monitoring"],
+    button: "Explore College Solutions", href: "/for-colleges",
+    panel: "bg-[linear-gradient(160deg,#ddf6f0_0%,#ecfaf6_100%)]", glow: "bg-teal-300/40", tone: "text-teal-700",
+  },
+  {
+    title: "For Employers", tagline: ["Discover Talent. Simplify Hiring.", "Build Stronger Teams."], icon: BriefcaseBusiness,
+    points: ["Job and internship posting", "AI-assisted candidate matching", "Campus recruitment", "Recruitment Health Score", "Hiring Bottleneck Detector", "Recruitment pipeline analytics"],
+    button: "Explore Employer Solutions", href: "/for-employers",
+    panel: "bg-[linear-gradient(160deg,#e6f7e4_0%,#f1fbef_100%)]", glow: "bg-emerald-300/40", tone: "text-emerald-700",
+  },
+];
+
+/** Under the companies marquee; its id is the website menu's "Ecosystem" link. */
+function Empower() {
+  return (
+    <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-24 overflow-hidden bg-[linear-gradient(180deg,#ffffff_0%,#f3f8ff_35%,#eefaf7_100%)] py-16 md:py-24">
+      <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-teal-100/70 blur-[2px]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(40%_30%_at_8%_70%,rgba(59,108,240,0.08),transparent_70%)]" />
+      <div className={WRAP}>
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-brand-teal">Who We Empower</p>
+          <h2 id="who-title" className="mt-4 text-balance font-display text-3xl font-bold tracking-tight text-brand-navy md:text-[2.75rem] md:leading-tight">Empowering Talent. Enabling Success.</h2>
+          <p className="mt-3 text-muted-foreground md:text-lg">From career aspirations to campus placements and smarter hiring.</p>
+        </div>
+
+        <div className="mx-auto mt-12 grid max-w-xl gap-6 lg:max-w-none lg:grid-cols-3">
+          {EMPOWER.map((a) => (
+            <article key={a.title} className="group flex flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_24px_48px_-32px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] transition-shadow duration-300 hover:shadow-[0_28px_56px_-28px_rgba(15,35,90,0.4)]">
+              {/* Decorative: the heading below says who the card is for */}
+              <div aria-hidden="true" className={`relative isolate flex h-48 items-center justify-center overflow-hidden md:h-56 ${a.panel}`}>
+                <div className="dot-grid absolute inset-0 -z-10 opacity-60 [mask-image:radial-gradient(60%_70%_at_50%_50%,black,transparent)]" />
+                <div className={`absolute h-40 w-40 rounded-full blur-2xl ${a.glow}`} />
+                <div className="relative flex h-28 w-28 items-center justify-center rounded-full bg-white shadow-[0_18px_36px_-16px_rgba(15,35,90,0.45)] ring-8 ring-white/60 transition-transform duration-500 ease-out group-hover:scale-105 md:h-32 md:w-32">
+                  <a.icon className={`h-14 w-14 md:h-16 md:w-16 ${a.tone}`} strokeWidth={1.6} />
+                </div>
+              </div>
+
+              <div className="flex flex-1 flex-col px-6 pb-7 pt-7 md:px-8">
+                <h3 className="text-center font-display text-2xl font-bold tracking-tight text-brand-navy md:text-[1.75rem]">{a.title}</h3>
+                <p className="mt-3 text-center text-[15px] font-semibold leading-snug text-brand-teal">
+                  <span className="block">{a.tagline[0]}</span><span className="block">{a.tagline[1]}</span>
+                </p>
+                <hr className="my-6 border-border" />
+                <ul className="space-y-3.5">
+                  {a.points.map((pt) => (
+                    <li key={pt} className="flex items-start gap-3 text-[15px] leading-snug text-foreground/80">
+                      <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-teal/10 text-brand-teal"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+                      {pt}
+                    </li>
+                  ))}
+                </ul>
+                {/* At the bottom of every card, so the buttons line up across the row */}
+                <div className="mt-auto pt-8">
+                  <Link href={a.href} className="group/btn inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-navy text-[15px] font-semibold text-white transition-colors hover:bg-brand-navy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2">
+                    {a.button}<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover/btn:translate-x-0.5" />
+                  </Link>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function EcosystemHero({ hiring = 0 }: { hiring?: number }) {
   return (
     <>
@@ -165,6 +242,7 @@ export function EcosystemHero({ hiring = 0 }: { hiring?: number }) {
         </section>
       </div>
       <Portals hiring={hiring} />
+      <Empower />
     </>
   );
 }

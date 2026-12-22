@@ -21,7 +21,8 @@ export default async function HomeDemo() {
   return (
     <>
       <EcosystemHero hiring={hiring} />
-      <LandingPage content={{ ...content, hidden: [...content.hidden, "home"] }} hiring={hiring} />
+      {/* The hero and "Who we serve" are drawn above in this page's own design */}
+      <LandingPage content={{ ...content, hidden: [...content.hidden, "home", "who"] }} hiring={hiring} />
     </>
   );
 }
