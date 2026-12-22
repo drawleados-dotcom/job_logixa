@@ -6,7 +6,7 @@ import { SITE_IMAGES } from "@/lib/site-images";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CardCarousel } from "./card-carousel";
-import { Hero } from "./hero";
+import { DummyHero } from "./dummy-hero";
 import { ArrowLink, Eyebrow, Section, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
 import { WhyShowcase } from "./why-showcase";
@@ -283,7 +283,7 @@ function Corporates({ s }: Props<"corporates">) {
 export function DummyLandingPage({ content, hiring = 0 }: { content: LandingContent; hiring?: number }) {
   const c = content.sections;
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
-    home: (first) => <Hero key="home" s={c.home} hiring={hiring} first={first} />,
+    home: (first) => <DummyHero key="home" s={c.home} hiring={hiring} first={first} />,
     who: () => <Who key="who" s={c.who} />,
     offer: () => <Offer key="offer" s={c.offer} />,
     how: () => <How key="how" s={c.how} />,
