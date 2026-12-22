@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PARTNERS, TOP_IT_COMPANIES, type Partner } from "@/lib/partners";
-import { displayItalic, heroSans } from "./fonts";
+import { displayItalic } from "./fonts";
 import { WRAP } from "./marketing";
 
 /** The hero's words on /dummy, written here rather than in Content & CMS while the design is tried out. */
@@ -136,18 +136,25 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
       {/* The band: pale on the left, sky blue on the right, with a soft light across it, as in the illustration */}
       <div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#f1f7fc_0%,#e2f1fc_38%,#c6e7fb_72%,#a6daf8_100%)]">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_18%_95%,rgba(255,255,255,0.6),transparent_70%),linear-gradient(160deg,transparent_55%,rgba(255,255,255,0.22)_70%,transparent_85%)]" />
-        <section className={`${WRAP} grid items-center gap-6 pt-10 lg:grid-cols-[39fr_61fr] lg:gap-0 lg:py-4`}>
+        <section className={`${WRAP} grid items-center gap-8 pb-6 pt-14 sm:pt-16 lg:grid-cols-[39fr_61fr] lg:gap-0 lg:py-16 xl:py-20`}>
           <div className="animate-rise lg:pr-4">
-            <p className={`${heroSans.className} text-lg font-bold tracking-[-0.01em] text-[#1a7f78] sm:text-xl lg:text-[length:min(1.6vw,1.3rem)]`}>{HERO_TEXT.eyebrow}</p>
-            <h1 className={`${heroSans.className} mt-5 text-[2.35rem] font-extrabold leading-[1.12] tracking-[-0.02em] text-[#0b1a3e] sm:text-5xl lg:mt-7 lg:text-[length:min(3.85vw,3.15rem)]`}>
+            <p className="inline-flex items-center gap-2.5 rounded-full bg-white/70 py-1.5 pl-3 pr-4 text-sm font-semibold text-brand-teal shadow-[0_10px_24px_-16px_rgba(15,35,90,0.45)] ring-1 ring-brand-teal/15 backdrop-blur lg:text-[15px]">
+              <span aria-hidden="true" className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-brand-teal/60 motion-safe:animate-ping" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-teal shadow-[0_0_8px_rgba(2,150,130,0.7)]" />
+              </span>
+              {HERO_TEXT.eyebrow}
+            </p>
+            {/* "Where Talent Meets" is about 8.7 times the font size wide: as large as the column allows on one line */}
+            <h1 className="mt-6 font-display text-[2.5rem] font-semibold leading-[1.06] tracking-[-0.025em] text-foreground sm:text-[3.25rem] lg:mt-7 lg:text-[length:min(4.1vw,3.4rem)]">
               <span className="block sm:whitespace-nowrap">Where Talent Meets</span>
               <span className="block">Opportunity</span>
             </h1>
-            <p className={`${heroSans.className} mt-6 max-w-[30rem] text-base font-medium leading-[1.65] text-[#262b40] sm:text-lg lg:mt-8 lg:text-[length:min(1.45vw,1.15rem)]`}>{HERO_TEXT.text}</p>
+            <p className="mt-5 max-w-[31rem] text-pretty text-lg leading-relaxed text-muted-foreground lg:mt-7 lg:text-[length:min(1.5vw,1.2rem)] lg:leading-[1.7]">{HERO_TEXT.text}</p>
           </div>
 
           {/* Decorative: the same three audiences are named in the words beside it and the cards below */}
-          <div className="animate-rise [animation-delay:120ms] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,#000_7%,#000_95%,transparent),linear-gradient(to_bottom,transparent,#000_3%,#000_96%,transparent)]">
+          <div className="animate-rise [animation-delay:120ms] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,#000_9%,#000_92%,transparent),linear-gradient(to_bottom,transparent,#000_7%,#000_93%,transparent)]">
             <Image src={HERO_ART.src} alt="" width={HERO_ART.width} height={HERO_ART.height} priority sizes="(min-width: 1320px) 790px, (min-width: 1024px) 61vw, 100vw" className="h-auto w-full" />
           </div>
         </section>
