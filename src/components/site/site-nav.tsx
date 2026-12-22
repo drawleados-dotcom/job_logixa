@@ -3,6 +3,8 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import type { MovableId } from "@/lib/landing/schema";
+import { DUMMY_HIDDEN } from "./dummy-sections";
 
 /** The sections of the landing page in the menu, in page order: [id, name] (landingMenu in lib/landing/schema.ts). */
 export type MenuSection = [id: string, name: string];
@@ -33,11 +35,13 @@ export function SiteNav({ sections, label, className, linkClassName, onNavigate 
   const path = usePathname();
   const current = useCurrentSection(path);
   const onPage = path === "/" || path === "/site-preview" || path === "/dummy";
-  const active = sections.some(([id]) => id === current) ? current : PART_OF[current] ?? "";
+  // /dummy leaves some sections out, so their links would lead nowhere there
+  const listed = path === "/dummy" ? sections.filter(([id]) => !DUMMY_HIDDEN.includes(id as MovableId)) : sections;
+  const active = listed.some(([id]) => id === current) ? current : PART_OF[current] ?? "";
   const look = (on: boolean) => cn("whitespace-nowrap rounded-full transition-colors hover:bg-muted hover:text-foreground", linkClassName, on ? "font-semibold text-primary" : "text-foreground/75");
   return (
     <nav aria-label={label} className={className}>
-      {sections.map(([id, name]) => (
+      {listed.map(([id, name]) => (
         // On the landing page only the hash changes, so a job search in the address is kept.
         <Link key={id} href={onPage ? `#${id}` : `/#${id}`} onClick={onNavigate} aria-current={active === id ? "location" : undefined}
           className={look(active === id)}>{name}</Link>
