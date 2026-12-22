@@ -157,19 +157,14 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_18%_95%,rgba(255,255,255,0.6),transparent_70%),linear-gradient(160deg,transparent_55%,rgba(255,255,255,0.22)_70%,transparent_85%)]" />
         <section className={`${WRAP} grid items-center gap-8 pb-6 pt-14 sm:pt-16 lg:grid-cols-[39fr_61fr] lg:gap-0 lg:py-16 xl:py-20`}>
           <div className="animate-rise lg:pr-4">
-            <p className="inline-flex items-center gap-2.5 rounded-full bg-white/70 py-1.5 pl-3 pr-4 text-sm font-semibold text-brand-teal shadow-[0_10px_24px_-16px_rgba(15,35,90,0.45)] ring-1 ring-brand-teal/15 backdrop-blur lg:text-[15px]">
-              <span aria-hidden="true" className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-brand-teal/60 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-teal shadow-[0_0_8px_rgba(2,150,130,0.7)]" />
-              </span>
-              {HERO_TEXT.eyebrow}
-            </p>
+            {/* Colours taken from the reference illustration: teal eyebrow, deep navy heading, dark slate description */}
+            <p className="text-lg font-bold tracking-[-0.01em] text-[#1a7f7a] sm:text-xl lg:text-[length:min(1.75vw,1.45rem)]">{HERO_TEXT.eyebrow}</p>
             {/* "Where Talent Meets" is about 8.7 times the font size wide: as large as the column allows on one line */}
-            <h1 className="mt-6 font-display text-[2.5rem] font-semibold leading-[1.06] tracking-[-0.025em] text-foreground sm:text-[3.25rem] lg:mt-7 lg:text-[length:min(4.1vw,3.4rem)]">
+            <h1 className="mt-6 font-display text-[2.5rem] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0f1a3a] sm:text-[3.25rem] lg:mt-7 lg:text-[length:min(4.1vw,3.4rem)]">
               <span className="block sm:whitespace-nowrap">Where Talent Meets</span>
               <span className="block">Opportunity</span>
             </h1>
-            <p className="mt-5 max-w-[31rem] text-pretty text-lg leading-relaxed text-muted-foreground lg:mt-7 lg:text-[length:min(1.5vw,1.2rem)] lg:leading-[1.7]">{HERO_TEXT.text}</p>
+            <p className="mt-5 max-w-[31rem] text-pretty text-lg leading-relaxed text-[#2a2d40] lg:mt-7 lg:text-[length:min(1.5vw,1.2rem)] lg:leading-[1.7]">{HERO_TEXT.text}</p>
           </div>
 
           {/* Decorative: the same three audiences are named in the words beside it and the cards below */}
