@@ -32,7 +32,7 @@ const PAGES: [href: string, name: string][] = [["/contact", "Contact Us"]];
 export function SiteNav({ sections, label, className, linkClassName, onNavigate }: { sections: MenuSection[]; label: string; className: string; linkClassName: string; onNavigate?: () => void }) {
   const path = usePathname();
   const current = useCurrentSection(path);
-  const onPage = path === "/" || path === "/site-preview";
+  const onPage = path === "/" || path === "/site-preview" || path === "/dummy";
   const active = sections.some(([id]) => id === current) ? current : PART_OF[current] ?? "";
   const look = (on: boolean) => cn("whitespace-nowrap rounded-full transition-colors hover:bg-muted hover:text-foreground", linkClassName, on ? "font-semibold text-primary" : "text-foreground/75");
   return (
