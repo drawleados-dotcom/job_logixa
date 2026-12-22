@@ -1,23 +1,17 @@
 /** A copy of landing-page.tsx for /dummy: change it freely, the home page does not use it. */
 import Image from "next/image";
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, Network, Target } from "lucide-react";
+import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, Network, Target } from "lucide-react";
 import { SITE_BRAND } from "@/lib/brand";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CardCarousel } from "./card-carousel";
 import { DummyHero } from "./dummy-hero";
 import { ArrowLink, Eyebrow, Section, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
 import { displayItalic } from "./fonts";
 
-/** Colours by position, repeated when there are more cards. */
-const AUDIENCE_LOOKS = [
-  { ring: "from-violet-400 to-fuchsia-500", icon: "text-violet-300" },
-  { ring: "from-amber-300 to-orange-500", icon: "text-amber-300" },
-  { ring: "from-emerald-300 to-teal-500", icon: "text-emerald-300" },
-];
 const INDUSTRY_TONES = ["from-sky-200 to-sky-50", "from-teal-200 to-teal-50", "from-amber-200 to-amber-50", "from-indigo-200 to-indigo-50", "from-violet-200 to-violet-50", "from-emerald-200 to-emerald-50"];
 
 
@@ -39,34 +33,124 @@ function Laurel({ className = "" }: { className?: string }) {
 
 type Props<K extends MovableId> = { s: LandingSections[K] };
 
-/** Who we serve: soft gradient, one card per audience. */
-function Who({ s }: Props<"who">) {
+/** Who we empower on /dummy: written here rather than in Content & CMS while the design is tried out. */
+const WHO = {
+  eyebrow: "Who We Empower",
+  title: "Empowering Talent. Enabling Success.",
+  text: "From career aspirations to campus placements and smarter hiring.",
+};
+
+/* Two-tone drawings for the tops of the cards, in the site's navy and teal (decorative: the card's heading says who it is for). */
+const NAVY = "#13204a";
+const TEAL = "#0d9488";
+const MINT = "#c9f0ea";
+
+function GraduateArt() {
   return (
-    <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-20 overflow-hidden bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f4f5f8_25%,#f6f4f2_62%,#ffffff_90%)] py-16 md:py-24">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(38%_24%_at_12%_68%,rgba(253,214,150,0.36),transparent_70%),radial-gradient(34%_22%_at_88%_70%,rgba(253,196,170,0.3),transparent_70%)]" />
+    <svg viewBox="0 0 160 140" aria-hidden="true" className="h-full w-auto">
+      <path d="M36 140a44 44 0 0 1 88 0Z" fill={TEAL} />
+      <circle cx="80" cy="78" r="21" fill={TEAL} />
+      <path d="M52 50v14c0 10 56 10 56 0V50" fill={NAVY} />
+      <path d="M80 12l62 28-62 28-62-28Z" fill={NAVY} />
+      <path d="M136 43v30" stroke={NAVY} strokeWidth="4" strokeLinecap="round" />
+      <circle cx="136" cy="76" r="4.5" fill={TEAL} />
+    </svg>
+  );
+}
+
+function CollegeArt() {
+  return (
+    <svg viewBox="0 0 160 140" aria-hidden="true" className="h-full w-auto">
+      <path d="M80 8l66 38H14Z" fill={NAVY} />
+      <rect x="26" y="52" width="108" height="66" rx="3" fill={MINT} />
+      {[38, 61, 85, 108].map((x) => <rect key={x} x={x} y="58" width="14" height="56" rx="2" fill={TEAL} />)}
+      <rect x="16" y="122" width="128" height="10" rx="5" fill={NAVY} />
+    </svg>
+  );
+}
+
+function EmployerArt() {
+  return (
+    <svg viewBox="0 0 160 140" aria-hidden="true" className="h-full w-auto">
+      <rect x="54" y="12" width="52" height="30" rx="11" fill={NAVY} />
+      <rect x="63" y="20" width="34" height="13" rx="5" fill="#fff" />
+      <rect x="20" y="36" width="120" height="94" rx="15" fill={TEAL} />
+      <path d="M20 72c38 22 82 22 120 0" stroke={MINT} strokeWidth="6" fill="none" strokeLinecap="round" />
+      <rect x="71" y="76" width="18" height="20" rx="3.5" fill={NAVY} />
+    </svg>
+  );
+}
+
+/** One card per audience: a drawing on a tinted panel, a tagline, what each gets, and a way in. */
+const WHO_CARDS: { title: string; tagline: [string, string]; points: string[]; button: string; href: string; art: () => React.ReactNode; panel: string; glow: string }[] = [
+  {
+    title: "For Students", tagline: ["Build Skills. Discover Opportunities.", "Launch Your Career."], art: GraduateArt,
+    points: ["Jobs and internships", "AI Career Copilot", "Career Readiness Score", "Resume building and optimization", "Skill gap analysis", "Application and interview tracking"],
+    button: "Explore Student Portal", href: "/register?type=STUDENT",
+    panel: "bg-[linear-gradient(160deg,#e4f2ff_0%,#f0f8ff_100%)]", glow: "bg-sky-300/45",
+  },
+  {
+    title: "For Colleges", tagline: ["Empower Students.", "Accelerate Placements."], art: CollegeArt,
+    points: ["Student placement management", "Employer and campus-drive connections", "College Placement Health Score", "AI Placement Copilot", "Placement analytics", "Student career readiness monitoring"],
+    button: "Explore College Solutions", href: "/register?type=COLLEGE",
+    panel: "bg-[linear-gradient(160deg,#dcf6f0_0%,#edfaf6_100%)]", glow: "bg-teal-300/45",
+  },
+  {
+    title: "For Employers", tagline: ["Discover Talent. Simplify Hiring.", "Build Stronger Teams."], art: EmployerArt,
+    points: ["Job and internship posting", "AI-assisted candidate matching", "Campus recruitment", "Recruitment Health Score", "Hiring Bottleneck Detector", "Recruitment pipeline analytics"],
+    button: "Explore Employer Solutions", href: "/register?type=COMPANY",
+    panel: "bg-[linear-gradient(160deg,#e8f7e3_0%,#f3fbf0_100%)]", glow: "bg-emerald-300/45",
+  },
+];
+
+/** Who we serve: a centred heading over the three audience cards; its id is the website menu's "Ecosystem" link. */
+function Who() {
+  return (
+    <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f6faff_40%,#f2fbf8_100%)] py-20 md:py-28">
+      {/* A soft mint circle at the top right, as on the reference, and a faint blue glow at the left */}
+      <div aria-hidden="true" className="absolute -right-44 -top-44 -z-10 h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.24),rgba(45,212,191,0.07)_60%,transparent_72%)]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(36%_28%_at_6%_72%,rgba(59,108,240,0.08),transparent_70%)]" />
+
       <div className={WRAP}>
-        <CardCarousel label={s.title} heading={<>
-          <h2 id="who-title" className="text-balance text-3xl font-medium leading-tight tracking-tight md:text-5xl md:leading-[1.1]">{s.title}</h2>
-          {s.text && <p className="mt-3 font-semibold text-muted-foreground">{s.text}</p>}
-        </>}>
-          {s.cards.map((c, i) => {
-            const look = AUDIENCE_LOOKS[i % AUDIENCE_LOOKS.length]!;
-            const Icon = SITE_ICONS[c.icon];
-            return (
-            <article key={i} role="listitem" className="relative isolate flex w-[85%] shrink-0 snap-start flex-col items-center overflow-hidden rounded-[28px] bg-white/60 px-7 pb-9 pt-14 text-center shadow-[0_24px_48px_-36px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.06] backdrop-blur sm:w-[calc(50%-10px)] lg:w-[calc((100%-40px)/3)]">
-              <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[62%] bg-[linear-gradient(rgba(15,23,42,0.055)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,0.055)_1px,transparent_1px)] bg-[size:46px_46px] bg-[position:center_top] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" />
-              <div className={`relative rounded-full bg-gradient-to-br p-[3px] shadow-lg ${look.ring}`}>
-                <div className="flex h-32 w-32 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#262a3d,#06070d_70%)]">
-                  <Icon className={`h-14 w-14 drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)] ${look.icon}`} strokeWidth={1.6} aria-hidden="true" />
+        <div className="mx-auto max-w-5xl text-center">
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.28em] text-brand-teal md:text-sm">{WHO.eyebrow}</p>
+          <h2 id="who-title" className="mt-4 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHO.title}</h2>
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHO.text}</p>
+        </div>
+
+        <div className="mx-auto mt-12 grid max-w-xl gap-6 md:mt-16 lg:max-w-none lg:grid-cols-3">
+          {WHO_CARDS.map((c) => (
+            <article key={c.title} className="group flex flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_24px_50px_-34px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgba(15,35,90,0.45)]">
+              <div className={`relative isolate flex h-52 items-center justify-center overflow-hidden md:h-56 ${c.panel}`}>
+                <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 opacity-70 [mask-image:radial-gradient(60%_70%_at_50%_50%,black,transparent)]" />
+                <div aria-hidden="true" className={`absolute -z-10 h-40 w-40 rounded-full blur-2xl ${c.glow}`} />
+                <div className="h-32 transition-transform duration-500 ease-out group-hover:scale-105 md:h-36"><c.art /></div>
+              </div>
+
+              <div className="flex flex-1 flex-col px-6 pb-7 pt-7 md:px-8 md:pb-8">
+                <h3 className="text-center font-display text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">{c.title}</h3>
+                <p className="mt-3 text-center text-[15px] font-semibold leading-snug text-brand-teal">
+                  <span className="block">{c.tagline[0]}</span><span className="block">{c.tagline[1]}</span>
+                </p>
+                <hr className="my-6 border-border" />
+                <ul className="space-y-3.5">
+                  {c.points.map((pt) => (
+                    <li key={pt} className="flex items-start gap-3 text-[15px] leading-snug text-foreground/80">
+                      <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-teal/10 text-brand-teal"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+                      {pt}
+                    </li>
+                  ))}
+                </ul>
+                {/* At the bottom of every card, so the buttons line up across the row */}
+                <div className="mt-auto pt-8">
+                  <Link href={c.href} className="group/btn inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#13204a] text-[15px] font-semibold text-white transition-colors hover:bg-[#1c2d63] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13204a] focus-visible:ring-offset-2">
+                    {c.button}<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover/btn:translate-x-0.5" />
+                  </Link>
                 </div>
               </div>
-              <h3 className="mt-12 whitespace-nowrap text-lg font-semibold uppercase leading-tight tracking-tight min-[400px]:text-xl sm:text-2xl">{c.title}</h3>
-              {c.text && <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{c.text}</p>}
-              {c.tag && <p className="mt-3 text-sm font-semibold text-brand-teal">{c.tag}</p>}
             </article>
-            );
-          })}
-        </CardCarousel>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -323,7 +407,7 @@ export function DummyLandingPage({ content, hiring = 0 }: { content: LandingCont
   const c = content.sections;
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
     home: (first) => <DummyHero key="home" hiring={hiring} first={first} />,
-    who: () => <Who key="who" s={c.who} />,
+    who: () => <Who key="who" />,
     offer: () => <Offer key="offer" s={c.offer} />,
     how: () => <How key="how" s={c.how} />,
     why: () => <Why key="why" />,
