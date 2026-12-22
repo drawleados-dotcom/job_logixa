@@ -77,7 +77,7 @@ const PORTALS: {
 /** "Three Portals. One Ecosystem.": side-by-side cards, each with Log in (outlined) beside Register (filled). */
 function Portals() {
   return (
-    <div id="portals" className="scroll-mt-24 pt-[40px]">
+    <div id="portals" className="scroll-mt-24 pt-[50px]">
       <h2 className="animate-rise text-balance text-center font-display text-3xl font-bold tracking-tight text-[#0b1f4d] [animation-delay:200ms] md:text-[2.6rem] md:leading-tight">Three Portals. One Ecosystem.</h2>
       <div className="mt-8 grid gap-5 md:mt-10 md:grid-cols-2 xl:grid-cols-3 xl:gap-6">
         {PORTALS.map((p, i) => (
@@ -156,7 +156,7 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
       {/* Colours sampled from the reference: light blue at the left's top and bottom, a whiter streak through the middle behind the words */}
       <div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#e3f0fc_0%,#e1f0fc_32%,#cde9fb_56%,#b6e1fa_78%,#a1d8f8_100%)]">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(172deg,transparent_6%,rgba(255,255,255,0.7)_30%,rgba(255,255,255,0.55)_50%,transparent_68%),linear-gradient(155deg,transparent_58%,rgba(255,255,255,0.22)_68%,transparent_76%,transparent_82%,rgba(255,255,255,0.16)_88%,transparent_94%)]" />
-        <section className={`${WRAP} grid items-center gap-8 py-[40px] lg:grid-cols-[39fr_61fr] lg:gap-0`}>
+        <section className={`${WRAP} grid items-center gap-8 py-[50px] lg:grid-cols-[39fr_61fr] lg:gap-0`}>
           {/* The reference's typeface: Plus Jakarta Sans here, though the page is in Arial (the ! beats the page-wide rule) */}
           <div className="animate-rise !font-display lg:pr-4 [&_*]:!font-display">
             {/* Colours taken from the reference illustration: teal eyebrow, deep navy heading, dark slate description */}
@@ -178,7 +178,7 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
         </section>
       </div>
 
-      <section className={`${WRAP} pb-[40px]`}>
+      <section className={`${WRAP} pb-[50px]`}>
         <Portals />
 
         <CompanyStrip hiring={hiring} />
