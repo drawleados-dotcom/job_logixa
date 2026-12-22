@@ -415,7 +415,7 @@ const OPP_CARDS: { tag: string; title: string; text: string; href: string }[] = 
 /** Opportunities: a centred heading, a job search bar, five opportunity cards, a button and a closing line. */
 function Opportunities() {
   return (
-    <section id="opportunities" aria-labelledby="opportunities-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[25px]">
+    <section id="opportunities" aria-labelledby="opportunities-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[40px]">
       {/* The large mint circle in the top-right corner */}
       <div aria-hidden="true" className="absolute -right-[150px] -top-[260px] -z-10 h-[580px] w-[580px] rounded-full bg-[#dff6f1]" />
 
