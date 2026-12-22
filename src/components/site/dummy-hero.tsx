@@ -13,10 +13,11 @@ const HERO_TEXT = {
 };
 
 /**
- * The illustration beside the hero's words: students, colleges and employers on their platforms, joined through a
- * glass sphere. One picture (1216 × 720) on the same light blue as the band behind it, its edges faded into it.
+ * The whole hero band as in the reference, its words painted out (they are written over it here): light blue,
+ * with students, colleges and employers on their platforms on the right, joined through a glass sphere.
+ * The illustration starts at `artFrom` of its width; phones show only that part, under the words.
  */
-const HERO_ART = { src: "/images/site/dummy-hero-ecosystem.webp", width: 1216, height: 720 };
+const HERO_ART = { src: "/images/site/dummy-hero-band.webp", width: 2140, height: 773, artFrom: 0.385 };
 
 /** The portal icons, filled, in each card's own colour. */
 function StudentIcon({ className }: { className?: string }) {
@@ -154,13 +155,14 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
     <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
       {/* The band: pale on the left, sky blue on the right, with a soft light across it, as in the illustration */}
       {/* Colours sampled from the reference: light blue at the left's top and bottom, a whiter streak through the middle behind the words */}
-      <div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#e3f0fc_0%,#e1f0fc_32%,#cde9fb_56%,#b6e1fa_78%,#a1d8f8_100%)]">
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(172deg,transparent_6%,rgba(255,255,255,0.7)_30%,rgba(255,255,255,0.55)_50%,transparent_68%),linear-gradient(155deg,transparent_58%,rgba(255,255,255,0.22)_68%,transparent_76%,transparent_82%,rgba(255,255,255,0.16)_88%,transparent_94%)]" />
-        <section className={`${WRAP} grid items-center gap-8 py-[50px] lg:grid-cols-[39fr_61fr] lg:gap-0`}>
+      {/* On computers the band has the reference's proportions and its picture fills it, the words on the left over it */}
+      <div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#e3f0fc_0%,#e1f0fc_32%,#cde9fb_56%,#b6e1fa_78%,#a1d8f8_100%)] lg:aspect-[2140/773] lg:bg-none">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(172deg,transparent_6%,rgba(255,255,255,0.7)_30%,rgba(255,255,255,0.55)_50%,transparent_68%),linear-gradient(155deg,transparent_58%,rgba(255,255,255,0.22)_68%,transparent_76%,transparent_82%,rgba(255,255,255,0.16)_88%,transparent_94%)] lg:hidden" />
+        <section className={`${WRAP} grid items-center gap-8 py-[50px] lg:h-full lg:grid-cols-[39fr_61fr] lg:gap-0 lg:pb-[3.2vw] lg:pt-0`}>
           {/* The reference's typeface: Plus Jakarta Sans here, though the page is in Arial (the ! beats the page-wide rule) */}
           <div className="animate-rise !font-display lg:pr-4 [&_*]:!font-display">
             {/* Colours taken from the reference illustration: teal eyebrow, deep navy heading, dark slate description */}
-            <p className="text-lg font-semibold text-[#1a7f7a] sm:text-xl lg:text-[1.7vw]">{HERO_TEXT.eyebrow}</p>
+            <p className="text-lg font-bold text-[#1a7f7a] sm:text-xl lg:text-[1.7vw]">{HERO_TEXT.eyebrow}</p>
             {/* Sizes from the reference, in vw so they keep its proportions: "Where Talent Meets" (9.2 times the font size) spans 35% of the band.
                 Never wider than the column, which is 39% of the band less 55px of margins on computers, the screen less 34px on phones */}
             <h1 className="mt-6 text-[length:min(2.5rem,calc((100vw-34px)/9.25))] !font-extrabold leading-[1.06] [&_*]:!font-extrabold tracking-[-0.025em] text-[#0f1a3a] sm:text-[3.25rem] lg:mt-[2.3vw] lg:text-[length:min(3.85vw,calc((39vw-55px)/9.25))] lg:leading-[1.1]">
@@ -171,9 +173,15 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
             <p className="mt-5 max-w-[31rem] text-lg leading-relaxed text-[#2a2d40] lg:mt-[2.4vw] lg:max-w-[23.6em] lg:text-[length:min(1.6vw,calc((39vw-55px)/22.8))] lg:leading-[1.4]">{HERO_TEXT.text}</p>
           </div>
 
-          {/* Decorative: the same three audiences are named in the words beside it and the cards below */}
-          <div className="animate-rise [animation-delay:120ms] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,#000_9%,#000_92%,transparent),linear-gradient(to_bottom,transparent,#000_7%,#000_93%,transparent)]">
-            <Image src={HERO_ART.src} alt="" width={HERO_ART.width} height={HERO_ART.height} priority sizes="(min-width: 1320px) 790px, (min-width: 1024px) 61vw, 100vw" className="h-auto w-full" />
+          {/* Decorative: the same three audiences are named in the words beside it and the cards below.
+              Phones: the illustration's part of the picture, its edges faded into the band.
+              Computers: the whole picture behind the band */}
+          <div className="animate-rise [animation-delay:120ms] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,#000_7%,#000_93%,transparent),linear-gradient(to_bottom,transparent,#000_6%,#000_94%,transparent)] lg:absolute lg:inset-0 lg:-z-10 lg:[animation-delay:0ms] lg:[mask-image:none]">
+            <Image
+              src={HERO_ART.src} alt="" width={HERO_ART.width} height={HERO_ART.height} priority
+              sizes={`(min-width: 1024px) 100vw, ${Math.ceil(100 / (1 - HERO_ART.artFrom))}vw`}
+              className="aspect-[1316/773] h-auto w-full object-cover object-right lg:aspect-auto lg:h-full"
+            />
           </div>
         </section>
       </div>
