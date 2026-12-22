@@ -215,19 +215,20 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
 
       <section className={`${WRAP} pb-14 pt-10 md:pb-16 md:pt-14 lg:pt-12`}>
         {/* Words on the left, the ecosystem on the right; one above the other on phones and tablets */}
-        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-8 xl:gap-14">
-          <div className="mx-auto max-w-[580px] text-center lg:mx-0 lg:text-left">
-            <p className="inline-flex animate-rise items-center gap-2.5 rounded-full bg-white/75 px-4 py-2 text-sm font-semibold text-brand-teal shadow-[0_8px_20px_-14px_rgba(15,35,90,0.4)] ring-1 ring-brand-teal/15 backdrop-blur">
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-8 xl:grid-cols-[1.1fr_1fr] xl:gap-14">
+          <div className="mx-auto max-w-[580px] text-center lg:mx-0 lg:max-w-none lg:text-left">
+            <p className="inline-flex animate-rise items-center gap-2.5 rounded-full bg-white/75 px-4 py-2 text-sm font-semibold text-brand-teal xl:px-5 xl:py-2.5 xl:text-[15px] shadow-[0_8px_20px_-14px_rgba(15,35,90,0.4)] ring-1 ring-brand-teal/15 backdrop-blur">
               <span aria-hidden="true" className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full rounded-full bg-brand-teal/60 motion-safe:animate-ping" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-teal" />
               </span>
               {HERO_TEXT.eyebrow}
             </p>
-            <h1 className="mt-6 animate-rise text-balance font-display text-[2.6rem] font-semibold leading-[1.08] tracking-tight text-foreground [animation-delay:60ms] sm:text-5xl md:text-[3.5rem] xl:text-[4.1rem]">
+            {/* Two lines on computers: as large as the column allows, "Meets Opportunity" being 8.8 times the font size wide */}
+            <h1 className="mt-6 animate-rise text-balance font-display text-[2.6rem] font-semibold leading-[1.06] tracking-tight text-foreground [animation-delay:60ms] sm:text-5xl md:text-[3.5rem] lg:text-[calc(5.4vw-4px)] xl:mt-7 xl:text-[4.25rem] min-[1400px]:text-[4.5rem]">
               {HERO_TEXT.title}
             </h1>
-            <p className="mt-6 animate-rise text-pretty text-lg leading-relaxed text-muted-foreground [animation-delay:120ms] md:text-xl">{HERO_TEXT.text}</p>
+            <p className="mt-6 max-w-[620px] animate-rise text-pretty text-lg leading-relaxed text-muted-foreground [animation-delay:120ms] md:text-xl lg:mx-0 xl:mt-8 xl:text-[1.4rem] xl:leading-[1.6]">{HERO_TEXT.text}</p>
           </div>
 
           <EcosystemPicture />
