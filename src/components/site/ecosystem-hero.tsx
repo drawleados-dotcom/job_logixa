@@ -10,7 +10,7 @@ import { CompanyStrip } from "./hero";
 /**
  * The /home-demo version of the top of the home page: a split hero (headline on the left, the three audiences
  * linked to Talentsphere on the right), then one portal card per audience with its own sign-in and sign-up,
- * the companies marquee, and "Who we empower" (what each audience gets).
+ * the companies marquee, and "Why Talentsphere" (what each audience gets).
  *
  * Reading order, strongest first: the headline, the supporting line, the calls to action; in the cards, who
  * it is for ("I am a Student"), what they get, then Register (filled) beside Log in (outlined).
@@ -138,7 +138,7 @@ function Portals({ hiring }: { hiring: number }) {
   );
 }
 
-/** Who we empower: one card per audience, what each gets, and a link to its page. */
+/** Why Talentsphere: one card per audience, what each gets, and a link to its page. */
 const EMPOWER: { title: string; tagline: [string, string]; points: string[]; button: string; href: string; icon: LucideIcon; panel: string; glow: string; tone: string }[] = [
   {
     title: "For Students", tagline: ["Build Skills. Discover Opportunities.", "Launch Your Career."], icon: GraduationCap,
@@ -168,9 +168,9 @@ function Empower() {
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(40%_30%_at_8%_70%,rgba(59,108,240,0.08),transparent_70%)]" />
       <div className={WRAP}>
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-bold uppercase tracking-[0.18em] text-brand-teal">Who We Empower</p>
-          <h2 id="who-title" className="mt-4 text-balance font-display text-3xl font-bold tracking-tight text-brand-navy md:text-[2.75rem] md:leading-tight">Empowering Talent. Enabling Success.</h2>
-          <p className="mt-3 text-muted-foreground md:text-lg">From career aspirations to campus placements and smarter hiring.</p>
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-brand-teal">Why Talentsphere</p>
+          <h2 id="who-title" className="mt-4 text-balance font-display text-3xl font-bold tracking-tight text-brand-navy md:text-[2.75rem] md:leading-tight">One Platform. Endless Career Possibilities.</h2>
+          <p className="mt-3 text-muted-foreground md:text-lg">Everything students, colleges and employers need to move forward, together.</p>
         </div>
 
         <div className="mx-auto mt-12 grid max-w-xl gap-6 lg:max-w-none lg:grid-cols-3">
