@@ -107,42 +107,45 @@ function EcosystemPicture() {
 }
 
 /**
- * The three portals under the hero: a photo on the left, then who it is for, a two-line heading, a line on what
- * they get and a way in. Written here, like the hero's words, while the design is tried out. Soft faded colours:
- * mint for students, light green for colleges, lavender for corporates.
+ * The three portals under the hero: a photo on the left, then who it is for, a line on what they get, their way in
+ * and Log in. Written here, like the hero's words, while the design is tried out. Soft faded colours: mint for
+ * students, light green for colleges, the brand's blue for corporates.
  */
 const PORTALS: {
-  type: "STUDENT" | "COLLEGE" | "COMPANY"; eyebrow: string; title: string; highlight: string; text: string;
+  type: "STUDENT" | "COLLEGE" | "COMPANY"; who: string; text: string;
   button: string; href: string; photo: { src: string; alt: string }; focus: string;
-  shell: string; kicker: string; accent: string; cta: string;
+  shell: string; kicker: string; cta: string; login: string;
 }[] = [
   {
-    type: "STUDENT", eyebrow: "I’m Student", title: "Learn. Build.", highlight: "Apply. Get Hired.",
+    type: "STUDENT", who: "I’m Student",
     text: "Develop skills, find jobs and internships, and get career guidance.",
     button: "Explore Jobs", href: "/student/jobs", photo: SITE_IMAGES.studying, focus: "55% 30%",
     shell: "bg-[linear-gradient(135deg,#e4f5ef_0%,#eef9f5_55%,#f8fcfb_100%)] ring-[#cdebe0]",
-    kicker: "text-[#2f7a60]", accent: "text-[#0f1a3b]",
+    kicker: "text-[#2f7a60]",
     cta: "bg-[linear-gradient(135deg,#2f7d62,#3b9373)] hover:brightness-110 focus-visible:ring-[#2f7d62]",
+    login: "border-[#2f7d62]/35 text-[#256a52] hover:border-[#2f7d62] focus-visible:ring-[#2f7d62]",
   },
   {
-    type: "COLLEGE", eyebrow: "I’m College", title: "Grow your", highlight: "placements.",
+    type: "COLLEGE", who: "I’m College",
     text: "Manage campus placements and connect with employers.",
     button: "Register Institution", href: "/register?type=COLLEGE", photo: SITE_IMAGES.campus, focus: "60% 60%",
     shell: "bg-[linear-gradient(135deg,#ebf5e6_0%,#f2f9ee_55%,#fafdf8_100%)] ring-[#d8ebcf]",
-    kicker: "text-[#2b6a4b]", accent: "text-[#2f7a50]",
+    kicker: "text-[#2b6a4b]",
     cta: "bg-[linear-gradient(135deg,#21573f,#2d6e51)] hover:brightness-110 focus-visible:ring-[#21573f]",
+    login: "border-[#21573f]/35 text-[#21573f] hover:border-[#21573f] focus-visible:ring-[#21573f]",
   },
   {
-    type: "COMPANY", eyebrow: "I’m Corporate", title: "Find your", highlight: "next hire.",
+    type: "COMPANY", who: "I’m Corporate",
     text: "Find emerging talent and manage recruitment.",
     button: "Start Hiring", href: "/register?type=COMPANY", photo: SITE_IMAGES.interview, focus: "38% 40%",
-    shell: "bg-[linear-gradient(135deg,#f1ebfb_0%,#f6f1fd_55%,#fcfaff_100%)] ring-[#e4d8f6]",
-    kicker: "text-[#6b2fa8]", accent: "text-[#7a2fc0]",
-    cta: "bg-[linear-gradient(135deg,#6a22a8,#7d34bd)] hover:brightness-110 focus-visible:ring-[#6a22a8]",
+    shell: "bg-[linear-gradient(135deg,#e8effd_0%,#f1f5fe_55%,#fafcff_100%)] ring-[#d6e1f7]",
+    kicker: "text-brand-blue",
+    cta: "bg-[linear-gradient(135deg,hsl(var(--brand-navy)),hsl(var(--brand-blue)))] hover:brightness-125 focus-visible:ring-brand-navy",
+    login: "border-[hsl(var(--brand-blue)/0.3)] text-brand-navy hover:border-brand-blue focus-visible:ring-brand-blue",
   },
 ];
 
-/** "Three Portals. One Ecosystem.": side-by-side cards, each with its way in and a quiet Log in under it. */
+/** "Three Portals. One Ecosystem.": side-by-side cards, each with its way in (filled) above Log in (outlined). */
 function Portals() {
   return (
     <div id="portals" className="mt-14 scroll-mt-24 lg:mt-20">
@@ -155,17 +158,14 @@ function Portals() {
               <Image src={p.photo.src} alt={p.photo.alt} fill sizes="(min-width: 1280px) 180px, 43vw" style={{ objectPosition: p.focus }} className="object-cover" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col justify-center py-4 pr-2">
-              <p className={`text-[11px] font-bold uppercase tracking-[0.14em] ${p.kicker}`}>{p.eyebrow}</p>
-              <h3 className="mt-2.5 font-display text-[1.4rem] font-bold leading-[1.15] tracking-tight whitespace-nowrap text-[#0f1a3b] sm:text-[1.6rem] xl:text-[1.3rem] min-[1340px]:text-[1.45rem]">
-                {p.title}<span className={`block ${p.accent}`}>{p.highlight}</span>
-              </h3>
-              <p className="mt-2.5 text-pretty text-sm leading-relaxed text-foreground/60">{p.text}</p>
-              <div className="mt-4 flex flex-col items-start gap-2.5">
-                <Link href={p.href} className={`group inline-flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full px-5 text-[13.5px] xl:px-4 font-semibold text-white shadow-[0_12px_22px_-14px_rgba(15,35,90,0.7)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${p.cta}`}>
+              <h3 className={`font-display text-[1.6rem] font-bold leading-tight tracking-tight sm:text-[1.75rem] xl:text-[1.5rem] min-[1340px]:text-[1.65rem] ${p.kicker}`}>{p.who}</h3>
+              <p className="mt-2 text-pretty text-[15px] leading-relaxed text-foreground/65">{p.text}</p>
+              <div className="mt-5 grid w-full max-w-[220px] gap-2.5">
+                <Link href={p.href} className={`group inline-flex h-11 items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-5 text-[13.5px] xl:px-4 font-semibold text-white shadow-[0_12px_22px_-14px_rgba(15,35,90,0.7)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${p.cta}`}>
                   {p.button}<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
-                <Link href={`/login?as=${p.type}`} className={`text-sm font-semibold underline-offset-4 hover:underline ${p.kicker}`}>
-                  Log in<span className="sr-only"> as a {p.eyebrow.replace("I’m ", "").toLowerCase()}</span>
+                <Link href={`/login?as=${p.type}`} className={`inline-flex h-11 items-center justify-center rounded-full border-[1.5px] bg-white/70 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${p.login}`}>
+                  Log in<span className="sr-only"> as a {p.who.replace("I’m ", "").toLowerCase()}</span>
                 </Link>
               </div>
             </div>
