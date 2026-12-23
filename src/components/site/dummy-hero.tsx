@@ -106,7 +106,7 @@ function Portals() {
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex min-w-0 flex-1 flex-col px-4 py-4 sm:px-6 sm:py-5 md:px-5 xl:px-6">
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${PORTAL_COLOURS.tile}`}><p.Icon className="h-5 w-5" /></span>
               <h3 className={`text-lg font-bold leading-tight tracking-tight sm:text-[1.25rem] ${PORTAL_COLOURS.title}`}>{p.who}</h3>
@@ -123,7 +123,7 @@ function Portals() {
             </ul>
             {/* At the bottom of every card, so the links line up across the row */}
             <div className="mt-auto pt-4">
-              <Link href={p.href} className={`group inline-flex items-center gap-1.5 text-[14px] font-bold underline decoration-[1.5px] underline-offset-[5px] transition-opacity hover:opacity-80 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 sm:text-[15px] ${PORTAL_COLOURS.link}`}>
+              <Link href={p.href} className={`group inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] font-bold underline decoration-[1.5px] underline-offset-[5px] transition-opacity hover:opacity-80 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 sm:text-[15px] md:text-[14px] xl:text-[15px] ${PORTAL_COLOURS.link}`}>
                 {p.link}<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.5} />
               </Link>
             </div>

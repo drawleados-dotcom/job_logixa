@@ -103,9 +103,10 @@ function Who() {
           <p className="mx-auto mt-2 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHO.text}</p>
         </div>
 
-        <div className="mx-auto mt-[30px] grid max-w-xl gap-6 lg:max-w-none lg:grid-cols-3">
-          {WHO_CARDS.map((c) => (
-            <article key={c.title} className="group flex flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_24px_50px_-34px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgba(15,35,90,0.45)]">
+        {/* Tablets: two cards across and the third centred under them; computers: three across */}
+        <div className="mx-auto mt-[30px] grid max-w-xl gap-6 md:max-w-none md:grid-cols-2 lg:grid-cols-3">
+          {WHO_CARDS.map((c, i) => (
+            <article key={c.title} className={`group flex flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_24px_50px_-34px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgba(15,35,90,0.45)] ${i === 2 ? "md:col-span-2 md:mx-auto md:w-[calc(50%-12px)] lg:col-span-1 lg:mx-0 lg:w-auto" : ""}`}>
               <div className={`relative isolate flex h-40 items-center justify-center overflow-hidden md:h-44 ${c.panel}`}>
                 <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 opacity-70 [mask-image:radial-gradient(60%_70%_at_50%_50%,black,transparent)]" />
                 <div aria-hidden="true" className={`absolute -z-10 h-36 w-36 rounded-full blur-2xl ${c.glow}`} />
@@ -284,7 +285,7 @@ function How() {
           <div className="mt-[30px] flex justify-center">
             <TabsList variant="soft" aria-label="How it works for" className="grid w-full max-w-[744px] grid-cols-3 gap-2 overflow-visible rounded-2xl bg-white p-2 shadow-[0_12px_30px_-24px_rgba(15,42,74,0.3)]">
               {STEP_TABS.map((g, i) => (
-                <TabsTrigger key={g.label} value={String(i)} className="h-[54px] rounded-xl bg-[#eef6f6] px-2 text-[15px] font-bold text-[#0f2a4a] hover:bg-[#e3f1f1] data-[state=active]:bg-[#0c2350] data-[state=active]:text-white data-[state=active]:before:hidden sm:text-lg">
+                <TabsTrigger key={g.label} value={String(i)} className="h-[54px] rounded-xl bg-[#eef6f6] px-1.5 text-sm font-bold text-[#0f2a4a] hover:bg-[#e3f1f1] data-[state=active]:bg-[#0c2350] data-[state=active]:text-white data-[state=active]:before:hidden sm:text-lg">
                   {g.label}
                 </TabsTrigger>
               ))}
@@ -357,9 +358,10 @@ function Intelligence() {
           <p className="mx-auto mt-2 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{INTEL.text}</p>
         </div>
 
-        <ul className="mx-auto mt-[30px] grid max-w-xl gap-10 lg:max-w-none lg:grid-cols-3">
-          {INTEL_CARDS.map((c) => (
-            <li key={c.title} className="flex flex-col rounded-[24px] bg-white p-[18px] pb-10 shadow-[0_18px_40px_-30px_rgba(15,42,74,0.25)]">
+        {/* Tablets: two cards across and the third centred under them; computers: three across */}
+        <ul className="mx-auto mt-[30px] grid max-w-xl gap-10 md:max-w-none md:grid-cols-2 lg:grid-cols-3">
+          {INTEL_CARDS.map((c, i) => (
+            <li key={c.title} className={`flex flex-col rounded-[24px] bg-white p-[18px] pb-10 shadow-[0_18px_40px_-30px_rgba(15,42,74,0.25)] ${i === 2 ? "md:col-span-2 md:mx-auto md:w-[calc(50%-20px)] lg:col-span-1 lg:mx-0 lg:w-auto" : ""}`}>
               <h3 className={`flex h-16 items-center rounded-2xl px-[18px] text-[26px] font-bold tracking-tight text-[#0f2a4a] ${c.tint}`}>{c.title}</h3>
               <div className="px-2.5">
                 <p className="mt-8 text-[19px] font-semibold text-[#4a5b6e]">{c.score}</p>
@@ -378,7 +380,7 @@ function Intelligence() {
         </ul>
 
         <div className="mt-[30px] flex justify-center">
-          <a href={INTEL.href} className="inline-flex h-[62px] w-full max-w-[460px] items-center justify-center gap-2 rounded-xl bg-[#0c2350] px-6 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:text-[21px]">
+          <a href={INTEL.href} className="inline-flex h-[62px] w-full max-w-[460px] items-center justify-center gap-2 rounded-xl bg-[#0c2350] px-4 text-base font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:px-6 sm:text-[21px]">
             {INTEL.button} <span aria-hidden="true">→</span>
           </a>
         </div>
