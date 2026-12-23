@@ -3,14 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, MapPin, Network, Target } from "lucide-react";
+import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, Check, GraduationCap, Landmark, Network, Target } from "lucide-react";
 import { SITE_BRAND } from "@/lib/brand";
-import type { OpenJobPreview } from "@/lib/services/landing";
-import { formatMoney, formatSalaryRange } from "@/lib/utils";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DummyHero } from "./dummy-hero";
-import { DummyJobSearch } from "./dummy-job-search";
 import { DUMMY_HIDDEN } from "./dummy-sections";
 import { ArrowLink, Eyebrow, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
@@ -386,84 +383,6 @@ function Intelligence() {
   );
 }
 
-/** The student sign-in, where this section's jobs and button lead. */
-const STUDENT_SIGN_IN = "/login?as=student";
-
-/** Jobs, internships & campus opportunities on /dummy: written here rather than in Content & CMS while the design is tried out. */
-const OPPS = {
-  eyebrow: "Jobs, Internships & Campus Opportunities",
-  title: "Explore Opportunities That Move Careers Forward",
-  text: "Discover relevant opportunities from employers and institutions.",
-  search: "Search Jobs",
-  button: "Explore Opportunities",
-  href: STUDENT_SIGN_IN,
-};
-
-const EMPLOYMENT: Record<string, string> = { FULL_TIME: "Full-time", PART_TIME: "Part-time", INTERNSHIP: "Internship", CONTRACT: "Contract" };
-const WORK_MODE: Record<string, string> = { REMOTE: "Remote", HYBRID: "Hybrid", ONSITE: "On-site" };
-
-/** "₹4,00,000 – ₹6,00,000" a year, or an internship's stipend a month; nothing when neither was given. */
-function pay(j: OpenJobPreview) {
-  if (j.employmentType === "INTERNSHIP" && j.stipend) return `${formatMoney(j.stipend, j.currency)} / month`;
-  return j.salaryMin || j.salaryMax ? formatSalaryRange(j.salaryMin, j.salaryMax, j.currency) : null;
-}
-
-/** One open job: its title, company and terms. It goes to the student sign-in, and from there straight to the job. */
-function OpenJobCard({ j }: { j: OpenJobPreview }) {
-  const salary = pay(j);
-  return (
-    <li className="w-full sm:w-[calc((100%-50px)/2)] lg:w-[calc((100%-100px)/3)]">
-      <Link href={`${STUDENT_SIGN_IN}&next=${encodeURIComponent(`/student/jobs/${j.id}`)}`} className="group flex h-full flex-col rounded-[20px] bg-white px-6 pb-6 pt-[22px] shadow-[0_18px_40px_-32px_rgba(15,42,74,0.25)] ring-1 ring-transparent transition hover:ring-[#0f9a9a]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f9a9a]">
-        <span className="inline-flex h-8 w-fit items-center rounded-lg bg-[#e3f4f2] px-3 text-sm font-bold uppercase text-[#0e7c86]">{EMPLOYMENT[j.employmentType] ?? "Job"}</span>
-        <h3 className="mt-5 line-clamp-2 text-xl font-bold tracking-tight text-[#0f2a4a]">{j.title}</h3>
-        <p className="mt-1.5 truncate text-base font-semibold text-[#4a5b6e]">{j.company}</p>
-        <p className="mt-4 flex items-start gap-2 text-base text-[#56677a]">
-          <MapPin aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#0f9a9a]" />
-          <span className="line-clamp-1">{[j.location, WORK_MODE[j.workMode]].filter(Boolean).join(" · ")}</span>
-        </p>
-        {salary && <p className="mt-1.5 text-base text-[#56677a]">{salary}</p>}
-        <span className="mt-auto pt-5 text-[17px] font-bold text-[#0e8a8a] group-hover:underline">
-          Sign in to apply <span aria-hidden="true">→</span>
-        </span>
-      </Link>
-    </li>
-  );
-}
-
-/** Opportunities: a centred heading, a job search bar, the jobs open now and a button. */
-function Opportunities({ jobs }: { jobs: OpenJobPreview[] }) {
-  return (
-    <section id="opportunities" aria-labelledby="opportunities-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[30px]">
-
-      <div className={WRAP}>
-        <div className="mx-auto max-w-5xl text-center lg:max-w-none">
-          <p className="text-sm font-semibold uppercase text-[#0f9a9a] md:text-[17px]">{OPPS.eyebrow}</p>
-          <h2 id="opportunities-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl lg:whitespace-nowrap lg:text-[clamp(2rem,3.3vw,2.875rem)]">{OPPS.title}</h2>
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{OPPS.text}</p>
-        </div>
-
-        {/* The search works like Find Jobs on the student portal: a keyword and a location, with suggestions */}
-        <DummyJobSearch button={OPPS.search} />
-
-        {jobs.length > 0 && (
-          <div className="mt-10 sm:mt-[52px]">
-            {/* The jobs open now, three across on computers, a short last row centred */}
-            <ul aria-label="Jobs open now" className="mx-auto flex max-w-xl flex-wrap justify-center gap-6 sm:max-w-none sm:gap-x-[50px] sm:gap-y-10">
-              {jobs.map((j) => <OpenJobCard key={j.id} j={j} />)}
-            </ul>
-          </div>
-        )}
-
-        <div className="mt-10 flex justify-center">
-          <Link href={OPPS.href} className="inline-flex h-[60px] w-full max-w-[416px] items-center justify-center gap-2 rounded-xl bg-[#0c2350] px-6 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:text-[21px]">
-            {OPPS.button} <span aria-hidden="true">→</span>
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /** Why Talentsphere on /dummy: written here rather than in Content & CMS while the design is tried out. */
 const WHY = {
   eyebrow: "Why Talentsphere",
@@ -619,16 +538,16 @@ function Corporates({ s }: Props<"corporates">) {
 
 /**
  * The landing page: its visible sections in the order an admin put them (lib/landing/schema.ts). Their ids are
- * the website menu's links. `jobs` are the newest open jobs.
+ * the website menu's links.
  */
-export function DummyLandingPage({ content, jobs = [] }: { content: LandingContent; jobs?: OpenJobPreview[] }) {
+export function DummyLandingPage({ content }: { content: LandingContent }) {
   const c = content.sections;
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
     home: (first) => <DummyHero key="home" first={first} />,
     who: () => <Who key="who" />,
     offer: () => <Offer key="offer" />,
-    // The intelligence and opportunities sections have no place of their own in Content & CMS yet: they follow How It Works
-    how: () => <Fragment key="how"><How /><Intelligence /><Opportunities jobs={jobs} /></Fragment>,
+    // The intelligence section has no place of its own in Content & CMS yet: it follows How It Works
+    how: () => <Fragment key="how"><How /><Intelligence /></Fragment>,
     why: () => <Why key="why" />,
     industries: () => <Industries key="industries" s={c.industries} />,
     training: () => <Training key="training" s={c.training} />,
