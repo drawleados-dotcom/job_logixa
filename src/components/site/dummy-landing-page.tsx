@@ -293,14 +293,14 @@ function How() {
 
           {STEP_TABS.map((g, i) => (
             // Every tab stays in the page, so search engines find its text.
-            <TabsContent key={g.label} value={String(i)} forceMount className="mx-auto mt-[30px] max-w-[1245px] data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-0">
-              <ol className="space-y-8">
+            <TabsContent key={g.label} value={String(i)} forceMount className="mx-auto mt-[30px] max-w-[900px] data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-0">
+              <ol className="space-y-4">
                 {g.steps.map((st, n) => (
-                  <li key={st.title} className="flex items-center gap-6 rounded-[20px] bg-white px-6 py-[30px] shadow-[0_18px_40px_-32px_rgba(15,42,74,0.25)] sm:gap-12 sm:px-12">
-                    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#dff4f0] text-2xl font-bold tabular-nums text-[#0e7c86] sm:h-[100px] sm:w-[100px] sm:text-[34px]">{String(n + 1).padStart(2, "0")}</span>
+                  <li key={st.title} className="flex items-center gap-5 rounded-[20px] bg-white px-6 py-5 shadow-[0_18px_40px_-32px_rgba(15,42,74,0.25)] sm:gap-8 sm:px-8">
+                    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#dff4f0] text-2xl font-bold tabular-nums text-[#0e7c86] sm:h-[80px] sm:w-[80px] sm:text-[30px]">{String(n + 1).padStart(2, "0")}</span>
                     <div>
                       <h3 className="text-xl font-bold leading-snug tracking-tight text-[#0f2a4a] sm:text-[26px]">{st.title}</h3>
-                      <p className="mt-3 text-base text-[#56677a] sm:text-[19px]">{st.text}</p>
+                      <p className="mt-1 text-base text-[#56677a] sm:text-[19px]">{st.text}</p>
                     </div>
                   </li>
                 ))}
