@@ -202,6 +202,16 @@ export default async function StudentDashboard() {
           ) : applications()}
         </div>
 
+        {/* How many of each the student has applied to. */}
+        <section aria-label="Applied" className="grid grid-cols-2 gap-4 md:col-span-2 xl:col-span-12 xl:grid-cols-4">
+          {([["Jobs", d.applied.jobs], ["Internships", d.applied.internships], ["Trainings", d.applied.trainings], ["Live Projects", d.applied.liveProjects]] as const).map(([title, n]) => (
+            <div key={title} className="panel min-w-0 p-5">
+              <h2 className="truncate font-display text-lg font-semibold tracking-tight text-primary">{title}</h2>
+              <p className="mt-1.5 font-semibold tabular-nums text-brand-teal">{n} applied</p>
+            </div>
+          ))}
+        </section>
+
         {showCompletion && applications("md:col-span-2 xl:col-span-12")}
 
         <Tile title="Opportunities for you" tagline="Jobs, internships and hiring drives selected for your profile." icon={Compass} href="/student/jobs" linkLabel="Explore jobs" className="md:col-span-2 xl:col-span-12">

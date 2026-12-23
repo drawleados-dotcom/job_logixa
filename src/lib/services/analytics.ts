@@ -98,7 +98,7 @@ export async function studentDashboard(actor: Actor | null) {
       orderBy: { stageChangedAt: "desc" },
       select: {
         id: true, stage: true, stageChangedAt: true,
-        job: { select: { title: true, org: { select: { name: true, logoKey: true } } } },
+        job: { select: { title: true, employmentType: true, org: { select: { name: true, logoKey: true } } } },
         interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: now } }, select: { id: true, scheduledAt: true, timezone: true }, orderBy: { scheduledAt: "asc" } },
       },
     }),
@@ -131,6 +131,13 @@ export async function studentDashboard(actor: Actor | null) {
     firstVisit,
     completion,
     total: apps.length,
+    /** How many the student has applied to, by kind. Trainings and live projects aren't on the platform yet, so they stay 0. */
+    applied: {
+      jobs: apps.filter((x) => x.job.employmentType !== "INTERNSHIP").length,
+      internships: apps.filter((x) => x.job.employmentType === "INTERNSHIP").length,
+      trainings: 0,
+      liveProjects: 0,
+    },
     split,
     active: apps.filter((x) => ACTIVE_STAGES.includes(x.stage)).length,
     shortlisted: applications.filter((x) => ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"].includes(x.studentStage)).length,
