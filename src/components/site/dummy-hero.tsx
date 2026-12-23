@@ -3,8 +3,6 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ReactElement } from "react";
 import { SITE_IMAGES } from "@/lib/site-images";
-import { PARTNERS, TOP_IT_COMPANIES, type Partner } from "@/lib/partners";
-import { displayItalic } from "./fonts";
 import { WRAP } from "./marketing";
 
 /** The hero's words on /dummy, written here rather than in Content & CMS while the design is tried out. */
@@ -133,53 +131,8 @@ function Portals() {
   );
 }
 
-/** One scrolling row, repeated so it always fills the screen. Hover pauses it. */
-function Marquee({ items }: { items: Partner[] }) {
-  const run = Array.from({ length: Math.max(1, Math.ceil(12 / items.length)) }, () => items).flat();
-  return (
-    <div aria-hidden="true" className="group relative mt-10 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
-      <ul className="flex w-max animate-marquee items-center gap-14 pr-14 group-hover:[animation-play-state:paused] md:gap-20 md:pr-20">
-        {[...run, ...run].map((p, i) => (
-          <li key={i} className="flex h-14 shrink-0 items-center">
-            {p.logo
-              ? <Image src={p.logo} alt="" width={180} height={56} className="h-10 w-auto object-contain opacity-70 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0 md:h-12" />
-              : <span className="whitespace-nowrap font-display text-2xl font-bold tracking-tight text-foreground/45 transition-colors duration-300 hover:text-foreground/80 md:text-[1.75rem]">{p.name}</span>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/**
- * Under the audience cards: partner logos once there are partners (lib/partners.ts); until then the leading
- * Indian IT companies students prepare for, by name, with a note that they are not affiliated.
- */
-/** The hiring count shows under the names only from this many companies up. */
-const MIN_HIRING_SHOWN = 10;
-
-function CompanyStrip({ hiring }: { hiring: number }) {
-  const partners = PARTNERS.length > 0;
-  const items = partners ? PARTNERS : TOP_IT_COMPANIES.map((name) => ({ name }));
-  return (
-    <div className="mt-[50px]">
-      {partners
-        ? <h2 className="mx-auto max-w-3xl text-balance text-center text-2xl font-medium tracking-tight text-foreground/85 md:text-[2rem] md:leading-tight">Colleges and companies growing with <em className={displayItalic.className}>Talentsphere.</em></h2>
-        : <h2 className="mx-auto max-w-3xl text-balance text-center text-2xl font-medium tracking-tight text-foreground/85 md:text-[2rem] md:leading-tight">Build the skills <em className={displayItalic.className}>India’s top IT companies</em> hire for.</h2>}
-      <p className="sr-only">{items.map((p) => p.name).join(", ")}</p>
-      <Marquee items={items} />
-      {hiring >= MIN_HIRING_SHOWN && (
-        <p className="mt-8 text-center font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground md:text-sm">
-          + <span className="font-bold text-brand-teal">{hiring.toLocaleString("en-IN")}</span> {hiring === 1 ? "company" : "companies"} hiring on Talentsphere today
-        </p>
-      )}
-      {!partners && <p className={`${hiring >= MIN_HIRING_SHOWN ? "mt-3 text-[10px] opacity-80 md:text-[11px]" : "mt-8 text-[11px] md:text-xs"} text-balance text-center font-mono uppercase tracking-[0.18em] text-muted-foreground`}>Company names belong to their owners<span className="hidden sm:inline"> · </span><br className="sm:hidden" /><span className="text-brand-teal">Not affiliated with Talentsphere</span></p>}
-    </div>
-  );
-}
-
-/** The /dummy hero: words beside the illustration on a light blue band, then the three audience cards and the company names. */
-export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boolean }) {
+/** The /dummy hero: words beside the illustration on a light blue band, then the three audience cards. */
+export function DummyHero({ first }: { first: boolean }) {
   return (
     <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
       {/* The band: pale on the left, sky blue on the right, with a soft light across it, as in the illustration */}
@@ -220,8 +173,6 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
 
       <section className={`${WRAP} pb-[50px]`}>
         <Portals />
-
-        <CompanyStrip hiring={hiring} />
       </section>
     </div>
   );

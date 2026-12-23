@@ -619,12 +619,12 @@ function Corporates({ s }: Props<"corporates">) {
 
 /**
  * The landing page: its visible sections in the order an admin put them (lib/landing/schema.ts). Their ids are
- * the website menu's links. `hiring` is the number of verified companies with open jobs, `jobs` the newest open jobs.
+ * the website menu's links. `jobs` are the newest open jobs.
  */
-export function DummyLandingPage({ content, hiring = 0, jobs = [] }: { content: LandingContent; hiring?: number; jobs?: OpenJobPreview[] }) {
+export function DummyLandingPage({ content, jobs = [] }: { content: LandingContent; jobs?: OpenJobPreview[] }) {
   const c = content.sections;
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
-    home: (first) => <DummyHero key="home" hiring={hiring} first={first} />,
+    home: (first) => <DummyHero key="home" first={first} />,
     who: () => <Who key="who" />,
     offer: () => <Offer key="offer" />,
     // The intelligence and opportunities sections have no place of their own in Content & CMS yet: they follow How It Works
