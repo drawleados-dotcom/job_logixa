@@ -1,0 +1,13 @@
+/*
+ * Student portal only (the layout marks it with data-portal="student"); on body, so dialogs and menus,
+ * which open outside the layout, follow it too.
+ * - Secondary text is in the body's colour, not grey.
+ * - No text smaller than 14px: the small sizes, with any breakpoint prefix, become 14px.
+ */
+body:has([data-portal="student"]) {
+  --muted-foreground: var(--foreground);
+}
+
+body:has([data-portal="student"]) :is([class*="text-xs"], [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[12px]"], [class*="text-[13px]"], [class*="text-[13.5px]"]) {
+  font-size: 0.875rem;
+}
