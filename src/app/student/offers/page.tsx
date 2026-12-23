@@ -18,7 +18,7 @@ export default async function StudentOffers() {
   const letters = await Promise.all(offers.map((o) => (o.letterKey ? privateUrl(o.letterKey, `offer-letter-${o.id}.pdf`) : null)));
   return (
     <>
-      <PageHeader title="Offers" description="Review, download and respond to your offers. Ask the employer if anything is unclear before you decide." />
+      <PageHeader title="Offers" compact description="Review, download and respond to your offers. Ask the employer if anything is unclear before you decide." />
       {offers.length === 0 ? <EmptyState icon={Trophy} title="No offers yet" description="Offers from employers will appear here." /> : (
         <div className="grid gap-4 md:grid-cols-2">
           {offers.map((o, i) => {

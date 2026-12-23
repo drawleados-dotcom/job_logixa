@@ -45,7 +45,7 @@ export async function InboxView({ portal, threads, open }: { portal: Portal; thr
   return (
     <>
       <div className={cn(open && "hidden lg:block")}>
-        <PageHeader title="Inbox" crumb={unread ? `${unread} unread` : undefined} description={copy.description} />
+        <PageHeader title="Inbox" compact={portal === "student"} crumb={unread ? `${unread} unread` : undefined} description={copy.description} />
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]">
         <ThreadList portal={portal} threads={threads} openId={open?.thread.id} className={cn(open && "hidden lg:flex")} emptyText={copy.emptyList} />

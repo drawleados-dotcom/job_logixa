@@ -74,7 +74,7 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
 
   return (
     <>
-      <PageHeader title="Settings" description={actor.email} />
+      <PageHeader title="Settings" compact={actor.role === "STUDENT"} description={actor.email} />
       <SettingsTabs tabs={tabs}>
         {/* Account: who you are and how to reach you */}
         <SettingsPanel value="account" className="grid items-start gap-6 lg:grid-cols-2">

@@ -41,7 +41,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title={type?.title ?? "My applications"} crumb="Tracker"
+      <PageHeader title={type?.title ?? "My applications"} compact crumb="Tracker"
         description={type ? `The ${type.noun} you've applied to. When an employer moves you to a new stage, it moves here too.` : "Every application in one table. When an employer moves you to a new stage, it moves here too."}
         actions={type && <Button asChild variant="outline"><Link href="/student/applications">All applications</Link></Button>} />
       {rows.length === 0 ? (

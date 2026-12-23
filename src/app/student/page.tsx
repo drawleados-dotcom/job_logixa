@@ -179,7 +179,7 @@ export default async function StudentDashboard() {
 
   return (
     <>
-      <PageHeader title={d.firstVisit ? `Welcome, ${name}` : `Welcome back, ${name}!`} crumb="Career dashboard" titleClassName="text-[25px] md:text-[30px] md:leading-[1.2]" description="Stay connected with opportunities that match your skills and aspirations."
+      <PageHeader title={d.firstVisit ? `Welcome, ${name}` : `Welcome back, ${name}!`} crumb="Career dashboard" compact description="Stay connected with opportunities that match your skills and aspirations."
         actions={<Button asChild><Link href="/student/jobs"><Search /> Explore jobs</Link></Button>} />
       {!actor.phoneVerified && <VerifyMobile />}
 
