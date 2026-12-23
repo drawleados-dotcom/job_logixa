@@ -47,7 +47,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       {rows.length === 0 ? (
         <EmptyState icon={Briefcase} title={type ? `You haven't applied to any ${type.noun} yet` : "No applications yet"} description="Browse jobs and apply. Your progress will appear here." action={<Button asChild><Link href="/student/jobs">Explore jobs</Link></Button>} />
       ) : (
-        <ApplicationsTable rows={rows} initialStage={stage} />
+        <ApplicationsTable rows={rows} initialStage={stage} noun={type?.noun} />
       )}
     </>
   );
