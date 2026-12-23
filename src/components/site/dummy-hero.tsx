@@ -75,43 +75,6 @@ const PORTALS: {
   },
 ];
 
-/** The three calls to action under the hero's words: pill buttons in blue, green and purple, each with its icon and an arrow. */
-const HERO_BUTTONS: { label: string; href: string; Icon: (p: { className?: string }) => ReactElement; shell: string }[] = [
-  {
-    label: "Join as Student", href: "/register?type=STUDENT", Icon: StudentIcon,
-    shell: "bg-[linear-gradient(90deg,#1554d8_0%,#2f7cf6_100%)] shadow-[0_12px_24px_-14px_rgba(21,84,216,0.9)] focus-visible:ring-[#1554d8]",
-  },
-  {
-    label: "Register Your College", href: "/register?type=COLLEGE", Icon: CollegeIcon,
-    shell: "bg-[linear-gradient(90deg,#0f8a5f_0%,#22b07c_100%)] shadow-[0_12px_24px_-14px_rgba(15,138,95,0.9)] focus-visible:ring-[#0f8a5f]",
-  },
-  {
-    label: "Hire Talent", href: "/register?type=COMPANY", Icon: EmployerIcon,
-    shell: "bg-[linear-gradient(90deg,#6a2bd9_0%,#9147f0_100%)] shadow-[0_12px_24px_-14px_rgba(106,43,217,0.9)] focus-visible:ring-[#6a2bd9]",
-  },
-];
-
-/**
- * Sized in em from one font size. On computers the band has the picture's fixed proportions, so the buttons scale
- * with the screen like the words above them: the first two (about 30.7em with their icons and padding) share a row
- * in the column (39vw less 55px), Hire Talent goes under them, and nothing spills past the band.
- */
-function HeroButtons() {
-  return (
-    <div className="mt-7 flex flex-wrap gap-[0.7em] text-[15px] lg:mt-[2.2vw] lg:gap-[0.6em] lg:text-[length:min(15px,calc((39vw-55px)/32))]">
-      {HERO_BUTTONS.map(({ label, href, Icon, shell }) => (
-        <Link key={href} href={href} className={`group inline-flex h-[3.2em] items-center gap-[0.6em] rounded-full px-[1.2em] font-bold text-white transition hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${shell}`}>
-          <Icon className="h-[1.3em] w-[1.3em] shrink-0" />
-          {label}
-          <svg viewBox="0 0 20 20" aria-hidden="true" className="h-[1em] w-[1em] shrink-0 transition-transform group-hover:translate-x-0.5">
-            <path d="M3.5 10h12M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
 /** "Three Portals. One Ecosystem.": side-by-side cards, each with Log in (outlined) beside Register (filled). */
 function Portals() {
   return (
@@ -198,19 +161,18 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(172deg,transparent_6%,rgba(255,255,255,0.7)_30%,rgba(255,255,255,0.55)_50%,transparent_68%),linear-gradient(155deg,transparent_58%,rgba(255,255,255,0.22)_68%,transparent_76%,transparent_82%,rgba(255,255,255,0.16)_88%,transparent_94%)] lg:hidden" />
         <div className="relative lg:aspect-[2140/773]">
         <section className={`${WRAP} grid items-center gap-8 py-[30px] lg:h-full lg:grid-cols-[39fr_61fr] lg:gap-0 lg:pb-[3.2vw] lg:pt-0`}>
-          {/* Arial throughout the hero's words: bold heading, regular description (set here too, so it holds wherever the hero is used) */}
-          <div className="animate-rise lg:pr-4 [&_*]:![font-family:Arial,Helvetica,sans-serif]">
+          {/* The reference's typeface: Plus Jakarta Sans here, though the page is in Arial (the ! beats the page-wide rule) */}
+          <div className="animate-rise !font-display lg:pr-4 [&_*]:!font-display">
             {/* Colours taken from the reference illustration: teal eyebrow, deep navy heading, dark slate description */}
             <p className="text-lg font-bold text-[#1a7f7a] sm:text-xl lg:text-[1.7vw]">{HERO_TEXT.eyebrow}</p>
-            {/* Sizes from the reference, in vw so they keep its proportions: "Where Talent Meets" (about 9 times the font size in Arial Bold) spans 35% of the band.
+            {/* Sizes from the reference, in vw so they keep its proportions: "Where Talent Meets" (9.2 times the font size) spans 35% of the band.
                 Never wider than the column, which is 39% of the band less 55px of margins on computers, the screen less 34px on phones */}
-            <h1 className="mt-6 text-[length:min(2.5rem,calc((100vw-34px)/9.25))] !font-bold leading-[1.06] [&_*]:!font-bold tracking-[-0.025em] text-[#0f1a3a] sm:text-[3.25rem] lg:mt-[2.3vw] lg:text-[length:min(3.85vw,calc((39vw-55px)/9.25))] lg:leading-[1.1]">
+            <h1 className="mt-6 text-[length:min(2.5rem,calc((100vw-34px)/9.25))] !font-extrabold leading-[1.06] [&_*]:!font-extrabold tracking-[-0.025em] text-[#0f1a3a] sm:text-[3.25rem] lg:mt-[2.3vw] lg:text-[length:min(3.85vw,calc((39vw-55px)/9.25))] lg:leading-[1.1]">
               <span className="block sm:whitespace-nowrap">Where Talent Meets</span>
               <span className="block">Opportunity</span>
             </h1>
             {/* Breaks after "careers," and "employers", as in the reference: 23.6em at most, and small enough that the 22.7em second line fits the column */}
             <p className="mt-5 max-w-[31rem] text-lg leading-relaxed text-[#2a2d40] lg:mt-[2.4vw] lg:max-w-[23.6em] lg:text-[length:min(1.6vw,calc((39vw-55px)/22.8))] lg:leading-[1.4]">{HERO_TEXT.text}</p>
-            <HeroButtons />
           </div>
 
           {/* Decorative: the same three audiences are named in the words beside it and the cards below.
