@@ -164,7 +164,7 @@ function Services() {
 /** The /dummy hero: words beside the illustration on a light blue band, then the three audience cards and the six-card strip. */
 export function DummyHero({ first }: { first: boolean }) {
   return (
-    <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
+    <div id="home" data-bg="tint" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
       {/* The band: pale on the left, sky blue on the right, with a soft light across it, as in the illustration */}
       {/* Colours sampled from the reference: light blue at the left's top and bottom, a whiter streak through the middle behind the words */}
       {/* 30px above and below. On computers the picture keeps the reference's proportions between them, the words on
@@ -201,8 +201,8 @@ export function DummyHero({ first }: { first: boolean }) {
         </div>
       </div>
 
-      {/* 15px + the next section's 15px top = 30px between sections */}
-      <section className={`${WRAP} pb-[15px]`}>
+      {/* 30px above the band's edge, like every section (dummy-landing-page.tsx) */}
+      <section className={`${WRAP} pb-[30px]`}>
         <Portals />
         <Services />
       </section>
