@@ -2,7 +2,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, CalendarClock, MapPin } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { ArrowUpRight, CalendarClock, ListChecks, MapPin, Send, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { STUDENT_STAGES, STUDENT_STAGE_LABEL, type StudentStage } from "@/lib/constants";
 import { FilterSelect, StudentStageBadge } from "@/components/app/page";
@@ -12,6 +13,8 @@ import { cn, formatDate, timeAgo } from "@/lib/utils";
 export type AppRow = {
   key: string; href: string; title: string; company: string; logo: string | null; location: string;
   stage: StudentStage; appliedAt: string | null; updatedAt: string; note: string | null;
+  /** Has an interview still to come. */
+  interview: boolean;
 };
 
 /** The road from applying to being hired; the progress bar shows how far along it an application is. A saved job isn't on it yet. */
@@ -19,7 +22,17 @@ const PATH: StudentStage[] = ["APPLIED", "UNDER_REVIEW", "SHORTLISTED", "ASSESSM
 const CLOSED: StudentStage[] = ["REJECTED", "WITHDRAWN"];
 const REFRESH_MS = 30_000;
 
-type Tab = "ALL" | StudentStage;
+/** The four cards above the table: each one shows its own applications in the table when clicked. */
+type View = "SENT" | "INTERVIEWS";
+type Tab = "ALL" | View | StudentStage;
+const VIEWS: { tab: Tab; label: string; icon: LucideIcon; tone: string; ring: string; show: (r: AppRow) => boolean }[] = [
+  { tab: "SENT", label: "Applied jobs", icon: Send, tone: "bg-primary/[0.07] text-primary", ring: "ring-primary", show: (r) => r.stage !== "SAVED" },
+  { tab: "INTERVIEWS", label: "Upcoming interviews", icon: CalendarClock, tone: "bg-warning/[0.14] text-warning", ring: "ring-warning", show: (r) => r.interview },
+  { tab: "SHORTLISTED", label: "Shortlisted", icon: ListChecks, tone: "bg-brand-teal/[0.12] text-brand-teal", ring: "ring-brand-teal", show: (r) => r.stage === "SHORTLISTED" },
+  { tab: "REJECTED", label: "Rejected", icon: XCircle, tone: "bg-destructive/10 text-destructive", ring: "ring-destructive", show: (r) => r.stage === "REJECTED" },
+];
+const isTab = (v: string | undefined): v is Tab => !!v && (v === "SENT" || v === "INTERVIEWS" || STUDENT_STAGES.includes(v as StudentStage));
+const tabLabel = (tab: Tab) => VIEWS.find((v) => v.tab === tab)?.label ?? (tab === "ALL" ? "your tracker" : STUDENT_STAGE_LABEL[tab as StudentStage]);
 
 function StageTrack({ stage, className = "w-44" }: { stage: StudentStage; className?: string }) {
   if (stage === "SAVED") return (
@@ -46,7 +59,7 @@ function StageTrack({ stage, className = "w-44" }: { stage: StudentStage; classN
 
 export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; initialStage?: string }) {
   const router = useRouter();
-  const [tab, setTab] = React.useState<Tab>(STUDENT_STAGES.includes(initialStage as StudentStage) ? (initialStage as StudentStage) : "ALL");
+  const [tab, setTab] = React.useState<Tab>(isTab(initialStage) ? initialStage : "ALL");
   const [moved, setMoved] = React.useState<Set<string>>(new Set());
 
   // Stages change on the employer's side: refresh while the page is open and visible.
@@ -74,17 +87,39 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
     if (next === "ALL") url.searchParams.delete("stage"); else url.searchParams.set("stage", next);
     window.history.replaceState(null, "", url);
   }
-  const visible = tab === "ALL" ? rows : rows.filter((r) => r.stage === tab);
+  const view = VIEWS.find((v) => v.tab === tab);
+  const visible = tab === "ALL" ? rows : rows.filter(view ? view.show : (r) => r.stage === tab);
 
   return (
+    <>
+    {/* Click a card to see its applications in the table; click it again to see everything. */}
+    <div role="group" aria-label="Show applications" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {VIEWS.map((v) => {
+        const on = tab === v.tab;
+        return (
+          <button key={v.tab} type="button" aria-pressed={on} aria-controls="applications-panel" onClick={() => select(on ? "ALL" : v.tab)}
+            className={cn("panel flex flex-col p-5 text-left transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", on && `ring-2 ${v.ring}`)}>
+            <span className="flex items-center gap-2.5">
+              <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", v.tone)}><v.icon aria-hidden="true" className="h-4 w-4" /></span>
+              <span className="truncate text-sm font-medium text-muted-foreground">{v.label}</span>
+            </span>
+            <span className="mt-4 font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{rows.filter(v.show).length}</span>
+            <span className={cn("mt-2 text-xs", on ? "font-medium text-foreground" : "text-muted-foreground")}>{on ? "Showing below · click to show all" : "Click to see them"}</span>
+          </button>
+        );
+      })}
+    </div>
+
     <div className="panel overflow-hidden">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b p-4">
-        <p className="text-sm text-muted-foreground">Filter applications by status</p>
+        <p className="text-sm text-muted-foreground">
+          {view ? <>Showing <span className="font-medium text-foreground">{view.label}</span> · <button type="button" onClick={() => select("ALL")} className="font-medium text-primary hover:underline">Show all</button></> : "Filter applications by status"}
+        </p>
         <FilterSelect
           label="Status"
           allLabel="All statuses"
           options={STUDENT_STAGES.map((s) => ({ value: s, label: STUDENT_STAGE_LABEL[s] }))}
-          value={tab === "ALL" ? "" : tab}
+          value={tab === "ALL" || view && !STUDENT_STAGES.includes(tab as StudentStage) ? "" : tab}
           onChange={(event) => select((event.target.value || "ALL") as Tab)}
           className="w-full sm:w-56"
         />
@@ -93,7 +128,7 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
       <div id="applications-panel" className="relative overflow-x-auto scrollbar-thin">
         {visible.length === 0 ? (
           <div className="px-6 py-16 text-center">
-            <p className="font-medium">Nothing in {tab === "ALL" ? "your tracker" : STUDENT_STAGE_LABEL[tab]} yet</p>
+            <p className="font-medium">Nothing in {tabLabel(tab)} yet</p>
             <p className="mt-1 text-sm text-muted-foreground">Applications appear here as soon as they reach this stage.</p>
           </div>
         ) : (
@@ -166,5 +201,6 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
         )}
       </div>
     </div>
+    </>
   );
 }

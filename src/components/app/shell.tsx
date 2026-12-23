@@ -18,7 +18,7 @@ import { CompletionRing } from "./completion-ring";
 import { PageContent, PageProgress, QueryForm, useDestination, useOpenInPage } from "./in-page";
 
 /** Round white buttons in the top bar (notifications). */
-const TOP_ICON = "relative h-12 w-12 rounded-full bg-card text-foreground shadow-sm ring-1 ring-black/[0.04] hover:bg-muted [&_svg]:size-[18px]";
+const TOP_ICON = "relative h-10 w-10 rounded-full bg-card text-foreground shadow-sm ring-1 ring-black/[0.04] hover:bg-muted [&_svg]:size-[18px]";
 
 const useUi = create<{ collapsed: boolean; toggle: () => void }>()(
   persist((set) => ({ collapsed: false, toggle: () => set((s) => ({ collapsed: !s.collapsed })) }), { name: "logixa-ui" }),
@@ -173,7 +173,7 @@ function HeaderSearch({ portal }: { portal: Portal }) {
   return (
     <QueryForm action={search.href} role="search" className="relative hidden sm:block">
       <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
-      <input name="q" aria-label={search.placeholder} placeholder={search.placeholder.replace("…", "")} className="h-12 w-56 rounded-full bg-card pl-11 pr-4 text-sm shadow-sm outline-none ring-1 ring-black/[0.04] transition-[width,box-shadow] placeholder:text-muted-foreground focus:w-72 focus:ring-2 focus:ring-ring/40 xl:w-64 xl:focus:w-80" />
+      <input name="q" aria-label={search.placeholder} placeholder={search.placeholder.replace("…", "")} className="h-10 w-56 rounded-full bg-card pl-11 pr-4 text-sm shadow-sm outline-none ring-1 ring-black/[0.04] transition-[width,box-shadow] placeholder:text-muted-foreground focus:w-72 focus:ring-2 focus:ring-ring/40 xl:w-64 xl:focus:w-80" />
     </QueryForm>
   );
 }
@@ -182,8 +182,8 @@ function HeaderSearch({ portal }: { portal: Portal }) {
 function AccountMenu({ portal, user }: { portal: Portal; user: ShellUser }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-12 items-center gap-2.5 rounded-full bg-card p-1.5 shadow-sm ring-1 ring-black/[0.04] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:pr-4">
-        <Avatar name={user.name} src={user.avatarUrl} className="h-9 w-9" />
+      <DropdownMenuTrigger className="flex h-10 items-center gap-2.5 rounded-full bg-card p-1 shadow-sm ring-1 ring-black/[0.04] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:pr-4">
+        <Avatar name={user.name} src={user.avatarUrl} className="h-8 w-8" />
         <div className="hidden max-w-[10rem] text-left md:block">
           <div className="truncate text-sm font-medium leading-tight">{user.name}</div>
           <div className="truncate text-[11px] text-muted-foreground">{user.roleLabel}</div>
@@ -250,10 +250,10 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
   return (
     <div className="flex min-h-screen">
       <PageProgress />
-      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar px-3 py-4 text-sidebar-foreground transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : "w-[15rem]")}>
+      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar px-3 pb-4 text-sidebar-foreground transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : "w-[15rem]")}>
         <Brand portal={portal} collapsed={isCollapsed} sub={sub} />
-        {/* Continues the header's bottom border under the logo (py-4 + h-16 = the header's h-20). */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-20 h-px bg-sidebar-foreground/15" />
+        {/* Continues the header's bottom border under the logo (the logo's h-16 = the header's h-16). */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-16 h-px bg-sidebar-foreground/15" />
         <NavList portal={portal} collapsed={isCollapsed} superAdmin={user.superAdmin} badges={badges} />
         <button onClick={toggle} className={cn("mx-1 mt-2 flex h-11 items-center gap-2 rounded-full px-4 text-xs font-medium text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground", isCollapsed && "justify-center px-0")}>
           {isCollapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse menu</>}
@@ -274,7 +274,7 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
-          <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center gap-3 px-4 md:px-6">
+          <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-3 px-4 md:px-6">
             <button className={cn(TOP_ICON, "flex shrink-0 items-center justify-center lg:hidden")} onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu /></button>
             <div className="lg:hidden"><Logo href={`/${portal}`} className="hidden sm:flex" /></div>
             {actions}
