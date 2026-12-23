@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Code, Compass, Landmark, Rocket, UsersRound } from "lucide-react";
 import type { ReactElement } from "react";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { WRAP } from "./marketing";
@@ -131,7 +131,36 @@ function Portals() {
   );
 }
 
-/** The /dummy hero: words beside the illustration on a light blue band, then the three audience cards. */
+/**
+ * The strip under the audience cards, as in the reference: six pale cards in a row, each a coloured icon over a
+ * bold name and a short line. Written here, like the hero's words, while the design is tried out.
+ */
+const SERVICE_ICON = "h-7 w-7";
+const SERVICES: { title: string; text: string; icon: ReactElement; card: string; tint: string }[] = [
+  { title: "Jobs & Internships", text: "Find the right opportunities", icon: <EmployerIcon className={SERVICE_ICON} />, card: "bg-[#eaf3fd] ring-[#d3e5f8]", tint: "text-[#1f6fe0]" },
+  { title: "Industry Training", text: "Build job-ready skills", icon: <Rocket className={SERVICE_ICON} fill="currentColor" strokeWidth={1.5} />, card: "bg-[#e8f7f0] ring-[#cdeedd]", tint: "text-[#17a05d]" },
+  { title: "Live Projects", text: "Gain hands-on experience", icon: <Code className={SERVICE_ICON} strokeWidth={2.75} />, card: "bg-[#f2eefd] ring-[#e1d8f8]", tint: "text-[#7c3aed]" },
+  { title: "Campus Recruitment", text: "Connect with top companies", icon: <Landmark className={SERVICE_ICON} strokeWidth={2.25} />, card: "bg-[#fff6e8] ring-[#fbe5c4]", tint: "text-[#f08a0c]" },
+  { title: "Talent Discovery", text: "Find and hire the best talent", icon: <UsersRound className={SERVICE_ICON} fill="currentColor" strokeWidth={1.5} />, card: "bg-[#e8f5fb] ring-[#cfe8f4]", tint: "text-[#2189c9]" },
+  { title: "Career Guidance", text: "Plan your career path", icon: <Compass className={SERVICE_ICON} strokeWidth={2.5} />, card: "bg-[#fdecf0] ring-[#f8d5de]", tint: "text-[#e0284f]" },
+];
+
+/** The six-card strip: two across on phones, three on tablets, all six in one row on computers. */
+function Services() {
+  return (
+    <ul aria-label="What we offer" className="grid grid-cols-2 gap-3 pt-[30px] md:grid-cols-3 xl:grid-cols-6 xl:gap-4">
+      {SERVICES.map((s, i) => (
+        <li key={s.title} className={`flex animate-rise flex-col items-center rounded-xl px-3 py-4 text-center shadow-[0_8px_24px_-20px_rgba(15,35,90,0.3)] ring-1 transition duration-300 hover:-translate-y-0.5 ${s.card}`} style={{ animationDelay: `${440 + i * 60}ms` }}>
+          <span aria-hidden="true" className={s.tint}>{s.icon}</span>
+          <h3 className="mt-2.5 text-[15px] font-bold leading-tight tracking-tight text-[#0f1a3a] sm:text-[17px]">{s.title}</h3>
+          <p className="mt-1 text-[13px] leading-snug text-[#2a3145] sm:text-[14px]">{s.text}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The /dummy hero: words beside the illustration on a light blue band, then the three audience cards and the six-card strip. */
 export function DummyHero({ first }: { first: boolean }) {
   return (
     <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
@@ -173,6 +202,7 @@ export function DummyHero({ first }: { first: boolean }) {
 
       <section className={`${WRAP} pb-[50px]`}>
         <Portals />
+        <Services />
       </section>
     </div>
   );
