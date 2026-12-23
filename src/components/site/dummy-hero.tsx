@@ -201,7 +201,7 @@ export function DummyHero({ first }: { first: boolean }) {
         </div>
       </div>
 
-      <section className={`${WRAP} pb-[50px]`}>
+      <section className={`${WRAP} pb-[30px]`}>
         <Portals />
         <Services />
       </section>

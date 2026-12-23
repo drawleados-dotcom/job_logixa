@@ -93,7 +93,7 @@ const WHO_CARDS: { title: string; tagline: [string, string]; points: string[]; b
 /** Who we serve: a centred heading over the three audience cards; its id is the website menu's "Ecosystem" link. */
 function Who() {
   return (
-    <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-20 overflow-clip bg-white py-[50px]">
+    <section id="who" aria-labelledby="who-title" className="relative isolate scroll-mt-20 overflow-clip bg-white py-[30px]">
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
@@ -200,7 +200,7 @@ const DIFF_CARDS: { title: string; text: [string, string] }[] = [
 /** What makes us different: a centred heading over six feature cards; its id stays "offer" for the menu's link. */
 function Offer() {
   return (
-    <section id="offer" aria-labelledby="offer-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[50px]">
+    <section id="offer" aria-labelledby="offer-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[30px]">
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
@@ -270,7 +270,7 @@ const STEP_TABS: { label: string; steps: { title: string; text: string }[] }[] =
 /** How it works: a centred heading, three journey tabs and three numbered step cards; its id is the menu's "How It Works" link. */
 function How() {
   return (
-    <section id="how" aria-labelledby="how-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[50px]">
+    <section id="how" aria-labelledby="how-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[30px]">
 
       <div className={WRAP}>
         <Tabs defaultValue="0">
@@ -347,7 +347,7 @@ function ScoreRing({ value }: { value: number }) {
 /** Intelligence: a centred heading over three score cards and a button. */
 function Intelligence() {
   return (
-    <section id="intelligence" aria-labelledby="intelligence-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[50px]">
+    <section id="intelligence" aria-labelledby="intelligence-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[30px]">
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
@@ -433,7 +433,7 @@ function OpenJobCard({ j }: { j: OpenJobPreview }) {
 /** Opportunities: a centred heading, a job search bar, the jobs open now and a button. */
 function Opportunities({ jobs }: { jobs: OpenJobPreview[] }) {
   return (
-    <section id="opportunities" aria-labelledby="opportunities-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[50px]">
+    <section id="opportunities" aria-labelledby="opportunities-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(135deg,#f7fbfe_0%,#f1f9f8_100%)] py-[30px]">
 
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center lg:max-w-none">
@@ -487,7 +487,7 @@ const WHY_CARDS: { icon: LucideIcon; title: string; text: string; tile: string; 
 /** Why choose us: a centred heading over six reason cards, three across on computers. */
 function Why() {
   return (
-    <section id="why" aria-labelledby="why-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f7fbff_30%,#f4fbf9_100%)] py-[50px]">
+    <section id="why" aria-labelledby="why-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f7fbff_30%,#f4fbf9_100%)] py-[30px]">
       <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 [mask-image:radial-gradient(50%_40%_at_50%_20%,black,transparent)]" />
 
       <div className={WRAP}>
@@ -521,7 +521,7 @@ function Why() {
 /** Our industry connect. */
 function Industries({ s }: Props<"industries">) {
   return (
-    <section id="industries" aria-labelledby="industries-title" className="scroll-mt-20 bg-tint py-[50px]">
+    <section id="industries" aria-labelledby="industries-title" className="scroll-mt-20 bg-tint py-[30px]">
       <div className={WRAP}>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
         <div className="pb-4 sm:col-span-2 lg:col-span-3 xl:col-span-2 xl:self-center xl:pb-0 xl:pr-10">
@@ -544,7 +544,7 @@ function Industries({ s }: Props<"industries">) {
 /** Training & skill development: mint gradient, glass chips, framed photo with floating glass. */
 function Training({ s }: Props<"training">) {
   return (
-    <section id="training" aria-labelledby="training-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#eefaf6_30%,#f2f9f8_70%,#f8f7fb_100%)] py-[50px]">
+    <section id="training" aria-labelledby="training-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#eefaf6_30%,#f2f9f8_70%,#f8f7fb_100%)] py-[30px]">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(34%_26%_at_86%_32%,rgba(45,212,191,0.22),transparent_70%),radial-gradient(30%_24%_at_8%_68%,rgba(125,211,252,0.24),transparent_70%)]" />
       <div className={`${WRAP} grid items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-16`}>
         <div>
@@ -586,7 +586,7 @@ function Training({ s }: Props<"training">) {
 /** For corporates: the team photo fills the panel, a frosted glass card holds the pitch. */
 function Corporates({ s }: Props<"corporates">) {
   return (
-    <section id="corporates" aria-labelledby="corporates-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,#f8f7fb_0%,#f6f4fb_50%,#ffffff_100%)] py-[50px]">
+    <section id="corporates" aria-labelledby="corporates-title" className="relative isolate scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,#f8f7fb_0%,#f6f4fb_50%,#ffffff_100%)] py-[30px]">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(34%_26%_at_12%_30%,rgba(167,139,250,0.18),transparent_70%),radial-gradient(30%_24%_at_88%_70%,rgba(251,191,146,0.2),transparent_70%)]" />
       <div className={WRAP}>
         <div className="relative overflow-hidden rounded-[36px] bg-card shadow-[0_50px_100px_-60px_rgba(15,23,42,0.6)] ring-1 ring-black/[0.04]">
