@@ -15,8 +15,10 @@ import type { ApplicationStage } from "@prisma/client";
  * `back` shows a pill link above the title. `tabs` sit on the right, level with the title itself
  * (not the description, which runs on one line below them); below xl they go under it. `bold` sets the title and description in navy.
  */
-export function PageHeader({ title, description, actions, tabs, back, crumb, bold }: {
+export function PageHeader({ title, description, actions, tabs, back, crumb, bold, titleClassName }: {
   title: string; description?: React.ReactNode; actions?: React.ReactNode; tabs?: React.ReactNode; back?: { href: string; label: string }; crumb?: string; bold?: boolean;
+  /** Overrides the title's classes on one page, such as its size. */
+  titleClassName?: string;
 }) {
   return (
     <div className={cn("mb-7 flex flex-col gap-4", tabs ? "xl:flex-row xl:items-start xl:justify-between" : "sm:flex-row sm:items-end sm:justify-between")}>
@@ -26,7 +28,7 @@ export function PageHeader({ title, description, actions, tabs, back, crumb, bol
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{back.label}</span>
           </Link>
         )}
-        <h1 className={cn("break-words font-display text-3xl font-medium tracking-tight md:text-[2.5rem] md:leading-[1.1]", bold && "font-bold text-primary")}>
+        <h1 className={cn("break-words font-display text-3xl font-medium tracking-tight md:text-[2.5rem] md:leading-[1.1]", bold && "font-bold text-primary", titleClassName)}>
           {title}
           {crumb && <span className="ml-2 align-middle text-base font-normal tracking-normal text-muted-foreground">/ {crumb}</span>}
         </h1>
