@@ -13,12 +13,13 @@ import { confirmInterviewAction } from "@/server/actions/student";
 import { PageHeader } from "@/components/app/page";
 import { ActionButton } from "@/components/app/action-button";
 import { companyTile, pay } from "@/components/site/job-card";
-import { Avatar, HatchBar } from "@/components/ui/misc";
+import { Avatar } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, formatInTz, humanize, initials, timeAgo } from "@/lib/utils";
 import { ProfileCard } from "./profile/profile-card";
 import { ApplicationsPie } from "./applications-pie";
+import { CompletionPie } from "./completion-pie";
 import { NotificationList } from "./notification-list";
 import { BuildResumeButton, PreviewResumeButton, UploadResumeButton } from "./resumes/popups";
 import { VerifyMobile } from "./verify-mobile";
@@ -145,6 +146,37 @@ export default async function StudentDashboard() {
   const skills = [...d.skills].sort((a, b) => (LEVEL[b.level ?? ""] ?? 0) - (LEVEL[a.level ?? ""] ?? 0)).slice(0, 5);
   const name = actor.name.trim().split(/\s+/)[0]!;
 
+  /** My applications: beside the profile card once the profile is complete, otherwise full width below it. */
+  const applications = (className?: string) => (
+    <Tile title="My applications" icon={ClipboardList} href="/student/applications" linkLabel="See all applications" dark className={className}>
+      {d.total === 0 ? (
+        <Empty dark href="/student/jobs" action="Explore jobs">Track your job applications and follow their progress here.</Empty>
+      ) : (
+        <>
+          <div className="flex items-end gap-2">
+            <span className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.active}</span>
+            <span className="pb-1 text-sm text-primary-foreground/75">Active application{d.active === 1 ? "" : "s"}</span>
+          </div>
+          {/* Three rows tall; more scroll, with a scrollbar that stays visible so it's clear there are more. */}
+          <ul className={cn("mt-5 space-y-1", d.applications.length > 3 && "max-h-[10.25rem] overflow-y-auto overscroll-contain pr-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/30 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar]:w-1.5")}>
+            {d.applications.map((a) => (
+              <li key={a.id}>
+                <Link href={`/student/applications/${a.id}`} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{a.job.title}</span>
+                    <span className="block truncate text-xs text-primary-foreground/70">{a.job.org.name}</span>
+                  </span>
+                  <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium", a.studentStage === "ASSESSMENT" ? "bg-amber-300 text-amber-950" : "bg-white/10")}>{STUDENT_STAGE_LABEL[a.studentStage]}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Tile>
+  );
+  const showCompletion = !!readiness && d.completion.percent < 100;
+
   return (
     <>
       <PageHeader title={d.firstVisit ? `Welcome, ${name}` : `Welcome back, ${name}!`} crumb="Career dashboard" description="Stay connected with opportunities that match your skills and aspirations."
@@ -152,49 +184,25 @@ export default async function StudentDashboard() {
       {!actor.phoneVerified && <VerifyMobile />}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-12">
-        {/* In order of priority: profile completion, profile and applications, opportunities, then skills, saved jobs and resumes. */}
-        {/* Gone once the profile is complete. */}
-        {readiness && d.completion.percent < 100 && (
-          <Tile title="Profile completion" icon={UserCheck} href="/student/profile" linkLabel="Open my profile" className="md:col-span-2 xl:col-span-12">
-            <div className="flex flex-col gap-x-6 gap-y-3 md:flex-row md:items-center">
-              <div className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.completion.percent}%</div>
-              <div className="min-w-0 flex-1">
-                <HatchBar value={d.completion.percent} tone="navy" label={`Profile completion ${d.completion.percent}%`} />
-                <p className="mt-2 text-sm text-muted-foreground">{completionMessage(d.completion)}</p>
+        {/* In order of priority: profile and its completion, applications, opportunities, then skills, saved jobs and resumes. */}
+        {/* The first row, 30 | 70 on wide screens (40 | 60 on smaller laptops, so the card's photo has room): the profile card, then profile completion as a pie. Once the profile
+            is complete (or Career Readiness is off) My applications takes its place. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:col-span-2 xl:col-span-12 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] 2xl:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
+          <ProfileCard p={p} name={actor.name} avatar={avatar} plain={JSON.parse(JSON.stringify({ ...p, name: actor.name }))} linksHref="/student/profile#links" />
+          {showCompletion ? (
+            <Tile title="Profile completion" icon={UserCheck} href="/student/profile" linkLabel="Open my profile">
+              <div className="flex flex-1 flex-col justify-center">
+                <CompletionPie percent={d.completion.percent} sections={d.completion.sections} />
               </div>
-              {d.completion.missing.length > 0 && <Button asChild size="sm" className="self-start md:self-center"><Link href="/student/profile">Complete my profile</Link></Button>}
-            </div>
-          </Tile>
-        )}
-
-        <ProfileCard p={p} name={actor.name} avatar={avatar} plain={JSON.parse(JSON.stringify({ ...p, name: actor.name }))} linksHref="/student/profile#links" className="xl:col-span-5 2xl:col-span-4" />
-
-        <Tile title="My applications" icon={ClipboardList} href="/student/applications" linkLabel="See all applications" dark className="xl:col-span-7 2xl:col-span-8">
-          {d.total === 0 ? (
-            <Empty dark href="/student/jobs" action="Explore jobs">Track your job applications and follow their progress here.</Empty>
-          ) : (
-            <>
-              <div className="flex items-end gap-2">
-                <span className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.active}</span>
-                <span className="pb-1 text-sm text-primary-foreground/75">Active application{d.active === 1 ? "" : "s"}</span>
+              <div className="mt-5 flex flex-col gap-3 border-t pt-4 md:flex-row md:items-center md:justify-between">
+                <p className="text-sm text-muted-foreground">{completionMessage(d.completion)}</p>
+                {d.completion.missing.length > 0 && <Button asChild size="sm" className="shrink-0 self-start md:self-center"><Link href="/student/profile">Complete my profile</Link></Button>}
               </div>
-              {/* Three rows tall; more scroll, with a scrollbar that stays visible so it's clear there are more. */}
-              <ul className={cn("mt-5 space-y-1", d.applications.length > 3 && "max-h-[10.25rem] overflow-y-auto overscroll-contain pr-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/30 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar]:w-1.5")}>
-                {d.applications.map((a) => (
-                  <li key={a.id}>
-                    <Link href={`/student/applications/${a.id}`} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{a.job.title}</span>
-                        <span className="block truncate text-xs text-primary-foreground/70">{a.job.org.name}</span>
-                      </span>
-                      <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium", a.studentStage === "ASSESSMENT" ? "bg-amber-300 text-amber-950" : "bg-white/10")}>{STUDENT_STAGE_LABEL[a.studentStage]}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Tile>
+            </Tile>
+          ) : applications()}
+        </div>
+
+        {showCompletion && applications("md:col-span-2 xl:col-span-12")}
 
         <Tile title="Opportunities for you" tagline="Jobs, internships and hiring drives selected for your profile." icon={Compass} href="/student/jobs" linkLabel="Explore jobs" className="md:col-span-2 xl:col-span-12">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
