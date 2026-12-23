@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import type { ReactElement } from "react";
+import { SITE_IMAGES } from "@/lib/site-images";
 import { PARTNERS, TOP_IT_COMPANIES, type Partner } from "@/lib/partners";
 import { displayItalic } from "./fonts";
 import { WRAP } from "./marketing";
@@ -46,60 +48,87 @@ function EmployerIcon({ className }: { className?: string }) {
   );
 }
 
+/** A filled badge with a white tick, in the card's colour. */
+function Tick({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path fill="currentColor" d="M12 1.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3L2.6 15.8l1-3.1-1-3.1 2.6-1.9 1-3 3.2.1L12 1.5Z" />
+      <path fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="m7.6 12.2 3 3 5.8-6" />
+    </svg>
+  );
+}
+
 /**
- * The three portals under the hero: who it is for, a line on what they get, then Log in and Register side by side.
- * Written here, like the hero's words, while the design is tried out. Soft colours: sky blue for students,
- * mint for colleges, light green for employers.
+ * The three audiences under the hero, as in the reference: a white card each, a photo on the left, then an icon
+ * beside who it is for, a bold line, three ticks and a link. Blue for students, green for colleges, purple for
+ * corporates. Written here, like the hero's words, while the design is tried out.
  */
 const PORTALS: {
-  type: "STUDENT" | "COLLEGE" | "COMPANY"; login: "student" | "college" | "company"; who: string; text: string;
-  Icon: (p: { className?: string }) => ReactElement; shell: string; icon: string;
+  key: string; who: string; line: [string, string?]; points: string[]; link: string; href: string;
+  Icon: (p: { className?: string }) => ReactElement;
+  photo: { src: string; cutout: boolean; focus: string; panel: string };
+  title: string; tile: string; tick: string;
 }[] = [
   {
-    type: "STUDENT", login: "student", who: "For Students", Icon: StudentIcon,
-    text: "Find jobs, internships, and career guidance.",
-    shell: "bg-[linear-gradient(120deg,#dcedfb_0%,#e7f3fd_50%,#f0f7fe_100%)] ring-[#cfe4f6]",
-    icon: "text-[#127a86]",
+    key: "students", who: "For Students", line: ["Your career journey starts here."], Icon: StudentIcon,
+    points: ["Find jobs & internships", "Access industry training", "Get career guidance"],
+    link: "Explore Opportunities", href: "/jobs",
+    photo: { src: SITE_IMAGES.heroStudent.src, cutout: true, focus: "50% 0%", panel: "bg-[radial-gradient(90%_70%_at_30%_20%,#f4f7fb_0%,#e4ebf3_55%,#d5dee9_100%)]" },
+    title: "text-[#1a4fd6]", tile: "bg-[#e3ecff] text-[#1a4fd6]", tick: "text-[#2b63e6]",
   },
   {
-    type: "COLLEGE", login: "college", who: "For Colleges", Icon: CollegeIcon,
-    text: "Manage campus placements and connect with employers.",
-    shell: "bg-[linear-gradient(120deg,#dcf2ee_0%,#e6f6f3_50%,#f0faf8_100%)] ring-[#cbe9e2]",
-    icon: "text-[#169a8b]",
+    key: "colleges", who: "For Colleges", line: ["Empower your students", "with industry exposure."], Icon: CollegeIcon,
+    points: ["Partner with corporates", "Manage student profiles", "Enhance placements"],
+    link: "Register Your College", href: "/register?type=COLLEGE",
+    photo: { src: SITE_IMAGES.campus.src, cutout: false, focus: "38% 50%", panel: "bg-[#dfe9f2]" },
+    title: "text-[#167a3a]", tile: "bg-[#ddf3e4] text-[#167a3a]", tick: "text-[#1f9a4c]",
   },
   {
-    type: "COMPANY", login: "company", who: "For Employers", Icon: EmployerIcon,
-    text: "Find emerging talent and manage recruitment.",
-    shell: "bg-[linear-gradient(120deg,#e5f3df_0%,#edf7e9_50%,#f5fbf2_100%)] ring-[#d6ebcc]",
-    icon: "text-[#2f9455]",
+    key: "corporates", who: "For Corporates", line: ["Discover talent. Build", "your future workforce."], Icon: EmployerIcon,
+    points: ["Post jobs & internships", "Connect with colleges", "Hire top talent"],
+    link: "Hire Talent", href: "/register?type=COMPANY",
+    photo: { src: SITE_IMAGES.sectorBanking.src, cutout: true, focus: "50% 0%", panel: "bg-[radial-gradient(90%_75%_at_50%_25%,#f1ecfd_0%,#e3daf9_55%,#d4c7f4_100%)]" },
+    title: "text-[#7134e0]", tile: "bg-[#efe7ff] text-[#7134e0]", tick: "text-[#7c3fe6]",
   },
 ];
 
-/** "Three Portals. One Ecosystem.": side-by-side cards, each with Log in (outlined) beside Register (filled). */
+/** The audience cards under the hero, in the reference's typeface (Plus Jakarta Sans; the ! beats the page's Arial). */
 function Portals() {
   return (
-    <div id="portals" className="scroll-mt-24 pt-[50px]">
-      <h2 className="animate-rise text-balance text-center font-display text-3xl font-bold tracking-tight text-[#0b1f4d] [animation-delay:200ms] md:text-[2.6rem] md:leading-tight">Three Portals. One Ecosystem.</h2>
-      <div className="mt-8 grid gap-5 md:mt-10 md:grid-cols-2 xl:grid-cols-3 xl:gap-6">
-        {PORTALS.map((p, i) => (
-          <article key={p.type} className={`flex animate-rise flex-col rounded-[20px] p-6 shadow-[0_16px_36px_-30px_rgba(15,35,90,0.35)] ring-1 md:p-7 ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""} ${p.shell}`} style={{ animationDelay: `${260 + i * 80}ms` }}>
-            <div className="flex items-center gap-3.5">
-              <p.Icon className={`h-9 w-9 shrink-0 ${p.icon}`} />
-              <h3 className="font-display text-[1.4rem] font-bold leading-tight tracking-tight text-[#0b1f4d]">{p.who}</h3>
+    <div id="portals" className="grid scroll-mt-24 gap-4 pt-[30px] md:grid-cols-2 xl:grid-cols-3 xl:gap-5 [&_*]:!font-display">
+      {PORTALS.map((p, i) => (
+        <article key={p.key} className={`flex animate-rise overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_-18px_rgba(15,35,90,0.28)] ring-1 ring-[#e3e8f0] ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""}`} style={{ animationDelay: `${200 + i * 80}ms` }}>
+          {/* Decorative: the heading beside it says who the card is for */}
+          <div aria-hidden="true" className={`relative w-[36%] max-w-[240px] shrink-0 overflow-hidden ${p.photo.panel}`}>
+            <div className={`absolute inset-x-0 bottom-0 ${p.photo.cutout ? "top-3" : "top-0"}`}>
+              <Image src={p.photo.src} alt="" fill sizes="(min-width: 1280px) 180px, (min-width: 768px) 240px, 36vw" style={{ objectPosition: p.photo.focus }} className="object-cover" />
             </div>
-            <p className="mt-4 text-pretty text-[16px] leading-relaxed text-[#1e2a3d]">{p.text}</p>
-            {/* At the bottom of every card, so the buttons line up across the row */}
-            <div className="mt-auto grid grid-cols-2 gap-3 pt-6">
-              <Link href={`/login?as=${p.login}`} className="inline-flex h-12 items-center justify-center rounded-xl border-[1.5px] border-[#0b1f4d] bg-white text-[15px] font-bold text-[#0b1f4d] transition-colors hover:bg-[#0b1f4d]/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b1f4d] focus-visible:ring-offset-2">
-                Log in<span className="sr-only"> as {p.who.replace("For ", "").toLowerCase().replace(/s$/, "")}</span>
-              </Link>
-              <Link href={`/register?type=${p.type}`} className="inline-flex h-12 items-center justify-center rounded-xl bg-[#0b1f4d] text-[15px] font-bold text-white shadow-[0_10px_20px_-12px_rgba(11,31,77,0.8)] transition hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b1f4d] focus-visible:ring-offset-2">
-                Register<span className="sr-only"> as {p.who.replace("For ", "").toLowerCase().replace(/s$/, "")}</span>
+          </div>
+
+          <div className="flex min-w-0 flex-1 flex-col px-4 py-4 sm:px-6 sm:py-5">
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${p.tile}`}><p.Icon className="h-5 w-5" /></span>
+              <h3 className={`text-lg font-bold leading-tight tracking-tight sm:text-[1.25rem] ${p.title}`}>{p.who}</h3>
+            </div>
+            <p className="mt-3 text-[14px] font-bold leading-snug text-[#0f1a3a] sm:text-[15px]">
+              {p.line[0]}{p.line[1] && <> <span className="sm:block">{p.line[1]}</span></>}
+            </p>
+            <ul className="mt-3 space-y-1.5">
+              {p.points.map((pt) => (
+                <li key={pt} className="flex items-center gap-2.5 text-[13.5px] leading-snug text-[#2a3145] sm:text-[14px]">
+                  <Tick className={`h-[17px] w-[17px] shrink-0 ${p.tick}`} />{pt}
+                </li>
+              ))}
+            </ul>
+            {/* At the bottom of every card, so the links line up across the row */}
+            <div className="mt-auto pt-4">
+              <Link href={p.href} className={`group inline-flex items-center gap-1.5 text-[14px] font-bold underline decoration-[1.5px] underline-offset-[5px] transition-opacity hover:opacity-80 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 sm:text-[15px] ${p.title}`}>
+                {p.link}<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.5} />
               </Link>
             </div>
-          </article>
-        ))}
-      </div>
+          </div>
+        </article>
+      ))}
     </div>
   );
 }
@@ -149,7 +178,7 @@ function CompanyStrip({ hiring }: { hiring: number }) {
   );
 }
 
-/** The /dummy hero: words beside the illustration on a light blue band, then the three portals and the company names. */
+/** The /dummy hero: words beside the illustration on a light blue band, then the three audience cards and the company names. */
 export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boolean }) {
   return (
     <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
