@@ -1,4 +1,8 @@
-/** A copy of landing-page.tsx for /dummy: change it freely, the home page does not use it. */
+/**
+ * A copy of landing-page.tsx for /dummy: change it freely, the home page does not use it.
+ * Spacing: 30px between every block — section to section (15px padding each side), hero band to cards, a heading
+ * and its line to the content under it, cards to a button. Inside a heading: 20px from eyebrow to title to line.
+ */
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -95,7 +99,7 @@ function Who() {
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
           <p className="text-sm font-semibold uppercase text-brand-teal md:text-base">{WHO.eyebrow}</p>
-          <h2 id="who-title" className="mt-4 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHO.title}</h2>
+          <h2 id="who-title" className="mt-5 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHO.title}</h2>
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHO.text}</p>
         </div>
 
@@ -289,7 +293,7 @@ function How() {
 
           {STEP_TABS.map((g, i) => (
             // Every tab stays in the page, so search engines find its text.
-            <TabsContent key={g.label} value={String(i)} forceMount className="mx-auto mt-9 max-w-[1245px] data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-0">
+            <TabsContent key={g.label} value={String(i)} forceMount className="mx-auto mt-[30px] max-w-[1245px] data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-0">
               <ol className="space-y-8">
                 {g.steps.map((st, n) => (
                   <li key={st.title} className="flex items-center gap-6 rounded-[20px] bg-white px-6 py-[30px] shadow-[0_18px_40px_-32px_rgba(15,42,74,0.25)] sm:gap-12 sm:px-12">
@@ -373,7 +377,7 @@ function Intelligence() {
           ))}
         </ul>
 
-        <div className="mt-9 flex justify-center">
+        <div className="mt-[30px] flex justify-center">
           <a href={INTEL.href} className="inline-flex h-[62px] w-full max-w-[460px] items-center justify-center gap-2 rounded-xl bg-[#0c2350] px-6 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:text-[21px]">
             {INTEL.button} <span aria-hidden="true">→</span>
           </a>
@@ -413,7 +417,7 @@ function Why() {
         {/* Wide enough for the heading on one line on computers */}
         <div className="mx-auto max-w-5xl text-center">
           <p className="text-sm font-semibold uppercase text-brand-teal md:text-base">{WHY.eyebrow}</p>
-          <h2 id="why-title" className="mt-4 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHY.title}</h2>
+          <h2 id="why-title" className="mt-5 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHY.title}</h2>
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHY.text}</p>
         </div>
 
@@ -443,7 +447,8 @@ function Industries({ s }: Props<"industries">) {
     <section id="industries" aria-labelledby="industries-title" className="scroll-mt-20 bg-tint py-[15px]">
       <div className={WRAP}>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
-        <div className="pb-4 sm:col-span-2 lg:col-span-3 xl:col-span-2 xl:self-center xl:pb-0 xl:pr-10">
+        {/* With the grid's 16px (20px on computers) gap, 30px down to the cards */}
+        <div className="pb-[14px] sm:col-span-2 lg:col-span-3 lg:pb-[10px] xl:col-span-2 xl:self-center xl:pb-0 xl:pr-10">
           {s.eyebrow && <Eyebrow>{s.eyebrow}</Eyebrow>}
           <h2 id="industries-title" className="mt-2 text-balance text-4xl font-semibold leading-[1.15] tracking-tight md:text-5xl md:leading-[1.15]">{s.title}</h2>
           {s.text && <p className="mt-4 max-w-md text-muted-foreground md:text-lg">{s.text}</p>}
@@ -471,7 +476,7 @@ function Training({ s }: Props<"training">) {
           <h2 id="training-title" className="mt-3 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">{s.title}{s.highlight && <> <span className="text-brand-teal">{s.highlight}</span></>}</h2>
           {s.lead && <p className="mt-5 text-lg leading-relaxed text-foreground/80">{s.lead}</p>}
           {s.text && <p className="mt-3 leading-relaxed text-muted-foreground">{s.text}</p>}
-          {s.listTitle && <h3 className="mt-9 text-xs font-semibold uppercase tracking-[0.2em] text-foreground/60">{s.listTitle}</h3>}
+          {s.listTitle && <h3 className="mt-[30px] text-xs font-semibold uppercase tracking-[0.2em] text-foreground/60">{s.listTitle}</h3>}
           <ul className="mt-4 flex flex-wrap gap-2.5">
             {s.cards.map(({ title, icon }, i) => {
               const Icon = SITE_ICONS[icon];
@@ -483,7 +488,7 @@ function Training({ s }: Props<"training">) {
               );
             })}
           </ul>
-          {s.button && <ArrowLink href={s.href} className="mt-9">{s.button}</ArrowLink>}
+          {s.button && <ArrowLink href={s.href} className="mt-[30px]">{s.button}</ArrowLink>}
         </div>
         <div className="relative mx-2 sm:mx-6 lg:mx-0">
           <div className="rounded-[32px] bg-white/50 p-2.5 shadow-[0_40px_80px_-50px_rgba(15,60,80,0.55)] ring-1 ring-white backdrop-blur">
@@ -518,7 +523,7 @@ function Corporates({ s }: Props<"corporates">) {
               {s.eyebrow && <Eyebrow>{s.eyebrow}</Eyebrow>}
               <h2 id="corporates-title" className="mt-3 text-balance text-3xl font-semibold leading-[1.12] tracking-tight md:text-4xl">{s.title}</h2>
               {s.text && <p className="mt-4 leading-relaxed text-foreground/75">{s.text}</p>}
-              {s.listTitle && <h3 className="mt-7 text-xs font-semibold uppercase tracking-[0.2em] text-foreground/60">{s.listTitle}</h3>}
+              {s.listTitle && <h3 className="mt-[30px] text-xs font-semibold uppercase tracking-[0.2em] text-foreground/60">{s.listTitle}</h3>}
               <ul className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
                 {s.points.map((b, i) => (
                   <li key={i} className="flex gap-3 text-[15px] leading-snug">
@@ -527,7 +532,7 @@ function Corporates({ s }: Props<"corporates">) {
                   </li>
                 ))}
               </ul>
-              {s.button && <ArrowLink href={s.href} className="mt-8">{s.button}</ArrowLink>}
+              {s.button && <ArrowLink href={s.href} className="mt-[30px]">{s.button}</ArrowLink>}
             </div>
           </div>
         </div>
