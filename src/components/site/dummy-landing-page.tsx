@@ -1,7 +1,7 @@
 /**
  * A copy of landing-page.tsx for /dummy: change it freely, the home page does not use it.
  * Spacing: 30px between every block — section to section (15px padding each side), hero band to cards, a heading
- * and its line to the content under it, cards to a button. Inside a heading: 20px from eyebrow to title to line.
+ * and its line to the content under it, cards to a button. Inside a heading: 8px from eyebrow to title to line.
  */
 import Image from "next/image";
 import Link from "next/link";
@@ -99,8 +99,8 @@ function Who() {
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
           <p className="text-sm font-semibold uppercase text-brand-teal md:text-base">{WHO.eyebrow}</p>
-          <h2 id="who-title" className="mt-5 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHO.title}</h2>
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHO.text}</p>
+          <h2 id="who-title" className="mt-2 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHO.title}</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHO.text}</p>
         </div>
 
         <div className="mx-auto mt-[30px] grid max-w-xl gap-6 lg:max-w-none lg:grid-cols-3">
@@ -206,8 +206,8 @@ function Offer() {
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
           <p className="text-sm font-semibold uppercase text-[#0f9a9a] md:text-[17px]">{DIFF.eyebrow}</p>
-          <h2 id="offer-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{DIFF.title}</h2>
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{DIFF.text}</p>
+          <h2 id="offer-title" className="mt-2 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{DIFF.title}</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{DIFF.text}</p>
         </div>
 
         <ul className="mt-[30px] grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
@@ -277,8 +277,8 @@ function How() {
         <Tabs defaultValue="0">
           <div className="mx-auto max-w-5xl text-center lg:max-w-none">
             <p className="text-sm font-semibold uppercase text-[#0f9a9a] md:text-[17px]">{STEPS.eyebrow}</p>
-            <h2 id="how-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl lg:whitespace-nowrap lg:text-[clamp(2rem,3.3vw,2.875rem)]">{STEPS.title}</h2>
-            <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{STEPS.text}</p>
+            <h2 id="how-title" className="mt-2 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl lg:whitespace-nowrap lg:text-[clamp(2rem,3.3vw,2.875rem)]">{STEPS.title}</h2>
+            <p className="mx-auto mt-2 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{STEPS.text}</p>
           </div>
 
           <div className="mt-[30px] flex justify-center">
@@ -353,8 +353,8 @@ function Intelligence() {
       <div className={WRAP}>
         <div className="mx-auto max-w-5xl text-center">
           <p className="text-sm font-semibold uppercase text-[#0f9a9a] md:text-[17px]">{INTEL.eyebrow}</p>
-          <h2 id="intelligence-title" className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{INTEL.title}</h2>
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{INTEL.text}</p>
+          <h2 id="intelligence-title" className="mt-2 text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{INTEL.title}</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{INTEL.text}</p>
         </div>
 
         <ul className="mx-auto mt-[30px] grid max-w-xl gap-10 lg:max-w-none lg:grid-cols-3">
@@ -417,8 +417,8 @@ function Why() {
         {/* Wide enough for the heading on one line on computers */}
         <div className="mx-auto max-w-5xl text-center">
           <p className="text-sm font-semibold uppercase text-brand-teal md:text-base">{WHY.eyebrow}</p>
-          <h2 id="why-title" className="mt-5 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHY.title}</h2>
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHY.text}</p>
+          <h2 id="why-title" className="mt-2 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl md:leading-[1.1]">{WHY.title}</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{WHY.text}</p>
         </div>
 
         <ul className="mt-[30px] grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
@@ -451,7 +451,7 @@ function Industries({ s }: Props<"industries">) {
         <div className="pb-[14px] sm:col-span-2 lg:col-span-3 lg:pb-[10px] xl:col-span-2 xl:self-center xl:pb-0 xl:pr-10">
           {s.eyebrow && <Eyebrow>{s.eyebrow}</Eyebrow>}
           <h2 id="industries-title" className="mt-2 text-balance text-4xl font-semibold leading-[1.15] tracking-tight md:text-5xl md:leading-[1.15]">{s.title}</h2>
-          {s.text && <p className="mt-4 max-w-md text-muted-foreground md:text-lg">{s.text}</p>}
+          {s.text && <p className="mt-2 max-w-md text-muted-foreground md:text-lg">{s.text}</p>}
         </div>
         {s.cards.map(({ image, title }, i) => (
             <div key={i} className="group relative isolate flex h-48 flex-col overflow-hidden rounded-3xl border bg-card p-6 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-xl focus-visible:border-primary sm:h-64 lg:h-72">
@@ -473,8 +473,8 @@ function Training({ s }: Props<"training">) {
       <div className={`${WRAP} grid items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-16`}>
         <div>
           {s.eyebrow && <Eyebrow>{s.eyebrow}</Eyebrow>}
-          <h2 id="training-title" className="mt-3 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">{s.title}{s.highlight && <> <span className="text-brand-teal">{s.highlight}</span></>}</h2>
-          {s.lead && <p className="mt-5 text-lg leading-relaxed text-foreground/80">{s.lead}</p>}
+          <h2 id="training-title" className="mt-2 text-balance text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl md:leading-[1.1]">{s.title}{s.highlight && <> <span className="text-brand-teal">{s.highlight}</span></>}</h2>
+          {s.lead && <p className="mt-2 text-lg leading-relaxed text-foreground/80">{s.lead}</p>}
           {s.text && <p className="mt-3 leading-relaxed text-muted-foreground">{s.text}</p>}
           {s.listTitle && <h3 className="mt-[30px] text-xs font-semibold uppercase tracking-[0.2em] text-foreground/60">{s.listTitle}</h3>}
           <ul className="mt-4 flex flex-wrap gap-2.5">
@@ -521,8 +521,8 @@ function Corporates({ s }: Props<"corporates">) {
           <div className="relative lg:flex lg:min-h-[640px] lg:items-center lg:justify-end lg:p-8">
             <div className="p-7 sm:p-10 lg:max-w-[580px] lg:rounded-[28px] lg:bg-white/75 lg:shadow-[0_30px_60px_-30px_rgba(7,26,77,0.6)] lg:ring-1 lg:ring-white/70 lg:backdrop-blur-2xl">
               {s.eyebrow && <Eyebrow>{s.eyebrow}</Eyebrow>}
-              <h2 id="corporates-title" className="mt-3 text-balance text-3xl font-semibold leading-[1.12] tracking-tight md:text-4xl">{s.title}</h2>
-              {s.text && <p className="mt-4 leading-relaxed text-foreground/75">{s.text}</p>}
+              <h2 id="corporates-title" className="mt-2 text-balance text-3xl font-semibold leading-[1.12] tracking-tight md:text-4xl">{s.title}</h2>
+              {s.text && <p className="mt-2 leading-relaxed text-foreground/75">{s.text}</p>}
               {s.listTitle && <h3 className="mt-[30px] text-xs font-semibold uppercase tracking-[0.2em] text-foreground/60">{s.listTitle}</h3>}
               <ul className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
                 {s.points.map((b, i) => (
