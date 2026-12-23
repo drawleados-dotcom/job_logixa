@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Award, Bell, Bookmark, CalendarClock, Check, ClipboardCheck, ClipboardList, Compass, FileText, GraduationCap, Hourglass, Layers, MapPin, Search, Sparkles, TrendingUp, Trophy, UserCheck, Video, BadgeCheck } from "lucide-react";
+import { ArrowUpRight, Award, Bell, Bookmark, Briefcase, CalendarClock, Check, ClipboardCheck, ClipboardList, Compass, FileText, GraduationCap, Hourglass, Layers, MapPin, Rocket, Search, Sparkles, TrendingUp, Trophy, UserCheck, Video, BadgeCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { CLOSING_SOON_DAYS, studentDashboard } from "@/lib/services/analytics";
@@ -10,7 +10,7 @@ import { isNotResume, scoreLabel, scoreTone } from "@/lib/ats/score";
 import { getSetting } from "@/lib/services/settings";
 import { ROUND_LABEL, STUDENT_STAGE_LABEL } from "@/lib/constants";
 import { confirmInterviewAction } from "@/server/actions/student";
-import { PageHeader } from "@/components/app/page";
+import { KpiCard, PageHeader } from "@/components/app/page";
 import { ActionButton } from "@/components/app/action-button";
 import { companyTile, pay } from "@/components/site/job-card";
 import { Avatar } from "@/components/ui/misc";
@@ -201,6 +201,14 @@ export default async function StudentDashboard() {
             </Tile>
           ) : applications()}
         </div>
+
+        {/* How many of each the student has applied to. */}
+        <section aria-label="Applied" className="grid grid-cols-2 gap-4 md:col-span-2 xl:col-span-12 xl:grid-cols-4">
+          <KpiCard label="Jobs" value={d.applied.jobs} hint="applied" icon={Briefcase} href="/student/applications?type=job" />
+          <KpiCard label="Internships" value={d.applied.internships} hint="applied" icon={Layers} tone="success" href="/student/applications?type=internship" />
+          <KpiCard label="Trainings" value={d.applied.trainings} hint="applied" icon={GraduationCap} tone="warning" href="/student/applications?type=training" />
+          <KpiCard label="Live Projects" value={d.applied.liveProjects} hint="applied" icon={Rocket} href="/student/applications?type=live-project" />
+        </section>
 
         {showCompletion && applications("md:col-span-2 xl:col-span-12")}
 

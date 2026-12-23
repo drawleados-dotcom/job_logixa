@@ -164,7 +164,7 @@ function Services() {
 /** The /dummy hero: words beside the illustration on a light blue band, then the three audience cards and the six-card strip. */
 export function DummyHero({ first }: { first: boolean }) {
   return (
-    <div id="home" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
+    <div id="home" data-bg="tint" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
       {/* The band: pale on the left, sky blue on the right, with a soft light across it, as in the illustration */}
       {/* Colours sampled from the reference: light blue at the left's top and bottom, a whiter streak through the middle behind the words */}
       {/* 30px above and below. On computers the picture keeps the reference's proportions between them, the words on
@@ -172,7 +172,7 @@ export function DummyHero({ first }: { first: boolean }) {
       <div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#e3f0fc_0%,#e1f0fc_32%,#cde9fb_56%,#b6e1fa_78%,#a1d8f8_100%)] lg:bg-[linear-gradient(90deg,#e6f0fb_0%,#e6f1fc_20%,#d2ebfc_35%,#c6e6f9_55%,#b8e2f8_75%,#9fdbfc_90%,#90d3f9_100%),linear-gradient(90deg,#def4f9_0%,#d0ebfa_25%,#bde2f6_45%,#b6e0f7_60%,#b4e1fa_85%,#aedffa_100%)] lg:bg-[length:100%_50%] lg:bg-no-repeat lg:py-[30px] lg:[background-position:top,bottom]">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(172deg,transparent_6%,rgba(255,255,255,0.7)_30%,rgba(255,255,255,0.55)_50%,transparent_68%),linear-gradient(155deg,transparent_58%,rgba(255,255,255,0.22)_68%,transparent_76%,transparent_82%,rgba(255,255,255,0.16)_88%,transparent_94%)] lg:hidden" />
         <div className="relative lg:aspect-[2140/773]">
-        <section className={`${WRAP} grid items-center gap-8 py-[30px] lg:h-full lg:grid-cols-[39fr_61fr] lg:gap-0 lg:pb-[3.2vw] lg:pt-0`}>
+        <section className={`${WRAP} grid items-center gap-[30px] py-[30px] lg:h-full lg:grid-cols-[39fr_61fr] lg:gap-0 lg:pb-[3.2vw] lg:pt-0`}>
           {/* In Arial, like the rest of the page (globals.css) */}
           <div className="animate-rise lg:pr-4">
             {/* Colours taken from the reference illustration: teal eyebrow, deep navy heading, dark slate description */}
@@ -201,8 +201,8 @@ export function DummyHero({ first }: { first: boolean }) {
         </div>
       </div>
 
-      {/* 15px + the next section's 15px top = 30px between sections */}
-      <section className={`${WRAP} pb-[15px]`}>
+      {/* 30px above the band's edge, like every section (dummy-landing-page.tsx) */}
+      <section className={`${WRAP} pb-[30px]`}>
         <Portals />
         <Services />
       </section>
