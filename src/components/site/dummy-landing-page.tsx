@@ -106,7 +106,7 @@ function Who() {
         {/* Tablets: two cards across and the third centred under them; computers: three across */}
         <div className="mx-auto mt-[30px] grid max-w-xl gap-6 md:max-w-none md:grid-cols-2 lg:grid-cols-3">
           {WHO_CARDS.map((c, i) => (
-            <article key={c.title} className={`group flex flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_24px_50px_-34px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgba(15,35,90,0.45)] ${i === 2 ? "md:col-span-2 md:mx-auto md:w-[calc(50%-12px)] lg:col-span-1 lg:w-auto" : ""}`}>
+            <article key={c.title} className={`group flex flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_24px_50px_-34px_rgba(15,35,90,0.35)] ring-1 ring-black/[0.05] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgba(15,35,90,0.45)] ${i === 2 ? "md:col-span-2 md:mx-auto md:w-[calc(50%-12px)] lg:col-span-1 lg:mx-0 lg:w-auto" : ""}`}>
               <div className={`relative isolate flex h-40 items-center justify-center overflow-hidden md:h-44 ${c.panel}`}>
                 <div aria-hidden="true" className="dot-grid absolute inset-0 -z-10 opacity-70 [mask-image:radial-gradient(60%_70%_at_50%_50%,black,transparent)]" />
                 <div aria-hidden="true" className={`absolute -z-10 h-36 w-36 rounded-full blur-2xl ${c.glow}`} />
@@ -361,7 +361,7 @@ function Intelligence() {
         {/* Tablets: two cards across and the third centred under them; computers: three across */}
         <ul className="mx-auto mt-[30px] grid max-w-xl gap-10 md:max-w-none md:grid-cols-2 lg:grid-cols-3">
           {INTEL_CARDS.map((c, i) => (
-            <li key={c.title} className={`flex flex-col rounded-[24px] bg-white p-[18px] pb-10 shadow-[0_18px_40px_-30px_rgba(15,42,74,0.25)] ${i === 2 ? "md:col-span-2 md:mx-auto md:w-[calc(50%-20px)] lg:col-span-1 lg:w-auto" : ""}`}>
+            <li key={c.title} className={`flex flex-col rounded-[24px] bg-white p-[18px] pb-10 shadow-[0_18px_40px_-30px_rgba(15,42,74,0.25)] ${i === 2 ? "md:col-span-2 md:mx-auto md:w-[calc(50%-20px)] lg:col-span-1 lg:mx-0 lg:w-auto" : ""}`}>
               <h3 className={`flex h-16 items-center rounded-2xl px-[18px] text-[26px] font-bold tracking-tight text-[#0f2a4a] ${c.tint}`}>{c.title}</h3>
               <div className="px-2.5">
                 <p className="mt-8 text-[19px] font-semibold text-[#4a5b6e]">{c.score}</p>
