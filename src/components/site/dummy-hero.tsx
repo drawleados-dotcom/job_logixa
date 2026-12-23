@@ -92,10 +92,10 @@ const PORTALS: {
   },
 ];
 
-/** The audience cards under the hero, in the reference's typeface (Plus Jakarta Sans; the ! beats the page's Arial). */
+/** The audience cards under the hero, in Arial like the rest of the page. */
 function Portals() {
   return (
-    <div id="portals" className="grid scroll-mt-24 gap-4 pt-[30px] md:grid-cols-2 xl:grid-cols-3 xl:gap-5 [&_*]:!font-display">
+    <div id="portals" className="grid scroll-mt-24 gap-4 pt-[30px] md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
       {PORTALS.map((p, i) => (
         <article key={p.key} className={`flex animate-rise overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_-18px_rgba(15,35,90,0.28)] ring-1 ring-[#e3e8f0] ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""}`} style={{ animationDelay: `${200 + i * 80}ms` }}>
           {/* Decorative: the heading beside it says who the card is for */}
@@ -190,13 +190,13 @@ export function DummyHero({ hiring = 0, first }: { hiring?: number; first: boole
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(172deg,transparent_6%,rgba(255,255,255,0.7)_30%,rgba(255,255,255,0.55)_50%,transparent_68%),linear-gradient(155deg,transparent_58%,rgba(255,255,255,0.22)_68%,transparent_76%,transparent_82%,rgba(255,255,255,0.16)_88%,transparent_94%)] lg:hidden" />
         <div className="relative lg:aspect-[2140/773]">
         <section className={`${WRAP} grid items-center gap-8 py-[30px] lg:h-full lg:grid-cols-[39fr_61fr] lg:gap-0 lg:pb-[3.2vw] lg:pt-0`}>
-          {/* The reference's typeface: Plus Jakarta Sans here, though the page is in Arial (the ! beats the page-wide rule) */}
-          <div className="animate-rise !font-display lg:pr-4 [&_*]:!font-display">
+          {/* In Arial, like the rest of the page (globals.css) */}
+          <div className="animate-rise lg:pr-4">
             {/* Colours taken from the reference illustration: teal eyebrow, deep navy heading, dark slate description */}
             <p className="text-lg font-bold text-[#1a7f7a] sm:text-xl lg:text-[1.7vw]">{HERO_TEXT.eyebrow}</p>
             {/* Sizes from the reference, in vw so they keep its proportions: "Where Talent Meets" (9.2 times the font size) spans 35% of the band.
                 Never wider than the column, which is 39% of the band less 55px of margins on computers, the screen less 34px on phones */}
-            <h1 className="mt-6 text-[length:min(2.5rem,calc((100vw-34px)/9.25))] !font-extrabold leading-[1.06] [&_*]:!font-extrabold tracking-[-0.025em] text-[#0f1a3a] sm:text-[3.25rem] lg:mt-[2.3vw] lg:text-[length:min(3.85vw,calc((39vw-55px)/9.25))] lg:leading-[1.1]">
+            <h1 className="mt-6 text-[length:min(2.5rem,calc((100vw-34px)/9.25))] !font-bold leading-[1.06] [&_*]:!font-bold tracking-[-0.025em] text-[#0f1a3a] sm:text-[3.25rem] lg:mt-[2.3vw] lg:text-[length:min(3.85vw,calc((39vw-55px)/9.25))] lg:leading-[1.1]">
               <span className="block sm:whitespace-nowrap">Where Talent Meets</span>
               <span className="block">Opportunity</span>
             </h1>

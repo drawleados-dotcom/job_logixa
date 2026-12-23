@@ -147,6 +147,12 @@ body:has([data-type="arial"]) :is(button, a:is([class*="rounded-full"], [class*=
 body:has([data-type="arial"]) :is(nav[aria-label="Main"], nav[aria-label="Mobile"]) a { font-weight: 600; }
 body:has([data-type="arial"]) :is(h1, h2, h3, h4, h5, h6),
 body:has([data-type="arial"]) :is(h1, h2, h3, h4, h5, h6) * { font-weight: 700; }
+/*
+ * Subtext in the page's content (not the header or footer): pure black, weight 550. Paragraphs, and list items that
+ * hold only text (bullets, chips; not cards). Labels already semibold or bold (eyebrows, card titles) keep their look.
+ * Arial has only regular and bold, so browsers draw 550 with the bold face.
+ */
+body:has([data-type="arial"]) main :is(p, dd, li:not(:has(p, h2, h3, h4, a, img))):not([class*="font-semibold"], [class*="font-bold"], [class*="font-extrabold"]) { color: #000; font-weight: 550; }
 
 /* The page's side space at 50px from tablets up, on a page that asks for it (data-gutter="50"; /dummy): the content container no longer stops at 1320px. */
 @media (min-width: 768px) {
