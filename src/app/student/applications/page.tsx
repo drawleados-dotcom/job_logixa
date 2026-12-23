@@ -8,9 +8,22 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils";
 import { ApplicationsTable, type AppRow } from "./applications-table";
 
-export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<{ stage?: string }> }) {
-  const { stage } = await searchParams;
-  const { apps, saved } = await listStudentApplications(await requirePortal("STUDENT"));
+/** ?type= from the dashboard's Applied boxes. Trainings and live projects aren't on the platform yet, so they match nothing. */
+const TYPES = {
+  job: { title: "Job applications", noun: "jobs", match: (t: string) => t !== "INTERNSHIP" },
+  internship: { title: "Internship applications", noun: "internships", match: (t: string) => t === "INTERNSHIP" },
+  training: { title: "Training applications", noun: "trainings", match: () => false },
+  "live-project": { title: "Live project applications", noun: "live projects", match: () => false },
+} as const;
+
+export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<{ stage?: string; type?: string }> }) {
+  const sp = await searchParams;
+  const { stage } = sp;
+  const type = sp.type && sp.type in TYPES ? TYPES[sp.type as keyof typeof TYPES] : null;
+  const all = await listStudentApplications(await requirePortal("STUDENT"));
+  // Filtered by type, only what was applied to: saved jobs have no application yet.
+  const apps = type ? all.apps.filter((a) => type.match(a.job.employmentType)) : all.apps;
+  const saved = type ? [] : all.saved;
   const logos = new Map<string, string | null>();
   for (const key of new Set([...apps.map((a) => a.job.org.logoKey), ...saved.map((s) => s.job.org.logoKey)].filter(Boolean) as string[])) logos.set(key, await assetUrl(key));
 
@@ -32,9 +45,11 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title="My applications" crumb="Tracker" description="Every application in one table. When an employer moves you to a new stage, it moves here too." />
+      <PageHeader title={type?.title ?? "My applications"} crumb="Tracker"
+        description={type ? `The ${type.noun} you've applied to. When an employer moves you to a new stage, it moves here too.` : "Every application in one table. When an employer moves you to a new stage, it moves here too."}
+        actions={type && <Button asChild variant="outline"><Link href="/student/applications">All applications</Link></Button>} />
       {rows.length === 0 ? (
-        <EmptyState icon={Briefcase} title="No applications yet" description="Browse jobs and apply. Your progress will appear here." action={<Button asChild><Link href="/student/jobs">Explore jobs</Link></Button>} />
+        <EmptyState icon={Briefcase} title={type ? `You haven't applied to any ${type.noun} yet` : "No applications yet"} description="Browse jobs and apply. Your progress will appear here." action={<Button asChild><Link href="/student/jobs">Explore jobs</Link></Button>} />
       ) : (
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-3">
