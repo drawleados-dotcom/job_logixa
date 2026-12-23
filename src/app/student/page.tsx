@@ -204,10 +204,10 @@ export default async function StudentDashboard() {
 
         {/* How many of each the student has applied to. */}
         <section aria-label="Applied" className="grid grid-cols-2 gap-4 md:col-span-2 xl:col-span-12 xl:grid-cols-4">
-          <KpiCard label="Jobs" value={d.applied.jobs} hint="applied" icon={Briefcase} href="/student/applications?type=job" />
-          <KpiCard label="Internships" value={d.applied.internships} hint="applied" icon={Layers} tone="success" href="/student/applications?type=internship" />
-          <KpiCard label="Trainings" value={d.applied.trainings} hint="applied" icon={GraduationCap} tone="warning" href="/student/applications?type=training" />
-          <KpiCard label="Live Projects" value={d.applied.liveProjects} hint="applied" icon={Rocket} href="/student/applications?type=live-project" />
+          <KpiCard label="Jobs" value={d.applied.jobs} hint="applied" compact icon={Briefcase} href="/student/applications?type=job" />
+          <KpiCard label="Internships" value={d.applied.internships} hint="applied" compact icon={Layers} tone="success" href="/student/applications?type=internship" />
+          <KpiCard label="Trainings" value={d.applied.trainings} hint="applied" compact icon={GraduationCap} tone="warning" href="/student/applications?type=training" />
+          <KpiCard label="Live Projects" value={d.applied.liveProjects} hint="applied" compact icon={Rocket} href="/student/applications?type=live-project" />
         </section>
 
         {showCompletion && applications("md:col-span-2 xl:col-span-12")}

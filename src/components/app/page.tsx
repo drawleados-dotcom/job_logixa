@@ -47,9 +47,10 @@ const TONE = {
 } as const;
 
 /** A figure on a tile. `pending`: how many of them wait for a decision, beside the figure (red when there are any). */
-export function KpiCard({ label, value, pending, hint, icon: Icon, href, tone = "default" }: { label: string; value: React.ReactNode; pending?: number; hint?: React.ReactNode; icon?: LucideIcon; href?: string; tone?: keyof typeof TONE }) {
+/** `compact`: less padding, with the hint on the number's line ("3 applied") instead of under it. */
+export function KpiCard({ label, value, pending, hint, icon: Icon, href, tone = "default", compact }: { label: string; value: React.ReactNode; pending?: number; hint?: React.ReactNode; icon?: LucideIcon; href?: string; tone?: keyof typeof TONE; compact?: boolean }) {
   const body = (
-    <Card className={cn("relative h-full p-5 transition-shadow", href && "group hover:shadow-lg")}>
+    <Card className={cn("relative h-full transition-shadow", compact ? "px-5 py-4" : "p-5", href && "group hover:shadow-lg")}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {Icon && <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", TONE[tone])}><Icon className="h-4 w-4" /></span>}
@@ -57,11 +58,12 @@ export function KpiCard({ label, value, pending, hint, icon: Icon, href, tone = 
         </div>
         {href && <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />}
       </div>
-      <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div className={cn("flex flex-wrap items-baseline gap-y-1", compact ? "mt-3 gap-x-2" : "mt-4 gap-x-3")}>
         <span className="font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{value}</span>
+        {compact && hint && <span className="text-sm text-muted-foreground">{hint}</span>}
         {pending != null && <span className={cn("text-sm font-semibold tabular-nums", pending ? "text-destructive" : "text-muted-foreground")}>{pending} pending</span>}
       </div>
-      {hint && <div className="mt-2 text-xs text-muted-foreground">{hint}</div>}
+      {!compact && hint && <div className="mt-2 text-xs text-muted-foreground">{hint}</div>}
     </Card>
   );
   return href ? <Link href={href} className="block h-full rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{body}</Link> : body;
