@@ -148,7 +148,7 @@ const SERVICES: { title: string; text: string; icon: ReactElement; card: string;
 /** The six-card strip: two across on phones, three on tablets, all six in one row on computers. */
 function Services() {
   return (
-    <ul aria-label="What we offer" className="grid grid-cols-2 gap-3 pt-[30px] md:grid-cols-3 xl:grid-cols-6 xl:gap-4">
+    <ul aria-label="What we offer" className="grid grid-cols-2 gap-3 pt-12 md:grid-cols-3 md:pt-16 xl:grid-cols-6 xl:gap-4">
       {SERVICES.map((s, i) => (
         <li key={s.title} className={`flex animate-rise flex-col items-center justify-center rounded-xl px-2 py-2.5 text-center shadow-[0_8px_24px_-20px_rgba(15,35,90,0.3)] ring-1 transition duration-300 hover:-translate-y-0.5 ${s.card}`} style={{ animationDelay: `${440 + i * 60}ms` }}>
           <span aria-hidden="true" className={s.tint}>{s.icon}</span>
@@ -201,7 +201,8 @@ export function DummyHero({ first }: { first: boolean }) {
         </div>
       </div>
 
-      <section className={`${WRAP} pb-[30px]`}>
+      {/* 18px + the next section's 30px top = 48px (34px + 30px = 64px on computers): the same gap as under every section's heading */}
+      <section className={`${WRAP} pb-[18px] md:pb-[34px]`}>
         <Portals />
         <Services />
       </section>

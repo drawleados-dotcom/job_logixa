@@ -206,7 +206,7 @@ function Offer() {
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{DIFF.text}</p>
         </div>
 
-        <ul className="mt-14 grid gap-8 sm:grid-cols-2 md:mt-[72px] lg:grid-cols-3">
+        <ul className="mt-12 grid gap-8 sm:grid-cols-2 md:mt-16 lg:grid-cols-3">
           {DIFF_CARDS.map((c, i) => {
             const { icon: Icon, panel } = DIFF_COLUMNS[i % DIFF_COLUMNS.length];
             return (
@@ -277,7 +277,7 @@ function How() {
             <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{STEPS.text}</p>
           </div>
 
-          <div className="mt-10 flex justify-center">
+          <div className="mt-12 flex justify-center md:mt-16">
             <TabsList variant="soft" aria-label="How it works for" className="grid w-full max-w-[744px] grid-cols-3 gap-2 overflow-visible rounded-2xl bg-white p-2 shadow-[0_12px_30px_-24px_rgba(15,42,74,0.3)]">
               {STEP_TABS.map((g, i) => (
                 <TabsTrigger key={g.label} value={String(i)} className="h-[54px] rounded-xl bg-[#eef6f6] px-2 text-[15px] font-bold text-[#0f2a4a] hover:bg-[#e3f1f1] data-[state=active]:bg-[#0c2350] data-[state=active]:text-white data-[state=active]:before:hidden sm:text-lg">
@@ -353,7 +353,7 @@ function Intelligence() {
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{INTEL.text}</p>
         </div>
 
-        <ul className="mx-auto mt-14 grid max-w-xl gap-10 md:mt-16 lg:max-w-none lg:grid-cols-3">
+        <ul className="mx-auto mt-12 grid max-w-xl gap-10 md:mt-16 lg:max-w-none lg:grid-cols-3">
           {INTEL_CARDS.map((c) => (
             <li key={c.title} className="flex flex-col rounded-[24px] bg-white p-[18px] pb-10 shadow-[0_18px_40px_-30px_rgba(15,42,74,0.25)]">
               <h3 className={`flex h-16 items-center rounded-2xl px-[18px] text-[26px] font-bold tracking-tight text-[#0f2a4a] ${c.tint}`}>{c.title}</h3>
