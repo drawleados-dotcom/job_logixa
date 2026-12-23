@@ -135,7 +135,7 @@ function Portals() {
  * The strip under the audience cards, as in the reference: six pale cards in a row, each a coloured icon over a
  * bold name and a short line. Written here, like the hero's words, while the design is tried out.
  */
-const SERVICE_ICON = "h-7 w-7";
+const SERVICE_ICON = "h-6 w-6";
 const SERVICES: { title: string; text: string; icon: ReactElement; card: string; tint: string }[] = [
   { title: "Jobs & Internships", text: "Find the right opportunities", icon: <EmployerIcon className={SERVICE_ICON} />, card: "bg-[#eaf3fd] ring-[#d3e5f8]", tint: "text-[#1f6fe0]" },
   { title: "Industry Training", text: "Build job-ready skills", icon: <Rocket className={SERVICE_ICON} fill="currentColor" strokeWidth={1.5} />, card: "bg-[#e8f7f0] ring-[#cdeedd]", tint: "text-[#17a05d]" },
@@ -150,10 +150,11 @@ function Services() {
   return (
     <ul aria-label="What we offer" className="grid grid-cols-2 gap-3 pt-[30px] md:grid-cols-3 xl:grid-cols-6 xl:gap-4">
       {SERVICES.map((s, i) => (
-        <li key={s.title} className={`flex animate-rise flex-col items-center rounded-xl px-3 py-4 text-center shadow-[0_8px_24px_-20px_rgba(15,35,90,0.3)] ring-1 transition duration-300 hover:-translate-y-0.5 ${s.card}`} style={{ animationDelay: `${440 + i * 60}ms` }}>
+        <li key={s.title} className={`flex animate-rise flex-col items-center justify-center rounded-xl px-2 py-2.5 text-center shadow-[0_8px_24px_-20px_rgba(15,35,90,0.3)] ring-1 transition duration-300 hover:-translate-y-0.5 ${s.card}`} style={{ animationDelay: `${440 + i * 60}ms` }}>
           <span aria-hidden="true" className={s.tint}>{s.icon}</span>
-          <h3 className="mt-2.5 text-[15px] font-bold leading-tight tracking-tight text-[#0f1a3a] sm:text-[17px]">{s.title}</h3>
-          <p className="mt-1 text-[13px] leading-snug text-[#2a3145] sm:text-[14px]">{s.text}</p>
+          {/* One line each on computers, so no card makes the row taller */}
+          <h3 className="mt-1.5 text-[14px] font-bold leading-tight tracking-tight text-[#0f1a3a] sm:text-[15px] xl:whitespace-nowrap">{s.title}</h3>
+          <p className="mt-0.5 text-[12px] leading-snug text-[#2a3145] sm:text-[13px]">{s.text}</p>
         </li>
       ))}
     </ul>
