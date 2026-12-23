@@ -31,10 +31,10 @@ export default async function StudentDrives() {
   const actor = await requirePortal("STUDENT");
   const [{ student, drives }, announcements] = await Promise.all([listDrivesForStudent(actor), studentAnnouncements(actor, 10)]);
   if (student.collegeLinkStatus !== "VERIFIED")
-    return (<><PageHeader title="Placement drives" /><EmptyState icon={Megaphone} title="Campus drives need a verified college" description={student.collegeLinkStatus === "PENDING" ? "Your college hasn't verified you yet." : "Add your college in My profile → Academic to request verification."} action={<Link href="/student/profile#academic" className="text-sm font-medium text-primary">Go to profile →</Link>} /></>);
+    return (<><PageHeader title="Placement drives" compact /><EmptyState icon={Megaphone} title="Campus drives need a verified college" description={student.collegeLinkStatus === "PENDING" ? "Your college hasn't verified you yet." : "Add your college in My profile → Academic to request verification."} action={<Link href="/student/profile#academic" className="text-sm font-medium text-primary">Go to profile →</Link>} /></>);
   return (
     <>
-      <PageHeader title="Placement drives" description="Campus recruitment drives and announcements from your college." />
+      <PageHeader title="Placement drives" compact description="Campus recruitment drives and announcements from your college." />
       <Announcements items={announcements} />
       {drives.length === 0 ? <EmptyState icon={Megaphone} title="No drives yet" /> : (
         <div className="grid gap-4 md:grid-cols-2">

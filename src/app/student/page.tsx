@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Award, Bell, Bookmark, Briefcase, CalendarClock, Check, ClipboardCheck, ClipboardList, Compass, FileText, GraduationCap, Hourglass, Layers, MapPin, Rocket, Search, Sparkles, TrendingUp, Trophy, UserCheck, Video, BadgeCheck } from "lucide-react";
+import { ArrowUpRight, Award, Bell, Bookmark, Briefcase, CalendarClock, Check, ClipboardCheck, Compass, FileText, GraduationCap, Hourglass, Layers, MapPin, Rocket, Search, Sparkles, TrendingUp, Trophy, UserCheck, Video, BadgeCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { CLOSING_SOON_DAYS, studentDashboard } from "@/lib/services/analytics";
@@ -8,7 +8,7 @@ import { assetUrl } from "@/lib/storage";
 import { completionMessage } from "@/lib/profile-strength";
 import { isNotResume, scoreLabel, scoreTone } from "@/lib/ats/score";
 import { getSetting } from "@/lib/services/settings";
-import { ROUND_LABEL, STUDENT_STAGE_LABEL } from "@/lib/constants";
+import { ROUND_LABEL } from "@/lib/constants";
 import { confirmInterviewAction } from "@/server/actions/student";
 import { KpiCard, PageHeader } from "@/components/app/page";
 import { ActionButton } from "@/components/app/action-button";
@@ -146,50 +146,21 @@ export default async function StudentDashboard() {
   const skills = [...d.skills].sort((a, b) => (LEVEL[b.level ?? ""] ?? 0) - (LEVEL[a.level ?? ""] ?? 0)).slice(0, 5);
   const name = actor.name.trim().split(/\s+/)[0]!;
 
-  /** My applications: beside the profile card once the profile is complete, otherwise full width below it. */
-  const applications = (className?: string) => (
-    <Tile title="My applications" icon={ClipboardList} href="/student/applications" linkLabel="See all applications" dark className={className}>
-      {d.total === 0 ? (
-        <Empty dark href="/student/jobs" action="Explore jobs">Track your job applications and follow their progress here.</Empty>
-      ) : (
-        <>
-          <div className="flex items-end gap-2">
-            <span className="font-display text-5xl font-medium leading-none tracking-tight tabular-nums">{d.active}</span>
-            <span className="pb-1 text-sm text-primary-foreground/75">Active application{d.active === 1 ? "" : "s"}</span>
-          </div>
-          {/* Three rows tall; more scroll, with a scrollbar that stays visible so it's clear there are more. */}
-          <ul className={cn("mt-5 space-y-1", d.applications.length > 3 && "max-h-[10.25rem] overflow-y-auto overscroll-contain pr-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/30 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar]:w-1.5")}>
-            {d.applications.map((a) => (
-              <li key={a.id}>
-                <Link href={`/student/applications/${a.id}`} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{a.job.title}</span>
-                    <span className="block truncate text-xs text-primary-foreground/70">{a.job.org.name}</span>
-                  </span>
-                  <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium", a.studentStage === "ASSESSMENT" ? "bg-amber-300 text-amber-950" : "bg-white/10")}>{STUDENT_STAGE_LABEL[a.studentStage]}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </Tile>
-  );
   const showCompletion = !!readiness && d.completion.percent < 100;
 
   return (
     <>
-      <PageHeader title={d.firstVisit ? `Welcome, ${name}` : `Welcome back, ${name}!`} crumb="Career dashboard" description="Stay connected with opportunities that match your skills and aspirations."
+      <PageHeader title={d.firstVisit ? `Welcome, ${name}` : `Welcome back, ${name}!`} crumb="Career dashboard" compact description="Stay connected with opportunities that match your skills and aspirations."
         actions={<Button asChild><Link href="/student/jobs"><Search /> Explore jobs</Link></Button>} />
       {!actor.phoneVerified && <VerifyMobile />}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-12">
-        {/* In order of priority: profile and its completion, applications, opportunities, then skills, saved jobs and resumes. */}
+        {/* In order of priority: profile and its completion, opportunities, then skills, saved jobs and resumes. */}
         {/* The first row, 30 | 70 on wide screens (40 | 60 on smaller laptops, so the card's photo has room): the profile card, then profile completion as a pie. Once the profile
-            is complete (or Career Readiness is off) My applications takes its place. */}
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:col-span-2 xl:col-span-12 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] 2xl:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
+            is complete (or Career Readiness is off) the profile card has the row to itself. */}
+        <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4 md:col-span-2 xl:col-span-12", showCompletion && "xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] 2xl:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]")}>
           <ProfileCard p={p} name={actor.name} avatar={avatar} plain={JSON.parse(JSON.stringify({ ...p, name: actor.name }))} linksHref="/student/profile#links" />
-          {showCompletion ? (
+          {showCompletion && (
             <Tile title="Profile completion" icon={UserCheck} href="/student/profile" linkLabel="Open my profile">
               <div className="flex flex-1 flex-col justify-center">
                 <CompletionPie percent={d.completion.percent} sections={d.completion.sections} />
@@ -199,7 +170,7 @@ export default async function StudentDashboard() {
                 {d.completion.missing.length > 0 && <Button asChild size="sm" className="shrink-0 self-start md:self-center"><Link href="/student/profile">Complete my profile</Link></Button>}
               </div>
             </Tile>
-          ) : applications()}
+          )}
         </div>
 
         {/* How many of each the student has applied to. */}
@@ -209,8 +180,6 @@ export default async function StudentDashboard() {
           <KpiCard label="Trainings" value={d.applied.trainings} hint="applied" compact icon={GraduationCap} tone="warning" href="/student/applications?type=training" />
           <KpiCard label="Live Projects" value={d.applied.liveProjects} hint="applied" compact icon={Rocket} href="/student/applications?type=live-project" />
         </section>
-
-        {showCompletion && applications("md:col-span-2 xl:col-span-12")}
 
         <Tile title="Opportunities for you" tagline="Jobs, internships and hiring drives selected for your profile." icon={Compass} href="/student/jobs" linkLabel="Explore jobs" className="md:col-span-2 xl:col-span-12">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">

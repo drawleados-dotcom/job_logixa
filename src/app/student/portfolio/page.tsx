@@ -11,7 +11,7 @@ export default async function PortfolioPage() {
   const projects = await Promise.all(p.projects.map(async (pr) => ({ ...pr, imageUrl: await assetUrl(pr.imageKey) })));
   return (
     <>
-      <PageHeader title="Portfolio" description="Showcase your projects. Publish to get a shareable public URL (contact details are never shown publicly)." />
+      <PageHeader title="Portfolio" compact description="Showcase your projects. Publish to get a shareable public URL (contact details are never shown publicly)." />
       <PortfolioClient published={p.portfolioPublished} slug={p.portfolioSlug ?? ""} baseUrl={`${env.appUrl}/portfolio/`} projects={JSON.parse(JSON.stringify(projects))} />
     </>
   );

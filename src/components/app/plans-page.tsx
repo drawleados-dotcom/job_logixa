@@ -17,7 +17,7 @@ export async function PlansPage({ actor }: { actor: Actor }) {
   const name = c ? c.name ?? humanize(c.legacy ?? "FREE") : null;
   return (
     <>
-      <PageHeader title={student ? "Plans" : "Plans & Billing"} description={student ? "Choose the plan that suits your job search." : `Choose the plan that suits your ${PLAN_AUDIENCES[d.audience].one === "college" ? "institution" : "company"}.`} />
+      <PageHeader title={student ? "Plans" : "Plans & Billing"} compact={student} description={student ? "Choose the plan that suits your job search." : `Choose the plan that suits your ${PLAN_AUDIENCES[d.audience].one === "college" ? "institution" : "company"}.`} />
       {r && (
         <Card className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-warning/40 bg-warning/[0.07] p-5">
           <div className="flex min-w-0 items-start gap-3">

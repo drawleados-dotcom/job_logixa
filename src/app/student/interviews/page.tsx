@@ -50,7 +50,7 @@ export default async function StudentInterviews() {
   );
   return (
     <>
-      <PageHeader title="Interviews" description="Reminders are sent 24 hours before each interview. Can't make a time? Request a reschedule." />
+      <PageHeader title="Interviews" compact description="Reminders are sent 24 hours before each interview. Can't make a time? Request a reschedule." />
       <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Upcoming</h2>
       {upcoming.length === 0 ? <EmptyState icon={CalendarClock} title="No upcoming interviews" /> : <Card><ul className="divide-y">{upcoming.map((iv) => <Item key={iv.id} iv={iv} />)}</ul></Card>}
       <h2 className="mb-2 mt-8 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Past & cancelled</h2>

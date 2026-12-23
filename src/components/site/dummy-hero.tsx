@@ -58,44 +58,47 @@ function Tick({ className }: { className?: string }) {
 
 /**
  * The three audiences under the hero, as in the reference: a white card each, a photo on the left, then an icon
- * beside who it is for, a bold line, three ticks and a link. Blue for students, green for colleges, purple for
- * corporates. Written here, like the hero's words, while the design is tried out.
+ * beside who it is for, a bold line, three ticks and a link. All three in the logo's colours (PORTAL_COLOURS).
+ * Written here, like the hero's words, while the design is tried out.
  */
 const PORTALS: {
   key: string; who: string; line: [string, string?]; points: string[]; link: string; href: string;
   Icon: (p: { className?: string }) => ReactElement;
   photo: { src: string; cutout: boolean; focus: string; panel: string };
-  title: string; tile: string; tick: string;
 }[] = [
   {
     key: "students", who: "For Students", line: ["Your career journey starts here."], Icon: StudentIcon,
     points: ["Find jobs & internships", "Access industry training", "Get career guidance"],
     link: "Explore Opportunities", href: "/jobs",
     photo: { src: SITE_IMAGES.heroStudent.src, cutout: true, focus: "50% 0%", panel: "bg-[radial-gradient(90%_70%_at_30%_20%,#f4f7fb_0%,#e4ebf3_55%,#d5dee9_100%)]" },
-    title: "text-[#1a4fd6]", tile: "bg-[#e3ecff] text-[#1a4fd6]", tick: "text-[#2b63e6]",
   },
   {
     key: "colleges", who: "For Colleges", line: ["Empower your students", "with industry exposure."], Icon: CollegeIcon,
     points: ["Partner with corporates", "Manage student profiles", "Enhance placements"],
     link: "Register Your College", href: "/register?type=COLLEGE",
     photo: { src: SITE_IMAGES.campus.src, cutout: false, focus: "38% 50%", panel: "bg-[#dfe9f2]" },
-    title: "text-[#167a3a]", tile: "bg-[#ddf3e4] text-[#167a3a]", tick: "text-[#1f9a4c]",
   },
   {
     key: "corporates", who: "For Corporates", line: ["Discover talent. Build", "your future workforce."], Icon: EmployerIcon,
     points: ["Post jobs & internships", "Connect with colleges", "Hire top talent"],
     link: "Hire Talent", href: "/register?type=COMPANY",
-    photo: { src: SITE_IMAGES.sectorBanking.src, cutout: true, focus: "50% 0%", panel: "bg-[radial-gradient(90%_75%_at_50%_25%,#f1ecfd_0%,#e3daf9_55%,#d4c7f4_100%)]" },
-    title: "text-[#7134e0]", tile: "bg-[#efe7ff] text-[#7134e0]", tick: "text-[#7c3fe6]",
+    photo: { src: SITE_IMAGES.sectorBanking.src, cutout: true, focus: "50% 0%", panel: "bg-[radial-gradient(90%_70%_at_30%_20%,#f4f7fb_0%,#e4ebf3_55%,#d5dee9_100%)]" },
   },
 ];
+
+/**
+ * The logo's colours (brand-navy and brand-teal, globals.css): navy headings, teal icons on white circles, teal
+ * ticks, and navy links with a teal underline (teal text would be too faint at this size). The cards themselves are
+ * a pale wash of the logo's blue into its teal, top left to bottom right.
+ */
+const PORTAL_COLOURS = { title: "text-brand-navy", tile: "bg-white text-brand-teal shadow-[0_4px_12px_-6px_rgba(2,120,110,0.35)]", tick: "text-brand-teal", link: "text-brand-navy decoration-brand-teal" };
 
 /** The audience cards under the hero, in Arial like the rest of the page. */
 function Portals() {
   return (
     <div id="portals" className="grid scroll-mt-24 gap-4 pt-[30px] md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
       {PORTALS.map((p, i) => (
-        <article key={p.key} className={`flex animate-rise overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_-18px_rgba(15,35,90,0.28)] ring-1 ring-[#e3e8f0] ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""}`} style={{ animationDelay: `${200 + i * 80}ms` }}>
+        <article key={p.key} className={`flex animate-rise overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#e9f0fe_0%,#e5f2f9_50%,#dff4ee_100%)] shadow-[0_10px_30px_-18px_rgba(15,35,90,0.28)] ring-1 ring-[#cfe2ec] ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""}`} style={{ animationDelay: `${200 + i * 80}ms` }}>
           {/* Decorative: the heading beside it says who the card is for */}
           <div aria-hidden="true" className={`relative w-[36%] max-w-[240px] shrink-0 overflow-hidden ${p.photo.panel}`}>
             <div className={`absolute inset-x-0 bottom-0 ${p.photo.cutout ? "top-3" : "top-0"}`}>
@@ -105,8 +108,8 @@ function Portals() {
 
           <div className="flex min-w-0 flex-1 flex-col px-4 py-4 sm:px-6 sm:py-5">
             <div className="flex items-center gap-3">
-              <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${p.tile}`}><p.Icon className="h-5 w-5" /></span>
-              <h3 className={`text-lg font-bold leading-tight tracking-tight sm:text-[1.25rem] ${p.title}`}>{p.who}</h3>
+              <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${PORTAL_COLOURS.tile}`}><p.Icon className="h-5 w-5" /></span>
+              <h3 className={`text-lg font-bold leading-tight tracking-tight sm:text-[1.25rem] ${PORTAL_COLOURS.title}`}>{p.who}</h3>
             </div>
             <p className="mt-3 text-[14px] font-bold leading-snug text-[#0f1a3a] sm:text-[15px]">
               {p.line[0]}{p.line[1] && <> <span className="sm:block">{p.line[1]}</span></>}
@@ -114,13 +117,13 @@ function Portals() {
             <ul className="mt-3 space-y-1.5">
               {p.points.map((pt) => (
                 <li key={pt} className="flex items-center gap-2.5 text-[13.5px] leading-snug text-[#2a3145] sm:text-[14px]">
-                  <Tick className={`h-[17px] w-[17px] shrink-0 ${p.tick}`} />{pt}
+                  <Tick className={`h-[17px] w-[17px] shrink-0 ${PORTAL_COLOURS.tick}`} />{pt}
                 </li>
               ))}
             </ul>
             {/* At the bottom of every card, so the links line up across the row */}
             <div className="mt-auto pt-4">
-              <Link href={p.href} className={`group inline-flex items-center gap-1.5 text-[14px] font-bold underline decoration-[1.5px] underline-offset-[5px] transition-opacity hover:opacity-80 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 sm:text-[15px] ${p.title}`}>
+              <Link href={p.href} className={`group inline-flex items-center gap-1.5 text-[14px] font-bold underline decoration-[1.5px] underline-offset-[5px] transition-opacity hover:opacity-80 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 sm:text-[15px] ${PORTAL_COLOURS.link}`}>
                 {p.link}<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.5} />
               </Link>
             </div>

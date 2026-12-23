@@ -12,7 +12,7 @@ export async function SupportPage({ actor, title = "Help & Support" }: { actor: 
   const tickets = await db.supportTicket.findMany({ where: { userId: actor.id }, include: { messages: { include: { author: { select: { name: true, role: true } } }, orderBy: { createdAt: "asc" } } }, orderBy: { updatedAt: "desc" } });
   return (
     <>
-      <PageHeader title={title} description="Raise a ticket with the Logixa support team." />
+      <PageHeader title={title} compact={actor.role === "STUDENT"} description="Raise a ticket with the Logixa support team." />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="h-fit space-y-6">
           <Card><CardHeader><CardTitle>New ticket</CardTitle></CardHeader><CardContent><NewTicketForm /></CardContent></Card>
