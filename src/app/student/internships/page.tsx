@@ -66,7 +66,7 @@ export default async function StudentInternships({ searchParams }: { searchParam
 
   return (
     <>
-      <PageHeader title="Internships" bold compact tabs={find.tabs} description={find.description} />
+      <PageHeader title="Internships" compact tabs={find.tabs} description={find.description} />
       {/* The internships the student was hired for are further down. */}
       {items.length > 0 && <Button asChild variant="outline" size="sm" className="mb-4"><Link href="#yours"><Layers /> Your internships ({items.length})</Link></Button>}
       {find.body}
