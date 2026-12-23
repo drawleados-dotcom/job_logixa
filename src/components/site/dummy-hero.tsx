@@ -87,17 +87,18 @@ const PORTALS: {
 ];
 
 /**
- * The logo's colours (brand-navy and brand-teal, globals.css): navy headings, teal icons and ticks, and navy links
- * with a teal underline (teal text would be too faint on white at this size).
+ * The logo's colours (brand-navy and brand-teal, globals.css): navy headings, teal icons on white circles, teal
+ * ticks, and navy links with a teal underline (teal text would be too faint at this size). The cards themselves are
+ * a pale wash of the logo's blue into its teal, top left to bottom right.
  */
-const PORTAL_COLOURS = { title: "text-brand-navy", tile: "bg-brand-teal/10 text-brand-teal", tick: "text-brand-teal", link: "text-brand-navy decoration-brand-teal" };
+const PORTAL_COLOURS = { title: "text-brand-navy", tile: "bg-white text-brand-teal shadow-[0_4px_12px_-6px_rgba(2,120,110,0.35)]", tick: "text-brand-teal", link: "text-brand-navy decoration-brand-teal" };
 
 /** The audience cards under the hero, in Arial like the rest of the page. */
 function Portals() {
   return (
     <div id="portals" className="grid scroll-mt-24 gap-4 pt-[30px] md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
       {PORTALS.map((p, i) => (
-        <article key={p.key} className={`flex animate-rise overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_-18px_rgba(15,35,90,0.28)] ring-1 ring-[#e3e8f0] ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""}`} style={{ animationDelay: `${200 + i * 80}ms` }}>
+        <article key={p.key} className={`flex animate-rise overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#e9f0fe_0%,#e5f2f9_50%,#dff4ee_100%)] shadow-[0_10px_30px_-18px_rgba(15,35,90,0.28)] ring-1 ring-[#cfe2ec] ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""}`} style={{ animationDelay: `${200 + i * 80}ms` }}>
           {/* Decorative: the heading beside it says who the card is for */}
           <div aria-hidden="true" className={`relative w-[36%] max-w-[240px] shrink-0 overflow-hidden ${p.photo.panel}`}>
             <div className={`absolute inset-x-0 bottom-0 ${p.photo.cutout ? "top-3" : "top-0"}`}>
