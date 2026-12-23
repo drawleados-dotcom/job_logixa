@@ -97,7 +97,7 @@ export async function studentDashboard(actor: Actor | null) {
       where: { studentId },
       orderBy: { stageChangedAt: "desc" },
       select: {
-        id: true, stage: true, stageChangedAt: true, appliedAt: true,
+        id: true, stage: true, stageChangedAt: true,
         job: { select: { title: true, org: { select: { name: true, logoKey: true } } } },
         interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: now } }, select: { id: true, scheduledAt: true, timezone: true }, orderBy: { scheduledAt: "asc" } },
       },
@@ -131,8 +131,6 @@ export async function studentDashboard(actor: Actor | null) {
     firstVisit,
     completion,
     total: apps.length,
-    /** Applications sent in the last 7 days. */
-    sentThisWeek: apps.filter((x) => x.appliedAt >= subDays(now, 7)).length,
     split,
     active: apps.filter((x) => ACTIVE_STAGES.includes(x.stage)).length,
     shortlisted: applications.filter((x) => ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"].includes(x.studentStage)).length,
