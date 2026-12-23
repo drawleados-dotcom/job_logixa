@@ -32,7 +32,7 @@ const VIEWS: { tab: Tab; label: string; icon: LucideIcon; tone: string; ring: st
   { tab: "REJECTED", label: "Rejected", icon: XCircle, tone: "bg-destructive/10 text-destructive", ring: "ring-destructive", show: (r) => r.stage === "REJECTED" },
 ];
 const isTab = (v: string | undefined): v is Tab => !!v && (v === "SENT" || v === "INTERVIEWS" || STUDENT_STAGES.includes(v as StudentStage));
-const tabLabel = (tab: Tab) => VIEWS.find((v) => v.tab === tab)?.label ?? (tab === "ALL" ? "your tracker" : STUDENT_STAGE_LABEL[tab as StudentStage]);
+const tabLabel = (tab: Tab, views = VIEWS) => views.find((v) => v.tab === tab)?.label ?? (tab === "ALL" ? "your tracker" : STUDENT_STAGE_LABEL[tab as StudentStage]);
 
 function StageTrack({ stage, className = "w-44" }: { stage: StudentStage; className?: string }) {
   if (stage === "SAVED") return (
@@ -57,7 +57,9 @@ function StageTrack({ stage, className = "w-44" }: { stage: StudentStage; classN
   );
 }
 
-export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; initialStage?: string }) {
+/** `noun`: what the page lists when it is filtered by type ("internships"), for the first card: "Applied internships". */
+export function ApplicationsTable({ rows, initialStage, noun }: { rows: AppRow[]; initialStage?: string; noun?: string }) {
+  const views = noun ? VIEWS.map((v) => (v.tab === "SENT" ? { ...v, label: `Applied ${noun}` } : v)) : VIEWS;
   const router = useRouter();
   const [tab, setTab] = React.useState<Tab>(isTab(initialStage) ? initialStage : "ALL");
   const [moved, setMoved] = React.useState<Set<string>>(new Set());
@@ -87,14 +89,14 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
     if (next === "ALL") url.searchParams.delete("stage"); else url.searchParams.set("stage", next);
     window.history.replaceState(null, "", url);
   }
-  const view = VIEWS.find((v) => v.tab === tab);
+  const view = views.find((v) => v.tab === tab);
   const visible = tab === "ALL" ? rows : rows.filter(view ? view.show : (r) => r.stage === tab);
 
   return (
     <>
     {/* Click a card to see its applications in the table; click it again to see everything. */}
     <div role="group" aria-label="Show applications" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {VIEWS.map((v) => {
+      {views.map((v) => {
         const on = tab === v.tab;
         return (
           <button key={v.tab} type="button" aria-pressed={on} aria-controls="applications-panel" onClick={() => select(on ? "ALL" : v.tab)}
@@ -128,7 +130,7 @@ export function ApplicationsTable({ rows, initialStage }: { rows: AppRow[]; init
       <div id="applications-panel" className="relative overflow-x-auto scrollbar-thin">
         {visible.length === 0 ? (
           <div className="px-6 py-16 text-center">
-            <p className="font-medium">Nothing in {tabLabel(tab)} yet</p>
+            <p className="font-medium">Nothing in {tabLabel(tab, views)} yet</p>
             <p className="mt-1 text-sm text-muted-foreground">Applications appear here as soon as they reach this stage.</p>
           </div>
         ) : (
