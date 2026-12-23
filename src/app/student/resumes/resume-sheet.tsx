@@ -10,7 +10,7 @@ export function ResumeSheet({ layout, page = 0, label, className }: { layout: Re
   const H = RESUME_PAGE.height;
   return (
     <svg viewBox={`0 0 ${RESUME_PAGE.width} ${H}`} className={className} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
-      style={{ fontFamily: "var(--font-sans), sans-serif", fontKerning: "none" }}>
+      style={{ fontFamily: "var(--font-inter), sans-serif", fontKerning: "none" }}>
       <rect width={RESUME_PAGE.width} height={H} fill="#ffffff" />
       {layout[page]?.map((op, i) => {
         switch (op.kind) {

@@ -1,4 +1,2 @@
-import { Plus_Jakarta_Sans } from "next/font/google";
-
-/** The display face in true italic, for the emphasised words in headings. */
-export const displayItalic = Plus_Jakarta_Sans({ subsets: ["latin"], style: "italic", preload: false });
+/** The emphasised words in headings: Arial in italic, like the rest of the product. */
+export const displayItalic = { className: "italic" };

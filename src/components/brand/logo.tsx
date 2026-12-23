@@ -20,7 +20,7 @@ export function Logo({ href = "/", tone = "light", className, sub, brand = "app"
         <LogoMark className={tone === "dark" ? "h-6" : "h-8"} priority />
       </span>
       <span className="leading-tight">
-        <span data-wordmark className={cn("block text-lg font-extrabold tracking-tight", tone === "dark" ? "text-white" : "text-brand-navy")}>
+        <span data-wordmark className={cn("block font-[family-name:var(--font-inter)] text-lg font-extrabold tracking-tight", tone === "dark" ? "text-white" : "text-brand-navy")}>
           {brand === "site" ? <>TALENT<span className="text-brand-teal">SPHERE</span></> : <>LOGI<span className="text-brand-teal">X</span>A</>}
         </span>
         {sub && <span className={cn("block text-[11px] font-medium", tone === "dark" ? "text-sidebar-muted" : "text-muted-foreground")}>{sub}</span>}
