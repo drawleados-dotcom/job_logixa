@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Award, Bell, Bookmark, Briefcase, CalendarClock, Check, ClipboardCheck, Compass, FileText, GraduationCap, Hourglass, Layers, MapPin, Rocket, Search, Sparkles, TrendingUp, Trophy, UserCheck, Video, BadgeCheck } from "lucide-react";
+import { ArrowUpRight, Award, Bell, Bookmark, Briefcase, CalendarClock, Check, ClipboardCheck, Compass, FileText, GraduationCap, Hourglass, Layers, MapPin, Rocket, Search, Sparkles, Trophy, UserCheck, Video, BadgeCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { CLOSING_SOON_DAYS, studentDashboard } from "@/lib/services/analytics";
@@ -18,7 +18,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, formatInTz, humanize, initials, timeAgo } from "@/lib/utils";
 import { ProfileCard } from "./profile/profile-card";
-import { ApplicationsPie } from "./applications-pie";
 import { CompletionPie } from "./completion-pie";
 import { NotificationList } from "./notification-list";
 import { BuildResumeButton, PreviewResumeButton, UploadResumeButton } from "./resumes/popups";
@@ -332,11 +331,6 @@ export default async function StudentDashboard() {
               ))}
             </ul>
           )}
-        </Tile>
-
-        <Tile title="My career journey" icon={TrendingUp} href="/student/applications" linkLabel="See all applications" className="md:col-span-2 xl:col-span-12">
-          <h3 className={SUBHEAD}>Application status overview</h3>
-          <ApplicationsPie split={d.split} />
         </Tile>
 
         <Tile title="Activity & assessments" icon={Bell} href="/student/inbox" linkLabel="Open my inbox" className="md:col-span-2 xl:col-span-12">
