@@ -26,7 +26,6 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
   const r = await searchTalent(actor, { ...sp, page: pageParam(sp.page) });
   const college = sp.collegeId ? await db.organization.findFirst({ where: { id: sp.collegeId, type: "COLLEGE" }, select: { name: true } }) : null;
   const items = await Promise.all(r.items.map(async (c) => ({ ...c, avatar: await assetUrl(c.avatarKey) })));
-  const thisYear = new Date().getFullYear();
   const tab = (saved: boolean) => cn("inline-flex h-10 items-center rounded-full px-4 text-sm font-medium", !!sp.saved === saved ? "bg-primary text-primary-foreground" : "border bg-card hover:bg-muted");
   const matchNote = !r.jobs.length ? "Publish a job to see how candidates match it." : `Match compares skills and eligibility with ${r.job ? r.job.title : "the open job each candidate fits best"}.`;
   return (
@@ -43,11 +42,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
         {college && <input type="hidden" name="collegeId" value={sp.collegeId} />}
         <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Name, skill or headline" />
         <FilterSelect label="Match to job" name="jobId" defaultValue={sp.jobId} allLabel="Best open job" options={r.jobs.map((j) => ({ value: j.id, label: j.title }))} />
-        <FilterInput label="Verified skill" name="skill" defaultValue={sp.skill} placeholder="React" />
-        <FilterSelect label="Graduation year" name="graduationYear" defaultValue={sp.graduationYear} options={Array.from({ length: 10 }, (_, i) => String(thisYear + 4 - i)).map((v) => ({ value: v, label: v }))} />
-        <FilterInput label="Degree" name="degree" defaultValue={sp.degree} placeholder="B.Tech" />
         <FilterInput label="Location" name="location" defaultValue={sp.location} placeholder="City or state" />
-        <FilterSelect label="Availability" name="availability" defaultValue={sp.availability} options={Object.entries(AVAILABILITY_LABEL).map(([value, label]) => ({ value, label }))} />
       </FilterBar>
       {college && <p className="mb-4 text-sm text-muted-foreground">Verified students of <b className="text-foreground">{college.name}</b>. <Link href="/company/talent" className="text-primary hover:underline">Show all colleges</Link></p>}
       {r.total === 0 ? (
