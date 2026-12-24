@@ -146,7 +146,8 @@ export default async function StudentDashboard() {
   const skills = [...d.skills].sort((a, b) => (LEVEL[b.level ?? ""] ?? 0) - (LEVEL[a.level ?? ""] ?? 0)).slice(0, 5);
   const name = actor.name.trim().split(/\s+/)[0]!;
 
-  const showCompletion = !!readiness && d.completion.percent < 100;
+  // Whatever the percentage, 100% included.
+  const showCompletion = !!readiness;
 
   return (
     <>
@@ -156,8 +157,8 @@ export default async function StudentDashboard() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-12">
         {/* In order of priority: profile and its completion, opportunities, then skills, saved jobs and resumes. */}
-        {/* The first row, 30 | 70 on wide screens (40 | 60 on smaller laptops, so the card's photo has room): the profile card, then profile completion as a pie. Once the profile
-            is complete (or Career Readiness is off) the profile card has the row to itself. */}
+        {/* The first row, 30 | 70 on wide screens (40 | 60 on smaller laptops, so the card's photo has room): the profile card, then profile completion as a pie. With
+            Career Readiness off, the profile card has the row to itself. */}
         <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4 md:col-span-2 xl:col-span-12", showCompletion && "xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] 2xl:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]")}>
           <ProfileCard p={p} name={actor.name} avatar={avatar} plain={JSON.parse(JSON.stringify({ ...p, name: actor.name }))} linksHref="/student/profile#links" />
           {showCompletion && (
