@@ -41,7 +41,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
         {sp.saved && <input type="hidden" name="saved" value="1" />}
         {college && <input type="hidden" name="collegeId" value={sp.collegeId} />}
         <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Name, skill or headline" />
-        <FilterSelect label="Match to job" name="jobId" defaultValue={sp.jobId} allLabel="Best open job" options={r.jobs.map((j) => ({ value: j.id, label: j.title }))} />
+        <FilterSelect label="Match to job" name="jobId" defaultValue={sp.jobId} allLabel="Best open job" className="col-span-2 flex-1" options={r.jobs.map((j) => ({ value: j.id, label: j.title }))} />
         <FilterInput label="Location" name="location" defaultValue={sp.location} placeholder="City or state" />
       </FilterBar>
       {college && <p className="mb-4 text-sm text-muted-foreground">Verified students of <b className="text-foreground">{college.name}</b>. <Link href="/company/talent" className="text-primary hover:underline">Show all colleges</Link></p>}
