@@ -13,6 +13,7 @@ import { HeaderShell } from "./header-shell";
 import { AnnouncementSpot } from "./announcement-spot";
 import { DummyAnnouncement } from "./dummy-announcement";
 import { SignInSpot } from "./sign-in-spot";
+import { FooterLink, SiteWords } from "./demo-page";
 
 /** The running line above the header (on /dummy another one sits under it: announcement-spot.tsx). It scrolls away with the page; the header stays. Hover pauses it. */
 function Announcement() {
@@ -86,7 +87,7 @@ export function SiteFooter({ landing }: { landing: LandingContent }) {
         <div id="about" className="scroll-mt-24 lg:col-span-5">
           <Logo brand="site" tone="dark" />
           <h2 className="mt-7 text-base font-semibold">{about.title}</h2>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-primary-foreground/75">{about.text}</p>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-primary-foreground/75"><SiteWords>{about.text}</SiteWords></p>
           {social.length > 0 && <ul className="mt-6 flex gap-3" aria-label="Follow us">
             {social.map((k) => (
               <li key={k}>
@@ -102,7 +103,7 @@ export function SiteFooter({ landing }: { landing: LandingContent }) {
             <div key={c.title}>
               <h2 className="text-sm font-semibold">{c.title}</h2>
               <ul className="mt-4 space-y-3 text-sm">
-                {c.links.filter(shown).map(([h, l]) => <li key={h}><Link href={h} className="text-primary-foreground/75 transition-colors hover:text-white">{l}</Link></li>)}
+                {c.links.filter(shown).map(([h, l]) => <li key={h}><FooterLink href={h} className="text-primary-foreground/75 transition-colors hover:text-white"><SiteWords>{l}</SiteWords></FooterLink></li>)}
               </ul>
             </div>
           ))}
@@ -111,7 +112,7 @@ export function SiteFooter({ landing }: { landing: LandingContent }) {
       <div className="mx-auto max-w-[1320px] px-4">
         <div className="flex flex-col gap-3 border-t border-white/10 py-6 text-xs text-primary-foreground/70 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} {SITE_BRAND.name}. All rights reserved. A subsidiary of <span className="font-semibold uppercase">{SITE_BRAND.parent}</span>.</p>
-          <Link href="/#home" className="inline-flex items-center gap-1.5 hover:text-white">Back to top <ArrowUp className="h-3.5 w-3.5" /></Link>
+          <FooterLink href="/#home" className="inline-flex items-center gap-1.5 hover:text-white">Back to top <ArrowUp className="h-3.5 w-3.5" /></FooterLink>
         </div>
       </div>
     </footer>
