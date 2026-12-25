@@ -295,7 +295,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                       <div className="text-xs text-muted-foreground">{label}</div>
                       {url ? <a href={url} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-brand-teal hover:underline">{(url.startsWith("/") ? env.appUrl + url : url).replace(/^https?:\/\/(www\.)?/, "")}</a> : <div className="text-sm text-muted-foreground">Not added</div>}
                     </div>
-                    {id === "portfolio" && <Link href="/student/portfolio" className="shrink-0 text-xs font-semibold text-primary hover:underline">Logixa portfolio</Link>}
+                    {id === "portfolio" && <Link href="/student/portfolio" className="shrink-0 text-xs font-semibold text-primary hover:underline">Talentsphere portfolio</Link>}
                   </li>
                 ))}
               </ul>

@@ -38,7 +38,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
  */
 function popupReply(id: string, message: PopupMessage, fallback: string) {
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Logixa</title></head>
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Talentsphere</title></head>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;font:15px/1.5 system-ui,sans-serif;color:#fff;text-align:center;background:linear-gradient(90deg,hsl(223 90% 24%) 45%,hsl(220 97% 30%) 80%,hsl(173 97% 30%))">
 <div><p style="margin:0;font-size:20px;font-weight:600">All done</p><p style="margin:6px 0 0;opacity:.8">Taking you back. You can close this window.</p></div>
 <script>

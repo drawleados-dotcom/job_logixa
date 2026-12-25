@@ -1,4 +1,4 @@
-/** Public website brand: Talentsphere is a subsidiary of Logixa Technologies (website and sign-in pages). */
+/** Talentsphere, a subsidiary of Logixa Technologies: the website and sign-in pages. */
 export const SITE_BRAND = {
   name: "Talentsphere",
   tagline: "From Classroom to Career.",
@@ -16,12 +16,12 @@ export const SITE_BRAND = {
     "Empowering students with industry-ready skills, connecting colleges with career opportunities, and helping corporates discover the right talent.",
 } as const;
 
-/** Product branding in one place (UI, emails, PDFs, metadata). */
+/** The portals: name, page titles, metadata. Emails, SMS and PDFs still say Logixa in their own text. */
 export const BRAND = {
-  name: "Logixa",
+  name: "Talentsphere",
   tagline: "Campus recruitment, employment & career readiness",
   description:
-    "Logixa connects students, colleges and employers on one platform — jobs, internships, campus placement drives and career-readiness tracking.",
+    "Talentsphere connects students, colleges and employers on one platform — jobs, internships, campus placement drives and career-readiness tracking.",
   /** Brand palette taken from the Logixa logo */
   colors: { navy: "#012070", blue: "#023495", teal: "#029583" },
 } as const;

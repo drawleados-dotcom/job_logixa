@@ -29,7 +29,7 @@ export default async function RevenueAndBilling() {
       insights={[
         { title: "Plan Mix", note: b.byPlan.map((p) => `${p.count} ${p.plan}`).join(" · ") || "No active plans yet" },
         { title: "Payment Providers", note: "None connected: payments are recorded here by hand" },
-        { title: "Tax Documents", note: "Logixa doesn't issue invoices. Use your accounting tool" },
+        { title: "Tax Documents", note: "Talentsphere doesn't issue invoices. Use your accounting tool" },
       ]}
     />
   );

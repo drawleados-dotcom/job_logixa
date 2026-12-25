@@ -16,7 +16,7 @@ export async function saveCompanyProfileAction(values: CompanyProfileInput | Com
     await org.updateCompanyProfile(await getActor(), values, { completeOnboarding: onboarding });
     revalidatePath("/company", "layout");
     return { redirectTo: onboarding ? "/company" : null };
-  }, onboarding ? "Welcome to Logixa!" : "Company profile saved");
+  }, onboarding ? "Welcome to Talentsphere!" : "Company profile saved");
 }
 
 export async function saveCollegeProfileAction(values: CollegeProfileInput | CollegeOnboardingInput, onboarding = false) {
@@ -24,7 +24,7 @@ export async function saveCollegeProfileAction(values: CollegeProfileInput | Col
     await org.updateCollegeProfile(await getActor(), values, { completeOnboarding: onboarding });
     revalidatePath("/college", "layout");
     return { redirectTo: onboarding ? "/college" : null };
-  }, onboarding ? "Welcome to Logixa!" : "Institution profile saved");
+  }, onboarding ? "Welcome to Talentsphere!" : "Institution profile saved");
 }
 
 /** The HR contact or placement officer, from the popup shown after approval. */

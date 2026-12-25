@@ -42,7 +42,7 @@ function PlanForm({ audience, plan, onDone }: { audience: PlanAudience; plan?: P
         <FInput form={form} name="yearlyPrice" label="Price per year (₹)" type="number" min={0} placeholder="Not sold yearly" />
       </>}
       <FInput form={form} name="description" label="Short description" placeholder="Who the plan is for" className="sm:col-span-2" />
-      <FTextarea form={form} name="features" label="What's included" rows={6} placeholder={"One point per line"} hint="One point per line, shown on the plan. Only team seats and resume templates are applied by Logixa itself; anything else written here is up to your team." className="sm:col-span-2" />
+      <FTextarea form={form} name="features" label="What's included" rows={6} placeholder={"One point per line"} hint="One point per line, shown on the plan. Only team seats and resume templates are applied by Talentsphere itself; anything else written here is up to your team." className="sm:col-span-2" />
       {!plan?.free && <>
         <FCheckbox form={form} name="active" label={`Show to ${PLAN_AUDIENCES[audience].label.toLowerCase()}`} hint="Until then only you can see it" />
         <FCheckbox form={form} name="highlighted" label="Mark as Most popular" hint="One plan in this list" />

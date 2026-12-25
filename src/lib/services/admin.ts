@@ -53,7 +53,7 @@ export async function setOrgStatus(actor: Actor | null, orgId: string, status: O
   const verb = { VERIFIED: org.status === "PENDING" ? "verified" : "reactivated", SUSPENDED: "suspended", REJECTED: "rejected", PENDING: "updated" }[status];
   const text = status === "VERIFIED" && org.status === "PENDING"
     ? await noticeText("verified", { organization: org.name })
-    : { title: `${org.name} has been ${verb}`, body: status === "VERIFIED" ? "You now have full access to Logixa." : undefined };
+    : { title: `${org.name} has been ${verb}`, body: status === "VERIFIED" ? "You now have full access to Talentsphere." : undefined };
   await notify({ userIds: await orgMemberIds(orgId), type: "org.status", title: text.title, body: reason ?? text.body, link: org.type === "COMPANY" ? "/company" : "/college" });
   return "done";
 }

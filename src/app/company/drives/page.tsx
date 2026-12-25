@@ -26,7 +26,7 @@ export default async function CompanyDrives({ searchParams }: { searchParams: Pr
   const tab = (on: boolean) => cn("inline-flex h-10 items-center rounded-full px-4 text-sm font-medium", on ? "bg-primary text-primary-foreground" : "border bg-card hover:bg-muted");
   return (
     <>
-      <PageHeader title="Campus recruitment" description="Placement drives and colleges on Logixa. Accept a drive invitation to post drive-specific roles."
+      <PageHeader title="Campus recruitment" description="Placement drives and colleges on Talentsphere. Accept a drive invitation to post drive-specific roles."
         actions={<nav aria-label="Campus recruitment" className="flex gap-2"><Link href="/company/drives" scroll={false} aria-current={!colleges ? "page" : undefined} className={tab(!colleges)}>Drives</Link><Link href="/company/drives?tab=colleges" scroll={false} aria-current={colleges ? "page" : undefined} className={tab(colleges)}>Colleges</Link></nav>} />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Partner Colleges" value={overview.partners} icon={Handshake} href="/company/drives?tab=colleges&partner=1" active={colleges && !!sp.partner} />
@@ -46,7 +46,7 @@ export default async function CompanyDrives({ searchParams }: { searchParams: Pr
           ))}</ul>
         </section>
       )}
-      {colleges ? <Colleges sp={sp} canRecruit={canRecruit} /> : invites.length === 0 ? <EmptyState icon={Megaphone} title="No drive invitations yet" description="Colleges on Logixa can invite you to their campus placement drives." /> : (
+      {colleges ? <Colleges sp={sp} canRecruit={canRecruit} /> : invites.length === 0 ? <EmptyState icon={Megaphone} title="No drive invitations yet" description="Colleges on Talentsphere can invite you to their campus placement drives." /> : (
         <div className="space-y-4">
           {invites.map((i) => (
             <Card key={i.id} id={`drive-${i.id}`} className="scroll-mt-24">

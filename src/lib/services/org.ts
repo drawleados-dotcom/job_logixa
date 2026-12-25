@@ -160,7 +160,7 @@ export async function inviteMember(actor: Actor | null, input: { email: string; 
 
   const sub = await db.subscription.findUnique({ where: { orgId } });
   const [members, pending] = await Promise.all([db.orgMember.count({ where: { orgId } }), db.orgInvite.count({ where: { orgId, acceptedAt: null, expiresAt: { gt: new Date() } } })]);
-  if (sub && members + pending >= sub.seats) throw new AppError(`Your ${subscriptionName(sub)} plan allows ${sub.seats} team seats. See Plans & Billing for a bigger plan, or ask Logixa support.`);
+  if (sub && members + pending >= sub.seats) throw new AppError(`Your ${subscriptionName(sub)} plan allows ${sub.seats} team seats. See Plans & Billing for a bigger plan, or ask Talentsphere support.`);
 
   const raw = randomToken();
   const invite = await db.orgInvite.create({ data: { orgId, email, role: role as OrgMemberRole, tokenHash: sha256(raw), invitedById: actor!.id, expiresAt: new Date(Date.now() + 7 * 86400_000) } });

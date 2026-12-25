@@ -45,7 +45,7 @@ export function ScheduleInterview({ applicationId, candidates, team, round = "RO
           <FSelect form={form} name="mode" label="Mode" options={MODES} />
           {mode === "ONLINE" && <FInput form={form} name="meetingLink" label="Meeting link" placeholder="https://meet…" hint="Your own Meet / Teams / Zoom link" required />}
           {(mode === "ONSITE" || mode === "CAMPUS") && <FInput form={form} name="venue" label={mode === "CAMPUS" ? "Campus venue" : "Venue"} required />}
-          <p className="text-xs text-muted-foreground sm:col-span-2">Select 2+ interviewers for a panel interview. Logixa checks that the candidate and every interviewer are free.</p>
+          <p className="text-xs text-muted-foreground sm:col-span-2">Select 2+ interviewers for a panel interview. Talentsphere checks that the candidate and every interviewer are free.</p>
           <FTextarea form={form} name="instructions" label="Instructions for candidate" rows={3} className="sm:col-span-2" />
           <Field label="Interviewers" className="sm:col-span-2">
             <div className="grid gap-1 rounded-xl border p-2 sm:grid-cols-2">{team.map((m) => <label key={m.id} className="flex items-center gap-2 text-sm"><input type="checkbox" value={m.id} {...form.register("panelistIds")} />{m.name} <span className="text-xs text-muted-foreground">({m.role.toLowerCase()})</span></label>)}</div>

@@ -86,7 +86,7 @@ export default async function BottlenecksPage() {
                         </li>
                       ))}</ul>
                     </div>
-                    <p className="text-xs text-muted-foreground lg:col-span-2">Based on interviews booked in Logixa, 10 am to 6 pm. Other calendars aren&apos;t checked. <Link href="/company/interviews" className="text-primary hover:underline">Schedule interviews</Link></p>
+                    <p className="text-xs text-muted-foreground lg:col-span-2">Based on interviews booked in Talentsphere, 10 am to 6 pm. Other calendars aren&apos;t checked. <Link href="/company/interviews" className="text-primary hover:underline">Schedule interviews</Link></p>
                   </div>
                 )}
 

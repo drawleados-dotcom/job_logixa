@@ -68,7 +68,7 @@ export function PlanCards({ plans, currentId, currentCycle, requested, canReques
                     : waiting ? <Button variant="outline" className="w-full" disabled>Request sent</Button>
                     : canRequest && p.active && (
                       <ActionButton className="w-full" variant={p.highlighted || current ? "default" : "outline"} action={requestPlanAction.bind(null, { planId: p.id, cycle: period })}
-                        confirm={{ title: `${current ? "Renew" : "Request"} the ${p.name} plan?`, description: `${priceLabel(price!, period)}. You don't pay now: Logixa contacts you about the payment, then activates the plan.${requested ? " This replaces the request you already sent." : ""}`, confirmLabel: "Send request" }}>
+                        confirm={{ title: `${current ? "Renew" : "Request"} the ${p.name} plan?`, description: `${priceLabel(price!, period)}. You don't pay now: Talentsphere contacts you about the payment, then activates the plan.${requested ? " This replaces the request you already sent." : ""}`, confirmLabel: "Send request" }}>
                         {current ? "Renew or change period" : "Request this plan"}
                       </ActionButton>
                     )}

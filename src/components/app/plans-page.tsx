@@ -22,7 +22,7 @@ export async function PlansPage({ actor }: { actor: Actor }) {
         <Card className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-warning/40 bg-warning/[0.07] p-5">
           <div className="flex min-w-0 items-start gap-3">
             <Clock aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
-            <div className="min-w-0 text-sm"><p className="font-semibold">You asked for the {r.planName} plan at {priceLabel(r.price, r.cycle)}</p><p className="text-muted-foreground">Sent on {formatDate(r.createdAt)}. Logixa contacts you about the payment, then activates the plan.</p></div>
+            <div className="min-w-0 text-sm"><p className="font-semibold">You asked for the {r.planName} plan at {priceLabel(r.price, r.cycle)}</p><p className="text-muted-foreground">Sent on {formatDate(r.createdAt)}. Talentsphere contacts you about the payment, then activates the plan.</p></div>
           </div>
           {d.canRequest && <CancelPlanRequest />}
         </Card>
@@ -33,7 +33,7 @@ export async function PlansPage({ actor }: { actor: Actor }) {
         </Card>
       )}
       <PlanCards plans={d.plans} currentId={d.currentId} currentCycle={c?.cycle ?? null} requested={r ? { planId: r.planId, cycle: r.cycle } : null} canRequest={d.canRequest} templates={templates} />
-      {d.plans.every((p) => p.free) && <p className="mt-5 text-sm text-muted-foreground">There are no paid plans yet. Everything on Logixa is included in your free plan.</p>}
+      {d.plans.every((p) => p.free) && <p className="mt-5 text-sm text-muted-foreground">There are no paid plans yet. Everything on Talentsphere is included in your free plan.</p>}
       {!d.canRequest && d.plans.some((p) => !p.free) && <p className="mt-5 text-sm text-muted-foreground">Only an owner or admin of your team can request a plan.</p>}
     </>
   );

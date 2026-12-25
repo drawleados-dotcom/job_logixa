@@ -95,7 +95,7 @@ describe("Super Admin import of companies and colleges", () => {
     const res = await importOrganizations(admin, "COLLEGE", rows, { status: "PENDING", sendInvites: false });
     expect(res.created).toBe(1);
     expect(res.skipped.map((s) => s.row)).toEqual([3]);
-    expect(res.failed.map((f) => [f.row, f.error])).toEqual([[4, "tpo@existing.test already has a Logixa account"], [5, "established year must be a year"]]);
+    expect(res.failed.map((f) => [f.row, f.error])).toEqual([[4, "tpo@existing.test already has a Talentsphere account"], [5, "established year must be a year"]]);
 
     const sunrise = await db.organization.findFirstOrThrow({ where: { name: "Sunrise Institute" }, include: { members: { include: { user: true } } } });
     expect(sunrise).toMatchObject({ type: "COLLEGE", status: "PENDING", verifiedAt: null, establishedYear: 1998, placementOfficer: "Ravi Kumar", universityAffiliation: "Anna University" });

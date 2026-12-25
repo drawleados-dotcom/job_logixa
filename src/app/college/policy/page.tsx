@@ -11,7 +11,7 @@ export default async function PlacementPolicyPage() {
   const canEdit = PLACEMENT_ROLES.includes(actor!.memberRole!);
   return (
     <>
-      <PageHeader title="Placement policy" description="Rules for your own verified students. Logixa enforces them when students register for drives, apply to jobs and accept offers. Platform-wide rules still apply." />
+      <PageHeader title="Placement policy" description="Rules for your own verified students. Talentsphere enforces them when students register for drives, apply to jobs and accept offers. Platform-wide rules still apply." />
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <Card><CardHeader><CardTitle>Rules</CardTitle></CardHeader><CardContent><PolicyForm policy={JSON.parse(JSON.stringify(org.placementPolicy ?? {}))} disabled={!canEdit} /></CardContent></Card>
         <Card className="h-fit"><CardHeader><CardTitle>How the rules apply</CardTitle></CardHeader><CardContent className="space-y-2 text-sm text-muted-foreground">

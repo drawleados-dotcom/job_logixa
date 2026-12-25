@@ -28,7 +28,7 @@ export const SETTING_DEFAULTS = {
   noticeJobTitle: "New role in {drive}" as string,
   noticeJobBody: '{company} posted "{job}". Apply from the drive page.' as string,
   noticeVerifiedTitle: "{organization} has been verified" as string,
-  noticeVerifiedBody: "You now have full access to Logixa." as string,
+  noticeVerifiedBody: "You now have full access to Talentsphere." as string,
   noticeDriveTitle: "Placement drive: {drive}" as string,
   noticeDriveBody: "You're eligible for {drive} on {date}. {deadline}" as string,
   /** The choices in the registration / profile / job eligibility dropdowns. Not on the settings page. */

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-6 text-center">
-      <Logo brand="site" />
+      <Logo />
       <div>
         <p className="text-sm font-semibold text-primary">404</p>
         <h1 className="mt-1 text-2xl font-semibold">We couldn&apos;t find that page</h1>

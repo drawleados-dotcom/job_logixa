@@ -24,7 +24,7 @@ export default async function Subscriptions({ searchParams }: { searchParams: Pr
   const rows = students ? await studentSubscriptions(actor, { q: sp.q, status: sp.status as SubscriptionStatus | undefined }) : [];
   return (
     <>
-      <PageHeader title={sp.due ? "Renewals and past-due plans" : "Subscriptions"} back={{ href: "/admin/billing", label: "Revenue & Billing" }} description="Who is on which plan. Payments are collected outside Logixa, so plans are set here by hand or by activating a request." />
+      <PageHeader title={sp.due ? "Renewals and past-due plans" : "Subscriptions"} back={{ href: "/admin/billing", label: "Revenue & Billing" }} description="Who is on which plan. Payments are collected outside Talentsphere, so plans are set here by hand or by activating a request." />
       <FilterBar action="/admin/subscriptions">
         {sp.due && <input type="hidden" name="due" value="1" />}
         <FilterInput label={students ? "Student name or email" : "Organization"} name="q" defaultValue={sp.q} />

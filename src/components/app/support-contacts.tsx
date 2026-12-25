@@ -9,7 +9,7 @@ const Icon = ({ children }: { children: React.ReactNode }) => <span aria-hidden=
 export function SupportContacts({ className }: { className?: string }) {
   return (
     <ul className={cn("space-y-3 text-sm", className)}>
-      <li className="flex items-center gap-3"><Icon><LifeBuoy /></Icon><span className="font-medium">Logixa support</span></li>
+      <li className="flex items-center gap-3"><Icon><LifeBuoy /></Icon><span className="font-medium">Talentsphere support</span></li>
       <li className="flex items-center gap-3"><Icon><Phone /></Icon>
         <span className="flex min-w-0 flex-col gap-1">{SUPPORT_PHONES.map((n) => <a key={n} href={phoneHref(n)} className="whitespace-nowrap font-medium text-brand-teal hover:underline">{phoneLabel(n)}</a>)}</span>
       </li>

@@ -118,7 +118,7 @@ describe("Separate sign-in for administrators", () => {
     await expect(loginWithPassword("ops-portal@test.local", "wrong-pass1", {}, "app")).rejects.toThrow(/Invalid email or password/);
     await expect(loginWithPassword("stu-portal@test.local", "wrong-pass1", {}, "admin")).rejects.toThrow(/Invalid email or password/);
 
-    await expect(loginWithPassword("stu-portal@test.local", PASSWORD, {}, "admin")).rejects.toThrow(/only for Logixa administrators/);
+    await expect(loginWithPassword("stu-portal@test.local", PASSWORD, {}, "admin")).rejects.toThrow(/only for Talentsphere administrators/);
     expect((await loginWithPassword("stu-portal@test.local", PASSWORD, {}, "app")).token).toBeTruthy();
     // No session was started for the refused attempts
     const ops = await db.user.findUniqueOrThrow({ where: { email: "ops-portal@test.local" } });

@@ -106,7 +106,7 @@ function Brand({ portal, collapsed, sub }: { portal: Portal; collapsed?: boolean
       {collapsed ? (
         <Link href={`/${portal}`} aria-label="Home" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white"><LogoMark className="h-5" /></Link>
       ) : (
-        <Logo href={`/${portal}`} sub={sub} tone="dark" className="min-w-0 [&_span]:truncate" />
+        <Logo href={`/${portal}`} sub={sub} tone="dark" className="min-w-0 [&_[data-wordmark]]:text-base [&_span]:truncate" />
       )}
     </div>
   );

@@ -98,7 +98,7 @@ export async function loginAction(values: { email: string; password: string }, n
       const { data, error } = await sb.auth.signInWithPassword(input);
       if (error || !data.user) throw new AppError("Invalid email or password", 401);
       const u = await db.user.findFirst({ where: { externalAuthId: data.user.id } });
-      if (!u) throw new AppError("No Logixa profile is linked to this account");
+      if (!u) throw new AppError("No Talentsphere profile is linked to this account");
       if (u.status === "SUSPENDED") { await sb.auth.signOut(); throw new ForbiddenError("Your account has been suspended"); }
       try { checkLoginPortal(u.role, page); } catch (e) { await sb.auth.signOut(); throw e; }
       if (data.user.email_confirmed_at && !u.emailVerifiedAt) await db.user.update({ where: { id: u.id }, data: { emailVerifiedAt: new Date(data.user.email_confirmed_at) } });

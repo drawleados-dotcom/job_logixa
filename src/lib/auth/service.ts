@@ -87,7 +87,7 @@ export async function registerAccount(
   const existing = await db.user.findUnique({ where: { email: data.email } });
   if (existing) throw new ConflictError("An account with this email already exists");
   if (opts.identity && (await db.authIdentity.findUnique({ where: { provider_subject: { provider: opts.identity.provider, subject: opts.identity.subject } } }))) {
-    throw new ConflictError("This account is already connected to another Logixa account");
+    throw new ConflictError("This account is already connected to another Talentsphere account");
   }
 
   if (!data.password && !opts.externalAuthId && !opts.identity) throw new AppError("Choose a password");
@@ -219,7 +219,7 @@ const ACCOUNT_KIND: Record<AccountType, string> = { STUDENT: "student", COMPANY:
 export function checkLoginPortal(role: UserRole, portal: LoginPortal | undefined) {
   if (!portal) return;
   if (portal === "admin") {
-    if (!isAdminRole(role)) throw new AppError("This sign-in is only for Logixa administrators. Sign in at /login instead.", 403, "WRONG_PORTAL");
+    if (!isAdminRole(role)) throw new AppError("This sign-in is only for Talentsphere administrators. Sign in at /login instead.", 403, "WRONG_PORTAL");
     return;
   }
   if (isAdminRole(role)) throw new AppError("Administrator accounts sign in at /admin.", 403, "WRONG_PORTAL");

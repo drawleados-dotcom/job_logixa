@@ -53,7 +53,7 @@ export function googleSheetCsvUrl(link: string) {
   return `https://docs.google.com/spreadsheets/d/${sheet[1]}/export?format=csv${tab}`;
 }
 
-const NOT_SHARED = "Logixa could not open this sheet. In Google Sheets choose Share → General access → Anyone with the link (Viewer), then try again.";
+const NOT_SHARED = "Talentsphere could not open this sheet. In Google Sheets choose Share → General access → Anyone with the link (Viewer), then try again.";
 
 /** Reads a Google Sheet that is shared with "Anyone with the link" (or published to the web). */
 export async function fetchGoogleSheetRows(link: string): Promise<SheetRow[]> {

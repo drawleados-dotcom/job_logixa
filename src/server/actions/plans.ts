@@ -48,7 +48,7 @@ export async function previewTemplateAction(values: z.input<typeof templateColor
 // ───────── Students, colleges and companies ─────────
 
 export async function requestPlanAction(values: PlanRequestInput) {
-  return run(async () => { await plans.requestPlan(await getActor(), values); refresh(); return true; }, "Request sent. Logixa will contact you about the payment");
+  return run(async () => { await plans.requestPlan(await getActor(), values); refresh(); return true; }, "Request sent. Talentsphere will contact you about the payment");
 }
 export async function cancelPlanRequestAction() {
   return run(async () => { await plans.cancelPlanRequest(await getActor()); refresh(); return true; }, "Request cancelled");

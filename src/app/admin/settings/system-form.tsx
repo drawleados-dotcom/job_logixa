@@ -36,7 +36,7 @@ export function SystemSettingsForm({ values, readOnly }: { values: Settings; rea
         <div className="space-y-1"><Label>Student registration</Label>
           <NativeSelect aria-label="Student registration" value={v.studentRegistrationMode} onChange={(e) => set("studentRegistrationMode", e.target.value)}>
             <option value="OPEN">Open to all students</option>
-            <option value="PARTNER_COLLEGES">Only students of partner colleges on Logixa</option>
+            <option value="PARTNER_COLLEGES">Only students of partner colleges on Talentsphere</option>
           </NativeSelect>
         </div>
       </>)}

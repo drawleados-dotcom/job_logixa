@@ -54,7 +54,7 @@ export default async function PublicPortfolio({ params }: { params: Promise<{ sl
         </div>
         {p.certifications.length > 0 && <><h2 className="mb-4 mt-10 text-lg font-semibold">Certifications</h2><ul className="list-disc space-y-1 pl-5 text-sm">{p.certifications.map((c) => <li key={c.id}>{c.name}{c.issuer && ` – ${c.issuer}`}</li>)}</ul></>}
         {p.achievements.length > 0 && <><h2 className="mb-4 mt-10 text-lg font-semibold">Achievements</h2><ul className="list-disc space-y-1 pl-5 text-sm">{p.achievements.map((a) => <li key={a.id}>{a.title}</li>)}</ul></>}
-        <p className="mt-12 text-center text-xs text-muted-foreground">Portfolio powered by Logixa</p>
+        <p className="mt-12 text-center text-xs text-muted-foreground">Portfolio powered by Talentsphere</p>
       </div>
     </div>
   );

@@ -42,7 +42,7 @@ export async function SiteHeader({ landing }: { landing: LandingContent }) {
     <>
       <AnnouncementSpot><Announcement /></AnnouncementSpot>
       <HeaderShell>
-        <div className="shrink-0"><Logo brand="site" className="origin-left transition-transform duration-300 ease-out xl:scale-[1.12] xl:group-data-[compact=true]/hdr:scale-100" /></div>
+        <div className="shrink-0"><Logo className="origin-left transition-transform duration-300 ease-out xl:scale-[1.12] xl:group-data-[compact=true]/hdr:scale-100" /></div>
         {/* Between lg and xl the menu is a little smaller and tighter, so every entry fits beside the button */}
         <SiteNav sections={sections} label="Main" className="mx-auto hidden items-center gap-1 text-sm xl:text-[15px] transition-[gap] duration-300 lg:flex xl:gap-2 lg:group-data-[compact=true]/hdr:gap-0.5 xl:group-data-[compact=true]/hdr:gap-1" linkClassName="px-3 py-2 transition-[padding,background-color,color] duration-300 lg:px-1.5 xl:px-3 xl:group-data-[compact=true]/hdr:px-2.5" />
         {/* Not on every page: sign-in-spot.tsx */}
@@ -85,7 +85,7 @@ export function SiteFooter({ landing }: { landing: LandingContent }) {
     <footer className="bg-primary text-primary-foreground">
       <div className="mx-auto grid max-w-[1320px] gap-12 px-4 pb-12 pt-16 lg:grid-cols-12 lg:gap-8">
         <div id="about" className="scroll-mt-24 lg:col-span-5">
-          <Logo brand="site" tone="dark" />
+          <Logo tone="dark" />
           <h2 className="mt-7 text-base font-semibold">{about.title}</h2>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-primary-foreground/75"><SiteWords>{about.text}</SiteWords></p>
           {social.length > 0 && <ul className="mt-6 flex gap-3" aria-label="Follow us">

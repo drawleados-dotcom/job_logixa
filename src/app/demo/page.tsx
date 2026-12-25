@@ -13,7 +13,7 @@ export default function DemoPage() {
     <div className="min-h-screen bg-muted/30">
       <header className="border-b bg-background">
         <div className="container flex h-16 items-center justify-between">
-          <Logo brand="site" />
+          <Logo />
           <Link href="/login" className="text-sm text-primary hover:underline">Regular sign in</Link>
         </div>
       </header>

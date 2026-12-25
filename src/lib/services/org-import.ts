@@ -155,7 +155,7 @@ export async function importOrganizations(
     const nameKey = v.name.toLowerCase();
     if (takenNames.has(nameKey)) { result.skipped.push({ row, name: v.name, reason: `A ${noun} with this name already exists` }); continue; }
     if (seenEmails.has(v.officialEmail)) { result.failed.push({ row, name: v.name, error: `${v.officialEmail} is used by an earlier row` }); continue; }
-    if (takenEmails.has(v.officialEmail)) { result.failed.push({ row, name: v.name, error: `${v.officialEmail} already has a Logixa account` }); continue; }
+    if (takenEmails.has(v.officialEmail)) { result.failed.push({ row, name: v.name, error: `${v.officialEmail} already has a Talentsphere account` }); continue; }
 
     try {
       const { ownerName, ...profile } = v;

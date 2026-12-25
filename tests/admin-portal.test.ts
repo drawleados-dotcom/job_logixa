@@ -175,7 +175,7 @@ describe("approvals", () => {
 
 describe("communications", () => {
   it("uses the admin's wording, and refuses placeholders it can't fill", async () => {
-    expect(await noticeText("verified", { organization: "Nimbus" })).toEqual({ title: "Nimbus has been verified", body: "You now have full access to Logixa." });
+    expect(await noticeText("verified", { organization: "Nimbus" })).toEqual({ title: "Nimbus has been verified", body: "You now have full access to Talentsphere." });
     await updateSetting(admin, "noticeVerifiedTitle", "Welcome, {organization}!");
     expect((await noticeText("verified", { organization: "Nimbus" })).title).toBe("Welcome, Nimbus!");
     await expect(updateSetting(admin, "noticeVerifiedTitle", "Hi {student}")).rejects.toThrow(/\{student\}/);

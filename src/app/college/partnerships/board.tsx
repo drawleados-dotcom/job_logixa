@@ -29,7 +29,7 @@ export function PartnershipDialog({ companies, item }: { companies: Company[]; i
       <DialogContent wide>
         <DialogHeader><DialogTitle>{item ? "Edit" : "New"} partnership</DialogTitle></DialogHeader>
         <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2" noValidate>
-          <FSelect form={form} name="companyId" label="Link to Logixa company (optional)" placeholder="Not on Logixa" options={companies.map((c) => ({ value: c.id, label: c.name }))} onChange={(e) => { const c = companies.find((x) => x.id === e.target.value); if (c) { form.setValue("companyName", c.name); form.setValue("industry", c.industry ?? ""); } form.setValue("companyId", e.target.value); }} />
+          <FSelect form={form} name="companyId" label="Link to Talentsphere company (optional)" placeholder="Not on Talentsphere" options={companies.map((c) => ({ value: c.id, label: c.name }))} onChange={(e) => { const c = companies.find((x) => x.id === e.target.value); if (c) { form.setValue("companyName", c.name); form.setValue("industry", c.industry ?? ""); } form.setValue("companyId", e.target.value); }} />
           <FInput form={form} name="companyName" label="Company name" required />
           <FInput form={form} name="industry" label="Industry" />
           <FSelect form={form} name="type" label="Partnership type" options={["RECRUITMENT", "INTERNSHIP", "TRAINING", "RESEARCH", "CSR"].map((v) => ({ value: v, label: humanize(v) }))} />

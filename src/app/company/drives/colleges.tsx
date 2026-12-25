@@ -38,7 +38,7 @@ export async function Colleges({ sp, canRecruit }: { sp: Record<string, string |
               </Card>
             </li>
           ))}</ul>
-          <p className="mt-3 text-xs text-muted-foreground">Students: verified on Logixa. Open: of those, open to recruiters, so you can find them in Talent Discovery. Applied and hired: at your company.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Students: verified on Talentsphere. Open: of those, open to recruiters, so you can find them in Talent Discovery. Applied and hired: at your company.</p>
           {r.total > COLLEGE_PAGE_SIZE && <Card className="mt-4"><Pagination page={r.page} pageSize={COLLEGE_PAGE_SIZE} total={r.total} searchParams={sp} basePath="/company/drives" /></Card>}
         </>
       )}

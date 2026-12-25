@@ -21,7 +21,7 @@ import type { ApplyInput, ResumeBuilderInput, ResumeDetails, ResumeDownloadInput
 const rp = (p: string) => revalidatePath(p);
 
 export async function studentOnboardingAction(values: unknown) {
-  return run(async () => { await student.completeStudentOnboarding(await getActor(), values); return { redirectTo: "/student" }; }, "Welcome to Logixa!");
+  return run(async () => { await student.completeStudentOnboarding(await getActor(), values); return { redirectTo: "/student" }; }, "Welcome to Talentsphere!");
 }
 export async function updatePersonalAction(values: unknown) {
   return run(async () => { await student.updatePersonal(await getActor(), values); rp("/student/profile"); return true; }, "Personal details saved");

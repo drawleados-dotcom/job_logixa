@@ -48,7 +48,7 @@ export function CompanyProfileForm({ org, onboarding }: { org: Organization; onb
       {!onboarding && <><div className="sm:col-span-2 mt-2 text-sm font-semibold">HR contact</div><HrContactFields form={form} /></>}
       <fieldset className="sm:col-span-2 space-y-3 rounded-2xl border p-4">
         <legend className="px-1 text-sm font-semibold">Authorized representative declaration</legend>
-        <p className="text-sm text-muted-foreground">I confirm that I am authorized to represent this company, that the information provided is accurate, and that jobs posted will be genuine openings that comply with applicable law. Logixa may verify these details and suspend the account if they are false.</p>
+        <p className="text-sm text-muted-foreground">I confirm that I am authorized to represent this company, that the information provided is accurate, and that jobs posted will be genuine openings that comply with applicable law. Talentsphere may verify these details and suspend the account if they are false.</p>
         <FInput form={form} name="declarationName" label="Full name of authorized representative" required={!org.declarationAcceptedAt} />
         <FCheckbox form={form} name="acceptDeclaration" label="I accept this declaration" />
         {org.declarationAcceptedAt && <p className="text-xs text-muted-foreground">Accepted by {org.declarationName} on {new Date(org.declarationAcceptedAt).toLocaleDateString("en-IN")}.</p>}

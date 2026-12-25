@@ -19,7 +19,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
     <div className="min-h-screen bg-background">
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
         <PublicProfileView p={p} portfolioHref={`/portfolio/${p.portfolioSlug}`} />
-        <p className="pt-8 text-center text-xs text-muted-foreground">Public profile on <Link href="/" className="font-medium text-primary hover:underline">Logixa</Link></p>
+        <p className="pt-8 text-center text-xs text-muted-foreground">Public profile on <Link href="/" className="font-medium text-primary hover:underline">Talentsphere</Link></p>
       </main>
     </div>
   );

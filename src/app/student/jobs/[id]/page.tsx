@@ -148,7 +148,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             <div aria-hidden="true" className="h-1.5 bg-gradient-to-r from-brand-teal to-primary" />
             <div className="p-5">
               <h2 className="font-semibold">Need help?</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Questions about this job? Contact Logixa support.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Questions about this job? Contact Talentsphere support.</p>
               <SupportContacts className="mt-4" />
             </div>
           </section>

@@ -40,8 +40,8 @@ export default async function CompanyJob({ params }: { params: Promise<{ id: str
           {job.status === "CLOSED" && <ActionButton variant="outline" confirm="Archive this job? It will be hidden from your job list (applications are kept)." action={setJobStatusAction.bind(null, job.id, "ARCHIVED")}><Archive /> Archive</ActionButton>}
           {job.status === "DRAFT" && <ActionButton variant="destructive" confirm="Delete this draft?" action={deleteJobAction.bind(null, job.id)} redirectTo="/company/jobs">Delete draft</ActionButton>}
         </>} />
-      {job.status === "PENDING_APPROVAL" && <div className="mb-4 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-sm">Submitted {formatDate(job.submittedAt)} — waiting for Logixa to review it. You&apos;ll be notified when it goes live.</div>}
-      {job.status === "DRAFT" && job.approvalNote && <div className="mb-4 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-sm"><b>Changes requested by Logixa:</b> {job.approvalNote}</div>}
+      {job.status === "PENDING_APPROVAL" && <div className="mb-4 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-sm">Submitted {formatDate(job.submittedAt)} — waiting for Talentsphere to review it. You&apos;ll be notified when it goes live.</div>}
+      {job.status === "DRAFT" && job.approvalNote && <div className="mb-4 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-sm"><b>Changes requested by Talentsphere:</b> {job.approvalNote}</div>}
       {job.moderationNote && <div className="mb-4 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-sm"><b>Moderation note:</b> {job.moderationNote}</div>}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {(["NEW", "SCREENING", "SHORTLISTED", "INTERVIEW_1", "SELECTED", "HIRED"] as const).filter((s) => stageSettings.enabled.includes(s)).map((s) => <KpiCard key={s} label={stageSettings.labels[s]} value={stages.find((x) => x.stage === s)?._count ?? 0} href={`/company/candidates?jobId=${job.id}&stage=${s}`} />)}

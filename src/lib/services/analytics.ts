@@ -166,7 +166,7 @@ export async function studentDashboard(actor: Actor | null) {
     achievements: student.achievements,
     /** Earned on Logixa: each one is a fact the platform has checked. */
     badges: [
-      ...(student.placementStatus === "PLACED" ? [{ id: "placed", title: "Placed", note: "Hired through Logixa or your college" }] : []),
+      ...(student.placementStatus === "PLACED" ? [{ id: "placed", title: "Placed", note: "Hired through Talentsphere or your college" }] : []),
       ...student.internships.map((i) => ({ id: i.id, title: "Internship completed", note: `${i.title} at ${i.companyName}` })),
       ...(student.collegeLinkStatus === "VERIFIED" ? [{ id: "college", title: "College verified", note: student.college?.name ?? student.collegeName ?? "Verified by your college" }] : []),
       ...(completion.percent === 100 ? [{ id: "profile", title: "Profile complete", note: "Every section is filled in" }] : []),

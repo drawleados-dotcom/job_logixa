@@ -65,7 +65,7 @@ export function RolesSection({ data }: { data: Data }) {
 }
 
 export const NotificationsSection = ({ data }: { data: Data }) => (
-  <Card id="notifications" className="max-w-3xl"><CardHeader><CardTitle>Notifications</CardTitle><CardDescription>What you&apos;re told about in Logixa and by email. This changes your notifications only.</CardDescription></CardHeader><CardContent><NotificationPrefsForm muted={data.muted} /></CardContent></Card>
+  <Card id="notifications" className="max-w-3xl"><CardHeader><CardTitle>Notifications</CardTitle><CardDescription>What you&apos;re told about in Talentsphere and by email. This changes your notifications only.</CardDescription></CardHeader><CardContent><NotificationPrefsForm muted={data.muted} /></CardContent></Card>
 );
 
 export const SlaSection = ({ data, actor }: { data: Data; actor: Actor }) => (
@@ -77,7 +77,7 @@ export function BillingSection({ data }: { data: Data }) {
   const { subscription: s, seatsUsed } = data;
   return (
     <Card id="billing" className="max-w-3xl">
-      <CardHeader><CardTitle>Billing & plans</CardTitle><CardDescription>Logixa manages plans and invoices with you directly.</CardDescription></CardHeader>
+      <CardHeader><CardTitle>Billing & plans</CardTitle><CardDescription>Talentsphere manages plans and invoices with you directly.</CardDescription></CardHeader>
       <CardContent className="space-y-5">
         <DL items={[["Plan", subscriptionName(s)], ["Price", s?.price && s.cycle ? priceLabel(s.price, s.cycle) : null], ["Status", <StatusBadge key="status" status={s?.status ?? "ACTIVE"} />], ["Renews on", s?.renewsAt ? formatDate(s.renewsAt) : "No renewal date"], ["Started", s ? formatDate(s.createdAt) : null]]} />
         <div className="text-sm">

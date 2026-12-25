@@ -45,7 +45,7 @@ export function requireOrg(
   if (!a.org || a.org.type !== type || !a.memberRole) throw new ForbiddenError(`${type === "COMPANY" ? "Company" : "College"} account required`);
   if (a.org.status === "SUSPENDED") throw new ForbiddenError("Your organization is suspended. Contact support.");
   if (a.org.status === "REJECTED") throw new ForbiddenError("Your organization's verification was rejected. Contact support.");
-  if (opts.verified && a.org.status !== "VERIFIED") throw new ForbiddenError("Your organization must be verified by Logixa before you can do this");
+  if (opts.verified && a.org.status !== "VERIFIED") throw new ForbiddenError("Your organization must be verified by Talentsphere before you can do this");
   if (opts.roles && !opts.roles.includes(a.memberRole)) throw new ForbiddenError();
   return { actor: a, orgId: a.org.id, memberRole: a.memberRole };
 }

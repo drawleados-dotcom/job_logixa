@@ -20,7 +20,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   return (
     <div className="grid min-h-screen grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
       <div className="flex flex-col rounded-[2rem] bg-card px-6 py-6 shadow-sm ring-1 ring-black/[0.04] sm:px-10">
-        <Logo brand="site" />
+        <Logo />
         <div className="flex flex-1 items-center justify-center py-10">
           <main id="main" className="w-full max-w-xl">{children}</main>
         </div>

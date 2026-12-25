@@ -30,7 +30,7 @@ export default async function PendingApprovalPage() {
   ];
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-muted/30 p-6">
-      <Logo brand="site" href={null} />
+      <Logo href={null} />
       <div className="w-full max-w-lg space-y-6 rounded-3xl border border-black/[0.05] bg-card p-8 shadow-sm">
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-warning/10 text-warning"><Hourglass className="h-7 w-7" /></span>
         <div className="space-y-2">

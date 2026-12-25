@@ -117,7 +117,7 @@ export function AcademicForm({ p, colleges, degrees, branches }: { p: any; colle
 
   // Logixa partner colleges first, then colleges worldwide, or a name typed by hand.
   const partners: PlaceOption[] = React.useMemo(
-    () => colleges.map((c) => ({ id: c.id, name: c.name, city: c.city, state: c.state, country: c.country ?? "India", cc: "", label: c.name, badge: "On Logixa" })),
+    () => colleges.map((c) => ({ id: c.id, name: c.name, city: c.city, state: c.state, country: c.country ?? "India", cc: "", label: c.name, badge: "On Talentsphere" })),
     [colleges],
   );
   const [institution, setInstitution] = React.useState(() => colleges.find((c) => c.id === p.collegeId)?.name ?? s(p.collegeName));

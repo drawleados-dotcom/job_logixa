@@ -136,7 +136,7 @@ export default async function CandidatePage({ params, searchParams }: { params: 
             </CardContent></Card></TabsContent>
 
             <TabsContent value="comms"><Card><CardContent className="space-y-2 pt-5">
-              <p className="text-xs text-muted-foreground">Messages Logixa sent to the candidate about this application (in-app + email).</p>
+              <p className="text-xs text-muted-foreground">Messages Talentsphere sent to the candidate about this application (in-app + email).</p>
               {communications.length === 0 ? <p className="text-sm text-muted-foreground">None yet.</p> : communications.map((c) => <div key={c.id} className="rounded-xl border p-2 text-sm"><div className="font-medium">{c.title}</div>{c.body && <div className="text-muted-foreground">{c.body}</div>}<div className="text-xs text-muted-foreground">{formatDateTime(c.createdAt)} · {c.readAt ? "read" : "unread"}</div></div>)}
             </CardContent></Card></TabsContent>
           </Tabs>

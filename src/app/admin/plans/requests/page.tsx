@@ -17,7 +17,7 @@ export default async function PlanRequests({ searchParams }: { searchParams: Pro
   const rows = await listPlanRequests(actor, { open, audience: PLAN_AUDIENCE_IDS.find((a) => a === sp.for) });
   return (
     <>
-      <PageHeader title="Plan requests" back={{ href: "/admin/plans", label: "Plans & prices" }} description="Collect the payment outside Logixa, then activate the plan. It runs for the month or year they chose; renewing the same plan adds to the days left." />
+      <PageHeader title="Plan requests" back={{ href: "/admin/plans", label: "Plans & prices" }} description="Collect the payment outside Talentsphere, then activate the plan. It runs for the month or year they chose; renewing the same plan adds to the days left." />
       <FilterBar action="/admin/plans/requests">
         <FilterSelect label="Requests" name="view" defaultValue={sp.view} allLabel="Waiting" options={[{ value: "decided", label: "Decided" }]} />
         <FilterSelect label="From" name="for" defaultValue={sp.for} options={PLAN_AUDIENCE_IDS.map((a) => ({ value: a, label: PLAN_AUDIENCES[a].label }))} />
@@ -35,9 +35,9 @@ export default async function PlanRequests({ searchParams }: { searchParams: Pro
               {open && (
                 <div className="flex shrink-0 gap-2">
                   <ActionButton size="sm" action={approvePlanRequestAction.bind(null, r.id)}
-                    confirm={{ title: `Activate ${r.planName} for ${r.who}?`, description: `Do this once you have received ${priceLabel(r.price, r.cycle)}. They are told by email and in Logixa.`, input: { label: "Message to them", placeholder: "e.g. Thanks, your payment was received", maxLength: 500 }, confirmLabel: "Activate plan" }}>Activate</ActionButton>
+                    confirm={{ title: `Activate ${r.planName} for ${r.who}?`, description: `Do this once you have received ${priceLabel(r.price, r.cycle)}. They are told by email and in Talentsphere.`, input: { label: "Message to them", placeholder: "e.g. Thanks, your payment was received", maxLength: 500 }, confirmLabel: "Activate plan" }}>Activate</ActionButton>
                   <ActionButton size="sm" variant="outline" action={declinePlanRequestAction.bind(null, r.id)}
-                    confirm={{ title: `Decline the request from ${r.who}?`, description: "They keep the plan they have now, and are told by email and in Logixa.", input: { label: "Reason", placeholder: "Shown to them", maxLength: 500 }, confirmLabel: "Decline" }}>Decline</ActionButton>
+                    confirm={{ title: `Decline the request from ${r.who}?`, description: "They keep the plan they have now, and are told by email and in Talentsphere.", input: { label: "Reason", placeholder: "Shown to them", maxLength: 500 }, confirmLabel: "Decline" }}>Decline</ActionButton>
                 </div>
               )}
             </li>

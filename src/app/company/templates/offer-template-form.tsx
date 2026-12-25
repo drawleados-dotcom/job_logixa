@@ -13,7 +13,7 @@ We are delighted to offer you the position of {{jobTitle}} at {{companyName}}, b
 
 Your annual cost to company will be {{salary}}, with a joining bonus of {{bonus}}. Your expected date of joining is {{joiningDate}}.
 
-This offer is subject to verification of your academic records and documents. Please accept the offer on Logixa by the date shown.
+This offer is subject to verification of your academic records and documents. Please accept the offer on Talentsphere by the date shown.
 
 We look forward to welcoming you to the team.
 

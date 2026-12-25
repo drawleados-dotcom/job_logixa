@@ -16,7 +16,7 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
       // Students added by a college, Platform Admins, and owners of companies / colleges a Super Admin imported.
       const org = t.user.memberships[0]?.org;
       title = t.user.role === "PLATFORM_ADMIN" ? "Activate your admin account" : t.user.role === "COMPANY" ? "Activate your company account" : t.user.role === "COLLEGE" ? "Activate your college account" : "Activate your student account";
-      subtitle = t.user.studentProfile?.college ? `${t.user.studentProfile.college.name} has added you to Logixa.` : org ? `${org.name} has been set up on Logixa. Set a password, then check your profile.` : "Set a password to activate your account.";
+      subtitle = t.user.studentProfile?.college ? `${t.user.studentProfile.college.name} has added you to Talentsphere.` : org ? `${org.name} has been set up on Talentsphere. Set a password, then check your profile.` : "Set a password to activate your account.";
       email = t.user.email; name = t.user.name;
     }
   }
