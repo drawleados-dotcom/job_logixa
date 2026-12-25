@@ -40,6 +40,13 @@ const nextConfig: NextConfig = {
       ...to("/", "/demo-old", "/demo-old/:path*"),
     ];
   },
+  // /home2 is a supplied landing page draft, served as the file it came as. Kept out of search engines like the other drafts.
+  async rewrites() {
+    return [{ source: "/home2", destination: "/home2.html" }];
+  },
+  async headers() {
+    return ["/home2", "/home2.html"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }));
+  },
 };
 
 export default nextConfig;
