@@ -1,177 +1,168 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Archivo } from "next/font/google";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Bot, BriefcaseBusiness, ChartNoAxesCombined, GraduationCap, Landmark, Target } from "lucide-react";
-import { SITE_IMAGES } from "@/lib/site-images";
-import { LogoMark } from "@/components/brand/logo";
+import { ArrowRight, ArrowUpRight, Check, FileText, GraduationCap, Landmark, Rocket } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { WRAP } from "./marketing";
+import s from "./demo.module.css";
 
 /**
- * The /home-demo page: how Talentsphere connects students, colleges and employers, one idea per section. Its words
- * are written here rather than in Content & CMS while the design is tried out. The sections' ids are the menu's
- * links (demo-page.ts).
- *
- * Each group keeps one colour down the page: students sky, colleges mint, employers lime. Small teal text uses
- * TEAL_TEXT, darker than the logo's teal, so it stays readable on white and on the tints.
+ * The /home-demo page, after the supplied TalentSphere design. Its words are written here rather than in Content &
+ * CMS while the design is tried out. Styles: demo.module.css; header: demo-header.tsx.
  */
-const TEAL_TEXT = "text-[#0a6f67]";
 
-type GroupKey = "students" | "colleges" | "employers";
-const GROUPS: { key: GroupKey; name: string; line: string; button: string; href: string; icon: LucideIcon; tint: string }[] = [
-  { key: "students", name: "Students", line: "Find jobs and internships.", button: "Explore Opportunities", href: "/jobs", icon: GraduationCap, tint: "bg-[#cde6fb]" },
-  { key: "colleges", name: "Colleges", line: "Manage placements and campus drives.", button: "Register Your College", href: "/register?type=COLLEGE", icon: Landmark, tint: "bg-[#c4f0e3]" },
-  { key: "employers", name: "Employers", line: "Find and hire new talent.", button: "Hire Talent", href: "/register?type=COMPANY", icon: BriefcaseBusiness, tint: "bg-[#d9f29b]" },
-];
+/** The design's typeface, for the whole page, header and footer included. */
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"] });
+const FONT_CSS = `body{--font-sans:${archivo.style.fontFamily};--font-display:${archivo.style.fontFamily}}`;
 
-/** A group's call to action: its label, then an arrow in a lime box. */
-function GroupButton({ group, className = "" }: { group: (typeof GROUPS)[number]; className?: string }) {
-  return (
-    <Link href={group.href} className={`group/btn inline-flex min-h-[52px] items-center justify-between gap-4 rounded-xl bg-brand-navy py-1.5 pl-5 pr-1.5 text-base font-semibold text-white transition-colors hover:bg-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2 ${className}`}>
-      {group.button}
-      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#c6ec6a] text-brand-navy"><ArrowRight className="h-5 w-5 transition-transform group-hover/btn:translate-x-0.5" /></span>
-    </Link>
-  );
+const JOBS = "/jobs";
+const STUDENT = "/register?type=STUDENT";
+const COLLEGE = "/register?type=COLLEGE";
+const COMPANY = "/register?type=COMPANY";
+const photo = (name: string) => `/images/site/demo-${name}.webp`;
+
+function Button({ href, tone, children }: { href: string; tone: "limeBtn" | "inkBtn" | "whiteBtn" | "heroWhite"; children: React.ReactNode }) {
+  return <Link href={href} className={`${s.btn} ${s[tone]}`}>{children}<i aria-hidden="true"><ArrowRight /></i></Link>;
 }
 
-function Heading({ id, label, title, text, dark = false }: { id: string; label: string; title: string; text?: string; dark?: boolean }) {
+/** Label, a heading in two tones, and a line under it. */
+function Heading({ label, title, text, id, side = false, children }: { label: string; title: [string, string]; text?: string; id: string; side?: boolean; children?: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-3xl text-center">
-      <p className={`text-base font-semibold ${dark ? "text-[#c6ec6a]" : TEAL_TEXT}`}>{label}</p>
-      <h2 id={id} className={`mt-3 text-balance text-[2rem] font-bold leading-[1.1] tracking-tight sm:text-4xl lg:text-5xl lg:leading-[1.08] ${dark ? "text-white" : "text-brand-navy"}`}>{title}</h2>
-      {text && <p className={`mx-auto mt-4 max-w-2xl text-pretty text-lg leading-relaxed ${dark ? "text-[#d3def8]" : "text-foreground/75"}`}>{text}</p>}
+    <div className={side ? s.side : s.mid}>
+      <p className={s.pill}>{label}</p>
+      <h2 id={id}><span className={s.dim}>{title[0]}</span> <span>{title[1]}</span></h2>
+      {text && <p className={s.lead}>{text}</p>}
+      {children}
     </div>
   );
 }
 
-/**
- * The connection picture, on a 600 × 460 grid: the SVG lines use its units and everything else sits at the same
- * spots in percent, so it stays aligned at every size. The arrows run round the three groups; the dashed lines
- * join each one to Talentsphere in the middle.
- */
-const at = (x: number, y: number) => ({ left: `${x / 6}%`, top: `${y / 4.6}%` });
-const SCENES = [
-  { name: "Students", image: SITE_IMAGES.ecoStudents, x: 190, y: 0, w: 220, label: [300, 158] },
-  { name: "Colleges", image: SITE_IMAGES.ecoCollege, x: 0, y: 312, w: 232, label: [116, 424] },
-  { name: "Employers", image: SITE_IMAGES.ecoEmployers, x: 392, y: 258, w: 208, label: [496, 424] },
-] as const;
-const ARROWS = [
-  { d: "M84 300 C78 190 110 120 182 92", label: "prepare", x: 98, y: 190 },
-  { d: "M418 92 C490 118 520 170 516 246", label: "apply", x: 502, y: 160 },
-  { d: "M386 372 L246 372", label: "campus drives", x: 314, y: 344 },
-];
-const SPOKES = ["M300 178 L300 206", "M262 272 L206 312", "M338 272 L396 306"];
-
-function Connection() {
-  return (
-    <div role="img" aria-label="Colleges prepare students, students apply to employers, and employers hold campus drives at colleges. TalentSphere connects all three." className="relative mx-auto aspect-[600/460] w-full max-w-[600px]">
-      <svg viewBox="0 0 600 460" aria-hidden="true" className="absolute inset-0 h-full w-full overflow-visible" fill="none">
-        <defs>
-          <marker id="demo-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" className="fill-brand-teal" /></marker>
-        </defs>
-        {ARROWS.map((a) => <path key={a.d} d={a.d} className="stroke-brand-teal" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#demo-arrow)" />)}
-        {SPOKES.map((d) => <path key={d} d={d} className="animate-flow stroke-brand-navy/50" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="4 8" />)}
-      </svg>
-      {SCENES.map((s) => (
-        <Image key={s.name} src={s.image.src} alt="" width={s.image.width} height={s.image.height} priority style={{ ...at(s.x, s.y), width: `${s.w / 6}%` }} className="absolute h-auto" />
-      ))}
-      <span style={at(300, 248)} className="absolute flex aspect-square w-[15%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_14px_34px_-12px_rgba(1,32,112,0.5)] ring-4 ring-[#c6ec6a]"><LogoMark className="h-auto w-[62%]" priority /></span>
-      {SCENES.map((s) => (
-        <span key={s.name} style={at(s.label[0], s.label[1])} className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-brand-navy px-3 py-1 text-xs font-semibold text-white sm:px-4 sm:py-1.5 sm:text-sm">{s.name}</span>
-      ))}
-      {ARROWS.map((a) => (
-        <span key={a.label} style={at(a.x, a.y)} className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-xs font-semibold shadow-sm ring-1 ring-brand-teal/30 sm:px-3 sm:py-1 sm:text-sm ${TEAL_TEXT}`}>{a.label}</span>
-      ))}
-    </div>
-  );
-}
-
-/** What it is on the left, the connection picture on the right, then one card and one button per group. */
+/** One way in for each audience, straight under the headline. */
 function Hero() {
   return (
-    <section id="home" aria-labelledby="home-title" className="scroll-mt-24 overflow-clip bg-[linear-gradient(180deg,#eef6fe_0%,#f6fbfd_60%,#ffffff_100%)] pb-14 pt-8 md:pb-20 lg:pt-10">
-      <div className={WRAP}>
-        <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
-          <div className="text-center lg:text-left">
-            <p className={`text-base font-semibold ${TEAL_TEXT}`}>Students · Colleges · Employers</p>
-            <h1 id="home-title" className="mt-4 text-balance text-[2.6rem] font-bold leading-[1.04] tracking-tight text-brand-navy sm:text-6xl xl:text-[4.25rem]">Where talent meets opportunity</h1>
-            <p className="mx-auto mt-5 max-w-xl text-pretty text-lg leading-relaxed text-foreground/80 lg:mx-0 lg:text-xl lg:leading-relaxed">TalentSphere connects students looking for work, colleges managing placements, and employers ready to hire, all in one place.</p>
-          </div>
-          <div className="lg:mx-auto lg:w-full lg:max-w-[500px]"><Connection /></div>
+    <section id="home" aria-labelledby="home-title" className={s.hero}>
+      <div className={s.wrap}>
+        <h1 id="home-title"><span className={s.dim}>Where talent</span> <span>meets opportunity.</span></h1>
+        <p className={s.lead}>One platform that connects students starting careers, colleges managing placements, and employers hiring new talent.</p>
+        <div className={s.cta}>
+          <Button href={JOBS} tone="limeBtn">Explore Opportunities</Button>
+          <Button href={COLLEGE} tone="heroWhite">Register Your College</Button>
+          <Button href={COMPANY} tone="inkBtn">Hire Talent</Button>
         </div>
-
-        <ul className="mt-8 grid gap-4 md:grid-cols-3 lg:gap-5">
-          {GROUPS.map((g) => (
-            <li key={g.key} className={`flex flex-col rounded-3xl p-5 lg:p-6 ${g.tint}`}>
-              <div className="flex items-center gap-3">
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-brand-navy"><g.icon className="h-6 w-6" /></span>
-                <h2 className="text-2xl font-bold tracking-tight text-brand-navy">{g.name}</h2>
-              </div>
-              <p className="mb-5 mt-3 text-base text-foreground/85">{g.line}</p>
-              <GroupButton group={g} className="mt-auto w-full" />
-            </li>
-          ))}
-        </ul>
+        <div className={s.stage}>
+          <Image src={photo("hero")} alt="Six college friends laughing together around a table" fill priority sizes="(min-width: 1440px) 1312px, 92vw" />
+          <div className={s.chips}><a className={s.pill} href="#students">For students</a><a className={s.pill} href="#colleges">For colleges</a><a className={s.pill} href="#employers">For employers</a></div>
+        </div>
       </div>
     </section>
   );
 }
 
-const EXCHANGE: Record<GroupKey, { gives: string; gets: string }> = {
-  students: { gives: "Skills, ideas and the drive to start a career.", gets: "Jobs, internships and career guidance." },
-  colleges: { gives: "Students who are prepared for work.", gets: "Direct links to employers and campus drives." },
-  employers: { gives: "Jobs, internships and campus drives.", gets: "Candidates who match the role." },
-};
+const TICKER: [LucideIcon, string][] = [
+  [Rocket, "Bridging the gap between education and employment"],
+  [GraduationCap, "Students: jobs, internships and campus drives, all in one place"],
+  [FileText, "Build a resume and portfolio recruiters notice"],
+  [Landmark, "Colleges: run placements and campus drives together"],
+];
 
-/** What each group gives the others, and what it gets back. */
+function Ticker() {
+  return (
+    <div className={s.tick}>
+      {/* Two equal halves: the animation moves by one, so the loop has no visible seam. Only the first is read out. */}
+      <div>
+        {[0, 1].map((half) => (
+          <ul key={half} aria-hidden={half === 1 || undefined}>
+            {TICKER.map(([Icon, text]) => <li key={text}><Icon aria-hidden="true" />{text}</li>)}
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const AUDIENCES: { id: "students" | "colleges" | "employers"; line: string; points: string[]; button: string; href: string; image: string; alt: string }[] = [
+  {
+    id: "students", line: "Build skills. Discover opportunities. Launch your career.", button: "Explore Opportunities", href: JOBS, image: "students", alt: "Two students working on a laptop together on a campus bench",
+    points: ["Jobs and internships", "AI Career Copilot", "Career Readiness Score", "Resume building and optimization", "Skill gap analysis", "Application and interview tracking"],
+  },
+  {
+    id: "colleges", line: "Empower students. Accelerate placements.", button: "Register Your College", href: COLLEGE, image: "colleges", alt: "Graduates in gowns raising their caps in front of their college",
+    points: ["Student placement management", "Employer and campus-drive connections", "College Placement Health Score", "AI Placement Copilot", "Placement analytics", "Student career readiness monitoring"],
+  },
+  {
+    id: "employers", line: "Discover talent. Simplify hiring. Build stronger teams.", button: "Hire Talent", href: COMPANY, image: "employers", alt: "Hiring team reviewing a candidate file together",
+    points: ["Job and internship posting", "AI-assisted candidate matching", "Campus recruitment", "Recruitment Health Score", "Hiring Bottleneck Detector", "Recruitment pipeline analytics"],
+  },
+];
+
 function Ecosystem() {
   return (
-    <section id="who" aria-labelledby="who-title" className="scroll-mt-20 bg-card py-16 md:py-24">
-      <div className={WRAP}>
-        <Heading id="who-title" label="The ecosystem" title="Three groups. One connected platform." text="Each group has something the others need. TalentSphere brings them together." />
-        <ul className="mt-12 grid gap-5 lg:grid-cols-3">
-          {GROUPS.map((g) => (
-            <li key={g.key} className={`flex flex-col rounded-[28px] p-6 md:grid md:grid-cols-[13rem_1fr] md:items-center md:gap-6 lg:flex lg:items-stretch lg:gap-0 lg:p-7 ${g.tint}`}>
-              <div className="flex items-center gap-3">
-                <g.icon aria-hidden="true" className="h-8 w-8 text-brand-navy" />
-                <h3 className="text-2xl font-bold tracking-tight text-brand-navy lg:text-[1.75rem]">{g.name}</h3>
-              </div>
-              <dl className="mt-6 grid flex-1 gap-3 md:mt-0 md:grid-cols-2 lg:mt-7 lg:grid-cols-1">
-                {([["They give", EXCHANGE[g.key].gives], ["They get", EXCHANGE[g.key].gets]] as const).map(([term, text]) => (
-                  <div key={term} className="rounded-2xl bg-white p-5">
-                    <dt className={`text-sm font-bold ${TEAL_TEXT}`}>{term}</dt>
-                    <dd className="mt-1.5 text-lg leading-snug text-foreground">{text}</dd>
-                  </div>
-                ))}
-              </dl>
-            </li>
-          ))}
-        </ul>
+    <section id="who" aria-labelledby="who-title" className={s.eco}>
+      <div className={s.wrap}>
+        <Heading id="who-title" label="Who we empower" title={["Empowering talent.", "Enabling success."]} text="Colleges prepare students. Students apply to employers. Employers bring jobs to campuses.">
+          <div className={s.jump}><span>I am a</span><a href="#students">Student</a><a href="#colleges">College</a><a href="#employers">Employer</a></div>
+        </Heading>
+        {AUDIENCES.flatMap((a) => [
+          // The link's target is beside the card, not on it: a card that is stuck to the top can't be scrolled to
+          <span key={`${a.id}-link`} id={a.id} className={s.anchor} />,
+          <article key={a.id} aria-labelledby={`${a.id}-title`} className={`${s.who} ${s[a.id]} ${a.id === "students" ? s.dark : ""}`}>
+            <div className={s.txt}>
+              <h3 id={`${a.id}-title`}>For {a.id}</h3>
+              <p>{a.line}</p>
+              <ul>{a.points.map((p) => <li key={p}><Check aria-hidden="true" />{p}</li>)}</ul>
+              <div className={s.cta}><Button href={a.href} tone={a.id === "students" ? "limeBtn" : "inkBtn"}>{a.button}</Button></div>
+            </div>
+            <div className={s.photo}><Image src={photo(a.image)} alt={a.alt} fill sizes="(min-width: 900px) 640px, 92vw" /></div>
+          </article>,
+        ])}
       </div>
     </section>
   );
 }
 
-const SERVICES: { title: string; text: string; image: { src: string; alt: string }; focus: string }[] = [
-  { title: "Jobs and internships", text: "Search openings and apply in one place.", image: SITE_IMAGES.offerJobs, focus: "50% 30%" },
-  { title: "Industry training", text: "Build the skills employers ask for.", image: SITE_IMAGES.offerTraining, focus: "50% 40%" },
-  { title: "Live projects", text: "Get hands-on experience before your first job.", image: SITE_IMAGES.offerProjects, focus: "50% 40%" },
-  { title: "Campus recruitment", text: "Plan drives that bring employers to colleges.", image: SITE_IMAGES.campusStudents, focus: "50% 50%" },
+const REASONS: [title: string, text: string][] = [
+  ["Smart career matching", "Connect students with relevant jobs and internships."],
+  ["AI-powered career guidance", "Personalized recommendations for career development."],
+  ["Career & placement intelligence", "Useful insights for students, colleges and employers."],
+  ["Simplified recruitment", "Manage hiring from discovery to selection."],
+  ["Campus-to-career connection", "Connect academic talent with industry opportunities."],
+  ["Connected ecosystem", "Bring students, colleges and employers together."],
+];
+
+function Why() {
+  return (
+    <section id="why" aria-labelledby="why-title" className={`${s.why} ${s.dark}`}>
+      <div className={s.wrap}>
+        <Heading side id="why-title" label="Why TalentSphere" title={["One platform.", "Endless career possibilities."]} text="Everything students, colleges and employers need to move forward, together.">
+          <Button href="#start" tone="limeBtn">Get started</Button>
+        </Heading>
+        <ul className={s.sheet}>{REASONS.map(([title, text]) => <li key={title}><Check aria-hidden="true" /><b>{title}</b><p>{text}</p></li>)}</ul>
+      </div>
+    </section>
+  );
+}
+
+const SERVICES: { title: string; text: string; image: string; alt: string; href: string }[] = [
+  { title: "Jobs & internships", text: "Find the right opportunities", image: "jobs", alt: "Smiling student with a backpack and books", href: JOBS },
+  { title: "Industry training", text: "Build job-ready skills", image: "training", alt: "Trainer presenting to a group in a meeting room", href: STUDENT },
+  { title: "Live projects", text: "Gain hands-on experience", image: "projects", alt: "Team planning a project on a task board", href: STUDENT },
+  { title: "Campus recruitment", text: "Bring employers to your campus", image: "campus", alt: "Students sitting outside a college building", href: COLLEGE },
+  { title: "Talent discovery", text: "Find and hire new talent", image: "discovery", alt: "Smiling man in a suit greeting an interviewer", href: COMPANY },
+  { title: "Career guidance", text: "Plan your career path", image: "guidance", alt: "Confident young professional in an office with colleagues behind him", href: STUDENT },
 ];
 
 function Services() {
   return (
-    <section id="offer" aria-labelledby="offer-title" className="scroll-mt-20 bg-[#f1f6fc] py-16 md:py-24">
-      <div className={WRAP}>
-        <Heading id="offer-title" label="What you can do" title="From learning to your first job" />
-        <ul className="mt-12 grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
-          {SERVICES.map((s) => (
-            <li key={s.title}>
-              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-[#cde6fb]">
-                <Image src={s.image.src} alt={s.image.alt} fill sizes="(min-width: 1024px) 310px, (min-width: 640px) 50vw, 100vw" style={{ objectPosition: s.focus }} className="object-cover" />
-              </div>
-              <h3 className="mt-5 text-xl font-bold tracking-tight text-brand-navy">{s.title}</h3>
-              <p className="mt-1.5 text-base leading-relaxed text-foreground/75">{s.text}</p>
+    <section id="offer" aria-labelledby="offer-title" className={s.serv}>
+      <div className={s.wrap}>
+        <Heading id="offer-title" label="What you can do" title={["From first skill", "to first offer."]} />
+        <ul className={s.rail}>
+          {SERVICES.map((v) => (
+            <li key={v.title}>
+              <Link href={v.href} className={s.svc}>
+                <Image src={photo(v.image)} alt={v.alt} width={1200} height={772} sizes="(min-width: 640px) 46vw, 50vw" />
+                <div><h3>{v.title}<i aria-hidden="true"><ArrowUpRight /></i></h3><p>{v.text}</p></div>
+              </Link>
             </li>
           ))}
         </ul>
@@ -180,24 +171,25 @@ function Services() {
   );
 }
 
-const TOOLS: { who: string; title: string; text: string; icon: LucideIcon; tile: string }[] = [
-  { who: "For students", title: "AI Career Copilot", text: "Personal guidance on your skills, resume and next step.", icon: Bot, tile: "bg-[#cde6fb]" },
-  { who: "For colleges", title: "Placement Health Score", text: "See how placements are going and where to improve.", icon: ChartNoAxesCombined, tile: "bg-[#c4f0e3]" },
-  { who: "For employers", title: "AI candidate matching", text: "Find the candidates who fit the role you posted.", icon: Target, tile: "bg-[#c6ec6a]" },
+const TOOLS: { title: string; text: string; image: string; alt: string }[] = [
+  { title: "AI Career Copilot", text: "Personalized guidance for students.", image: "laptops", alt: "People working on laptops around a table" },
+  { title: "Student Career Health Score", text: "Measure career preparation and improvement.", image: "library", alt: "Student reading a textbook in a library" },
+  { title: "College Placement Intelligence", text: "Identify placement gaps and opportunities.", image: "graduates", alt: "Two smiling graduates" },
+  { title: "Recruitment Health Intelligence", text: "Understand recruitment performance and bottlenecks.", image: "review", alt: "Colleagues discussing a printed bar chart" },
+  { title: "Smart Talent Matching", text: "Match candidates with suitable opportunities.", image: "interview", alt: "Candidate and interviewer talking across a table" },
+  { title: "Connected Campus Recruitment", text: "Coordinate recruitment between colleges and employers.", image: "meeting", alt: "Team applauding a speaker in a meeting" },
 ];
 
 function Tools() {
   return (
-    <section id="tools" aria-labelledby="tools-title" className="scroll-mt-20 bg-brand-navy py-16 md:py-24">
-      <div className={WRAP}>
-        <Heading dark id="tools-title" label="Smart tools" title="Helpful tools for every group" text="Clear guidance, so everyone knows what to do next." />
-        <ul className="mt-12 grid gap-5 md:grid-cols-3">
+    <section id="solutions" aria-labelledby="solutions-title" className={s.tools}>
+      <div className={s.wrap}>
+        <Heading id="solutions-title" label="What makes TalentSphere different" title={["Beyond job listings.", "Built for career success."]} text="Intelligent tools for every stage of the career and recruitment journey." />
+        <ul className={s.grid}>
           {TOOLS.map((t) => (
-            <li key={t.title} className="rounded-[28px] bg-white/[0.08] p-6 ring-1 ring-white/15 lg:p-8">
-              <span aria-hidden="true" className={`flex h-14 w-14 items-center justify-center rounded-2xl text-brand-navy ${t.tile}`}><t.icon className="h-7 w-7" /></span>
-              <p className="mt-6 text-base text-[#d3def8]">{t.who}</p>
-              <h3 className="mt-1 text-2xl font-bold tracking-tight text-white">{t.title}</h3>
-              <p className="mt-3 text-base leading-relaxed text-[#d3def8]">{t.text}</p>
+            <li key={t.title}>
+              <div className={s.im}><Image src={photo(t.image)} alt={t.alt} fill sizes="(min-width: 900px) 430px, (min-width: 640px) 46vw, 112px" /></div>
+              <div><h3>{t.title}</h3><p>{t.text}</p></div>
             </li>
           ))}
         </ul>
@@ -206,36 +198,26 @@ function Tools() {
   );
 }
 
-const STEPS: Record<GroupKey, [title: string, text: string][]> = {
-  students: [["Create your profile", "Add your skills, education and goals."], ["Find opportunities", "See jobs and internships, and improve your readiness."], ["Apply and get hired", "Track your applications and interviews."]],
-  colleges: [["Set up your placement cell", "Add your departments and student batches."], ["Connect with employers", "Invite employers and plan campus drives."], ["Track placements", "Follow offers and student readiness."]],
-  employers: [["Post your openings", "Describe the job, skills and eligibility."], ["Find the right people", "Review matched candidates and run campus drives."], ["Interview and hire", "Follow every candidate from shortlist to offer."]],
-};
+const STEPS: { name: string; steps: [title: string, text: string][] }[] = [
+  { name: "Students", steps: [["Create your career profile", "Build a profile showcasing skills, education and goals."], ["Discover opportunities and improve readiness", "Find relevant roles and strengthen career preparation."], ["Apply, interview and get hired", "Track applications, interviews and career milestones."]] },
+  { name: "Colleges", steps: [["Register your college", "Set up your placement cell and bring student profiles together."], ["Connect with employers", "Invite employers and plan campus drives in one place."], ["Track and improve placements", "See placement gaps early and monitor student readiness."]] },
+  { name: "Employers", steps: [["Post jobs and internships", "Share your openings with students and colleges."], ["Find matching candidates", "Review AI-assisted matches and run campus recruitment."], ["Interview, select and hire", "Follow every candidate and clear hiring bottlenecks."]] },
+];
 
 function How() {
   return (
-    <section id="how" aria-labelledby="how-title" className="scroll-mt-20 bg-card py-16 md:py-24">
-      <div className={WRAP}>
-        <Heading id="how-title" label="How it works" title="Get started in three steps" />
-        <Tabs defaultValue="students">
-          <TabsList variant="soft" aria-label="How it works for" className="mx-auto mt-9 grid w-full max-w-[480px] grid-cols-3 gap-1.5 rounded-2xl bg-[#eaf1fa] p-1.5">
-            {GROUPS.map((g) => (
-              <TabsTrigger key={g.key} value={g.key} className="h-12 rounded-xl bg-transparent px-2 text-base font-semibold text-brand-navy hover:bg-white data-[state=active]:bg-brand-navy data-[state=active]:text-white data-[state=active]:before:hidden">{g.name}</TabsTrigger>
-            ))}
+    <section id="how" aria-labelledby="how-title" className={s.how}>
+      <div className={s.wrap}>
+        <Heading id="how-title" label="How TalentSphere works" title={["From potential to possibility,", "in three simple steps."]} text="Choose your journey and see how TalentSphere helps you move forward." />
+        <Tabs defaultValue="Students">
+          <TabsList variant="soft" aria-label="How it works for" className="mx-auto grid w-full max-w-[430px] grid-cols-3 gap-1 rounded-2xl bg-[#f1f6fc] p-1.5">
+            {STEPS.map((g) => <TabsTrigger key={g.name} value={g.name} className="h-12 rounded-[11px] bg-transparent px-2 text-base font-semibold text-[#0d1b45] hover:bg-white data-[state=active]:bg-[#0d1b45] data-[state=active]:text-white data-[state=active]:before:hidden">{g.name}</TabsTrigger>)}
           </TabsList>
-          {GROUPS.map((g) => (
+          {STEPS.map((g) => (
             // Every tab stays in the page, so search engines find its text.
-            <TabsContent key={g.key} value={g.key} forceMount className="mt-8 rounded-[28px] data-[state=inactive]:hidden focus-visible:ring-2 focus-visible:ring-ring">
-              <ol className="grid gap-4 md:grid-cols-3 lg:gap-5">
-                {STEPS[g.key].map(([title, text], i) => (
-                  <li key={title} className={`flex gap-5 rounded-[28px] p-6 md:flex-col md:gap-10 lg:p-8 ${g.tint}`}>
-                    <span aria-hidden="true" className="w-9 shrink-0 text-5xl font-bold leading-none tracking-tight text-brand-navy md:text-7xl">{i + 1}</span>
-                    <div>
-                      <h3 className="text-xl font-bold tracking-tight text-brand-navy lg:text-2xl">{title}</h3>
-                      <p className="mt-1.5 text-base leading-relaxed text-foreground/85">{text}</p>
-                    </div>
-                  </li>
-                ))}
+            <TabsContent key={g.name} value={g.name} forceMount className="mt-7 data-[state=inactive]:hidden">
+              <ol className={s.steps}>
+                {g.steps.map(([title, text], i) => <li key={title} className={s.piece}><span aria-hidden="true" className={s.n}>{i + 1}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}
               </ol>
             </TabsContent>
           ))}
@@ -245,14 +227,49 @@ function How() {
   );
 }
 
+const SCORES: { who: string; name: string; value: number; insight: string; bar: number; tool: string; link: string; href: string }[] = [
+  { who: "Students", name: "Career Health Score", value: 76, insight: "Skill gap insights", bar: 60, tool: "AI Career Copilot", link: "Create a student account", href: STUDENT },
+  { who: "Colleges", name: "Placement Health Score", value: 82, insight: "Placement bottlenecks", bar: 66, tool: "AI Placement Copilot", link: "Create a college account", href: COLLEGE },
+  { who: "Employers", name: "Recruitment Health Score", value: 79, insight: "Hiring bottlenecks", bar: 72, tool: "Recruitment Insights", link: "Create an employer account", href: COMPANY },
+];
+const ARC = "M20 170A150 150 0 0 1 320 170";
+const v = (value: number | string) => ({ "--v": value }) as React.CSSProperties;
+
+function Intelligence() {
+  return (
+    <section id="intelligence" aria-labelledby="intelligence-title" className={`${s.intel} ${s.dark}`}>
+      <div className={s.wrap}>
+        <Heading side id="intelligence-title" label="AI-powered career & recruitment intelligence" title={["Smarter decisions.", "Better career outcomes."]} text="Useful insights for students, colleges and employers." />
+        <div className={s.scores}>
+          {SCORES.map((c) => (
+            <article key={c.who} className={s.score}>
+              <h3>{c.who}</h3>
+              <div className={s.dial}>
+                <svg viewBox="0 0 340 190" aria-hidden="true"><path d={ARC} /><path d={ARC} pathLength={100} style={v(c.value)} /></svg>
+                <b>{c.value}</b>
+              </div>
+              <p className={s.cap}>{c.name}, out of 100</p>
+              <p className={s.gapBar}>{c.insight}<i aria-hidden="true" style={v(`${c.bar}%`)} /></p>
+              <Link href={c.href} className={s.rec}><b>{c.tool}</b><span>{c.link}</span></Link>
+            </article>
+          ))}
+        </div>
+        <p className={s.foot}>Scores shown are sample data.</p>
+      </div>
+    </section>
+  );
+}
+
 function Start() {
   return (
-    <section id="start" aria-labelledby="start-title" className="scroll-mt-20 bg-[#c6ec6a] py-16 md:py-24">
-      <div className={`${WRAP} text-center`}>
-        <h2 id="start-title" className="text-balance text-4xl font-bold leading-[1.05] tracking-tight text-brand-navy md:text-6xl">Ready to start?</h2>
-        <p className="mt-4 text-lg text-foreground/85">Choose the one that fits you.</p>
-        <div className="mx-auto mt-9 flex max-w-sm flex-col gap-3 md:max-w-none md:flex-row md:justify-center">
-          {GROUPS.map((g) => <GroupButton key={g.key} group={g} />)}
+    <section id="start" aria-labelledby="start-title" className={s.close}>
+      <div className={s.wrap}>
+        <h2 id="start-title"><span className={s.dim}>Connecting talent.</span> <span>Enabling careers.</span></h2>
+        <p className={s.lead}>Pick where you want to begin.</p>
+        <div className={s.cta}>
+          <Button href={JOBS} tone="inkBtn">Explore Opportunities</Button>
+          <Button href={COLLEGE} tone="whiteBtn">Register Your College</Button>
+          <Button href={COMPANY} tone="whiteBtn">Hire Talent</Button>
         </div>
       </div>
     </section>
@@ -260,5 +277,10 @@ function Start() {
 }
 
 export function DemoLandingPage() {
-  return <><Hero /><Ecosystem /><Services /><Tools /><How /><Start /></>;
+  return (
+    <div className={s.page}>
+      <style dangerouslySetInnerHTML={{ __html: FONT_CSS }} />
+      <Hero /><Ticker /><Ecosystem /><Why /><Services /><Tools /><How /><Intelligence /><Start />
+    </div>
+  );
 }

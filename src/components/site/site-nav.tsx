@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { MovableId } from "@/lib/landing/schema";
 import { DUMMY_HIDDEN } from "./dummy-sections";
-import { DEMO_MENU, DEMO_PATH } from "./demo-page";
 
 /** The sections of the landing page in the menu, in page order: [id, name] (landingMenu in lib/landing/schema.ts). */
 export type MenuSection = [id: string, name: string];
@@ -35,9 +34,9 @@ const PAGES: [href: string, name: string][] = [["/contact", "Contact Us"]];
 export function SiteNav({ sections, label, className, linkClassName, onNavigate }: { sections: MenuSection[]; label: string; className: string; linkClassName: string; onNavigate?: () => void }) {
   const path = usePathname();
   const current = useCurrentSection(path);
-  const onPage = path === "/" || path === "/site-preview" || path === "/dummy" || path === DEMO_PATH;
+  const onPage = path === "/" || path === "/site-preview" || path === "/dummy";
   // /dummy leaves some sections out, so their links would lead nowhere there
-  const listed = path === DEMO_PATH ? DEMO_MENU : path === "/dummy" ? sections.filter(([id]) => !DUMMY_HIDDEN.includes(id as MovableId)) : sections;
+  const listed = path === "/dummy" ? sections.filter(([id]) => !DUMMY_HIDDEN.includes(id as MovableId)) : sections;
   const active = listed.some(([id]) => id === current) ? current : PART_OF[current] ?? "";
   const look = (on: boolean) => cn("whitespace-nowrap rounded-full transition-colors hover:bg-muted hover:text-foreground", linkClassName, on ? "font-semibold text-primary" : "text-foreground/75");
   return (

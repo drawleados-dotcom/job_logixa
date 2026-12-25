@@ -14,6 +14,7 @@ import { AnnouncementSpot } from "./announcement-spot";
 import { DummyAnnouncement } from "./dummy-announcement";
 import { SignInSpot } from "./sign-in-spot";
 import { FooterLink, SiteWords } from "./demo-page";
+import { HeaderSpot } from "./demo-header";
 
 /** The running line above the header (on /dummy another one sits under it: announcement-spot.tsx). It scrolls away with the page; the header stays. Hover pauses it. */
 function Announcement() {
@@ -39,7 +40,8 @@ export async function SiteHeader({ landing }: { landing: LandingContent }) {
   const sections = landingMenu(landing);
   const dashboard = actor ? (actor.onboarded || isAdminRole(actor.role) ? PORTAL_HOME[actor.role] : "/onboarding") : null;
   return (
-    <>
+    // /home-demo has a header of its own: demo-header.tsx
+    <HeaderSpot dashboard={dashboard}>
       <AnnouncementSpot><Announcement /></AnnouncementSpot>
       <HeaderShell>
         <div className="shrink-0"><Logo className="origin-left transition-transform duration-300 ease-out xl:scale-[1.12] xl:group-data-[compact=true]/hdr:scale-100" /></div>
@@ -60,7 +62,7 @@ export async function SiteHeader({ landing }: { landing: LandingContent }) {
         <MobileNav sections={sections} dashboard={dashboard} />
       </HeaderShell>
       <AnnouncementSpot below><DummyAnnouncement /></AnnouncementSpot>
-    </>
+    </HeaderSpot>
   );
 }
 
