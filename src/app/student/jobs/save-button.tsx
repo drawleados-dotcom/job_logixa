@@ -8,7 +8,7 @@ import { toggleSaveJobAction } from "@/server/actions/student";
 import { cn } from "@/lib/utils";
 
 /** Save / unsave a job. `iconOnly`: a round bookmark button (job cards). */
-export function SaveJobButton({ jobId, saved: initial, iconOnly, className }: { jobId: string; saved: boolean; iconOnly?: boolean; className?: string }) {
+export function SaveJobButton({ jobId, saved: initial, iconOnly, className, label = "Save" }: { jobId: string; saved: boolean; iconOnly?: boolean; className?: string; label?: string }) {
   const [saved, setSaved] = React.useState(initial);
   // Follow the server after a refresh, e.g. when the job is unsaved on the Saved Jobs page.
   React.useEffect(() => setSaved(initial), [initial]);
@@ -30,7 +30,7 @@ export function SaveJobButton({ jobId, saved: initial, iconOnly, className }: { 
     );
   return (
     <Button variant={saved ? "secondary" : "outline"} loading={pending} onClick={toggle} className={className}>
-      {saved ? <BookmarkCheck /> : <Bookmark />}{saved ? "Saved" : "Save job"}
+      {saved ? <BookmarkCheck /> : <Bookmark />}{saved ? "Saved" : label}
     </Button>
   );
 }

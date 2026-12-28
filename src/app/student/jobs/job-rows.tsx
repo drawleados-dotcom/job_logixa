@@ -54,7 +54,7 @@ export function JobRows({ jobs, mine = false }: { jobs: JobItem[]; mine?: boolea
               <Button asChild className="mt-auto w-fit rounded-xl lg:self-end">
                 {application
                   ? <Link href={`/student/applications/${application.id}`} aria-label={`View application: ${j.title}`}>View Application <ChevronRight /></Link>
-                  : <Link href={`/student/jobs/${j.id}`} aria-label={`View role: ${j.title}`}>View Role <ChevronRight /></Link>}
+                  : <Link href={`/student/${internship && !j.driveId ? "internships" : "jobs"}/${j.id}`} aria-label={`View role: ${j.title}`}>View Role <ChevronRight /></Link>}
               </Button>
             </div>
           </li>

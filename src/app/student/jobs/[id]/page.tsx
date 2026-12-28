@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { BadgeCheck, Check, CircleAlert, ChevronRight, ExternalLink } from "lucide-react";
 import { SupportContacts } from "@/components/app/support-contacts";
 import { db } from "@/lib/db";
@@ -31,6 +31,8 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   let data;
   try { data = await getJobForStudent(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { job, eligibility, student, matching, skillsMatch } = data;
+  // Internships have a page of their own; saved links, emails and notifications still point here.
+  if (job.employmentType === "INTERNSHIP" && !job.driveId) redirect(`/student/internships/${job.id}${apply === "1" ? "?apply=1" : ""}`);
   const [resumes, documents, applied, readiness] = await Promise.all([
     db.resume.findMany({ where: { studentId: actor!.studentId! }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, isDefault: true } }),
     db.studentDocument.findMany({ where: { studentId: actor!.studentId! }, orderBy: { createdAt: "desc" }, select: { id: true, kind: true, name: true } }),
@@ -83,7 +85,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
     ...(job.durationMonths ? [["Duration", `${job.durationMonths} months`] as [string, string]] : []),
     ["Openings", String(job.vacancies)], ["Applied", String(applied)],
   ];
-  const parent = job.drive ? { href: `/student/drives/${job.drive.id}`, label: job.drive.title } : internship ? { href: "/student/internships", label: "Internships" } : { href: "/student/jobs", label: "Jobs" };
+  const parent = job.drive ? { href: `/student/drives/${job.drive.id}`, label: job.drive.title } : { href: "/student/jobs", label: "Jobs" };
   /** Apply, or the application once there is one. Only one of the two on the page opens itself (?apply=1). */
   const applyButton = (className: string, opens = false) => active
     ? <Button asChild variant="secondary" className={className}><Link href={`/student/applications/${last!.id}`}>View application</Link></Button>
@@ -115,7 +117,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             {last && <StudentStageBadge stage={toStudentStage(last.stage, false)} />}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {!job.driveId && <SaveJobButton jobId={job.id} saved={job.savedBy.length > 0} className="rounded-xl" />}
+            {!job.driveId && <SaveJobButton jobId={job.id} saved={job.savedBy.length > 0} label="Save job" className="rounded-xl" />}
             {applyButton("rounded-xl px-6", true)}
           </div>
         </div>
@@ -161,7 +163,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
                 <h3 className="text-base font-semibold text-primary">About company</h3>
                 <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                   <span className="font-medium">{job.org.name}</span>
-                  {job.org.verifiedAt && <span className="inline-flex items-center gap-1 font-medium text-brand-teal"><BadgeCheck aria-hidden="true" className="h-4 w-4" />Verified company</span>}
+                  {job.org.status === "VERIFIED" && <span className="inline-flex items-center gap-1 font-medium text-brand-teal"><BadgeCheck aria-hidden="true" className="h-4 w-4" />Verified company</span>}
                   {website && <a href={website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">Visit website <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" /></a>}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">{[job.org.industry, job.org.companySize && `${job.org.companySize} employees`, job.org.city].filter(Boolean).join(" · ")}</p>
