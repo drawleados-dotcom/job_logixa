@@ -15,35 +15,31 @@ const VIEWS = [
   ["rejected", "Not selected", CircleX, "text-destructive"],
 ] as const;
 export type ListView = (typeof VIEWS)[number][0];
-/** The Internships page's labels, kept short enough to fit beside its title. */
-const INTERNSHIP_LABELS: Partial<Record<ListView, string>> = { all: "Open internships", applied: "Applied", withdrawn: "Withdrawn" };
 /** Tab labels where the full ones don't fit beside the title. */
 const SHORT = { recommended: "For you", all: "Open", applied: "Applied", withdrawn: "Withdrawn", rejected: "Not selected" } as const;
 
 /**
- * The Explore jobs and Internships tabs, in one straight row at every width: full labels where they fit beside the
+ * The Jobs page's tabs, in one straight row at every width: full labels where they fit beside the
  * title, short ones below that. Each tab shows how many it lists with the current search and filters; tablets and
  * phones drop the icons, and the narrowest phones scroll the row sideways. A tab keeps the search and filters.
  */
-export function ListTabs({ basePath, current, picked, counts, internships, matching = true }: {
-  basePath: string; current: Record<string, string>; picked: string; counts: Record<ListView, number>; internships?: boolean;
+export function ListTabs({ basePath, current, picked, counts, matching = true }: {
+  basePath: string; current: Record<string, string>; picked: string; counts: Record<ListView, number>;
   /** Student–Job Matching is on (AI Control Center). Off: no Recommended for you tab. */
   matching?: boolean;
 }) {
   return (
-    <nav aria-label={internships ? "Internship lists" : "Job lists"} className="flex items-center gap-0.5 overflow-x-auto rounded-full bg-card/50 p-1 ring-2 ring-primary [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden">
-      {VIEWS.filter(([view]) => matching || view !== "recommended").map(([view, jobLabel, Icon, tone], i) => {
-        const label = (internships && INTERNSHIP_LABELS[view]) || jobLabel;
+    <nav aria-label="Job lists" className="flex items-center gap-0.5 overflow-x-auto rounded-full bg-card/50 p-1 ring-2 ring-primary [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden">
+      {VIEWS.filter(([view]) => matching || view !== "recommended").map(([view, label, Icon, tone], i) => {
         const params = new URLSearchParams(Object.entries({ ...current, view }));
         const on = picked === view;
         const count = counts[view];
-        const noun = internships ? "internship" : "job";
         return (
           <Fragment key={view}>
             {i > 0 && <span aria-hidden="true" className="h-4 w-px shrink-0 bg-primary/40 max-sm:hidden" />}
             <Link
               href={`${basePath}?${params.toString()}`}
-              aria-label={`${label}, ${count} ${noun}${count === 1 ? "" : "s"}`}
+              aria-label={`${label}, ${count} job${count === 1 ? "" : "s"}`}
               aria-current={on ? "page" : undefined}
               scroll={false}
               className={cn(
