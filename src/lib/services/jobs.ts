@@ -224,7 +224,7 @@ export function checkEligibility(job: Pick<Job, "minCgpa" | "graduationYears" | 
 export const MIN_MATCH = 50;
 
 /** What jobEligibility reads of a job. */
-const ELIGIBILITY_SELECT = {
+export const ELIGIBILITY_SELECT = {
   id: true, minCgpa: true, graduationYears: true, eligibleDepartments: true, maxBacklogs: true, experienceMin: true, experienceMax: true, eligibleDegrees: true,
   title: true, skills: true, location: true, workMode: true, employmentType: true, salaryMin: true, salaryMax: true, salaryPeriod: true,
 } satisfies Prisma.JobSelect;
@@ -270,7 +270,7 @@ export const MIN_SKILLS_MATCH = 50;
  * What Recommended for You matches jobs on: the skills in the student's default resume, or the ones on
  * their profile when there is no resume or it has no readable text.
  */
-async function recommendOn(studentId: string, profileSkills: string[]) {
+export async function recommendOn(studentId: string, profileSkills: string[]) {
   const resume = await resumeSkills(studentId);
   if (resume?.skills.length) return { from: "resume" as const, resume, skills: resume.skills };
   return { from: profileSkills.length ? ("profile" as const) : null, resume, skills: profileSkills };
