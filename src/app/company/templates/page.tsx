@@ -59,7 +59,7 @@ async function StageMessages({ orgId, canEdit }: { orgId: string; canEdit: boole
   return (
     <>
       <p className="mb-5 max-w-3xl text-sm text-muted-foreground">
-        When you move a candidate to one of these stages, the message is filled in for you and sent to their Inbox. You can change it before sending.
+        When you move a candidate to one of these stages, the message is filled in for you and shown to them in My applications. You can change it before sending.
         Assessment and interview messages carry a link (shown as a button), a document, or both.
       </p>
       <div className="grid gap-5 lg:grid-cols-2">

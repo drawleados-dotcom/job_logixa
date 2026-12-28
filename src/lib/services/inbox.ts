@@ -310,7 +310,7 @@ export async function sendMessage(
   });
 
   if (fromCompany) {
-    await notify({ userIds: [app.student.userId], type: "application.message", title: opts.title ?? `New message from ${app.job.org.name}`, body: opts.title ? `${app.job.org.name}: ${preview}` : `${app.job.title}: ${preview}`, link: `/student/inbox/${app.id}` });
+    await notify({ userIds: [app.student.userId], type: "application.message", title: opts.title ?? `New message from ${app.job.org.name}`, body: opts.title ? `${app.job.org.name}: ${preview}` : `${app.job.title}: ${preview}`, link: `/student/applications/${app.id}#messages` });
   } else {
     // The recruiter the candidate is assigned to, or else every recruiter.
     const to = app.assignedToId ? [app.assignedToId] : await orgMemberIds(app.job.orgId, RECRUITER_ROLES);

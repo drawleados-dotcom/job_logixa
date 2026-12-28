@@ -10,7 +10,7 @@ export async function sendMessageAction(applicationId: string, fd: FormData) {
     const actor = await getActor();
     const files = fd.getAll("files").filter((f): f is File => typeof f !== "string");
     await sendMessage(actor, applicationId, String(fd.get("body") ?? ""), files);
-    revalidatePath(actor?.role === "STUDENT" ? "/student/inbox" : "/company/inbox", "layout");
+    revalidatePath(actor?.role === "STUDENT" ? "/student/applications" : "/company/inbox", "layout");
     return true;
   });
 }

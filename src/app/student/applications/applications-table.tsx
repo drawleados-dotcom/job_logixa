@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { Award, CalendarClock, ListChecks, Send, XCircle } from "lucide-react";
+import { Award, CalendarClock, ListChecks, MessageSquare, Send, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { STUDENT_STAGES, STUDENT_STAGE_LABEL, type StudentStage } from "@/lib/constants";
 import { FilterInput, FilterSelect, StudentStageBadge } from "@/components/app/page";
@@ -16,6 +16,8 @@ export type AppRow = {
   /** The job's employment type, e.g. FULL_TIME or INTERNSHIP. */
   type: string;
   stage: StudentStage; appliedAt: string | null; updatedAt: string; note: string | null;
+  /** Something new from the employer that the student has not opened. */
+  unread: boolean;
 };
 
 const REFRESH_MS = 30_000;
@@ -36,6 +38,8 @@ const tabLabel = (tab: Tab) => VIEWS.find((v) => v.tab === tab)?.label ?? (tab =
 const typeLabel = (type: string) => humanize(type).replace(" Time", "-time");
 /** "Drawlead · Internship · Chennai", under the role. */
 const about = (r: AppRow) => [r.company, r.type === "INTERNSHIP" ? "Internship" : "Job", r.location].filter(Boolean).join(" · ");
+
+const NewUpdate = () => <span className="inline-flex items-center gap-1 rounded-full bg-brand-teal px-2 py-0.5 text-[11px] font-semibold text-white"><MessageSquare aria-hidden="true" className="h-3 w-3" />New update</span>;
 
 type Filters = { q: string; location: string; type: string };
 
@@ -149,6 +153,7 @@ export function ApplicationsTable({ rows, initialStage, initialFilters }: { rows
                 </Link>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <StudentStageBadge stage={r.stage} />
+                  {r.unread && <NewUpdate />}
                   {r.note && <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarClock className="h-3 w-3" />{r.note}</span>}
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">{r.appliedAt ? `Applied ${formatDate(r.appliedAt)}` : "Not applied yet"} · updated {timeAgo(r.updatedAt)}</p>
@@ -185,6 +190,7 @@ export function ApplicationsTable({ rows, initialStage, initialFilters }: { rows
                   </td>
                   <td className="px-4">
                     <StudentStageBadge stage={r.stage} />
+                    {r.unread && <div className="mt-1"><NewUpdate /></div>}
                     {r.note && <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarClock className="h-3 w-3" />{r.note}</div>}
                   </td>
                   <td className="whitespace-nowrap px-4 text-foreground/80">{r.appliedAt ? formatDate(r.appliedAt) : <span className="text-muted-foreground">Not yet</span>}</td>

@@ -13,27 +13,25 @@ export type NavItem = { href: string; label: string; icon: React.ComponentType<{
 export type Portal = "student" | "company" | "college" | "admin";
 
 export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
+  // Offers, events and plans have no menu link: applications, notifications and resume templates lead there.
   student: [
     { items: [{ href: "/student", label: "Career dashboard", icon: LayoutDashboard }] },
     { section: "Jobs", items: [
       { href: "/student/jobs", label: "Explore jobs", icon: Search },
       { href: "/student/internships", label: "Internships", icon: Layers },
       { href: "/student/drives", label: "Placement drives", icon: Megaphone },
-      { href: "/student/events", label: "Events", icon: CalendarDays },
     ] },
     { section: "My activity", items: [
-      { href: "/student/applications", label: "My applications", icon: KanbanSquare },
+      { href: "/student/applications", label: "My applications", icon: KanbanSquare, also: ["/student/offers"] },
       { href: "/student/saved-jobs", label: "Saved jobs", icon: Bookmark },
-      { href: "/student/inbox", label: "Inbox", icon: Inbox },
       { href: "/student/interviews", label: "Calendar & Interviews", icon: CalendarClock },
-      { href: "/student/offers", label: "Offers", icon: BadgeCheck },
     ] },
     { section: "My career", items: [
       { href: "/student/profile", label: "My profile", icon: User },
       { href: "/student/career-health", label: "Career Health", icon: HeartPulse },
       { href: "/student/resumes", label: "Resume & Portfolio", icon: FileText, also: ["/student/portfolio"] },
     ] },
-    { items: [{ href: "/student/plans", label: "Plans", icon: CreditCard }, { href: "/student/support", label: "Help & support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },
+    { items: [{ href: "/student/support", label: "Help & support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },
   ],
   company: [
     { items: [{ href: "/company", label: "Dashboard", icon: LayoutDashboard }] },

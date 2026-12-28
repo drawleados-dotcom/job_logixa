@@ -17,12 +17,12 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   const rows: AppRow[] = [
     ...saved.map((s) => ({
       key: `saved-${s.jobId}`, href: `/student/jobs/${s.jobId}`, title: s.job.title, company: s.job.org.name, logo: s.job.org.logoKey ? logos.get(s.job.org.logoKey) ?? null : null,
-      location: s.job.location, type: s.job.employmentType, stage: "SAVED" as const, appliedAt: null, updatedAt: s.createdAt.toISOString(), note: s.job.deadline ? `Apply by ${formatDate(s.job.deadline)}` : null,
+      location: s.job.location, type: s.job.employmentType, stage: "SAVED" as const, appliedAt: null, updatedAt: s.createdAt.toISOString(), note: s.job.deadline ? `Apply by ${formatDate(s.job.deadline)}` : null, unread: false,
     })),
     ...apps.map((a) => ({
-      key: a.id, href: `/student/applications/${a.id}`, title: a.job.title, company: a.job.org.name, logo: a.job.org.logoKey ? logos.get(a.job.org.logoKey) ?? null : null,
+      key: a.id, href: `/student/applications/${a.id}${a.studentUnread ? "#messages" : ""}`, title: a.job.title, company: a.job.org.name, logo: a.job.org.logoKey ? logos.get(a.job.org.logoKey) ?? null : null,
       location: a.job.location, type: a.job.employmentType, stage: a.studentStage, appliedAt: a.appliedAt.toISOString(), updatedAt: a.stageChangedAt.toISOString(),
-      note: a.interviews[0] ? `Interview ${formatDate(a.interviews[0].scheduledAt, "dd MMM, h:mm a")}` : null,
+      note: a.interviews[0] ? `Interview ${formatDate(a.interviews[0].scheduledAt, "dd MMM, h:mm a")}` : null, unread: Boolean(a.studentUnread),
     })),
   ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 

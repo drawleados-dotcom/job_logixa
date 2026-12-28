@@ -88,7 +88,7 @@ function ConfirmJoining({ appId, joiningDate, candidateName, welcome }: { appId:
       {send && (
         <>
           <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={14} maxLength={INBOX_LIMITS.length} aria-label="Welcome message" />
-          <p className="text-xs text-muted-foreground">Sent to the candidate&apos;s Inbox. <Link href="/company/templates" className="text-primary hover:underline">Edit the template</Link></p>
+          <p className="text-xs text-muted-foreground">Shown to the candidate in My applications. <Link href="/company/templates" className="text-primary hover:underline">Edit the template</Link></p>
         </>
       )}
       <div className="flex flex-wrap items-end gap-2">

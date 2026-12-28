@@ -101,6 +101,8 @@ async function main() {
   const deny: { email: string; path: string; to: string }[] = [
     { email: "priya@student.dev", path: "/student/profile?tab=preferences", to: "/student/profile#preferences" },
     { email: "priya@student.dev", path: "/student/preferences", to: "/student/profile#preferences" },
+    { email: "priya@student.dev", path: `/student/inbox/${priyaApp.id}`, to: `/student/applications/${priyaApp.id}#messages` },
+    { email: "priya@student.dev", path: "/student/inbox", to: "/student/applications" },
     { email: "priya@student.dev", path: "/student/profile?tab=certifications", to: "/student/profile#experience" },
     { email: "ops@logixa.dev", path: "/admin/subscriptions", to: "/admin?denied=1" },
     { email: "ops@logixa.dev", path: "/admin/billing", to: "/admin?denied=1" },

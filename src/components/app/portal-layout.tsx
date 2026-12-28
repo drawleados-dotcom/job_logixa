@@ -32,7 +32,7 @@ export async function PortalLayout({ role, portal, children }: { role: UserRole;
           .then(([c, p]) => ({ percent: c.percent, headline: p?.headline ?? null, href: "/student/profile" }))
           .catch(() => undefined)
       : undefined,
-    // Unread conversations, shown on the sidebar's Inbox; a failure here must not break every page either.
+    // Unread conversations, shown in the sidebar on the recruiter's Inbox and the student's My applications; a failure here must not break every page either.
     portal === "student" || portal === "company" ? inboxUnreadCount(actor).catch(() => 0) : 0,
     // Interviews without a time yet, shown on the recruiter's Interviews in the same way.
     portal === "company" ? interviewsToScheduleCount(actor).catch(() => 0) : 0,
@@ -44,7 +44,7 @@ export async function PortalLayout({ role, portal, children }: { role: UserRole;
   if (maintenance) banner = <>{banner}<div className="rounded-2xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">{maintenance}</div></>;
   const roleLabel = actor.memberRole ? `${ROLE_LABEL[actor.role]} · ${actor.memberRole.replace("_", " ").toLowerCase()}` : ROLE_LABEL[actor.role];
   return (
-    <AppShell portal={portal} unread={unread} badges={{ [`/${portal}/inbox`]: { count: inbox, label: "unread" }, "/company/interviews": { count: toSchedule, label: "to schedule" } }} banner={banner} user={{ name: actor.name, email: actor.email, avatarUrl, orgName: actor.org?.name, orgStatus: actor.org?.status, roleLabel, superAdmin: actor.role === "SUPER_ADMIN", profile }}>
+    <AppShell portal={portal} unread={unread} badges={{ [portal === "student" ? "/student/applications" : `/${portal}/inbox`]: { count: inbox, label: "unread" }, "/company/interviews": { count: toSchedule, label: "to schedule" } }} banner={banner} user={{ name: actor.name, email: actor.email, avatarUrl, orgName: actor.org?.name, orgStatus: actor.org?.status, roleLabel, superAdmin: actor.role === "SUPER_ADMIN", profile }}>
       {children}
       {contact && <ContactPrompt type={contact.type} orgName={actor.org!.name} values={contact.values} />}
     </AppShell>

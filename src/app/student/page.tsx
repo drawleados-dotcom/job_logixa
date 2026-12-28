@@ -163,7 +163,7 @@ function deadlines(d: Data): Deadline[] {
     ...d.saved.items.filter((j) => j.open && j.deadline && daysUntil(j.deadline) <= CLOSING_SOON_DAYS).map((j) => ({ key: j.jobId, ...on(j.deadline!), kind: "Saved job · Closing", due: true, title: j.title, note: `${j.company} · Closes ${inDays(j.deadline!)}`, action: button(`/student/jobs/${j.jobId}`, "Apply") })),
   ].sort((a, b) => +a.at - +b.at);
   // An assessment the employer set no time for has no date, but it is waiting for the student now.
-  const waiting = d.assessments.filter((a) => !a.interviews.length).map((a): Deadline => ({ key: a.id, at: null, day: "", month: "", kind: "Assessment · Due", due: true, title: a.job.title, note: `${a.job.org.name} · Sent ${timeAgo(a.stageChangedAt)}`, action: button(`/student/inbox/${a.id}`, "Start test") }));
+  const waiting = d.assessments.filter((a) => !a.interviews.length).map((a): Deadline => ({ key: a.id, at: null, day: "", month: "", kind: "Assessment · Due", due: true, title: a.job.title, note: `${a.job.org.name} · Sent ${timeAgo(a.stageChangedAt)}`, action: button(`/student/applications/${a.id}#messages`, "Start test") }));
   return [...waiting, ...dated];
 }
 
@@ -183,7 +183,7 @@ function nextStep(d: Data): { icon: LucideIcon; title: string; note: string; whe
   const offer = d.offers[0];
   if (offer) return { icon: Award, title: "Respond to your offer", note: `${offer.title} · ${offer.application.job.org.name}`, when: offer.expiresAt ? `Respond ${inDays(offer.expiresAt)}` : undefined, action: link("/student/offers", "View offer") };
   const test = d.assessments[0];
-  if (test) return { icon: FileText, title: "Complete your assessment", note: `${test.job.title} · ${test.job.org.name}`, action: link(`/student/inbox/${test.id}`, "Start assessment") };
+  if (test) return { icon: FileText, title: "Complete your assessment", note: `${test.job.title} · ${test.job.org.name}`, action: link(`/student/applications/${test.id}#messages`, "Start assessment") };
   if (d.career.health && d.completion.missing.length) return { icon: User, title: "Complete your profile", note: `${d.completion.percent}% done. Employers see complete profiles first`, action: link("/student/profile", "Complete profile") };
   return { icon: Sparkles, title: "Find your next opportunity", note: "Explore the jobs open to you", action: link("/student/jobs", "Explore jobs") };
 }

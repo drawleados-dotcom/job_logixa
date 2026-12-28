@@ -1,8 +1,8 @@
+import { redirect } from "next/navigation";
 import { requirePortal } from "@/lib/auth/current";
-import { listInbox } from "@/lib/services/inbox";
-import { InboxView } from "@/components/app/inbox";
 
+/** Conversations are on each application's page; this address stays for older links. */
 export default async function InboxPage() {
-  const threads = await listInbox(await requirePortal("STUDENT"));
-  return <InboxView portal="student" threads={threads} />;
+  await requirePortal("STUDENT");
+  redirect("/student/applications");
 }

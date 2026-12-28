@@ -55,7 +55,7 @@ describe("Inbox", () => {
     const [listed] = await listInbox(student);
     expect(listed).toMatchObject({ unread: true, preview: "Please send your latest mark sheet and ID proof." });
     const note = await db.notification.findFirstOrThrow({ where: { userId: student.id, type: "application.message" } });
-    expect(note).toMatchObject({ title: "New message from Nimbus Labs", link: `/student/inbox/${appId}` });
+    expect(note).toMatchObject({ title: "New message from Nimbus Labs", link: `/student/applications/${appId}#messages` });
 
     await getThread(student, appId);
     await sendMessage(student, appId, "", [pdf("marksheet.pdf"), pdf("id-proof.pdf")]);

@@ -90,7 +90,7 @@ export function StageMessageDialog({ template }: { template: StageTemplate }) {
                 <Button type="button" size="sm" variant="outline" onClick={() => fileInput.current?.click()}><Paperclip /> {file || doc ? "Replace document" : "Attach document"}</Button>
                 <input ref={fileInput} type="file" hidden accept={FILE_RULES.document.ext.join(",")} onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
               </div>
-              <p className="text-xs text-muted-foreground">The link shows as a button in the candidate&apos;s Inbox. Recruiters can change both when they send it.</p>
+              <p className="text-xs text-muted-foreground">The link shows with the message, in the candidate&apos;s My applications. Recruiters can change both when they send it.</p>
             </div>
           )}
         </div>
