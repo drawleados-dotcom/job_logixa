@@ -101,7 +101,6 @@ export function ApplicationsTable({ rows, initialStage, initialFilters }: { rows
               <span className="truncate text-sm font-medium text-muted-foreground">{v.label}</span>
             </span>
             <span className="mt-4 font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{matching.filter(v.show).length}</span>
-            <span className={cn("mt-2 text-xs", on ? "font-medium text-foreground" : "text-muted-foreground")}>{on ? "Showing below · click to show all" : "Click to see them"}</span>
           </button>
         );
       })}

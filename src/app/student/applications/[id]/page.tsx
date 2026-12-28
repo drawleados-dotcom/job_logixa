@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, ChevronRight, MessageSquare, Video } from "lucide-react";
+import { Check, Video } from "lucide-react";
 import { requirePortal } from "@/lib/auth/current";
 import { getStudentApplication } from "@/lib/services/applications";
+import { getThread } from "@/lib/services/inbox";
 import { NotFoundError } from "@/lib/errors";
 import { privateUrl } from "@/lib/storage";
 import { confirmInterviewAction } from "@/server/actions/student";
 import { ActionButton } from "@/components/app/action-button";
+import { MessageBubble } from "@/components/app/inbox";
+import { AutoRefresh, InboxComposer, ThreadScroll } from "@/components/app/inbox-client";
 import { PageHeader, StatusBadge, StudentStageBadge, DL } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RESCHEDULE_REQUEST_CUTOFF_HOURS, ROUND_LABEL, STUDENT_STAGE_LABEL, STUDENT_STAGES, STUDENT_STEP_LABEL, type StudentStage } from "@/lib/constants";
-import { formatDate, formatInTz, formatMoney, humanize, timeAgo } from "@/lib/utils";
+import { formatDate, formatInTz, formatMoney, humanize } from "@/lib/utils";
 import { RequestReschedule } from "../../interviews/request-reschedule";
 import { ApplicationProgress, type ProgressStep } from "./progress";
 import { WithdrawButton } from "./withdraw";
@@ -19,16 +22,19 @@ import { WithdrawButton } from "./withdraw";
 const PROGRESS_STAGES = STUDENT_STAGES.filter((stage) => !["SAVED", "REJECTED", "WITHDRAWN"].includes(stage));
 
 export default async function ApplicationDetail({ params }: { params: Promise<{ id: string }> }) {
-  let data;
-  try { data = await getStudentApplication(await requirePortal("STUDENT"), (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
+  const actor = await requirePortal("STUDENT");
+  const { id } = await params;
+  let data, conversation;
+  // The messages are read and answered on this page, so opening it marks them read, like the inbox does.
+  try { data = await getStudentApplication(actor, id); conversation = await getThread(actor, id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { app, studentStage } = data;
   const currentProgressIndex = PROGRESS_STAGES.indexOf(studentStage as StudentStage);
   const { job } = app;
+  const messages = conversation.thread.items.filter((item) => item.kind === "message");
   const now = new Date();
   const internship = job.employmentType === "INTERNSHIP";
   const terminal = studentStage === "REJECTED" || studentStage === "WITHDRAWN";
   const closed = terminal || studentStage === "HIRED";
-  const inbox = `/student/inbox/${app.id}`;
   const reached = (stage: StudentStage) => [...app.history].reverse().find((entry) => entry.label === STUDENT_STEP_LABEL[stage]);
 
   // A closed application shows only the stages it got to, then how it ended.
@@ -51,17 +57,17 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
   // The posting of a closed job is no longer open to students.
   const posting = job.status === "PUBLISHED" && job.moderationStatus !== "REMOVED" && (!job.deadline || job.deadline >= now) ? `/student/jobs/${job.id}` : null;
   const explore = internship ? { href: "/student/internships", label: "Explore internships" } : { href: "/student/jobs", label: "Explore jobs" };
-  const messages = { href: inbox, label: "Open messages" };
+  const toMessages = { href: "#messages", label: "Open messages" };
 
   /** What the student can do now, or what they are waiting for, when no interview is coming up. */
   const action: { title: string; note: string; href: string; label: string } =
     offerOpen && !closed ? { title: "Respond to your offer", note: offer!.expiresAt ? `Open until ${formatDate(offer!.expiresAt)}.` : "Review the terms, then accept or decline.", href: "/student/offers", label: "View offer" }
     : studentStage === "HIRED" ? { title: "You're hired", note: `Congratulations on joining ${job.org.name}.`, href: "/student/offers", label: "View offer" }
     : closed ? { title: "This application is closed", note: "New opportunities are added often.", ...explore }
-    : studentStage === "ASSESSMENT" ? { title: "Assessment", note: "The employer shares the test link or date in your messages.", ...messages }
-    : studentStage === "SHORTLISTED" ? { title: "You're shortlisted", note: "The employer will confirm the next step.", ...messages }
-    : studentStage === "INTERVIEW_COMPLETED" ? { title: "Waiting for the result", note: "The employer will update you after the interview.", ...messages }
-    : studentStage === "SELECTED" ? { title: "You're selected", note: "The employer is preparing your offer.", ...messages }
+    : studentStage === "ASSESSMENT" ? { title: "Assessment", note: "The employer shares the test link or date in your messages.", ...toMessages }
+    : studentStage === "SHORTLISTED" ? { title: "You're shortlisted", note: "The employer will confirm the next step.", ...toMessages }
+    : studentStage === "INTERVIEW_COMPLETED" ? { title: "Waiting for the result", note: "The employer will update you after the interview.", ...toMessages }
+    : studentStage === "SELECTED" ? { title: "You're selected", note: "The employer is preparing your offer.", ...toMessages }
     : studentStage === "OFFER_RECEIVED" ? { title: offer?.status === "ACCEPTED" ? "Offer accepted" : "Your offer", note: offer?.status === "ACCEPTED" ? `Joining ${formatDate(offer.joiningDate)}.` : "See where your offer stands.", href: "/student/offers", label: "View offer" }
     : { title: "Waiting for the employer", note: "Nothing to do for now. We'll notify you when your application moves.", ...explore };
 
@@ -118,24 +124,15 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
           </CardContent>
         </Card>
 
-        <Card className="lg:order-2 lg:col-span-3">
-          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-            <CardTitle>Messages</CardTitle>
-            <Button asChild size="sm" variant="outline"><Link href={inbox}><MessageSquare /> Message employer</Link></Button>
-          </CardHeader>
-          <CardContent>
-            {app.messages.length === 0 ? <p className="text-sm text-muted-foreground">No messages yet. Messages from the employer will appear here.</p> : (
-              <ul className="divide-y">
-                {app.messages.map((m) => (
-                  <li key={m.id} className="py-3 first:pt-0 last:pb-0">
-                    <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">{m.fromCompany ? job.org.name : "You"}</span> · {timeAgo(m.createdAt)}</p>
-                    <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm">{m.body || "Sent an attachment"}</p>
-                    {m.linkUrl && <a href={m.linkUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">{m.linkLabel || "Open link"} <ChevronRight aria-hidden="true" className="h-4 w-4" /></a>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
+        <Card id="messages" className="scroll-mt-24 overflow-hidden lg:order-2 lg:col-span-3">
+          <AutoRefresh seconds={30} now={conversation.wasUnread} />
+          <CardHeader><CardTitle>Messages</CardTitle></CardHeader>
+          {messages.length === 0 ? <CardContent><p className="text-sm text-muted-foreground">No messages yet. Write to the employer below.</p></CardContent> : (
+            <ThreadScroll count={messages.length} className="max-h-96 space-y-4 border-t bg-muted/30 px-4 py-5 sm:px-6">
+              {messages.map((m) => <MessageBubble key={m.id} item={m} />)}
+            </ThreadScroll>
+          )}
+          <InboxComposer applicationId={app.id} placeholder="Write to the employer…" />
         </Card>
 
         {app.interviews.length > 0 && <Card className="lg:order-3 lg:col-span-3">

@@ -478,8 +478,6 @@ export async function getStudentApplication(actor: Actor | null, applicationId: 
       resume: { select: { id: true, name: true, fileKey: true } },
       answers: { include: { question: true } },
       history: { orderBy: { createdAt: "asc" } },
-      // The latest messages; the whole conversation is in the inbox.
-      messages: { orderBy: { createdAt: "desc" }, take: 3, select: { id: true, body: true, fromCompany: true, linkUrl: true, linkLabel: true, createdAt: true } },
       interviews: { orderBy: { scheduledAt: "desc" }, include: { feedback: { where: { sharedWithCandidate: true }, select: { id: true, score: true, strengths: true, weaknesses: true, comments: true, createdAt: true } } } },
       offer: true,
     },

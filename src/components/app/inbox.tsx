@@ -106,12 +106,10 @@ async function Conversation({ portal, data }: { portal: Portal; data: Thread }) 
   const t = data.thread;
   const [avatar, items] = await Promise.all([
     assetUrl(t.avatarKey),
-    // Documents open through short-lived signed links, made only for someone allowed to see the conversation.
-    Promise.all(t.items.map(async (item) => item.kind === "message"
-      ? { ...item, files: await Promise.all(item.attachments.map(async (a) => ({ ...a, url: await privateUrl(a.key, a.name) }))) }
-      : item.kind === "offer"
-        ? { ...item, letterUrl: item.letterKey ? await privateUrl(item.letterKey, `offer-letter-${item.offerId}.pdf`) : null }
-        : item)),
+    // The letter opens through a short-lived signed link, like the messages' documents.
+    Promise.all(t.items.map(async (item) => item.kind === "offer"
+      ? { ...item, letterUrl: item.letterKey ? await privateUrl(item.letterKey, `offer-letter-${item.offerId}.pdf`) : null }
+      : item)),
   ]);
   return (
     <>
@@ -141,38 +139,47 @@ async function Conversation({ portal, data }: { portal: Portal; data: Thread }) 
             {item.note && <span className="max-w-md text-[11px] text-muted-foreground">{item.note}</span>}
           </div>
         ) : (
-          <div key={item.id} className={cn("flex flex-col", item.mine ? "items-end" : "items-start")}>
-            <span className="mb-1 px-1 text-[11px] text-muted-foreground">{item.author} · {formatDateTime(item.at)}</span>
-            <div className={cn("max-w-[min(36rem,85%)] space-y-2 rounded-3xl px-4 py-2.5 text-sm shadow-sm", item.mine ? "rounded-br-lg bg-primary text-primary-foreground" : "rounded-bl-lg bg-card ring-1 ring-black/[0.04]")}>
-              {item.tag && <p className={cn("text-[11px] font-medium uppercase tracking-wide", item.mine ? "text-primary-foreground/70" : "text-muted-foreground")}>{item.tag}</p>}
-              {item.body && <p className="whitespace-pre-line break-words">{item.body}</p>}
-              {item.link && (
-                <a href={item.link.url} target="_blank" rel="noopener noreferrer nofollow"
-                  className={cn("inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-medium transition-colors", item.mine ? "bg-white text-primary hover:bg-white/90" : "bg-brand-teal text-white hover:bg-brand-teal/90")}>
-                  {item.link.label}<ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
-                </a>
-              )}
-              {item.files.length > 0 && (
-                <ul className="space-y-1.5">
-                  {item.files.map((f) => (
-                    <li key={f.key}>
-                      <a href={f.url} target="_blank" rel="noopener noreferrer"
-                        className={cn("flex items-center gap-2.5 rounded-2xl px-3 py-2 transition-colors", item.mine ? "bg-white/10 hover:bg-white/15" : "bg-muted hover:bg-muted/70")}>
-                        <FileText aria-hidden="true" className="h-4 w-4 shrink-0" />
-                        <span className="min-w-0 flex-1"><span className="block truncate font-medium">{f.name}</span><span className={cn("text-[11px]", item.mine ? "text-primary-foreground/70" : "text-muted-foreground")}>{fileSize(f.size)}</span></span>
-                        <Download aria-hidden="true" className="h-4 w-4 shrink-0 opacity-70" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
+          <MessageBubble key={item.id} item={item} />
         ))}
       </ThreadScroll>
 
       <InboxComposer applicationId={t.id} placeholder={copy.placeholder} />
     </>
+  );
+}
+
+/** One message with its link and documents, as the inbox and the student's application page show it. */
+export async function MessageBubble({ item }: { item: Extract<ThreadItem, { kind: "message" }> }) {
+  // Documents open through short-lived signed links, made only for someone allowed to see the conversation.
+  const files = await Promise.all(item.attachments.map(async (a) => ({ ...a, url: await privateUrl(a.key, a.name) })));
+  return (
+    <div className={cn("flex flex-col", item.mine ? "items-end" : "items-start")}>
+      <span className="mb-1 px-1 text-[11px] text-muted-foreground">{item.author} · {formatDateTime(item.at)}</span>
+      <div className={cn("max-w-[min(36rem,85%)] space-y-2 rounded-3xl px-4 py-2.5 text-sm shadow-sm", item.mine ? "rounded-br-lg bg-primary text-primary-foreground" : "rounded-bl-lg bg-card ring-1 ring-black/[0.04]")}>
+        {item.tag && <p className={cn("text-[11px] font-medium uppercase tracking-wide", item.mine ? "text-primary-foreground/70" : "text-muted-foreground")}>{item.tag}</p>}
+        {item.body && <p className="whitespace-pre-line break-words">{item.body}</p>}
+        {item.link && (
+          <a href={item.link.url} target="_blank" rel="noopener noreferrer nofollow"
+            className={cn("inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-medium transition-colors", item.mine ? "bg-white text-primary hover:bg-white/90" : "bg-brand-teal text-white hover:bg-brand-teal/90")}>
+            {item.link.label}<ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+          </a>
+        )}
+        {files.length > 0 && (
+          <ul className="space-y-1.5">
+            {files.map((f) => (
+              <li key={f.key}>
+                <a href={f.url} target="_blank" rel="noopener noreferrer"
+                  className={cn("flex items-center gap-2.5 rounded-2xl px-3 py-2 transition-colors", item.mine ? "bg-white/10 hover:bg-white/15" : "bg-muted hover:bg-muted/70")}>
+                  <FileText aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{f.name}</span><span className={cn("text-[11px]", item.mine ? "text-primary-foreground/70" : "text-muted-foreground")}>{fileSize(f.size)}</span></span>
+                  <Download aria-hidden="true" className="h-4 w-4 shrink-0 opacity-70" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }
 
