@@ -29,7 +29,7 @@ export function SkillsCard({ job, score }: { job: Parameters<typeof rules>[0]; s
         {score && <MatchRing percent={score.percent} label="Skills match" />}
         <div className="min-w-0">
           <h2 className="text-xl font-semibold text-primary">Skills and eligibility</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{score ? "Based on skills in your profile" : "This job lists no skills to compare with your profile."}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{score ? "Based on skills in your profile" : "No skills are listed to compare with your profile."}</p>
         </div>
       </div>
       {score && (

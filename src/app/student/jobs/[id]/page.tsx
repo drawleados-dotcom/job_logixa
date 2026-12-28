@@ -52,11 +52,13 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   const notResume = ats?.notResume;
   const atsSkills = ats && !notResume ? skillsMatch(ats) : null;
 
-  const kind = job.drive ? "Campus drive" : job.employmentType === "INTERNSHIP" ? "Open internship" : "Open job";
-  const undisclosed = job.employmentType === "INTERNSHIP" ? !job.stipend : !job.salaryMin && !job.salaryMax;
+  const internship = job.employmentType === "INTERNSHIP";
+  const list = internship ? "/student/internships" : "/student/jobs";
+  const kind = job.drive ? "Campus drive" : internship ? "Open internship" : "Open job";
+  const undisclosed = internship ? !job.stipend : !job.salaryMin && !job.salaryMax;
   const deadline = closed ? null : job.deadline;
   const facts: [string, string][] = [
-    [job.employmentType === "INTERNSHIP" ? "Stipend" : "CTC", undisclosed ? "Not shared" : pay(job)],
+    [internship ? "Stipend" : "CTC", undisclosed ? "Not shared" : pay(job)],
     ["Role", `${humanize(job.employmentType)} · ${WORK_MODE[job.workMode] ?? humanize(job.workMode)}`],
     [closed ? "Closed" : "Closes", job.deadline ? formatDate(job.deadline, "EEE, dd MMM yyyy") : "Open until filled"],
     ["Interest", `${applied} applied · ${job.vacancies} ${job.vacancies === 1 ? "opening" : "openings"}`],
@@ -64,7 +66,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
 
   return (
     <div className="pb-10">
-      <PageHeader title={job.title} description={`${job.org.name} · ${kind}`} back={job.drive ? { href: `/student/drives/${job.drive.id}`, label: job.drive.title } : { href: "/student/jobs", label: "Explore jobs" }} />
+      <PageHeader title={job.title} description={`${job.org.name} · ${kind}`} back={job.drive ? { href: `/student/drives/${job.drive.id}`, label: job.drive.title } : { href: list, label: internship ? "Internships" : "Explore jobs" }} />
       {!eligibility.eligible && <div className="mb-5 flex items-start gap-3 rounded-3xl bg-destructive/[0.06] px-5 py-4 text-sm text-destructive ring-1 ring-destructive/20"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /><span><b>You&apos;re not eligible:</b> {eligibility.reasons.join("; ")}.</span></div>}
       {closed && <div className="mb-5 rounded-3xl bg-muted px-5 py-4 text-sm">Applications closed on {formatDate(job.deadline)}.</div>}
 
@@ -100,7 +102,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             ? <><StudentStageBadge stage={toStudentStage(last!.stage, false)} className="self-center" /><Button asChild className="w-full"><Link href={`/student/applications/${last!.id}`}>View application</Link></Button></>
             : <ApplyDialog job={{ id: job.id, title: job.title, questions: job.questions.map((q) => ({ id: q.id, question: q.question, required: q.required })), requiredDocuments: job.requiredDocuments }} resumes={resumes} documents={documents} disabled={!eligibility.eligible || !!closed} defaultOpen={apply === "1"} atsCheck={readiness} triggerClassName="w-full" />}
           {!job.driveId && <SaveJobButton jobId={job.id} saved={job.savedBy.length > 0} className="w-full" />}
-          <Button asChild variant="outline" className="w-full"><Link href="/student/jobs">All jobs</Link></Button>
+          <Button asChild variant="outline" className="w-full"><Link href={list}>All {internship ? "internships" : "jobs"}</Link></Button>
         </div>
       </section>
 
@@ -163,7 +165,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
             <div aria-hidden="true" className="h-1.5 bg-gradient-to-r from-brand-teal to-primary" />
             <div className="p-5">
               <h2 className="font-semibold">Need help?</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Questions about this job? Contact Talentsphere support.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Questions about this {internship ? "internship" : "job"}? Contact Talentsphere support.</p>
               <SupportContacts className="mt-4" />
             </div>
           </section>

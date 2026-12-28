@@ -103,7 +103,7 @@ function whyMatched(j: Job) {
 function fromJob(j: Job): Opportunity {
   const percent = j.skillScore?.percent;
   return {
-    id: j.id, href: `/student/jobs/${j.id}`, title: j.title, org: j.org.name, location: j.location, mode: j.workMode === "ONSITE" ? "In office" : humanize(j.workMode),
+    id: j.id, href: `/student/${j.employmentType === "INTERNSHIP" ? "internships" : "jobs"}/${j.id}`, title: j.title, org: j.org.name, location: j.location, mode: j.workMode === "ONSITE" ? "In office" : humanize(j.workMode),
     badge: percent == null ? null : { text: `${percent}% skills match`, tone: percent >= 70 ? "success" : "default" },
     closes: closes(j.deadline), why: whyMatched(j), saved: j.saved,
   };

@@ -69,7 +69,7 @@ export async function JobTiles({ jobs, mine = false, studentId }: { jobs: Awaite
                   </span>
                   <div className="min-w-0 flex-1">
                     {/* The title link covers the whole card; the save and apply buttons sit above it. */}
-                    <Link href={mine && j.application ? `/student/applications/${j.application.id}` : `/student/jobs/${j.id}`} className="line-clamp-2 font-display text-lg font-semibold leading-snug underline-offset-4 after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary">{j.title}</Link>
+                    <Link href={mine && j.application ? `/student/applications/${j.application.id}` : `/student/${j.employmentType === "INTERNSHIP" ? "internships" : "jobs"}/${j.id}`} className="line-clamp-2 font-display text-lg font-semibold leading-snug underline-offset-4 after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary">{j.title}</Link>
                     <div className="mt-0.5 truncate text-sm text-muted-foreground">{j.org.name}</div>
                   </div>
                 </div>
