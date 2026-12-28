@@ -11,6 +11,7 @@ import { getJobForStudent, toggleSaveJob } from "@/lib/services/jobs";
 import { recordAi } from "@/lib/services/ai";
 import { addAiResumeSkills, atsJobInput, checkUploadedResume, scoreResume } from "@/lib/services/resume-ats";
 import { getSetting, requireFeatureOn } from "@/lib/services/settings";
+import { setTargetRole } from "@/lib/services/career";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
 import { confirmInterview, requestInterviewReschedule, respondToOffer } from "@/lib/services/hiring";
 import { registerForDrive, unregisterFromDrive } from "@/lib/services/drives";
@@ -31,6 +32,9 @@ export async function updateAcademicAction(values: unknown) {
 }
 export async function updatePreferencesAction(values: unknown) {
   return run(async () => { await student.updatePreferences(await getActor(), values); rp("/student/jobs"); rp("/student/profile"); return true; }, "Job preferences saved");
+}
+export async function setTargetRoleAction(role: string) {
+  return run(async () => { await setTargetRole(await getActor(), role); rp("/student"); return true; }, "Target role changed");
 }
 export async function updatePrivacyAction(values: unknown) {
   return run(async () => { await student.updatePrivacy(await getActor(), values); rp("/student/settings"); return true; }, "Privacy settings saved");
