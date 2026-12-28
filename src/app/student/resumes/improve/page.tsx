@@ -20,7 +20,7 @@ export default async function ImproveResumePage({ searchParams }: { searchParams
   const actor = await requirePortal("STUDENT");
   if (!actor?.studentId) notFound();
   const { resumeId } = await searchParams;
-  const header = <ResumePageHeader title="Improve Resume" here="Resume Review" />;
+  const header = <ResumePageHeader title="Improve Resume" />;
   if (!(await getSetting("aiReadiness"))) return <>{header}<EmptyState icon={FileText} title="Resume review is switched off on this platform" /></>;
   const resumes = await rescoreOutdated(await db.resume.findMany({ where: { studentId: actor.studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] }));
   const resume = resumes.find((r) => r.id === resumeId) ?? resumes[0];
@@ -39,7 +39,7 @@ export default async function ImproveResumePage({ searchParams }: { searchParams
   const scored = report && !report.notResume ? report : null;
   return (
     <>
-      <ResumePageHeader title="Improve Resume" here={ai ? "AI Resume Analyzer" : "Resume Analyzer"} />
+      <ResumePageHeader title="Improve Resume" />
       <ImproveResume key={resume.id} resume={{ id: resume.id, name: resume.name, file: resumeFileName(resume), uploaded: resume.source !== "BUILDER" }} others={resumes.map((r) => ({ id: r.id, name: r.name }))}
         role={texts.role} missing={texts.missing} suggestions={suggestImprovements(texts)} texts={[{ id: "summary", title: "Professional Summary", text: texts.summary }, ...texts.items.map((x) => ({ id: x.id, title: x.title, text: x.text }))]}
         score={scored?.baseScore ?? null} breakdown={scored ? resumeBreakdown(scored) : []} problem={problem} ai={ai}

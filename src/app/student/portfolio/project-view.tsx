@@ -1,4 +1,5 @@
 import { Code2, ExternalLink, FileText, FolderGit2, ImageIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { projectStatusLabel, projectTypeLabel } from "@/lib/projects";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -12,7 +13,7 @@ type Evidence = { name: string; url?: string; mimeType: string };
 const webUrl = (url?: string | null) => (url && /^https?:\/\//i.test(url) ? url : null);
 export const projectKindLine = (p: Pick<ProjectShown, "projectType" | "status">) => {
   const type = projectTypeLabel(p.projectType);
-  return [type && (/project$/i.test(type) ? type : `${type} project`), projectStatusLabel(p.status)].filter(Boolean).join(" • ");
+  return [type && (/project$/i.test(type) ? type : `${type} project`), projectStatusLabel(p.status)].filter(Boolean).join(" · ");
 };
 
 /** The project's first picture, or its title on navy when it has none. */
@@ -28,7 +29,7 @@ function Cover({ title, src, className }: { title: string; src?: string | null; 
 }
 
 const Links = ({ p, evidence }: { p: ProjectShown; evidence: Evidence[] }) => {
-  const item = "inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-sm font-medium text-primary";
+  const item = "inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-sm font-medium";
   if (!webUrl(p.githubUrl) && !webUrl(p.liveUrl) && !evidence.length) return null;
   return (
     <div className="flex flex-wrap gap-2">
@@ -43,19 +44,19 @@ const Links = ({ p, evidence }: { p: ProjectShown; evidence: Evidence[] }) => {
   );
 };
 
-/** A project as others see it. `compact`: the preview beside the form. */
-export function ProjectView({ p, coverUrl, evidence = [], compact }: { p: ProjectShown; coverUrl?: string | null; evidence?: Evidence[]; compact?: boolean }) {
+/** A project as others see it. `compact`: the preview beside the form. `titled`: off where the page already has the title. */
+export function ProjectView({ p, coverUrl, evidence = [], compact, titled = true }: { p: ProjectShown; coverUrl?: string | null; evidence?: Evidence[]; compact?: boolean; titled?: boolean }) {
   const title = p.title.trim() || "Your project title";
   const month = (d?: Date | string | null) => (d && !Number.isNaN(new Date(d).getTime()) ? formatDate(d, "MMM yyyy") : null);
   const period = [month(p.startDate), month(p.endDate)].filter(Boolean).join(" – ");
   const parts: [string, string | null | undefined][] = compact ? [["My contribution", p.contribution], ["Project outcome", p.outcome]] : [["Summary", p.description], ["My contribution", p.contribution], ["Project outcome", p.outcome]];
-  const skills = p.skills.length > 0 && <ul aria-label="Skills used" className="flex flex-wrap gap-2">{p.skills.map((s) => <li key={s} className="rounded-xl bg-brand-teal/[0.12] px-3 py-1.5 text-sm font-semibold text-brand-teal">{s}</li>)}</ul>;
+  const skills = p.skills.length > 0 && <ul aria-label="Skills used" className="flex flex-wrap gap-2">{p.skills.map((s) => <li key={s}><Badge variant="secondary">{s}</Badge></li>)}</ul>;
   if (compact)
     return (
       <div className="min-w-0 space-y-3">
         <Cover title={title} src={coverUrl} className="h-52" />
         <div>
-          <h3 className="break-words font-display text-xl font-bold tracking-tight text-primary">{title}</h3>
+          <h3 className="break-words text-lg font-semibold leading-tight">{title}</h3>
           {projectKindLine(p) && <p className="mt-0.5 text-sm text-muted-foreground">{projectKindLine(p)}</p>}
         </div>
         {skills}
@@ -66,11 +67,11 @@ export function ProjectView({ p, coverUrl, evidence = [], compact }: { p: Projec
     <div className="min-w-0 space-y-6">
       <Cover title={title} src={coverUrl} className="h-56 sm:h-80" />
       <div>
-        <h2 className="break-words font-display text-2xl font-bold tracking-tight text-primary">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{[projectKindLine(p), p.category, p.role, period].filter(Boolean).join(" • ")}</p>
+        {titled && <h2 className="mb-1 break-words font-display text-2xl font-medium tracking-tight">{title}</h2>}
+        <p className="text-sm text-muted-foreground">{[projectKindLine(p), p.category, p.role, period].filter(Boolean).join(" · ")}</p>
       </div>
       {skills}
-      {parts.map(([label, text]) => text?.trim() && <div key={label}><h3 className="font-semibold text-primary">{label}</h3><p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed">{text}</p></div>)}
+      {parts.map(([label, text]) => text?.trim() && <div key={label}><h3 className="text-sm font-semibold">{label}</h3><p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed">{text}</p></div>)}
       <Links p={p} evidence={evidence} />
     </div>
   );

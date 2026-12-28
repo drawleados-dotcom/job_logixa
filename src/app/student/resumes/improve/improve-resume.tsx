@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, Sparkles, Undo2 } from "lucide-react";
+import { Check, Sparkles, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Suggestion } from "@/lib/ats/improve";
 import { improveResumeWordingAction, saveImprovedResumeAction } from "@/server/actions/student";
@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { plural } from "@/lib/utils";
-import { Box, tealLink } from "../parts";
+import { Box, textLink } from "../parts";
 
 const MISSING_LABEL: Record<string, string> = { fullName: "full name", email: "email", phone: "phone", location: "location", links: "links (LinkedIn or GitHub)", skills: "skills" };
 
@@ -60,42 +60,42 @@ export function ImproveResume({ resume, others, role, missing, suggestions: firs
     <>
       <section aria-label="Resume" className="panel mb-5 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="min-w-0">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-primary">{ai ? "AI Resume Review" : "Resume Review"}</h2>
-          <p className="mt-1 break-words text-sm text-muted-foreground">{resume.file}{role && ` | Target role: ${role}`}</p>
+          <h2 className="text-base font-semibold leading-tight tracking-tight">{ai ? "AI Resume Review" : "Resume Review"}</h2>
+          <p className="mt-1 break-words text-sm text-muted-foreground">{resume.file}{role && ` · Target role: ${role}`}</p>
           {others.length > 1 && (
             <label className="mt-3 flex items-center gap-2 text-sm">Resume
               <NativeSelect aria-label="Resume" value={resume.id} onChange={(e) => openPage(`/student/resumes/improve?resumeId=${e.target.value}`)} className="h-9 w-64 max-w-full">{others.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</NativeSelect>
             </label>
           )}
         </div>
-        {score !== null && <div className="shrink-0 rounded-2xl bg-brand-teal/[0.12] px-5 py-3 sm:min-w-56"><p className="text-sm text-brand-teal">Resume Readiness</p><p className="font-display text-2xl font-bold tabular-nums text-primary">{score} / 100</p></div>}
+        {score !== null && <div className="shrink-0 sm:border-l sm:pl-6"><p className="text-sm text-muted-foreground">Resume readiness</p><p className="mt-1 font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{score} <span className="text-base text-muted-foreground">/ 100</span></p></div>}
       </section>
       {problem && <p role="alert" className="mb-5 rounded-2xl bg-warning/[0.12] px-4 py-3 text-sm">{problem}</p>}
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <Box title="Recommended Improvements" actions={ai && <Button size="sm" variant="outline" loading={asking} onClick={() => void askAi()}>{!asking && <Sparkles />} Get AI suggestions</Button>}>
-          {suggestions.length === 0 ? <p className="rounded-2xl bg-muted p-5 text-sm text-muted-foreground">Your summary and descriptions read well, and they show results. There is nothing to reword.</p> : (
+          {suggestions.length === 0 ? <p className="rounded-2xl border p-4 text-sm text-muted-foreground">Your summary and descriptions read well, and they show results. There is nothing to reword.</p> : (
             <ul className="space-y-4">{suggestions.map((s) => <SuggestionCard key={s.id} s={s} text={applied[s.id]} onApply={(t) => apply(s.id, t)} onUndo={() => undo(s.id)} />)}</ul>
           )}
           {fixes.length > 0 && <>
-            <h3 className="mb-2 mt-6 font-semibold text-primary">Other fixes</h3>
-            <ul className="space-y-2 text-sm">{fixes.map((f) => <li key={f.id} className="rounded-xl border px-4 py-3"><b className="font-medium">{f.title}</b><p className="text-muted-foreground">{f.detail}</p></li>)}</ul>
+            <h3 className="mb-2 mt-6 text-sm font-medium">Other fixes</h3>
+            <ul className="space-y-2 text-sm">{fixes.map((f) => <li key={f.id} className="rounded-2xl border px-4 py-3"><b className="font-medium">{f.title}</b><p className="text-muted-foreground">{f.detail}</p></li>)}</ul>
           </>}
         </Box>
 
         <div className="min-w-0 space-y-5 lg:sticky lg:top-24">
           {breakdown.length > 0 && (
             <Box title="Resume Score Breakdown">
-              <dl className="space-y-3.5 text-sm">{breakdown.map((b) => <div key={b.label} className="flex items-center justify-between gap-3"><dt>{b.label}</dt><dd className="font-bold tabular-nums text-primary">{b.score}<span className="font-normal text-muted-foreground">/100</span></dd></div>)}</dl>
+              <dl className="space-y-3.5 text-sm">{breakdown.map((b) => <div key={b.label} className="flex items-center justify-between gap-3"><dt>{b.label}</dt><dd className="font-medium tabular-nums">{b.score}<span className="font-normal text-muted-foreground">/100</span></dd></div>)}</dl>
               <p className="mt-4 text-xs text-muted-foreground">Each area is marked out of 100. They count differently towards your readiness.</p>
-              <Link href={`/student/resumes/ats?resumeId=${resume.id}`} className={`mt-3 inline-block text-sm ${tealLink}`}>See every check</Link>
+              <Link href={`/student/resumes/ats?resumeId=${resume.id}`} className={`mt-3 inline-block text-sm ${textLink}`}>See every check</Link>
             </Box>
           )}
           <Box title="Review & Save">
             <p className="text-sm text-muted-foreground">Accept only accurate suggestions. Your changes are saved as a new version, and this resume stays as it is.</p>
-            {resume.uploaded && <p className="mt-3 rounded-xl bg-muted px-4 py-3 text-sm">You uploaded this file, so its layout can&apos;t be edited. The new version is made from your profile, in the Classic template.</p>}
+            {resume.uploaded && <p className="mt-3 rounded-2xl bg-muted px-4 py-3 text-sm">You uploaded this file, so its layout can&apos;t be edited. The new version is made from your profile, in the Classic template.</p>}
             {missing.length > 0 ? (
-              <p className="mt-3 rounded-xl bg-warning/[0.12] px-4 py-3 text-sm">Your profile still needs your {missing.map((m) => MISSING_LABEL[m] ?? m).join(", ")} before a new version can be made. <Link href="/student/profile" className="font-semibold text-primary hover:underline">Complete your profile</Link></p>
+              <p className="mt-3 rounded-2xl bg-warning/[0.12] px-4 py-3 text-sm">Your profile still needs your {missing.map((m) => MISSING_LABEL[m] ?? m).join(", ")} before a new version can be made. <Link href="/student/profile" className="font-semibold text-primary hover:underline">Complete your profile</Link></p>
             ) : <>
               <label className="mt-4 block text-sm font-medium">Name<Input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} className="mt-1.5" /></label>
               <label className="mt-3 flex items-center gap-2 text-sm"><Checkbox checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} />Make this my primary resume</label>
@@ -111,21 +111,21 @@ export function ImproveResume({ resume, others, role, missing, suggestions: firs
 }
 
 function SuggestionCard({ s, text, onApply, onUndo }: { s: Suggestion; text: string | undefined; onApply: (t: string) => void; onUndo: () => void }) {
-  const label = "text-xs font-bold uppercase tracking-wide";
+  const label = "text-xs font-medium";
   const own = s.current ? "Add Your Result" : "Write It";
   return (
-    <li className="rounded-2xl bg-muted p-5">
-      <h3 className="flex flex-wrap items-center gap-2 font-display text-lg font-semibold text-primary">{s.title}{s.ai && <Badge variant="success"><Sparkles className="h-3 w-3" /> AI</Badge>}</h3>
+    <li className="rounded-2xl border p-4 sm:p-5">
+      <h3 className="flex flex-wrap items-center gap-2 font-semibold">{s.title}{s.ai && <Badge variant="success"><Sparkles className="h-3 w-3" /> AI</Badge>}</h3>
       {s.about && <p className="break-words text-sm text-muted-foreground">{s.about}</p>}
-      <p className={`mt-3 text-warning ${label}`}>Current:</p>
+      <p className={`mt-3 text-warning ${label}`}>Current</p>
       <p className="mt-1 whitespace-pre-line break-words text-sm text-muted-foreground">{s.current || "Nothing written yet."}</p>
       {text === undefined ? <>
-        <p className={`mt-3 text-brand-teal ${label}`}>Suggested:</p>
-        {s.suggested && <p className="mt-1 whitespace-pre-line break-words text-sm text-primary">{s.suggested}</p>}
-        {s.tip && <p className={`mt-1 text-sm ${s.suggested ? "text-muted-foreground" : "text-primary"}`}>{s.tip}</p>}
-        <div className="mt-3 flex justify-end"><button type="button" onClick={() => onApply(s.suggested ?? s.current)} className={`inline-flex items-center gap-0.5 text-sm ${tealLink}`}>{s.suggested ? "Apply Suggestion" : own} <ChevronRight className="h-4 w-4" /></button></div>
+        <p className={`mt-3 text-brand-teal ${label}`}>Suggested</p>
+        {s.suggested && <p className="mt-1 whitespace-pre-line break-words text-sm">{s.suggested}</p>}
+        {s.tip && <p className="mt-1 text-sm text-muted-foreground">{s.tip}</p>}
+        <div className="mt-3 flex justify-end"><Button type="button" size="sm" variant="outline" onClick={() => onApply(s.suggested ?? s.current)}>{s.suggested ? "Apply Suggestion" : own}</Button></div>
       </> : <>
-        <p className={`mt-3 flex items-center gap-1 text-brand-teal ${label}`}><Check className="h-3.5 w-3.5" /> New version:</p>
+        <p className={`mt-3 flex items-center gap-1 text-brand-teal ${label}`}><Check className="h-3.5 w-3.5" /> New version</p>
         <Textarea aria-label={`New wording for ${s.about ?? s.title}`} autoFocus={!s.suggested} value={text} maxLength={s.id === "summary" ? 2000 : 3000} rows={3} onChange={(e) => onApply(e.target.value)} className="mt-1.5" />
         {s.tip && <p className="mt-1.5 text-xs text-muted-foreground">{s.tip}</p>}
         <div className="mt-2 flex justify-end"><Button type="button" size="sm" variant="ghost" onClick={onUndo}><Undo2 /> Undo</Button></div>

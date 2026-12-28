@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { FileText, ImageIcon, Link2, Paperclip, Pencil, Plus, Sparkles, X } from "lucide-react";
+import { FileText, ImageIcon, Link2, Paperclip, Plus, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import type { ActionResult } from "@/lib/action";
 import { FILE_RULES } from "@/lib/constants";
@@ -13,10 +13,11 @@ import { improveWordingAction, removeProjectFileAction, saveProjectAction, uploa
 import { askConfirm } from "@/components/app/confirm";
 import { FInput, FSelect, FTextarea } from "@/components/app/form";
 import { FormSwitch } from "@/components/app/setting-switch";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Box, ResumePageHeader, tealLink } from "../resumes/parts";
+import { Box, ResumePageHeader, textLink } from "../resumes/parts";
 import { ProjectView } from "./project-view";
 
 type SavedProject = Awaited<ReturnType<typeof getProject>>;
@@ -119,8 +120,8 @@ export function ProjectForm({ project, ai }: { project?: SavedProject; ai: boole
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); void save(false); }} noValidate>
-      <ResumePageHeader title={project ? "Edit Project" : "Add Project"} here={project ? "Edit Project" : "Add Project"} description="Show what you built, what you contributed, and what you achieved."
-        actions={draft && <span className="inline-flex items-center gap-2 rounded-xl bg-brand-teal/[0.12] px-4 py-2 text-sm font-semibold text-brand-teal"><Pencil className="h-4 w-4" /> Draft</span>} />
+      <ResumePageHeader title={project ? "Edit Project" : "Add Project"} description="Show what you built, what you contributed, and what you achieved."
+        actions={draft && <Badge variant="warning">Draft</Badge>} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
         <div className="min-w-0 space-y-5">
@@ -153,8 +154,8 @@ export function ProjectForm({ project, ai }: { project?: SavedProject; ai: boole
             <p className="-mt-3 mb-4 text-sm text-muted-foreground">Reports, screenshots, repository or live demo. Your first picture is the cover. Whoever can see the project can open its files.</p>
             <input ref={picker} type="file" multiple accept={ACCEPT.join(",")} className="hidden" aria-hidden="true" tabIndex={-1} onChange={(e) => pick(e.target.files)} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <Button type="button" variant="outline" className="border-brand-teal text-brand-teal" disabled={busy || room <= 0} onClick={() => picker.current?.click()}><Paperclip /> Upload files</Button>
-              <Button type="button" variant="outline" className="border-brand-teal text-brand-teal" aria-expanded={links} onClick={() => setLinks(!links)}><Link2 /> Add project link</Button>
+              <Button type="button" variant="outline" disabled={busy || room <= 0} onClick={() => picker.current?.click()}><Paperclip /> Upload files</Button>
+              <Button type="button" variant="outline" aria-expanded={links} onClick={() => setLinks(!links)}><Link2 /> Add project link</Button>
             </div>
             {links && (
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -186,8 +187,8 @@ export function ProjectForm({ project, ai }: { project?: SavedProject; ai: boole
       </div>
 
       <div className="panel z-20 mt-5 sm:sticky sm:bottom-3 flex flex-wrap justify-end gap-3 p-4">
-        <Button type="button" variant="outline" className="border-primary text-primary" loading={saving === "draft"} disabled={busy} onClick={() => void saveDraft()}>{draft ? "Save Draft" : "Turn into Draft"}</Button>
-        <Button type="button" variant="outline" className="border-primary text-primary" onClick={() => setPreview(true)}>Preview Project</Button>
+        <Button type="button" variant="outline" loading={saving === "draft"} disabled={busy} onClick={() => void saveDraft()}>{draft ? "Save Draft" : "Turn into Draft"}</Button>
+        <Button type="button" variant="outline" onClick={() => setPreview(true)}>Preview Project</Button>
         <Button type="submit" loading={saving === "publish"} disabled={busy}>{!v.published ? "Save Project" : draft || !project?.published ? "Publish to Portfolio" : "Save Changes"}</Button>
       </div>
 
@@ -205,7 +206,7 @@ function FileRow({ name, note, image, href, onRemove }: { name: string; note?: s
   const Icon = image ? ImageIcon : FileText;
   return (
     <li className="flex items-center gap-3 px-4 py-2.5 text-sm">
-      <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
+      <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">
         {href ? <a href={href} target="_blank" rel="noreferrer" className="block truncate font-medium hover:underline">{name}</a> : <span className="block truncate font-medium">{name}</span>}
         {note && <span className="text-xs text-muted-foreground">{note}</span>}
@@ -229,14 +230,14 @@ function SkillChips({ skills, onChange }: { skills: string[]; onChange: (s: stri
       <div className="mb-2 text-sm font-medium">Skills</div>
       <div className="flex flex-wrap items-center gap-2">
         {skills.map((s) => (
-          <span key={s} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-teal/[0.12] py-1 pl-3.5 pr-1.5 text-sm font-semibold text-brand-teal">
-            {s}<button type="button" aria-label={`Remove ${s}`} onClick={() => onChange(skills.filter((x) => x !== s))} className="rounded-full p-1 hover:bg-brand-teal/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="h-3.5 w-3.5" /></button>
+          <span key={s} className="inline-flex items-center gap-1.5 rounded-full bg-secondary py-1 pl-3.5 pr-1.5 text-sm font-medium text-secondary-foreground">
+            {s}<button type="button" aria-label={`Remove ${s}`} onClick={() => onChange(skills.filter((x) => x !== s))} className="rounded-full p-1 hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="h-3.5 w-3.5" /></button>
           </span>
         ))}
         {open
           ? <Input autoFocus aria-label="Skill" value={text} placeholder="Type a skill, press Enter" className="h-9 w-56" onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(); } }} onBlur={() => { add(); setOpen(false); }} />
-          : <Button type="button" size="sm" variant="outline" className="h-9 border-brand-teal text-brand-teal" onClick={() => setOpen(true)}><Plus /> Add skill</Button>}
+          : <Button type="button" size="sm" variant="outline" className="h-9" onClick={() => setOpen(true)}><Plus /> Add skill</Button>}
       </div>
     </div>
   );
@@ -257,10 +258,10 @@ function ImproveWording({ text, ai, onUse }: { text: string; ai: boolean; onUse:
     });
   };
   return <>
-    <button type="button" disabled={pending} onClick={() => void improve()} className={`absolute right-0 top-0 inline-flex items-center gap-1.5 text-sm disabled:opacity-50 ${tealLink}`}><Sparkles className="h-4 w-4" /> {pending ? "Improving…" : "Improve wording"}</button>
+    <button type="button" disabled={pending} onClick={() => void improve()} className={`absolute right-0 top-0 inline-flex items-center gap-1.5 text-sm disabled:opacity-50 ${textLink}`}><Sparkles className="h-4 w-4" /> {pending ? "Improving…" : "Improve wording"}</button>
     {better && better.from === text && (
-      <div role="status" className="mt-2 rounded-2xl bg-brand-teal/[0.08] p-4 text-sm">
-        <p className="text-xs font-semibold uppercase tracking-wide text-brand-teal">Suggested</p>
+      <div role="status" className="mt-2 rounded-2xl border bg-muted/50 p-4 text-sm">
+        <p className="text-xs font-medium text-brand-teal">Suggested</p>
         <p className="mt-1 whitespace-pre-line break-words">{better.to}</p>
         <div className="mt-3 flex gap-2"><Button type="button" size="sm" onClick={() => { onUse(better.to); setBetter(null); }}>Use this</Button><Button type="button" size="sm" variant="ghost" onClick={() => setBetter(null)}>Keep mine</Button></div>
       </div>

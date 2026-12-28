@@ -18,7 +18,7 @@ export default async function PortfolioPage() {
   ]);
   return (
     <>
-      <ResumePageHeader title="Public Portfolio" here="Public Portfolio" description="Share your work with one link. Your contact details are never shown on it." />
+      <ResumePageHeader title="Public Portfolio" description="Share your work with one link. Your contact details are never shown on it." />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[21rem_minmax(0,1fr)]">
         <Box title="Your link"><PortfolioSettings published={p.portfolioPublished} slug={p.portfolioSlug ?? ""} baseUrl={`${env.appUrl}/portfolio/`} /></Box>
         <Box title="All projects" actions={<Button asChild><Link href="/student/portfolio/new"><Plus /> Add Project</Link></Button>}>

@@ -9,7 +9,7 @@ import { aiResumeToolsOn } from "@/lib/services/ai";
 import { getSetting } from "@/lib/services/settings";
 import { isNotResume, scoreLabel, scoreTone } from "@/lib/ats/score";
 import { resumeBreakdown, suggestImprovements } from "@/lib/ats/improve";
-import { EmptyState } from "@/components/app/page";
+import { EmptyState, PageHeader } from "@/components/app/page";
 import { ActionButton } from "@/components/app/action-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { deleteResumeAction, setDefaultResumeAction } from "@/server/actions/stu
 import { formatDate, plural, resumeFileName, timeAgo } from "@/lib/utils";
 import { ProjectCards } from "../portfolio/project-cards";
 import { AllResumes, PreviewResumeButton, UploadResumeButton } from "./popups";
-import { Box, ResumePageHeader, ScoreBar, tealLink } from "./parts";
+import { Box, ScoreBar, textLink } from "./parts";
 
 const HEALTH: [string, string][] = [["Relevant skills", "Skills"], ["Project evidence", "Projects & experience"], ["Readability", "Readability"]];
 const SHOWN_PROJECTS = 6;
@@ -45,15 +45,15 @@ export default async function ResumesPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <ResumePageHeader title="Resume & Portfolio" description="Showcase your experience, projects and skills to employers." />
+      <PageHeader compact title="Resume & Portfolio" description="Showcase your experience, projects and skills to employers." />
 
-      <section aria-label="Your Career Profile Assets" className="panel mb-5 flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+      <section aria-label="Your Career Profile Assets" className="panel mb-5 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-primary">Your Career Profile Assets</h2>
+          <h2 className="text-base font-semibold leading-tight tracking-tight">Your Career Profile Assets</h2>
           <p className="mt-1.5 text-sm text-muted-foreground">Keep your resume and portfolio updated for better opportunity matching.</p>
-          {readiness && <p className="mt-3 inline-flex rounded-xl bg-brand-teal/[0.12] px-4 py-2 text-sm font-semibold text-brand-teal">{scored ? `Resume readiness: ${scored.baseScore}/100` : primary ? "Resume readiness: not scored" : "Add a resume to see your readiness"}</p>}
+          {readiness && <Badge className="mt-3" variant={scored ? scoreTone(scored.baseScore) : "secondary"}>{scored ? `Resume readiness: ${scored.baseScore}/100` : primary ? "Resume readiness: not scored" : "Add a resume to see your readiness"}</Badge>}
         </div>
-        <Button asChild size="lg" className="shrink-0"><Link href="/student/resumes/new"><PenLine /> {draft ? "Continue your draft" : "Create Resume"}</Link></Button>
+        <Button asChild className="shrink-0 self-start sm:self-auto"><Link href="/student/resumes/new"><PenLine /> {draft ? "Continue your draft" : "Create Resume"}</Link></Button>
       </section>
 
       <div className="mb-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
@@ -87,24 +87,24 @@ export default async function ResumesPage({ searchParams }: { searchParams: Prom
             <UploadResumeButton size="sm" variant="outline" />
           </div>
         }>
-          <h3 className="mb-3 font-semibold text-primary">Primary Resume</h3>
+          <h3 className="mb-2 text-sm font-medium">Primary Resume</h3>
           {primary ? (
-            <div className="rounded-2xl bg-muted p-4 sm:p-5">
-              <div className="break-words font-display text-lg font-semibold text-primary">{resumeFileName(primary)}</div>
-              <p className="mt-1 text-sm text-muted-foreground">Added {timeAgo(primary.createdAt)} • {primary._count.applications ? `Used for ${plural(primary._count.applications, "application")}` : "Not used for an application yet"}</p>
+            <div className="rounded-2xl border p-4">
+              <div className="break-words font-semibold">{resumeFileName(primary)}</div>
+              <p className="mt-1 text-sm text-muted-foreground">Added {timeAgo(primary.createdAt)} · {primary._count.applications ? `Used for ${plural(primary._count.applications, "application")}` : "Not used for an application yet"}</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <PreviewResumeButton resumeId={primary.id} name={primary.name} link>View Resume</PreviewResumeButton>
                 <span aria-hidden="true" className="text-border">|</span>
-                <a href={urls[0]} className={tealLink}>Download</a>
+                <a href={urls[0]} className={textLink}>Download</a>
                 <span aria-hidden="true" className="text-border">|</span>
                 <UploadResumeButton replace />
               </div>
             </div>
-          ) : <p className="rounded-2xl bg-muted p-5 text-sm text-muted-foreground">No resume yet. Upload a PDF or Word file, or create one from your profile. Employers need one with each application.</p>}
+          ) : <p className="rounded-2xl border p-4 text-sm text-muted-foreground">No resume yet. Upload a PDF or Word file, or create one from your profile. Employers need one with each application.</p>}
           {readiness && primary && (
             <div className="mt-6">
-              <h3 className="font-semibold text-primary">{ai ? "AI Resume Review" : "Resume Review"}</h3>
-              <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h3 className="text-sm font-medium">{ai ? "AI Resume Review" : "Resume Review"}</h3>
+              <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="min-w-0 break-words text-sm text-muted-foreground">{report?.notResume ?? advice}</p>
                 <Button asChild className="shrink-0 self-start sm:self-auto"><Link href={`/student/resumes/improve?resumeId=${primary.id}`}>Improve Resume</Link></Button>
               </div>
@@ -115,10 +115,10 @@ export default async function ResumesPage({ searchParams }: { searchParams: Prom
         {readiness && (
           <Box title="Resume Health">
             {scored ? <>
-              <p className="font-display text-4xl font-bold tracking-tight text-primary">{scored.baseScore} <span className="text-2xl">/ 100</span></p>
-              <p className="mb-6 mt-1 text-sm text-muted-foreground">{scoreLabel(scored.baseScore)}</p>
+              <p className="font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{scored.baseScore} <span className="text-base text-muted-foreground">/ 100</span></p>
+              <p className="mb-6 mt-2 text-sm text-muted-foreground">{scoreLabel(scored.baseScore)}</p>
               <div className="space-y-5">{HEALTH.map(([label, area]) => { const a = areas.find((x) => x.label === area); return a && <ScoreBar key={label} label={label} score={a.score} />; })}</div>
-              <Link href={`/student/resumes/ats?resumeId=${primary!.id}`} className={`mt-6 inline-block text-sm ${tealLink}`}>See every check</Link>
+              <Link href={`/student/resumes/ats?resumeId=${primary!.id}`} className={`mt-6 inline-block text-sm ${textLink}`}>See every check</Link>
             </> : <p className="text-sm text-muted-foreground">{primary ? report?.notResume ?? "We couldn't read this resume's file. Upload it again as a PDF or DOCX." : "Your score, and how your skills, projects and layout do, show here once you add a resume."}</p>}
           </Box>
         )}
@@ -133,7 +133,7 @@ export default async function ResumesPage({ searchParams }: { searchParams: Prom
         {projects.length === 0
           ? <EmptyState icon={FolderGit2} title="No projects yet" description="Show what you built, what you contributed and what you achieved." action={<Button asChild><Link href="/student/portfolio/new">Add your first project</Link></Button>} />
           : <ProjectCards projects={projects.slice(0, SHOWN_PROJECTS)} />}
-        {projects.length > SHOWN_PROJECTS && <Link href="/student/portfolio" className={`mt-4 inline-block text-sm ${tealLink}`}>See all {projects.length} projects</Link>}
+        {projects.length > SHOWN_PROJECTS && <Link href="/student/portfolio" className={`mt-4 inline-block text-sm ${textLink}`}>See all {projects.length} projects</Link>}
       </Box>
     </>
   );

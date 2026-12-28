@@ -8,9 +8,9 @@ import { Progress } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
 import { TargetRole } from "../target-role";
 
-const TITLE = "text-xl font-semibold text-primary";
+const TITLE = "text-base font-semibold leading-tight tracking-tight";
 const CARD = "panel min-w-0 p-5 sm:p-6";
-const LINK = "inline-flex items-center gap-1.5 text-sm font-semibold text-brand-teal hover:underline";
+const LINK = "inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline";
 const points = (n: number) => `${n > 0 ? "+" : ""}${n} point${Math.abs(n) === 1 ? "" : "s"}`;
 const status = (score: number) => (score >= 80 ? "Career ready" : score >= 40 ? "Progressing toward career readiness" : "Just getting started");
 
@@ -29,9 +29,9 @@ export default async function CareerHealthPage({ searchParams }: { searchParams:
         <div className="mb-5 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <section aria-labelledby="score-title" className={CARD}>
             <h2 id="score-title" className={TITLE}>Your Career Health score</h2>
-            <p className="mt-4"><span className="font-display text-6xl font-semibold leading-none tabular-nums text-primary">{health.score}</span> <span className="ml-2 text-2xl text-muted-foreground">/ 100</span></p>
-            <Progress value={health.score} tone="teal" className="mt-5 h-3" />
-            <p className={cn("mt-4 font-semibold", health.change === null ? "text-sm font-normal text-muted-foreground" : health.change < 0 ? "text-warning" : "text-brand-teal")}>
+            <p className="mt-4"><span className="font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{health.score}</span> <span className="text-base text-muted-foreground">/ 100</span></p>
+            <Progress value={health.score} tone="teal" className="mt-4" />
+            <p className={cn("mt-4 text-sm", health.change === null ? "text-muted-foreground" : health.change < 0 ? "font-medium text-warning" : "font-medium text-success")}>
               {health.change === null ? "Visit again another day to see how your score changes." : health.change ? `${points(health.change)} this month` : "Steady this month"}
             </p>
             <p className="mt-1.5 text-sm text-muted-foreground">Status: {status(health.score)}</p>
@@ -45,7 +45,7 @@ export default async function CareerHealthPage({ searchParams }: { searchParams:
                   <Link href={p.href} className="font-medium hover:text-primary hover:underline">{p.label}</Link>
                   {p.percent === null ? <span className="text-right text-muted-foreground sm:col-span-2 sm:text-left">{p.none}</span> : <>
                     <Progress value={p.percent} tone="teal" className="max-sm:order-last max-sm:col-span-2" />
-                    <span className="text-right font-semibold tabular-nums text-primary">{p.percent}%</span>
+                    <span className="text-right font-medium tabular-nums">{p.percent}%</span>
                   </>}
                 </li>
               ))}
@@ -69,8 +69,8 @@ export default async function CareerHealthPage({ searchParams }: { searchParams:
               const gap = Math.max(0, SKILL_TARGET - s.points);
               return (
                 <li key={s.name} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-5 gap-y-2 text-sm sm:grid-cols-[11rem_minmax(0,1fr)_4.5rem_4rem]">
-                  <span className="min-w-0 break-words font-semibold text-primary" title={`${s.demand}% of open ${role} jobs ask for it`}>{s.name}</span>
-                  <Progress value={s.points} tone="teal" className="h-2.5 max-sm:order-last max-sm:col-span-3" />
+                  <span className="min-w-0 break-words font-medium" title={`${s.demand}% of open ${role} jobs ask for it`}>{s.name}</span>
+                  <Progress value={s.points} tone="teal" className="max-sm:order-last max-sm:col-span-3" />
                   <span className="text-right tabular-nums text-muted-foreground">{s.points} / {SKILL_TARGET}</span>
                   <span className={cn("text-right font-medium tabular-nums", gap ? "text-warning" : "text-success")}>Gap: {gap}</span>
                 </li>

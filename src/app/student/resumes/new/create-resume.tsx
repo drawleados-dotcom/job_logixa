@@ -131,14 +131,14 @@ export function CreateResume({ details: fromProfile, previews: firstPreviews, te
   const current = typeof open === "number" ? SECTIONS[open]! : null;
   const startButton = (id: "profile" | "scratch" | "import", label: string, Icon: typeof PenLine, onClick: () => void) => (
     <button type="button" aria-pressed={start === id} onClick={onClick}
-      className={cn("inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold text-brand-teal transition-colors hover:bg-brand-teal/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", start === id && "border-brand-teal bg-brand-teal/[0.1]")}>
+      className={cn("inline-flex items-center gap-2 h-10 rounded-full border bg-card px-5 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", start === id && "border-primary bg-primary/[0.07] text-primary hover:bg-primary/[0.07]")}>
       <Icon className="h-4 w-4" /> {label}{start === id && <Check aria-hidden="true" className="h-4 w-4" />}
     </button>
   );
 
   return (
     <>
-      <ResumePageHeader title="Create Resume" here="Resume Builder" />
+      <ResumePageHeader title="Create Resume" />
 
       <Box title="Build Your Professional Resume" className="mb-5">
         <div className="flex flex-wrap gap-2">
@@ -158,8 +158,8 @@ export function CreateResume({ details: fromProfile, previews: firstPreviews, te
               const incomplete = "field" in s && missing.some((m) => m in FIELDS[s.field].shape);
               return (
                 <li key={s.title}>
-                  <button type="button" onClick={() => setOpen(i)} className="flex w-full items-center gap-3 rounded-xl bg-primary/[0.05] px-4 py-3 text-left transition-colors hover:bg-primary/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="min-w-0 flex-1"><span className="block font-semibold text-primary">{s.title}</span><span className="block truncate text-xs text-muted-foreground">{note(s)}</span></span>
+                  <button type="button" onClick={() => setOpen(i)} className="flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="min-w-0 flex-1"><span className="block font-medium">{s.title}</span><span className="block truncate text-xs text-muted-foreground">{note(s)}</span></span>
                     {incomplete && <Badge variant="warning">Needed</Badge>}
                     <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </button>
@@ -185,7 +185,7 @@ export function CreateResume({ details: fromProfile, previews: firstPreviews, te
           </div>
           {template.locked && <p className="mb-4 rounded-2xl bg-warning/[0.12] px-4 py-3 text-sm">{template.name} comes with the {template.locked.join(" or ")} plan. <Link href="/student/plans" className="font-semibold text-primary hover:underline">See plans and prices</Link></p>}
           {!template.locked && missing.length > 0 && <p className="mb-4 rounded-2xl bg-warning/[0.12] px-4 py-3 text-sm">Still needed before you can download: {missing.map((m) => FIELD_LABEL[m] ?? m).join(", ")}.</p>}
-          <div className="rounded-xl bg-muted p-3 sm:p-6">
+          <div className="rounded-2xl bg-muted p-3 sm:p-6">
             <ResumeSheet layout={layout} page={page} label={pageLabel(page)} className="mx-auto block w-full max-w-[34rem] rounded-md shadow-md ring-1 ring-black/[0.06]" />
             {layout.length > 1 && (
               <div className="mt-3 flex items-center justify-center gap-1 text-sm text-muted-foreground">

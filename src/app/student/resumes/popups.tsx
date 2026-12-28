@@ -8,7 +8,7 @@ import { UploadForm } from "@/components/app/action-button";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { tealLink } from "./parts";
+import { textLink } from "./parts";
 
 /** Focuses the popup itself instead of the first button in it. */
 const focusPopup = { className: "outline-none", onOpenAutoFocus: (e: Event) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); } };
@@ -37,7 +37,7 @@ export function UploadResumeButton({ replace, ...props }: ButtonProps & { replac
   const [open, setOpen] = React.useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{replace ? <button type="button" className={tealLink}>Replace</button> : <Button type="button" {...props}><FileUp /> Upload resume</Button>}</DialogTrigger>
+      <DialogTrigger asChild>{replace ? <button type="button" className={textLink}>Replace</button> : <Button type="button" {...props}><FileUp /> Upload resume</Button>}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{replace ? "Replace your primary resume" : "Upload resume"}</DialogTitle>
@@ -80,7 +80,7 @@ export function PreviewResumeButton({ resumeId, name, link, children, ...props }
   const links = useOnOpen(open, () => resumeLinksAction(resumeId));
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{link ? <button type="button" className={tealLink}>{children}</button> : <Button type="button" aria-label={`Preview ${name}`} {...props}><Eye /> Preview</Button>}</DialogTrigger>
+      <DialogTrigger asChild>{link ? <button type="button" className={textLink}>{children}</button> : <Button type="button" aria-label={`Preview ${name}`} {...props}><Eye /> Preview</Button>}</DialogTrigger>
       <DialogContent wide {...focusPopup}>
         <DialogHeader>
           <DialogTitle className="break-words">{name}</DialogTitle>
