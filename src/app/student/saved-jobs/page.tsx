@@ -45,7 +45,8 @@ export default async function SavedJobsPage({ searchParams }: { searchParams: Pr
                 <span className="truncate text-sm font-medium text-muted-foreground">{label}</span>
               </span>
               <span className="mt-4 font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{counts[k]}</span>
-              <span className={cn("mt-2 text-xs", on ? "font-medium text-foreground" : "text-muted-foreground")}>{on ? "Showing below · click to show all" : KINDS[k].more ? "Click to see them" : "Coming soon"}</span>
+              {/* Only the kinds that aren't on the platform yet say so; the others need no hint. */}
+              {!KINDS[k].more && <span className="mt-2 text-xs text-muted-foreground">Coming soon</span>}
             </Link>
           );
         })}
