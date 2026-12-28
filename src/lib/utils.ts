@@ -78,5 +78,5 @@ export function formatInTz(d: Date, timeZone = "Asia/Kolkata") {
   return new Intl.DateTimeFormat("en-IN", { timeZone, day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(d);
 }
 
-/** The name a resume downloads as. */
-export const resumeFileName = (r: { name: string; mimeType: string }) => `${r.name.replace(/[^\w.-]+/g, "_")}${r.mimeType === "application/pdf" ? ".pdf" : ".docx"}`;
+/** The name a resume downloads as. An uploaded one is often named after its file, so its ending is not added twice. */
+export const resumeFileName = (r: { name: string; mimeType: string }) => `${r.name.replace(/\.(pdf|docx)$/i, "").replace(/[^\w.-]+/g, "_")}${r.mimeType === "application/pdf" ? ".pdf" : ".docx"}`;

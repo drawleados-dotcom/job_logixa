@@ -1,5 +1,6 @@
 import { DEFAULT_RESUME_TEMPLATE, RESUME_KIND_IDS } from "../resume-templates";
 import { z } from "zod";
+import { PROJECT_STATUS_IDS, PROJECT_TYPE_IDS } from "../projects";
 import { optStr, optUrl } from "./org";
 import { isGitHubUrl, isHttpUrl, isLinkedInUrl } from "../profile-strength";
 import { codingHandle } from "../profile-links";
@@ -146,7 +147,48 @@ export const projectSchema = z.object({
   published: z.boolean().optional().default(true),
 });
 
+/** Add Project. A finished project needs everything the page marks with a star; a draft only its title. */
+const projectFields = z.object({
+  id: optStr(40),
+  title: z.string().trim().min(2, "Give the project a title").max(150),
+  projectType: z.enum(PROJECT_TYPE_IDS).optional().or(z.literal("").transform(() => undefined)),
+  category: optStr(60),
+  role: optStr(100),
+  startDate: optDate,
+  endDate: optDate,
+  status: z.enum(PROJECT_STATUS_IDS).optional().or(z.literal("").transform(() => undefined)),
+  skills: list,
+  description: optStr(3000),
+  contribution: optStr(1000),
+  outcome: optStr(1000),
+  githubUrl: optUrl,
+  liveUrl: optUrl,
+  published: z.boolean().default(true),
+  onResume: z.boolean().default(true),
+  visibleToEmployers: z.boolean().default(false),
+});
+const datesInOrder = (v: { startDate?: Date; endDate?: Date }, ctx: z.RefinementCtx) => {
+  if (v.startDate && v.endDate && v.endDate < v.startDate) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endDate"], message: "The end date is before the start date" });
+};
+export const projectDraftSchema = projectFields.superRefine(datesInOrder);
+export const projectDetailsSchema = projectFields.superRefine((v, ctx) => {
+  datesInOrder(v, ctx);
+  const need = (field: keyof typeof v, message: string) => { if (!v[field]) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message }); };
+  need("projectType", "Choose the project type");
+  need("category", "Choose a category");
+  need("role", "Enter your role");
+  need("startDate", "Enter the start date");
+  need("status", "Choose the status");
+  need("description", "Write a short summary");
+  need("contribution", "Say what you did yourself");
+  // Work in progress has no end or result yet.
+  if (v.status === "COMPLETED") { need("endDate", "Enter the end date"); need("outcome", "Say what came out of it"); }
+});
+
 const resumeSections = {
+  /** Profile entries left off this resume, and wording used on this resume only, both by the entry's id. */
+  exclude: z.array(z.string().max(40)).max(200).optional(),
+  texts: z.record(z.string().max(40), z.string().trim().max(3000)).optional(),
   includeEducation: z.boolean().default(true),
   includeExperience: z.boolean().default(true),
   includeProjects: z.boolean().default(true),
@@ -177,6 +219,15 @@ export const resumeDraftSchema = z.object({
 const resumeTemplate = z.string().min(1).max(60).default(DEFAULT_RESUME_TEMPLATE);
 /** Downloading a resume in one of the templates. */
 export const resumeDownloadSchema = resumeDetailsSchema.extend({ template: resumeTemplate, kind: z.enum(RESUME_KIND_IDS).default("resume") });
+/** Create Resume's Save draft: anything may still be missing. */
+export const resumeSaveDraftSchema = z.object({ details: resumeDraftSchema, template: resumeTemplate, kind: z.enum(RESUME_KIND_IDS) });
+/** Improve Resume: the wording the student accepted. */
+export const improvedResumeSchema = z.object({
+  name: z.string().trim().min(2, "Name the new version").max(100),
+  summary: z.string().trim().min(20, "Write a short summary (at least 20 characters)").max(2000).optional(),
+  texts: z.record(z.string().max(40), z.string().trim().min(3, "Write a few words, or undo this change").max(3000)).default({}),
+  makeDefault: z.boolean().default(true),
+});
 export type ResumeDownloadInput = z.input<typeof resumeDownloadSchema>;
 /** Saving it as one of the student's resumes. */
 export const resumeBuilderSchema = resumeDownloadSchema.extend({

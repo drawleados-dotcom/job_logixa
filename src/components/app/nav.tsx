@@ -1,6 +1,6 @@
 "use client";
 import {
-  LayoutDashboard, User, FileText, FolderKanban, Search, KanbanSquare, CalendarClock, BadgeCheck, GraduationCap, Briefcase,
+  LayoutDashboard, User, FileText, Search, KanbanSquare, CalendarClock, BadgeCheck, GraduationCap, Briefcase,
   Users, BarChart3, Building2, Settings, Handshake, CalendarDays, Layers, LifeBuoy, CreditCard,
   ClipboardList, School, Megaphone, BadgeCheckIcon, Scale, FileText as FileTextIcon, HeartPulse, Inbox, Newspaper,   Bookmark, BrainCircuit, ShieldCheck,
 } from "lucide-react";
@@ -31,8 +31,7 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     { section: "My career", items: [
       { href: "/student/profile", label: "My profile", icon: User },
       { href: "/student/career-health", label: "Career Health", icon: HeartPulse },
-      { href: "/student/resumes", label: "Resume manager", icon: FileText },
-      { href: "/student/portfolio", label: "Portfolio", icon: FolderKanban },
+      { href: "/student/resumes", label: "Resume & Portfolio", icon: FileText, also: ["/student/portfolio"] },
     ] },
     { items: [{ href: "/student/plans", label: "Plans", icon: CreditCard }, { href: "/student/support", label: "Help & support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },
   ],
