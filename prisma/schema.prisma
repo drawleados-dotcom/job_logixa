@@ -718,6 +718,7 @@ model StudentProfile {
   projects       Project[]
   achievements   Achievement[]
   resumes        Resume[]
+  resumeDraft    ResumeDraft?
   subscription   StudentSubscription?
   planRequests   PlanRequest[]
   documents      StudentDocument[]
@@ -787,6 +788,13 @@ model Experience {
   @@index([studentId])
 }
 
+type ProjectFile {
+  key      String
+  name     String
+  mimeType String
+  size     Int
+}
+
 model Project {
   id          String         @id @default(cuid()) @map("_id")
   studentId   String
@@ -797,6 +805,19 @@ model Project {
   liveUrl     String?
   skills      String[]
   published   Boolean        @default(true)
+  // Asked for on Add Project. Projects added before it, or in My Profile, don't have these (lib/projects.ts).
+  projectType String? // PROJECT_TYPES
+  category    String?
+  role        String?
+  startDate   DateTime?
+  endDate     DateTime?
+  status      String? // PROJECT_STATUSES
+  contribution String?
+  outcome     String?
+  files       ProjectFile[] // evidence: reports and screenshots. imageKey, the cover, can be one of them
+  onResume    Boolean? // unset = the same as published
+  visibleToEmployers Boolean? // unset = the same as published
+  draft       Boolean? // a draft is never published, on a resume or visible to employers
   sortOrder   Int            @default(0)
   createdAt   DateTime       @default(now())
   student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
@@ -839,6 +860,17 @@ model Resume {
   applications Application[]
 
   @@index([studentId])
+}
+
+/// The resume a student is still writing on Create Resume: one each.
+model ResumeDraft {
+  id        String         @id @default(cuid()) @map("_id")
+  studentId String         @unique
+  details   Json
+  template  String
+  kind      String
+  updatedAt DateTime       @updatedAt
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
 }
 
 model StudentDocument {

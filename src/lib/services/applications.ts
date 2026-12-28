@@ -21,6 +21,7 @@ import { humanize } from "../utils";
 import { periodStart } from "../periods";
 import { delayedCandidates } from "./recruitment-pace";
 import { skillKey } from "./job-match";
+import { EMPLOYER_PROJECTS } from "./student";
 
 export const ATS_PAGE_SIZE = 25;
 
@@ -428,7 +429,7 @@ export async function getCandidate(actor: Actor | null, applicationId: string) {
           course: { select: { name: true } },
           educations: { orderBy: { endYear: "desc" } },
           experiences: { orderBy: { startDate: "desc" } },
-          projects: { where: { published: true } },
+          projects: { where: EMPLOYER_PROJECTS },
           certifications: true,
           achievements: true,
         },

@@ -135,7 +135,7 @@ function loadStudent(userId: string) {
           college: { select: { name: true } },
           resumes: { select: { fileKey: true } },
           documents: { select: { fileKey: true } },
-          projects: { select: { imageKey: true } },
+          projects: { select: { imageKey: true, files: true } },
           internships: { select: { certificateKey: true } },
           applications: { select: { id: true, offer: { select: { letterKey: true } } } },
         },
@@ -150,7 +150,7 @@ async function purgeStudent(u: NonNullable<Awaited<ReturnType<typeof loadStudent
     u.avatarKey,
     ...(p?.resumes.map((r) => r.fileKey) ?? []),
     ...(p?.documents.map((d) => d.fileKey) ?? []),
-    ...(p?.projects.map((x) => x.imageKey) ?? []),
+    ...(p?.projects.flatMap((x) => [x.imageKey, ...x.files.map((f) => f.key)]) ?? []),
     ...(p?.internships.map((i) => i.certificateKey) ?? []),
     ...(p?.applications.map((a) => a.offer?.letterKey) ?? []),
   ].filter((k): k is string => !!k);
