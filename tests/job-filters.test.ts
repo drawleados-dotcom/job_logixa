@@ -52,7 +52,7 @@ describe("Find Jobs filters", () => {
       const searched = (await searchJobs(student, { view: "all", q: "Senior Software" })).items;
       expect(searched.map((j) => j.id)).toEqual([senior]);
       expect(searched[0]!.eligibility).toEqual({ eligible: false, reasons: ["Minimum CGPA 9"], brief: ["Min CGPA 9"] });
-      // Only the CGPA is in the way, so its tile keeps its match rate; a role the student doesn't want shows 0%.
+      // Only the CGPA is in the way here; there, the role is one the student doesn't want.
       expect(searched[0]!.mismatch).toBe(false);
       expect(open.items.find((j) => j.id === ids.undisclosed)).toMatchObject({ mismatch: true, eligibility: { eligible: false } });
     } finally {

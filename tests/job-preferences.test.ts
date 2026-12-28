@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { applyToJob } from "@/lib/services/applications";
 import { createJob, getJobForStudent, getJobPreferences, jobEligibility, searchJobs } from "@/lib/services/jobs";
-import { matchPoints, preferenceMatch, roleMatches } from "@/lib/services/job-match";
+import { preferenceMatch, roleMatches } from "@/lib/services/job-match";
 import { addUploadedResume, updatePreferences } from "@/lib/services/student";
 import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
 
@@ -44,10 +44,10 @@ describe("Job Preferences", () => {
   it("Eligible lists every job the student is eligible for, and only those, best match first", async () => {
     const res = await searchJobs(student, { view: "eligible" });
     expect(res.view).toBe("eligible");
-    // The internship isn't the preferred job type, so it ranks lower. analyst and sales: another role; senior: 5 years
-    expect(res.items.map((j) => j.id)).toEqual([ids.frontend, ids.intern]);
+    // By the skills match on the tiles: React is Expert, TypeScript only Intermediate. analyst and sales: another role; senior: 5 years
+    expect(res.items.map((j) => [j.id, j.skillScore!.percent])).toEqual([[ids.intern, 100], [ids.frontend, 83]]);
     expect(res.items.every((j) => j.eligibility.eligible && j.match!.percent > 50)).toBe(true);
-    expect(res.items[0]!.match).toMatchObject({ percent: 100, matched: ["Frontend Engineer", "React", "TypeScript", "Bengaluru"] });
+    expect(res.items[1]!.match).toMatchObject({ percent: 100, matched: ["Frontend Engineer", "React", "TypeScript", "Bengaluru"] });
     expect((await getJobPreferences(student)).matching).toBe(2);
   });
 
@@ -58,7 +58,7 @@ describe("Job Preferences", () => {
     expect(res.items.find((j) => j.id === ids.unrelated)!.match!.percent).toBeLessThan(50);
     // "Best match" on all jobs: the senior role fits on everything but experience, so the student
     // is not eligible for it and it drops below the jobs they are eligible for.
-    expect((await listed({ sort: "match" })).slice(0, 3)).toEqual([ids.frontend, ids.intern, ids.senior]);
+    expect((await listed({ sort: "match" })).slice(0, 3)).toEqual([ids.intern, ids.frontend, ids.senior]);
     // Newest first, but still the two eligible jobs before the others
     expect((await listed({})).slice(0, 2).sort()).toEqual([ids.frontend, ids.intern].sort());
   });
@@ -87,19 +87,9 @@ describe("Job Preferences", () => {
     // role 3 of 3, location 0 of 2, experience 1 of 1
     expect(preferenceMatch(job, { ...none, preferredRoles: ["analyst"], preferredLocations: ["Pune"] })).toEqual({
       percent: 67, matched: ["analyst"],
-      // One row per criterion on the job page's match breakdown
       parts: [{ label: "Role", percent: 100 }, { label: "Location", percent: 0 }, { label: "Experience", percent: 100 }],
     });
     expect(preferenceMatch(job, { ...none, totalExperienceYears: 3 }).percent).toBe(0);
-  });
-
-  it("splits the match into points that add up to its rate", () => {
-    // role 3 of 3, skills half of 3, location 0 of 2, experience 1 of 1: 5.5 of 9
-    const points = matchPoints({ percent: 61, parts: [{ label: "Role", percent: 100 }, { label: "Skills", percent: 50 }, { label: "Location", percent: 0 }, { label: "Experience", percent: 100 }] });
-    const sum = (k: "earned" | "lost" | "max") => points.reduce((n, p) => n + p[k], 0);
-    expect([sum("earned"), sum("lost"), sum("max")]).toEqual([61, 39, 100]);
-    expect(points.map((p) => [p.label, p.lost > 0])).toEqual([["Role", false], ["Skills", true], ["Location", true], ["Experience", false]]);
-    expect(points[2]!.earned).toBe(0);
   });
 });
 

@@ -44,7 +44,7 @@ async function findInternships(sp: Record<string, string | undefined>, actor: Ac
   const body = (
     <section aria-label="Find internships" className="mb-8">
       <JobFilters internships current={current} view={tab} />
-      {res.items.length === 0 ? empty : <JobTiles jobs={res.items} mine={mine} bySkills={res.view === "recommended" && !!res.basis.from} studentId={actor!.studentId!} />}
+      {res.items.length === 0 ? empty : <JobTiles jobs={res.items} mine={mine} studentId={actor!.studentId!} />}
       {res.total > JOB_PAGE_SIZE && <div className="panel mt-5 overflow-hidden"><Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={current} basePath="/student/internships" /></div>}
     </section>
   );

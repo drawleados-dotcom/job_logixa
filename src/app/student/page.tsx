@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
 import { ApplicationTracker } from "./application-tracker";
+import { daysUntil, inDays } from "./jobs/closes-in";
 import { Opportunities, type Opportunity, type OpportunityTab } from "./opportunities";
 import { PreviewResumeButton } from "./resumes/popups";
 import { ScoreBreakdown } from "./score-breakdown";
@@ -83,9 +84,6 @@ function Trend({ scores }: { scores: number[] }) {
   );
 }
 
-/** Whole days from today, by the calendar in India. */
-const daysUntil = (d: Date) => { const day = (x: Date) => Math.floor((+x + 5.5 * 3600_000) / 86400_000); return day(d) - day(new Date()); };
-const inDays = (d: Date) => { const n = daysUntil(d); return n <= 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`; };
 const closes = (d: Date | null): Opportunity["closes"] => d && { text: `Closes ${inDays(d)}`, soon: daysUntil(d) <= CLOSING_SOON_DAYS, date: `Apply by ${formatDate(d, "dd MMM")}` };
 /** Part of an interview's date or time, in the interview's own time zone. */
 const inTz = (iv: { scheduledAt: Date; timezone: string }, parts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: iv.timezone, ...parts }).format(iv.scheduledAt);
@@ -101,12 +99,12 @@ function whyMatched(j: Job) {
   ].filter(Boolean).join(", and ").replace(/^./, (c) => c.toUpperCase()) || null;
 }
 
-/** `bySkills`: the rate is the match with the skills in the resume, as on Recommended for you. */
-function fromJob(j: Job, bySkills: boolean): Opportunity {
-  const percent = (bySkills ? j.skillsMatch : j.match)?.percent;
+/** The rate is the skills match with their profile, as on the job's tile and page. */
+function fromJob(j: Job): Opportunity {
+  const percent = j.skillScore?.percent;
   return {
     id: j.id, href: `/student/jobs/${j.id}`, title: j.title, org: j.org.name, location: j.location, mode: j.workMode === "ONSITE" ? "In office" : humanize(j.workMode),
-    badge: percent == null ? null : { text: `${percent}% fit`, tone: percent >= 70 ? "success" : "default" },
+    badge: percent == null ? null : { text: `${percent}% skills match`, tone: percent >= 70 ? "success" : "default" },
     closes: closes(j.deadline), why: whyMatched(j), saved: j.saved,
   };
 }
@@ -123,11 +121,11 @@ function opportunityTabs(d: Data): OpportunityTab[] {
   // Matched to the skills in the resume. Without any (or with Student–Job Matching switched off), the jobs they can apply to.
   const matched = !!d.jobs.basis.from;
   const jobs = matched ? d.jobs : d.eligible;
-  const rows = (items: Job[], bySkills = false) => items.map((j) => fromJob(j, bySkills));
+  const rows = (items: Job[]) => items.map(fromJob);
   return [
     {
-      key: "jobs", label: matched ? "Matched jobs" : "Eligible jobs", total: jobs.total, best: rows(jobs.items, matched),
-      closing: rows(d.closingSoon.items.filter((j) => !matched || (j.skillsMatch?.percent ?? 0) >= MIN_SKILLS_MATCH), matched),
+      key: "jobs", label: matched ? "Matched jobs" : "Eligible jobs", total: jobs.total, best: rows(jobs.items),
+      closing: rows(d.closingSoon.items.filter((j) => !matched || (j.skillsMatch?.percent ?? 0) >= MIN_SKILLS_MATCH)),
       all: { href: `/student/jobs?view=${matched ? "recommended" : "eligible"}`, label: "See all jobs" },
       empty: matched ? { text: "No open jobs match the skills in your resume closely right now.", href: "/student/jobs?view=all", action: "Explore open jobs" } : { text: "No open jobs to apply to right now. Upload your resume to be matched as new ones open.", href: "/student/resumes", action: "Upload resume" },
     },

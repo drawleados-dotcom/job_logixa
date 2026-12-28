@@ -3,6 +3,7 @@ import { db } from "../db";
 import { AppError } from "../errors";
 import { requireStudent } from "../auth/guards";
 import type { Actor } from "../auth/actor";
+import { keyOf } from "../ats/resume-skills";
 import { roleMatches, skillKey } from "./job-match";
 import { getSetting } from "./settings";
 
@@ -30,6 +31,24 @@ export function keySkillsFor(role: string, jobs: { title: string; skills: string
   const points = new Map(mine.map((s) => [skillKey(s.name), SKILL_POINTS[s.level ?? "INTERMEDIATE"]]));
   return [...asked].sort(([, a], [, b]) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, KEY_SKILLS)
     .map(([key, s]) => ({ name: s.name, points: points.get(key) ?? 0, demand: Math.round((s.count / forRole.length) * 100) }));
+}
+
+export type SkillScore = { /** 0–100 */ percent: number; skills: { name: string; points: number; target: number; status: "strong" | "improve" | "missing" }[] };
+
+/**
+ * The one skills match rate students see for a job (tiles, details, dashboard): the job's skills against the levels on
+ * their profile. Each skill counts for how close its level is to SKILL_TARGET; being above it doesn't make up for another.
+ * Null when the job lists no skills.
+ */
+export function profileSkillScore(jobSkills: string[], student: { skills: string[]; skillDetails: Skill[] }): SkillScore | null {
+  if (!jobSkills.length) return null;
+  const mine = new Map<string, number>(student.skills.map((s) => [keyOf(s), SKILL_POINTS.INTERMEDIATE]));
+  for (const s of student.skillDetails) mine.set(keyOf(s.name), SKILL_POINTS[s.level ?? "INTERMEDIATE"]);
+  const skills = [...new Map(jobSkills.map((name) => [keyOf(name), name]))].map(([key, name]) => {
+    const points = mine.get(key) ?? 0;
+    return { name, points, target: SKILL_TARGET, status: points >= SKILL_TARGET ? "strong" as const : points ? "improve" as const : "missing" as const };
+  });
+  return { percent: Math.round((skills.reduce((n, s) => n + Math.min(1, s.points / SKILL_TARGET), 0) / skills.length) * 100), skills };
 }
 
 /** How close the key skills are to the target, 0–100. Being above it in one doesn't make up for another. */

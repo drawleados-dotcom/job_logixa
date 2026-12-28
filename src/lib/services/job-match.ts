@@ -99,21 +99,3 @@ export function preferenceMatch(job: MatchJob, p: JobPreferences): { percent: nu
   add("Experience", job.experienceMin <= years && (job.experienceMax == null || job.experienceMax >= Math.floor(years)) ? 1 : 0);
   return { percent: Math.round((score / possible) * 100), matched, parts };
 }
-
-/**
- * The match as points out of 100 (job detail page): what each criterion earned, the most it could, and so what
- * it costs. Rounded so that the points earned add up to the match rate and the most to 100.
- */
-export function matchPoints({ percent, parts }: { percent: number; parts: MatchPart[] }) {
-  const possible = parts.reduce((n, p) => n + WEIGHT[p.label]!, 0);
-  const split = (total: number, share: (p: MatchPart) => number) => {
-    const exact = parts.map((p) => (100 * WEIGHT[p.label]! * share(p)) / possible);
-    const points = exact.map(Math.floor);
-    // The points lost to rounding down go to the largest remainders.
-    const order = exact.map((v, i) => i).filter((i) => exact[i]! > 0).sort((a, b) => exact[b]! - points[b]! - (exact[a]! - points[a]!));
-    for (let left = total - points.reduce((a, b) => a + b, 0), i = 0; left > 0 && i < order.length; left--, i++) points[order[i]!]!++;
-    return points;
-  };
-  const earned = split(percent, (p) => p.percent / 100), lost = split(100 - percent, (p) => 1 - p.percent / 100);
-  return parts.map((p, i) => ({ ...p, earned: earned[i]!, lost: lost[i]!, max: earned[i]! + lost[i]! }));
-}

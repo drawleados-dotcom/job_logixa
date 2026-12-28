@@ -11,7 +11,7 @@ import { SaveJobButton } from "./jobs/save-button";
 
 export type Opportunity = {
   id: string; href: string; title: string; org: string; location: string | null; mode: string | null;
-  /** The label in the middle, e.g. "94% fit". */
+  /** The label in the middle, e.g. "94% skills match". */
   badge: { text: string; tone: "success" | "default" | "destructive" } | null;
   /** "Closes in 2 days", and the date under it. */
   closes: { text: string; soon: boolean; date: string } | null;
@@ -30,7 +30,7 @@ const SHOWN = 3;
 function Row({ o, logo, first }: { o: Opportunity; logo: React.ReactNode; first: boolean }) {
   return (
     <li className="py-4 first:pt-5 last:pb-0">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 xl:grid-cols-[auto_minmax(0,1fr)_7.5rem_10rem_auto]">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 xl:grid-cols-[auto_minmax(0,1fr)_9rem_10rem_auto]">
         {logo}
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold" title={o.title}>{o.title}</h3>

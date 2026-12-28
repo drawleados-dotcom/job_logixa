@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { ArrowUpRight, Briefcase, CircleAlert, MapPin, Timer } from "lucide-react";
-import { differenceInCalendarDays } from "date-fns";
 import { db } from "@/lib/db";
 import { assetUrl } from "@/lib/storage";
 import type { searchJobs } from "@/lib/services/jobs";
 import { Avatar } from "@/components/ui/misc";
 import { pay } from "@/components/site/job-card";
 import { STUDENT_STAGE_LABEL, toStudentStage } from "@/lib/constants";
-import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
+import { cn, humanize, timeAgo } from "@/lib/utils";
 import { SaveJobButton } from "./save-button";
+import { daysUntil, inDays } from "./closes-in";
 import { ApplyDialog } from "./[id]/apply-dialog";
 import { getSetting } from "@/lib/services/settings";
 
@@ -26,24 +26,18 @@ function folderLabel(j: { driveId: string | null; employmentType: string }) {
   return j.driveId ? "Campus drive" : j.employmentType === "INTERNSHIP" ? "Open internship" : "Open job";
 }
 
-/** "Closes tomorrow · 18 Dec 2026" when applications close within 2 days, otherwise null. Deadlines are dates, so no time is shown. */
-function closingSoon(deadline: Date | null) {
-  if (!deadline) return null;
-  const left = deadline.getTime() - Date.now();
-  if (left < 0 || left > 2 * 86400_000) return null;
-  const days = differenceInCalendarDays(deadline, new Date());
-  return `Closes ${days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`} · ${formatDate(deadline)}`;
+/** "Closes in 8 days", in amber in the last 2 days. */
+function closing(deadline: Date) {
+  const soon = daysUntil(deadline) <= 2;
+  return <p className={cn("inline-flex items-center gap-1.5 text-sm font-medium", soon ? "rounded-full bg-warning/[0.14] px-3 py-1 text-warning" : "text-muted-foreground")}><Timer aria-hidden="true" className="h-4 w-4" />Closes {inDays(deadline)}</p>;
 }
 
 /**
- * Search results as tiles (Find Jobs, and Find internships), each in a light folder. An eligible job shows its match rate and
- * an Apply button; one the student can't apply to says why, and shows 0% when its role or skills don't
- * match (its own rate when only an employer's rule, like the CGPA, is in the way). `mine`: the student's own
- * applications, which show where they stand. `bySkills`: Recommended for You, which shows the skills match
- * rate it is ranked by, in place of the match with the job preferences (the skills themselves are on the
- * job's page). A job closing within 2 days says so.
+ * Search results as tiles (Find Jobs, and Find internships), each in a light folder. An eligible job has an Apply
+ * button; one the student can't apply to says why. The rate is the match with the skills in their profile, the same
+ * one as on the job's page. `mine`: the student's own applications, which show where they stand.
  */
-export async function JobTiles({ jobs, mine = false, bySkills = false, studentId }: { jobs: Awaited<ReturnType<typeof searchJobs>>["items"]; mine?: boolean; bySkills?: boolean; studentId: string }) {
+export async function JobTiles({ jobs, mine = false, studentId }: { jobs: Awaited<ReturnType<typeof searchJobs>>["items"]; mine?: boolean; studentId: string }) {
   const canApply = !mine && jobs.some((j) => j.eligibility.eligible);
   const [logos, resumes, documents, readiness] = await Promise.all([
     Promise.all(jobs.map((j) => assetUrl(j.org.logoKey))),
@@ -57,8 +51,6 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
         const stage = j.application ? toStudentStage(j.application.stage, false) : null;
         // Applied and withdrawn jobs show where the application stands instead.
         const notEligible = !mine && !j.eligibility.eligible;
-        const score = bySkills && j.skillsMatch ? { percent: j.skillsMatch.percent, label: "skills match" } : j.match && { percent: notEligible && j.mismatch ? 0 : j.match.percent, label: "match" };
-        const closing = !mine && !notEligible ? closingSoon(j.deadline) : null;
         const undisclosed = j.employmentType === "INTERNSHIP" ? !j.stipend : !j.salaryMin && !j.salaryMax;
         return (
           <li key={j.id} className="group relative flex animate-rise flex-col pt-2.5" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
@@ -88,11 +80,7 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive"><CircleAlert aria-hidden="true" className="h-3.5 w-3.5" />Not eligible</span>
                         <p className="line-clamp-2 text-xs text-muted-foreground" title={j.eligibility.reasons.join("; ")}>{j.eligibility.brief.join(" · ")}</p>
                       </>
-                    : closing ? <>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/[0.14] px-3 py-1 text-xs font-semibold text-warning"><Timer aria-hidden="true" className="h-3.5 w-3.5" />Closing soon</span>
-                        <p className="text-xs text-muted-foreground">{closing}</p>
-                      </>
-                    : j.deadline ? <p className="text-xs text-muted-foreground">Apply by {formatDate(j.deadline)}</p>
+                    : j.deadline ? closing(j.deadline)
                     : <p className="text-xs text-muted-foreground">Posted {timeAgo(j.publishedAt ?? j.createdAt)}</p>}
                 </div>
                 <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
@@ -102,7 +90,7 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
                 </p>
                 <div className="mt-auto pt-5">
                   <div className="flex items-center justify-between gap-3 border-t pt-4">
-                    {score ? <FitRing percent={score.percent} label={score.label} /> : <span />}
+                    {j.skillScore ? <FitRing percent={j.skillScore.percent} /> : <span />}
                     {mine || notEligible
                       ? <span aria-hidden="true" className="icon-btn transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"><ArrowUpRight /></span>
                       // Above the title link that covers the card, so it opens the application form right here.
@@ -120,11 +108,11 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
 
 /**
  * A percentage as a ring, with its label below. By default it reads as a match: teal for a good one, navy
- * for a fair one, red for a poor one; `tone` picks the colour instead (an internship's progress).
+ * for a fair one, amber for a poor one; `tone` picks the colour instead (an internship's progress).
  */
 export function MatchRing({ percent, label, tone: fixed }: { percent: number; label: string; tone?: "teal" | "navy" }) {
   const p = Math.max(0, Math.min(100, percent));
-  const tone = fixed ? (fixed === "teal" ? "stroke-brand-teal" : "stroke-primary") : p >= 70 ? "stroke-brand-teal" : p >= 40 ? "stroke-primary" : "stroke-destructive";
+  const tone = fixed ? (fixed === "teal" ? "stroke-brand-teal" : "stroke-primary") : p >= 70 ? "stroke-brand-teal" : p >= 40 ? "stroke-primary" : "stroke-warning";
   return (
     <div className="flex shrink-0 flex-col items-center gap-1" role="img" aria-label={`${label} ${percent}%`}>
       <div className="relative h-16 w-16">
@@ -139,20 +127,18 @@ export function MatchRing({ percent, label, tone: fixed }: { percent: number; la
   );
 }
 
-/** How well a job fits, on a tile: a small ring and the rate beside it, with a word for it. */
-function FitRing({ percent, label }: { percent: number; label: string }) {
-  const p = Math.max(0, Math.min(100, percent));
-  const fit = p >= 70 ? "Strong fit" : p >= 40 ? "Good fit" : "Low fit";
+/** The skills match rate on a tile: a small ring and the rate beside it. */
+function FitRing({ percent: p }: { percent: number }) {
   const tone = p >= 70 ? "stroke-brand-teal" : p >= 40 ? "stroke-primary" : "stroke-warning";
   return (
-    <div className="flex min-w-0 items-center gap-3" role="img" aria-label={`${p}% ${label}, ${fit.toLowerCase()}`}>
+    <div className="flex min-w-0 items-center gap-3">
       <svg viewBox="0 0 44 44" aria-hidden="true" className="h-11 w-11 shrink-0 -rotate-90">
         <circle cx="22" cy="22" r="18.5" fill="none" strokeWidth="4" className="stroke-primary/10" />
         {p > 0 && <circle cx="22" cy="22" r="18.5" fill="none" strokeWidth="4" strokeLinecap="round" pathLength={100} strokeDasharray="100 100" style={{ strokeDashoffset: 100 - p }} className={cn("animate-ring", tone)} />}
       </svg>
       <div className="min-w-0 leading-tight">
-        <div className="font-semibold tabular-nums">{p}% {label}</div>
-        <div className="text-xs text-muted-foreground">{fit}</div>
+        <div className="font-semibold tabular-nums">{p}% skills match</div>
+        <div className="mt-0.5 text-xs text-muted-foreground">Based on your profile</div>
       </div>
     </div>
   );

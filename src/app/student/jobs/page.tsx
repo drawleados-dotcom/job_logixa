@@ -87,7 +87,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         )
       ) : (
         <>
-          <JobTiles jobs={res.items} mine={mine} bySkills={recommended && !!res.basis.from} studentId={actor!.studentId!} />
+          <JobTiles jobs={res.items} mine={mine} studentId={actor!.studentId!} />
           {res.total > JOB_PAGE_SIZE && <div className="panel mt-5 overflow-hidden"><Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={sp} basePath="/student/jobs" /></div>}
         </>
       )}

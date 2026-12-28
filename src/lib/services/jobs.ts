@@ -13,6 +13,7 @@ import { assertRequisitionAvailable, reserveRequisitionId } from "./requisition"
 import { findJobPage } from "./job-sort";
 import { resumeSkills } from "./resume-ats";
 import { skillsMatch } from "@/lib/ats/resume-skills";
+import { profileSkillScore } from "./career";
 import { hasPreferences, isRemote, preferenceMatch, skillKey, type JobPreferences, type MatchJob } from "./job-match";
 import { PERIOD_FACTOR } from "./placement-policy";
 
@@ -304,7 +305,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   const skip = (f.page - 1) * JOB_PAGE_SIZE;
   const shape = (jobs: Awaited<ReturnType<typeof find>>) => jobs.map((j) => {
     const { match, mismatch, ...eligibility } = jobEligibility(j, student, matching);
-    return { ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility, application: j.applications.find((a) => !mine || listOf(a.stage) === view) ?? j.applications[0] ?? null, match, mismatch, skillsMatch: skillsMatch(j.skills, basis.skills) };
+    return { ...j, saved: j.savedBy.length > 0, applied: j.applications.some((a) => !["WITHDRAWN", "REJECTED"].includes(a.stage)), eligibility, application: j.applications.find((a) => !mine || listOf(a.stage) === view) ?? j.applications[0] ?? null, match, mismatch, skillsMatch: skillsMatch(j.skills, basis.skills), /** The rate to show. */ skillScore: matching ? profileSkillScore(j.skills, student) : null };
   });
 
   // Applied / Rejected / Withdrawn: the student's own applications, newest first, even once the job has closed.
@@ -324,7 +325,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     const where: Prisma.JobWhereInput = { AND: [marketplaceWhere(student), { applications: { none: { studentId } } }, ...filters] };
     return (await db.job.findMany({ where, select: ELIGIBILITY_SELECT, orderBy: { publishedAt: "desc" } }))
       .map((r) => { const e = jobEligibility(r, student, matching); const skills = skillsMatch(r.skills, basis.skills)?.percent ?? 0;
-        return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0, skills, recommended: matching && e.eligible && (!basis.from || skills >= MIN_SKILLS_MATCH) }; });
+        return { id: r.id, eligible: e.eligible, percent: e.match?.percent ?? 0, score: profileSkillScore(r.skills, student)?.percent ?? 0, skills, recommended: matching && e.eligible && (!basis.from || skills >= MIN_SKILLS_MATCH) }; });
   };
   const [scored, applied, rejected, withdrawn] = await Promise.all([openJobs(), applicationJobs("applied"), applicationJobs("rejected"), applicationJobs("withdrawn")]);
   const eligibleCount = scored.filter((r) => r.eligible).length;
@@ -347,13 +348,13 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   // marked "Not eligible", after the eligible ones.
   const rows = f.view === "recommended" ? scored.filter((r) => r.recommended) : f.view === "eligible" || f.eligibleOnly ? scored.filter((r) => r.eligible) : scored;
   const total = rows.length;
-  // Both open on "Best match": the share of the job's skills in the resume, then the job preferences.
-  // Eligible jobs go by the preferences alone. It can also be picked on all jobs.
+  // Both open on "Best match": the skills match rate on the tiles, then (Recommended for you) the share of the job's
+  // skills in the resume, then the job preferences. It can also be picked on all jobs.
   const bySkills = view === "recommended";
   const byMatch = bySkills ? !f.sort || f.sort === "match" : prefs && (f.sort === "match" || (view === "eligible" && !f.sort));
   let page: Awaited<ReturnType<typeof find>>;
   if (byMatch) {
-    const ids = rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || (bySkills ? b.skills - a.skills : 0) || b.percent - a.percent).slice(skip, skip + JOB_PAGE_SIZE).map((r) => r.id);
+    const ids = rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || (bySkills ? b.skills - a.skills : 0) || b.percent - a.percent).slice(skip, skip + JOB_PAGE_SIZE).map((r) => r.id);
     page = (await find({ where: { id: { in: ids } }, orderBy: [], skip: 0, take: JOB_PAGE_SIZE })).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   } else {
     const eligible = rows.filter((r) => r.eligible).map((r) => r.id), others = rows.filter((r) => !r.eligible).map((r) => r.id);
@@ -409,7 +410,7 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
   });
   if (!job) throw new NotFoundError("Job");
   const matching = await getSetting("aiMatching");
-  return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student, matching), student, matching };
+  return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student, matching), student, matching, skillScore: matching ? profileSkillScore(job.skills, student) : null };
 }
 
 export async function toggleSaveJob(actor: Actor | null, jobId: string) {

@@ -5,19 +5,19 @@ import { cn } from "@/lib/utils";
 
 const tone = (p: number): "teal" | "navy" | "rose" => (p >= 70 ? "teal" : p >= 40 ? "navy" : "rose");
 
-/** Which of the job's skills the resume shows: matched in green, missing in red. */
+/** Which of the job's skills the resume shows: matched in green, missing in red. `compact`: the skills only, without the rate. */
 export function SkillsMatchView({ match, compact }: { match: SkillsMatch; compact?: boolean }) {
   const scored = match.required.length ? match.required : match.other;
   const limit = compact ? 8 : undefined;
   return (
     <div>
-      <div className="flex items-center gap-3">
+      {!compact && <div className="flex items-center gap-3">
         <HatchBar value={match.percent} tone={tone(match.percent)} className="flex-1" label={`Skills match ${match.percent}%`} />
         <div className="w-24 text-right leading-tight">
           <div className="font-display text-xl font-semibold tabular-nums">{match.percent}%</div>
           <div className="text-[11px] text-muted-foreground">{match.matched.length} of {scored.length} skills</div>
         </div>
-      </div>
+      </div>}
       {scored.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">The job lists no skills to match against.</p>
       ) : (
