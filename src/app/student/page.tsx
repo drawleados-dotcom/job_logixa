@@ -43,7 +43,7 @@ function Head({ icon: Icon, title, small, children }: { icon: LucideIcon; title:
 /** One of the four figures at the top. */
 function Stat({ icon: Icon, label, children, link }: { icon: LucideIcon; label: string; children: React.ReactNode; link: React.ReactNode }) {
   return (
-    <section aria-label={label} className="panel flex min-w-0 gap-3 p-5">
+    <section aria-label={label} className="panel relative flex min-w-0 gap-3 p-5">
       <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
       <div className="flex min-w-0 flex-1 flex-col">
         <h2 className="text-sm font-medium text-muted-foreground">{label}</h2>
@@ -242,7 +242,7 @@ export default async function StudentDashboard() {
             </div>
           </Stat>
         </>}
-        <Stat icon={Layers} label="Active applications" link={<More href="/student/applications">Track applications</More>}><div className={FIGURE}>{d.active}</div></Stat>
+        <Stat icon={Layers} label="Active applications" link={<More href="/student/applications?stage=ACTIVE" className="after:absolute after:inset-0 after:rounded-3xl">Track applications</More>}><div className={FIGURE}>{d.active}</div></Stat>
         <Stat icon={CalendarDays} label="Upcoming interviews" link={<More href="/student/interviews">View schedule</More>}><div className={FIGURE}>{d.upcomingInterviews.length}</div></Stat>
       </div>
 

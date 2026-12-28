@@ -57,6 +57,9 @@ export const STUDENT_STAGE_LABEL: Record<StudentStage, string> = {
   OFFER_RECEIVED: "Offer received", HIRED: "Hired", REJECTED: "Not selected", WITHDRAWN: "Withdrawn",
 };
 
+/** Still in progress on the student's side: the same applications as ACTIVE_STAGES, so the tracker agrees with the dashboard's count. */
+export const isActiveStudentStage = (stage: StudentStage) => !["SAVED", "HIRED", "REJECTED", "WITHDRAWN"].includes(stage);
+
 /** The same stages as steps of an application's history: an assessment that is over is no longer pending. */
 export const STUDENT_STEP_LABEL: Record<StudentStage, string> = { ...STUDENT_STAGE_LABEL, ASSESSMENT: "Assessment" };
 

@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { Award, CalendarClock, ListChecks, MessageSquare, Send, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { STUDENT_STAGES, STUDENT_STAGE_LABEL, type StudentStage } from "@/lib/constants";
+import { STUDENT_STAGES, STUDENT_STAGE_LABEL, isActiveStudentStage, type StudentStage } from "@/lib/constants";
 import { FilterInput, FilterSelect, StudentStageBadge } from "@/components/app/page";
 import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
 
 export type AppRow = {
@@ -24,15 +25,18 @@ const REFRESH_MS = 30_000;
 
 /** The five cards above the table: each one shows its own applications in the table when clicked. */
 type View = "SENT" | "INTERVIEWS" | "OFFERS";
-type Tab = "ALL" | View | StudentStage;
-const VIEWS: { tab: Tab; label: string; icon: LucideIcon; tone: string; ring: string; show: (r: AppRow) => boolean }[] = [
+type Tab = "ALL" | "ACTIVE" | View | StudentStage;
+type Show = (r: AppRow) => boolean;
+const VIEWS: { tab: Tab; label: string; icon: LucideIcon; tone: string; ring: string; show: Show }[] = [
   { tab: "SENT", label: "Applied", icon: Send, tone: "bg-primary/[0.07] text-primary", ring: "ring-primary", show: (r) => r.stage !== "SAVED" },
   { tab: "SHORTLISTED", label: "Shortlisted", icon: ListChecks, tone: "bg-brand-teal/[0.12] text-brand-teal", ring: "ring-brand-teal", show: (r) => r.stage === "SHORTLISTED" },
   { tab: "INTERVIEWS", label: "Interviews", icon: CalendarClock, tone: "bg-warning/[0.14] text-warning", ring: "ring-warning", show: (r) => r.stage === "INTERVIEW_SCHEDULED" || r.stage === "INTERVIEW_COMPLETED" },
   { tab: "OFFERS", label: "Offers", icon: Award, tone: "bg-success/[0.12] text-success", ring: "ring-success", show: (r) => r.stage === "OFFER_RECEIVED" || r.stage === "HIRED" },
   { tab: "REJECTED", label: "Rejected", icon: XCircle, tone: "bg-destructive/10 text-destructive", ring: "ring-destructive", show: (r) => r.stage === "REJECTED" },
 ];
-const isTab = (v: string | undefined): v is Tab => !!v && (VIEWS.some((x) => x.tab === v) || STUDENT_STAGES.includes(v as StudentStage));
+/** The second tab of the Applied card. The dashboard's "Active applications" opens it with ?stage=ACTIVE. */
+const ACTIVE: { tab: Tab; label: string; show: Show } = { tab: "ACTIVE", label: "Active applications", show: (r) => isActiveStudentStage(r.stage) };
+const isTab = (v: string | undefined): v is Tab => !!v && (v === ACTIVE.tab || VIEWS.some((x) => x.tab === v) || STUDENT_STAGES.includes(v as StudentStage));
 const tabLabel = (tab: Tab) => VIEWS.find((v) => v.tab === tab)?.label ?? (tab === "ALL" ? "your tracker" : STUDENT_STAGE_LABEL[tab as StudentStage]);
 
 const typeLabel = (type: string) => humanize(type).replace(" Time", "-time");
@@ -88,7 +92,8 @@ export function ApplicationsTable({ rows, initialStage, initialFilters }: { rows
   // The cards count what the search and filters leave, so a count is always what clicking the card shows.
   const matching = rows.filter((r) => (!filters.location || r.location === filters.location) && (!filters.type || r.type === filters.type)
     && words.every((w) => `${r.title} ${r.company}`.toLowerCase().includes(w)));
-  const view = VIEWS.find((v) => v.tab === tab);
+  const view = tab === ACTIVE.tab ? ACTIVE : VIEWS.find((v) => v.tab === tab);
+  const applied = tab === "SENT" || tab === ACTIVE.tab;
   const visible = tab === "ALL" ? matching : matching.filter(view ? view.show : (r) => r.stage === tab);
 
   return (
@@ -96,7 +101,7 @@ export function ApplicationsTable({ rows, initialStage, initialFilters }: { rows
     {/* Click a card to see its applications in the table; click it again to see everything. */}
     <div role="group" aria-label="Show applications" className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
       {VIEWS.map((v) => {
-        const on = tab === v.tab;
+        const on = v.tab === "SENT" ? applied : tab === v.tab;
         return (
           <button key={v.tab} type="button" aria-pressed={on} aria-controls="applications-panel" onClick={() => select(on ? "ALL" : v.tab)}
             className={cn("panel flex flex-col p-5 text-left transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", on && `ring-2 ${v.ring}`)}>
@@ -112,6 +117,14 @@ export function ApplicationsTable({ rows, initialStage, initialFilters }: { rows
 
     <div className="panel overflow-hidden">
       <div className="border-b p-4">
+        {applied && (
+          <Tabs value={tab} onValueChange={(next) => select(next as Tab)} className="mb-4">
+            <TabsList variant="soft" aria-label="Applied" className="max-sm:grid max-sm:grid-cols-1">
+              <TabsTrigger value="SENT" aria-controls="applications-panel">All applications ({matching.filter((r) => r.stage !== "SAVED").length})</TabsTrigger>
+              <TabsTrigger value="ACTIVE" aria-controls="applications-panel">{ACTIVE.label} ({matching.filter(ACTIVE.show).length})</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
         <div role="search" aria-label="Search and filter applications" className="grid grid-cols-2 items-end gap-3 lg:flex">
           <FilterInput label="Search" type="search" placeholder="Search role or company" value={filters.q} onChange={(e) => filter({ q: e.target.value })} className="lg:flex-[2]" />
           <FilterSelect label="Location" allLabel="All locations" options={locations.map((l) => ({ value: l, label: l }))} value={filters.location} onChange={(e) => filter({ location: e.target.value })} className="lg:flex-1" />
@@ -135,8 +148,8 @@ export function ApplicationsTable({ rows, initialStage, initialFilters }: { rows
       <div id="applications-panel" className="relative overflow-x-auto scrollbar-thin">
         {visible.length === 0 ? (
           <div className="px-6 py-16 text-center">
-            <p className="font-medium">{filtered ? "No applications match your search" : `Nothing in ${tabLabel(tab)} yet`}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{filtered ? "Try another role, company, location or job type." : "Applications appear here as soon as they reach this stage."}</p>
+            <p className="font-medium">{filtered ? "No applications match your search" : tab === ACTIVE.tab ? "No active applications" : `Nothing in ${tabLabel(tab)} yet`}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{filtered ? "Try another role, company, location or job type." : tab === ACTIVE.tab ? "Applications stay here until you are hired, not selected or withdraw." : "Applications appear here as soon as they reach this stage."}</p>
           </div>
         ) : (
           <>
