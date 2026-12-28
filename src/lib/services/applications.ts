@@ -461,7 +461,7 @@ export async function listStudentApplications(actor: Actor | null) {
         offer: { select: { status: true } },
       },
     }),
-    db.savedJob.findMany({ where: { studentId, job: { applications: { none: { studentId } } } }, include: { job: { select: { id: true, title: true, location: true, deadline: true, org: { select: { name: true, logoKey: true } } } } }, orderBy: { createdAt: "desc" } }),
+    db.savedJob.findMany({ where: { studentId, job: { applications: { none: { studentId } } } }, include: { job: { select: { id: true, title: true, location: true, employmentType: true, deadline: true, org: { select: { name: true, logoKey: true } } } } }, orderBy: { createdAt: "desc" } }),
   ]);
   return {
     apps: apps.map((a) => ({ ...a, studentStage: toStudentStage(a.stage, a.interviews.length > 0) })),
@@ -475,9 +475,11 @@ export async function getStudentApplication(actor: Actor | null, applicationId: 
     where: { id: applicationId, studentId },
     include: {
       job: { include: { org: { select: { name: true, logoKey: true, website: true } } } },
-      resume: { select: { id: true, name: true } },
+      resume: { select: { id: true, name: true, fileKey: true } },
       answers: { include: { question: true } },
       history: { orderBy: { createdAt: "asc" } },
+      // The latest messages; the whole conversation is in the inbox.
+      messages: { orderBy: { createdAt: "desc" }, take: 3, select: { id: true, body: true, fromCompany: true, linkUrl: true, linkLabel: true, createdAt: true } },
       interviews: { orderBy: { scheduledAt: "desc" }, include: { feedback: { where: { sharedWithCandidate: true }, select: { id: true, score: true, strengths: true, weaknesses: true, comments: true, createdAt: true } } } },
       offer: true,
     },

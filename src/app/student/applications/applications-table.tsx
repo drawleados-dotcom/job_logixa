@@ -3,65 +3,46 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, CalendarClock, ListChecks, MapPin, Send, XCircle } from "lucide-react";
+import { Award, CalendarClock, ListChecks, Send, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { STUDENT_STAGES, STUDENT_STAGE_LABEL, type StudentStage } from "@/lib/constants";
-import { FilterSelect, StudentStageBadge } from "@/components/app/page";
+import { FilterInput, FilterSelect, StudentStageBadge } from "@/components/app/page";
 import { Avatar } from "@/components/ui/misc";
-import { cn, formatDate, timeAgo } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
 
 export type AppRow = {
   key: string; href: string; title: string; company: string; logo: string | null; location: string;
+  /** The job's employment type, e.g. FULL_TIME or INTERNSHIP. */
+  type: string;
   stage: StudentStage; appliedAt: string | null; updatedAt: string; note: string | null;
-  /** Has an interview still to come. */
-  interview: boolean;
 };
 
-/** The road from applying to being hired; the progress bar shows how far along it an application is. A saved job isn't on it yet. */
-const PATH: StudentStage[] = ["APPLIED", "UNDER_REVIEW", "SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"];
-const CLOSED: StudentStage[] = ["REJECTED", "WITHDRAWN"];
 const REFRESH_MS = 30_000;
 
-/** The four cards above the table: each one shows its own applications in the table when clicked. */
-type View = "SENT" | "INTERVIEWS";
+/** The five cards above the table: each one shows its own applications in the table when clicked. */
+type View = "SENT" | "INTERVIEWS" | "OFFERS";
 type Tab = "ALL" | View | StudentStage;
 const VIEWS: { tab: Tab; label: string; icon: LucideIcon; tone: string; ring: string; show: (r: AppRow) => boolean }[] = [
-  { tab: "SENT", label: "Applied jobs", icon: Send, tone: "bg-primary/[0.07] text-primary", ring: "ring-primary", show: (r) => r.stage !== "SAVED" },
-  { tab: "INTERVIEWS", label: "Upcoming interviews", icon: CalendarClock, tone: "bg-warning/[0.14] text-warning", ring: "ring-warning", show: (r) => r.interview },
+  { tab: "SENT", label: "Applied", icon: Send, tone: "bg-primary/[0.07] text-primary", ring: "ring-primary", show: (r) => r.stage !== "SAVED" },
   { tab: "SHORTLISTED", label: "Shortlisted", icon: ListChecks, tone: "bg-brand-teal/[0.12] text-brand-teal", ring: "ring-brand-teal", show: (r) => r.stage === "SHORTLISTED" },
+  { tab: "INTERVIEWS", label: "Interviews", icon: CalendarClock, tone: "bg-warning/[0.14] text-warning", ring: "ring-warning", show: (r) => r.stage === "INTERVIEW_SCHEDULED" || r.stage === "INTERVIEW_COMPLETED" },
+  { tab: "OFFERS", label: "Offers", icon: Award, tone: "bg-success/[0.12] text-success", ring: "ring-success", show: (r) => r.stage === "OFFER_RECEIVED" || r.stage === "HIRED" },
   { tab: "REJECTED", label: "Rejected", icon: XCircle, tone: "bg-destructive/10 text-destructive", ring: "ring-destructive", show: (r) => r.stage === "REJECTED" },
 ];
-const isTab = (v: string | undefined): v is Tab => !!v && (v === "SENT" || v === "INTERVIEWS" || STUDENT_STAGES.includes(v as StudentStage));
-const tabLabel = (tab: Tab, views = VIEWS) => views.find((v) => v.tab === tab)?.label ?? (tab === "ALL" ? "your tracker" : STUDENT_STAGE_LABEL[tab as StudentStage]);
+const isTab = (v: string | undefined): v is Tab => !!v && (VIEWS.some((x) => x.tab === v) || STUDENT_STAGES.includes(v as StudentStage));
+const tabLabel = (tab: Tab) => VIEWS.find((v) => v.tab === tab)?.label ?? (tab === "ALL" ? "your tracker" : STUDENT_STAGE_LABEL[tab as StudentStage]);
 
-function StageTrack({ stage, className = "w-44" }: { stage: StudentStage; className?: string }) {
-  if (stage === "SAVED") return (
-    <div className={className}>
-      <div aria-hidden="true" className="h-6 rounded-full bg-foreground/[0.04]" />
-      <div className="mt-1 text-[11px] text-muted-foreground">Starts when you apply</div>
-    </div>
-  );
-  const closed = CLOSED.includes(stage);
-  const i = PATH.indexOf(stage);
-  const pct = closed ? 100 : Math.round(((i + 1) / PATH.length) * 100);
-  return (
-    <div className={className}>
-      <div className="h-6 rounded-full bg-foreground/[0.04] p-0.5" role="progressbar" aria-valuenow={closed ? undefined : i + 1} aria-valuemin={1} aria-valuemax={PATH.length} aria-label={closed ? STUDENT_STAGE_LABEL[stage] : `Step ${i + 1} of ${PATH.length}`}>
-        <div
-          className={cn("hatch h-full rounded-full border transition-[width] duration-1000 ease-out", closed ? "border-destructive/30 bg-destructive/[0.05] text-destructive/30" : stage === "HIRED" || stage === "OFFER_RECEIVED" ? "border-brand-teal/60 bg-brand-teal/15 text-brand-teal/50" : "border-primary/30 bg-primary/[0.05] text-primary/30")}
-          style={{ width: `${Math.max(pct, 10)}%` }}
-        />
-      </div>
-      <div className="mt-1 text-[11px] text-muted-foreground">{closed ? "Closed" : `Step ${i + 1} of ${PATH.length}`}</div>
-    </div>
-  );
-}
+const typeLabel = (type: string) => humanize(type).replace(" Time", "-time");
+/** "Drawlead · Internship · Chennai", under the role. */
+const about = (r: AppRow) => [r.company, r.type === "INTERNSHIP" ? "Internship" : "Job", r.location].filter(Boolean).join(" · ");
 
-/** `noun`: what the page lists when it is filtered by type ("internships"), for the first card: "Applied internships". */
-export function ApplicationsTable({ rows, initialStage, noun }: { rows: AppRow[]; initialStage?: string; noun?: string }) {
-  const views = noun ? VIEWS.map((v) => (v.tab === "SENT" ? { ...v, label: `Applied ${noun}` } : v)) : VIEWS;
+type Filters = { q: string; location: string; type: string };
+
+export function ApplicationsTable({ rows, initialStage, initialFilters }: { rows: AppRow[]; initialStage?: string; initialFilters?: Partial<Filters> }) {
   const router = useRouter();
   const [tab, setTab] = React.useState<Tab>(isTab(initialStage) ? initialStage : "ALL");
+  const [filters, setFilters] = React.useState<Filters>({ q: "", location: "", type: "", ...initialFilters });
   const [moved, setMoved] = React.useState<Set<string>>(new Set());
 
   // Stages change on the employer's side: refresh while the page is open and visible.
@@ -82,21 +63,35 @@ export function ApplicationsTable({ rows, initialStage, noun }: { rows: AppRow[]
     return () => clearTimeout(t);
   }, [rows]);
 
-  // Keep the selected tab in the address bar (shareable, survives a reload).
-  function select(next: Tab) {
-    setTab(next);
+  // Keep the selected tab and the filters in the address bar (shareable, survives a reload).
+  function remember(values: Record<string, string>) {
     const url = new URL(window.location.href);
-    if (next === "ALL") url.searchParams.delete("stage"); else url.searchParams.set("stage", next);
+    for (const [key, value] of Object.entries(values)) if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     window.history.replaceState(null, "", url);
   }
-  const view = views.find((v) => v.tab === tab);
-  const visible = tab === "ALL" ? rows : rows.filter(view ? view.show : (r) => r.stage === tab);
+  function select(next: Tab) {
+    setTab(next);
+    remember({ stage: next === "ALL" ? "" : next });
+  }
+  function filter(change: Partial<Filters>) {
+    setFilters({ ...filters, ...change });
+    remember(change);
+  }
+  const locations = [...new Set(rows.map((r) => r.location).filter(Boolean))].sort();
+  const types = [...new Set(rows.map((r) => r.type))].sort();
+  const filtered = !!(filters.q.trim() || filters.location || filters.type);
+  const words = filters.q.toLowerCase().split(/\s+/).filter(Boolean);
+  // The cards count what the search and filters leave, so a count is always what clicking the card shows.
+  const matching = rows.filter((r) => (!filters.location || r.location === filters.location) && (!filters.type || r.type === filters.type)
+    && words.every((w) => `${r.title} ${r.company}`.toLowerCase().includes(w)));
+  const view = VIEWS.find((v) => v.tab === tab);
+  const visible = tab === "ALL" ? matching : matching.filter(view ? view.show : (r) => r.stage === tab);
 
   return (
     <>
     {/* Click a card to see its applications in the table; click it again to see everything. */}
-    <div role="group" aria-label="Show applications" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {views.map((v) => {
+    <div role="group" aria-label="Show applications" className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+      {VIEWS.map((v) => {
         const on = tab === v.tab;
         return (
           <button key={v.tab} type="button" aria-pressed={on} aria-controls="applications-panel" onClick={() => select(on ? "ALL" : v.tab)}
@@ -105,7 +100,7 @@ export function ApplicationsTable({ rows, initialStage, noun }: { rows: AppRow[]
               <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", v.tone)}><v.icon aria-hidden="true" className="h-4 w-4" /></span>
               <span className="truncate text-sm font-medium text-muted-foreground">{v.label}</span>
             </span>
-            <span className="mt-4 font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{rows.filter(v.show).length}</span>
+            <span className="mt-4 font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{matching.filter(v.show).length}</span>
             <span className={cn("mt-2 text-xs", on ? "font-medium text-foreground" : "text-muted-foreground")}>{on ? "Showing below · click to show all" : "Click to see them"}</span>
           </button>
         );
@@ -113,29 +108,36 @@ export function ApplicationsTable({ rows, initialStage, noun }: { rows: AppRow[]
     </div>
 
     <div className="panel overflow-hidden">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b p-4">
-        <p className="text-sm text-muted-foreground">
-          {view ? <>Showing <span className="font-medium text-foreground">{view.label}</span> · <button type="button" onClick={() => select("ALL")} className="font-medium text-primary hover:underline">Show all</button></> : "Filter applications by status"}
-        </p>
-        <FilterSelect
-          label="Status"
-          allLabel="All statuses"
-          options={STUDENT_STAGES.map((s) => ({ value: s, label: STUDENT_STAGE_LABEL[s] }))}
-          value={tab === "ALL" || view && !STUDENT_STAGES.includes(tab as StudentStage) ? "" : tab}
-          onChange={(event) => select((event.target.value || "ALL") as Tab)}
-          className="w-full sm:w-56"
-        />
+      <div className="border-b p-4">
+        <div role="search" aria-label="Search and filter applications" className="grid grid-cols-2 items-end gap-3 lg:flex">
+          <FilterInput label="Search" type="search" placeholder="Search role or company" value={filters.q} onChange={(e) => filter({ q: e.target.value })} className="lg:flex-[2]" />
+          <FilterSelect label="Location" allLabel="All locations" options={locations.map((l) => ({ value: l, label: l }))} value={filters.location} onChange={(e) => filter({ location: e.target.value })} className="lg:flex-1" />
+          <FilterSelect label="Job type" allLabel="All job types" options={types.map((t) => ({ value: t, label: typeLabel(t) }))} value={filters.type} onChange={(e) => filter({ type: e.target.value })} className="lg:flex-1" />
+          <FilterSelect
+            label="Status"
+            allLabel="All statuses"
+            options={STUDENT_STAGES.map((s) => ({ value: s, label: STUDENT_STAGE_LABEL[s] }))}
+            value={STUDENT_STAGES.includes(tab as StudentStage) ? tab : ""}
+            onChange={(event) => select((event.target.value || "ALL") as Tab)}
+            className="max-lg:col-span-2 lg:flex-1"
+          />
+        </div>
+        {(view || filtered) && (
+          <p className="mt-3 pl-1 text-sm text-muted-foreground" aria-live="polite">
+            Showing {visible.length}{view && <> in <span className="font-medium text-foreground">{view.label}</span></>} · <button type="button" onClick={() => { select("ALL"); filter({ q: "", location: "", type: "" }); }} className="font-medium text-primary hover:underline">Show all</button>
+          </p>
+        )}
       </div>
 
       <div id="applications-panel" className="relative overflow-x-auto scrollbar-thin">
         {visible.length === 0 ? (
           <div className="px-6 py-16 text-center">
-            <p className="font-medium">Nothing in {tabLabel(tab, views)} yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">Applications appear here as soon as they reach this stage.</p>
+            <p className="font-medium">{filtered ? "No applications match your search" : `Nothing in ${tabLabel(tab)} yet`}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{filtered ? "Try another role, company, location or job type." : "Applications appear here as soon as they reach this stage."}</p>
           </div>
         ) : (
           <>
-          {/* Phones and tablets: one card per application (two per row on tablets) instead of a 960px table. */}
+          {/* Phones and tablets: one card per application (two per row on tablets) instead of a wide table. */}
           <ul className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:hidden">
             {visible.map((r) => (
               <li key={r.key} className={cn("relative rounded-2xl border border-border/70 p-4 transition-colors hover:bg-muted/60", moved.has(r.key) && "bg-brand-teal/[0.07]")}>
@@ -143,29 +145,27 @@ export function ApplicationsTable({ rows, initialStage, noun }: { rows: AppRow[]
                   <Avatar name={r.company} src={r.logo} className="h-10 w-10 shrink-0 rounded-xl" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{r.title}</span>
-                    <span className="block truncate text-sm text-foreground/80">{r.company}</span>
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{r.location}</span></span>
+                    <span className="block text-sm text-muted-foreground">{about(r)}</span>
                   </span>
                 </Link>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <StudentStageBadge stage={r.stage} />
                   {r.note && <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarClock className="h-3 w-3" />{r.note}</span>}
                 </div>
-                <StageTrack stage={r.stage} className="mt-3 w-full" />
-                <p className="mt-2 text-xs text-muted-foreground">{r.appliedAt ? `Applied ${formatDate(r.appliedAt)}` : "Not applied yet"} · updated {timeAgo(r.updatedAt)}</p>
+                <p className="mt-3 text-xs text-muted-foreground">{r.appliedAt ? `Applied ${formatDate(r.appliedAt)}` : "Not applied yet"} · updated {timeAgo(r.updatedAt)}</p>
+                {/* The title link covers the card, so this is only its visible cue. */}
+                <Button asChild size="sm" variant="outline" className="mt-3 w-full"><span aria-hidden="true">View job</span></Button>
               </li>
             ))}
           </ul>
-          <table className="w-full min-w-[960px] text-sm max-lg:hidden">
+          <table className="w-full min-w-[720px] text-sm max-lg:hidden">
             <thead>
               <tr className="border-b text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <th className="h-12 pl-6 pr-4">Job</th>
-                <th className="px-4">Company</th>
+                <th className="h-12 pl-6 pr-4">Role</th>
                 <th className="px-4">Stage</th>
-                <th className="px-4">Progress</th>
-                <th className="px-4">Applied</th>
+                <th className="px-4">Applied date</th>
                 <th className="px-4">Last update</th>
-                <th className="w-14 pr-6"><span className="sr-only">Open</span></th>
+                <th className="pr-6"><span className="sr-only">Open</span></th>
               </tr>
             </thead>
             <tbody>
@@ -180,20 +180,18 @@ export function ApplicationsTable({ rows, initialStage, noun }: { rows: AppRow[]
                       <Avatar name={r.company} src={r.logo} className="h-10 w-10 rounded-xl" />
                       <span className="min-w-0">
                         <span className="block font-semibold group-hover:text-primary">{r.title}</span>
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{r.location}</span>
+                        <span className="block text-sm text-muted-foreground">{about(r)}</span>
                       </span>
                     </Link>
                   </td>
-                  <td className="px-4 text-foreground/80">{r.company}</td>
                   <td className="px-4">
                     <StudentStageBadge stage={r.stage} />
                     {r.note && <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarClock className="h-3 w-3" />{r.note}</div>}
                   </td>
-                  <td className="px-4"><StageTrack stage={r.stage} /></td>
                   <td className="whitespace-nowrap px-4 text-foreground/80">{r.appliedAt ? formatDate(r.appliedAt) : <span className="text-muted-foreground">Not yet</span>}</td>
                   <td className="whitespace-nowrap px-4 text-muted-foreground">{timeAgo(r.updatedAt)}</td>
-                  <td className="pr-6">
-                    <Link href={r.href} aria-label={`Open ${r.title}`} className="icon-btn h-9 w-9 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"><ArrowUpRight /></Link>
+                  <td className="pr-6 text-right">
+                    <Button asChild size="sm" variant="outline" className="group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"><Link href={r.href} aria-label={`View job: ${r.title}`}>View job</Link></Button>
                   </td>
                 </tr>
               ))}
