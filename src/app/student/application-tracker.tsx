@@ -11,7 +11,13 @@ const STEPS: { key: TrackerStep; label: string; title: string; empty: string }[]
   { key: "offers", label: "Offers", title: "Jobs with offers", empty: "No offers yet. When an employer sends you one, the job appears here." },
 ];
 
-const CHOSEN = { bg: "bg-[hsl(223_90%_13%)]", fill: "fill-[hsl(223_90%_13%)]" };
+/** The colour a step takes while it is chosen: its box, and its arrow over the next one. */
+const CHOSEN: Record<TrackerStep, { bg: string; fill: string }> = {
+  applied: { bg: "bg-blue-600", fill: "fill-blue-600" },
+  shortlisted: { bg: "bg-violet-600", fill: "fill-violet-600" },
+  interviews: { bg: "bg-orange-700", fill: "fill-orange-700" },
+  offers: { bg: "bg-pink-700", fill: "fill-pink-700" },
+};
 
 /**
  * The application tracker. A step lists its jobs below, on this page; pressing it again goes back to
@@ -30,9 +36,9 @@ export function ApplicationTracker({ head, rows, recent }: { head: React.ReactNo
           {STEPS.map((s, i) => {
             const on = s.key === key;
             return (
-              // From sm up each step ends in an arrow over the next one; the last one is teal, the chosen one dark navy (darker than the card, so it stands out).
-              <li key={s.key} className={cn("relative", on ? CHOSEN.bg : i === STEPS.length - 1 ? "bg-brand-teal" : "bg-sidebar-accent")}>
-                {i > 0 && <svg aria-hidden="true" viewBox="0 0 12 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-y-0 left-0 hidden h-full w-3 sm:block"><path d="M0 0L12 30L0 60Z" className={STEPS[i - 1]!.key === key ? CHOSEN.fill : "fill-sidebar-accent"} /><path d="M0 0L12 30L0 60" fill="none" stroke="white" strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>}
+              // From sm up each step ends in an arrow over the next one; the last one is teal, the chosen one takes its own colour.
+              <li key={s.key} className={cn("relative", on ? CHOSEN[s.key].bg : i === STEPS.length - 1 ? "bg-brand-teal" : "bg-sidebar-accent")}>
+                {i > 0 && <svg aria-hidden="true" viewBox="0 0 12 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-y-0 left-0 hidden h-full w-3 sm:block"><path d="M0 0L12 30L0 60Z" className={STEPS[i - 1]!.key === key ? CHOSEN[STEPS[i - 1]!.key].fill : "fill-sidebar-accent"} /><path d="M0 0L12 30L0 60" fill="none" stroke="white" strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>}
                 <button type="button" aria-pressed={on} aria-controls="tracker-jobs" onClick={() => setKey(on ? null : s.key)}
                   className={cn("block w-full px-5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white", !on && "hover:bg-white/10")}>
                   <span className={cn("block text-sm", on && "font-semibold")}>{s.label}</span>
