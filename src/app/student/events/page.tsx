@@ -2,7 +2,6 @@ import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { privateUrl } from "@/lib/storage";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/app/page";
-import { CALENDAR_TABS, PageTabs } from "@/components/app/page-tabs";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,7 @@ import { CalendarDays, Download } from "lucide-react";
 export default async function StudentEvents() {
   const actor = await requirePortal("STUDENT");
   const s = await db.studentProfile.findUniqueOrThrow({ where: { id: actor!.studentId! } });
-  if (!s.collegeId || s.collegeLinkStatus !== "VERIFIED") return (<><PageHeader title="Events" compact /><PageTabs {...CALENDAR_TABS} current="/student/events" /><EmptyState icon={CalendarDays} title="Events are hosted by your college" description="Get verified by your college to see seminars, workshops and webinars." /></>);
+  if (!s.collegeId || s.collegeLinkStatus !== "VERIFIED") return (<><PageHeader title="Events" compact /><EmptyState icon={CalendarDays} title="Events are hosted by your college" description="Get verified by your college to see seminars, workshops and webinars." /></>);
   const events = await db.event.findMany({
     where: { orgId: s.collegeId, status: { in: ["PUBLISHED", "COMPLETED"] } },
     include: { speakers: true, materials: true, registrations: { where: { studentId: s.id } }, _count: { select: { registrations: true } } },
@@ -25,7 +24,6 @@ export default async function StudentEvents() {
   return (
     <>
       <PageHeader title="Events" compact description="Seminars, workshops and webinars from your college." />
-      <PageTabs {...CALENDAR_TABS} current="/student/events" />
       {events.length === 0 ? <EmptyState icon={CalendarDays} title="No events yet" /> : (
         <div className="grid gap-4 md:grid-cols-2">
           {events.map((e, i) => {

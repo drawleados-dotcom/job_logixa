@@ -1,42 +1,45 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { BadgeCheck, Check, CircleAlert, ChevronRight, ExternalLink } from "lucide-react";
+import { notFound } from "next/navigation";
+import { differenceInCalendarDays } from "date-fns";
+import { BadgeCheck, Briefcase, Building2, CircleAlert, FileSearch, Timer } from "lucide-react";
 import { SupportContacts } from "@/components/app/support-contacts";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { getJobForStudent } from "@/lib/services/jobs";
-import { SKILL_TARGET, jobSkillsFor } from "@/lib/services/career";
-import { hasPreferences, matchPoints, preferenceMatch } from "@/lib/services/job-match";
+import { hasPreferences, preferenceMatch } from "@/lib/services/job-match";
 import { NotFoundError } from "@/lib/errors";
-import { StudentStageBadge } from "@/components/app/page";
+import { assetUrl } from "@/lib/storage";
+import { PageHeader, DL, StudentStageBadge } from "@/components/app/page";
 import { toStudentStage } from "@/lib/constants";
+import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { cn, formatDate, humanize } from "@/lib/utils";
+import { cn, formatDate, humanize, initials } from "@/lib/utils";
 import { SaveJobButton } from "../save-button";
 import { ApplyDialog } from "./apply-dialog";
+import { JobSections } from "@/components/app/job-sections";
 import { CompanyStory } from "@/components/app/company-story";
-import { pay } from "@/components/site/job-card";
+import { companyTile, pay } from "@/components/site/job-card";
 import { atsJobInput, scoreResume } from "@/lib/services/resume-ats";
-import { scoreLabel } from "@/lib/ats/score";
-import { WORK_MODE, closesIn, list, matchRate } from "../job-text";
+import { scoreLabel, skillsMatch } from "@/lib/ats/score";
+import { SkillsMatchView } from "@/components/app/skills-match";
+import { FitCard } from "./fit-card";
 import { getSetting } from "@/lib/services/settings";
 
-const PROSE = "whitespace-pre-line text-[15px] leading-relaxed";
-const CARD = "panel p-5 sm:p-6";
-const TITLE = "font-display text-xl font-semibold text-primary";
-const PREFERENCES = "/student/profile#preferences";
+const WORK_MODE: Record<string, string> = { ONSITE: "In office", REMOTE: "Remote", HYBRID: "Hybrid" };
+const PANEL = "space-y-6 rounded-2xl bg-card/80 p-5 text-sm ring-1 ring-black/[0.04] sm:p-6";
+const PROSE = "whitespace-pre-line text-[15px] leading-relaxed text-foreground/85";
 
 export default async function JobDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ apply?: string }> }) {
   const { apply } = await searchParams;
   const actor = await requirePortal("STUDENT");
   let data;
   try { data = await getJobForStudent(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
-  const { job, eligibility, student, matching, skillsMatch } = data;
-  // Internships have a page of their own; saved links, emails and notifications still point here.
-  if (job.employmentType === "INTERNSHIP" && !job.driveId) redirect(`/student/internships/${job.id}${apply === "1" ? "?apply=1" : ""}`);
-  const [resumes, documents, applied, readiness] = await Promise.all([
+  const { job, eligibility, student, matching } = data;
+  const [resumes, documents, logo, banner, applied, readiness] = await Promise.all([
     db.resume.findMany({ where: { studentId: actor!.studentId! }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, isDefault: true } }),
     db.studentDocument.findMany({ where: { studentId: actor!.studentId! }, orderBy: { createdAt: "desc" }, select: { id: true, kind: true, name: true } }),
+    assetUrl(job.org.logoKey),
+    assetUrl(job.org.bannerKey),
     db.application.count({ where: { jobId: job.id, stage: { not: "WITHDRAWN" } } }),
     getSetting("aiReadiness"),
   ]);
@@ -49,121 +52,90 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   const defaultResume = readiness && resumes[0] ? await db.resume.findUnique({ where: { id: resumes[0].id } }) : null;
   const ats = defaultResume ? await scoreResume(defaultResume, atsJobInput(job)).catch(() => null) : null;
   const notResume = ats?.notResume;
+  const atsSkills = ats && !notResume ? skillsMatch(ats) : null;
 
-  // The rate the job shows on the Jobs list, and what costs it points.
-  const rate = matchRate({ match, mismatch: eligibility.mismatch, skillsMatch });
-  // A job the role or skills rule out is a 0% match, so it has no points to count.
-  const points = match ? matchPoints(match) : [];
-  // The job's skills against the levels on the profile, in the same points as the dashboard.
-  const mySkills = student.skillDetails.length ? student.skillDetails : student.skills.map((name) => ({ name, level: null }));
-  const jobSkills = jobSkillsFor(job.skills, mySkills, skillsMatch?.matched);
-  const namesOf = (status: string) => (matching ? jobSkills.filter((s) => s.status === status).map((s) => s.name) : []);
-  const strong = namesOf("strong"), resumeOnly = namesOf("resume");
-  const gaps = matching ? jobSkills.filter((s) => s.status === "improve").sort((a, b) => b.gap - a.gap) : [];
-  const toImprove = gaps.map((s) => s.name);
-  const otherGaps = points.filter((p) => p.lost > 0 && p.label !== "Skills");
-
-  const internship = job.employmentType === "INTERNSHIP";
-  const undisclosed = internship ? !job.stipend : !job.salaryMin && !job.salaryMax;
-  const mode = WORK_MODE[job.workMode] ?? humanize(job.workMode);
-  const salary = undisclosed ? "Not shared" : pay(job);
-  const closing = closesIn(job.deadline);
-  const eligibilityRules = [
-    job.eligibleDegrees.length > 0 && `Degree: ${job.eligibleDegrees.join(", ")}`,
-    job.eligibleDepartments.length > 0 && `Branches: ${job.eligibleDepartments.join(", ")}`,
-    job.graduationYears.length > 0 && `Graduation year: ${job.graduationYears.join(", ")}`,
-    job.minCgpa != null && `Minimum CGPA ${job.minCgpa}`,
-    job.maxBacklogs != null && `Max ${job.maxBacklogs} active backlogs`,
-    `Experience: ${job.experienceMin}${job.experienceMax ? `–${job.experienceMax}` : "+"} years`,
-    job.eligibility,
-  ].filter((r): r is string => !!r);
-  const steps = ["Apply", ...job.hiringStages];
-  const website = job.org.website && /^https?:\/\//i.test(job.org.website) ? job.org.website : null;
-  const snapshot: [string, string][] = [
-    ["Mode", mode], ["Employment", humanize(job.employmentType)], [internship ? "Stipend" : "Salary", salary],
-    ...(job.durationMonths ? [["Duration", `${job.durationMonths} months`] as [string, string]] : []),
-    ["Openings", String(job.vacancies)], ["Applied", String(applied)],
+  const kind = job.drive ? "Campus drive" : job.employmentType === "INTERNSHIP" ? "Open internship" : "Open job";
+  const undisclosed = job.employmentType === "INTERNSHIP" ? !job.stipend : !job.salaryMin && !job.salaryMax;
+  const daysLeft = job.deadline && !closed ? differenceInCalendarDays(job.deadline, new Date()) : null;
+  const closing = daysLeft != null && daysLeft <= 2;
+  const facts: [string, string][] = [
+    [job.employmentType === "INTERNSHIP" ? "Stipend" : "CTC", undisclosed ? "Not shared" : pay(job)],
+    ["Role", `${humanize(job.employmentType)} · ${WORK_MODE[job.workMode] ?? humanize(job.workMode)}`],
+    [closed ? "Closed" : "Closes", job.deadline ? formatDate(job.deadline, "EEE, dd MMM yyyy") : "Open until filled"],
+    ["Interest", `${applied} applied · ${job.vacancies} ${job.vacancies === 1 ? "opening" : "openings"}`],
   ];
-  const parent = job.drive ? { href: `/student/drives/${job.drive.id}`, label: job.drive.title } : { href: "/student/jobs", label: "Jobs" };
-  /** Apply, or the application once there is one. Only one of the two on the page opens itself (?apply=1). */
-  const applyButton = (className: string, opens = false) => active
-    ? <Button asChild variant="secondary" className={className}><Link href={`/student/applications/${last!.id}`}>View application</Link></Button>
-    : <ApplyDialog job={{ id: job.id, title: job.title, questions: job.questions.map((q) => ({ id: q.id, question: q.question, required: q.required })), requiredDocuments: job.requiredDocuments }} resumes={resumes} documents={documents} disabled={!eligibility.eligible || !!closed} defaultOpen={opens && apply === "1"} atsCheck={readiness} triggerLabel="Apply Now" triggerClassName={className} />;
 
   return (
     <div className="pb-10">
-      <h1 className="font-display text-[25px] font-medium tracking-tight md:text-[30px] md:leading-[1.2]">Job Details</h1>
-      <nav aria-label="Breadcrumb" className="mb-6 mt-2 text-sm text-muted-foreground">
-        <ol className="flex flex-wrap items-center gap-x-1.5">
-          <li><Link href="/student/opportunities" className="hover:underline">Opportunities</Link> /</li>
-          <li><Link href={parent.href} className="hover:underline">{parent.label}</Link> /</li>
-          <li aria-current="page" className="min-w-0 break-words">{job.title}</li>
-        </ol>
-      </nav>
+      <PageHeader title={job.title} description={`${job.org.name} · ${kind}`} back={job.drive ? { href: `/student/drives/${job.drive.id}`, label: job.drive.title } : { href: "/student/jobs", label: "Explore jobs" }} />
       {!eligibility.eligible && <div className="mb-5 flex items-start gap-3 rounded-3xl bg-destructive/[0.06] px-5 py-4 text-sm text-destructive ring-1 ring-destructive/20"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /><span><b>You&apos;re not eligible:</b> {eligibility.reasons.join("; ")}.</span></div>}
       {closed && <div className="mb-5 rounded-3xl bg-muted px-5 py-4 text-sm">Applications closed on {formatDate(job.deadline)}.</div>}
 
-      <section className="panel mb-5 flex flex-col gap-5 p-5 sm:p-7 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <h2 className="break-words font-display text-2xl font-semibold leading-tight tracking-tight text-primary sm:text-3xl">{job.title}</h2>
-          <p className="mt-2 text-muted-foreground">{job.org.name} | {job.location} | {mode}</p>
-          <p className="mt-2">{humanize(job.employmentType)} | {undisclosed ? `${internship ? "Stipend" : "Salary"} not shared` : salary} | {job.deadline ? `Deadline: ${formatDate(job.deadline)}` : "Open until filled"}</p>
-          {closing && <p className="mt-2 text-sm font-semibold text-warning">{closing}</p>}
-        </div>
-        <div className="flex shrink-0 flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {rate != null && <span className="w-fit rounded-full bg-brand-teal/[0.12] px-4 py-1.5 font-semibold text-brand-teal">{rate}% match</span>}
-            {last && <StudentStageBadge stage={toStudentStage(last.stage, false)} />}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {!job.driveId && <SaveJobButton jobId={job.id} saved={job.savedBy.length > 0} label="Save job" className="rounded-xl" />}
-            {applyButton("rounded-xl px-6", true)}
-          </div>
-        </div>
-      </section>
-
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-5">
-          <section className={CARD}>
-            <h2 className={TITLE}>About this job</h2>
-            <p className={cn(PROSE, "mt-3")}>{job.description}</p>
-            {job.responsibilities && <><h3 className="mb-2 mt-5 text-base font-semibold text-primary">Responsibilities</h3><p className={PROSE}>{job.responsibilities}</p></>}
-            {job.department && <p className="mt-4 text-sm text-muted-foreground">Department: {job.department}</p>}
+          {/* The job at a glance, and Apply */}
+          <section className="panel bg-gradient-to-br from-brand-blue/[0.11] via-brand-blue/[0.02] to-transparent p-5 sm:p-7">
+            <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Briefcase aria-hidden="true" className="h-4 w-4" />{kind}</p>
+            <div className="mt-4 flex items-start gap-4">
+              {logo ? <Avatar name={job.org.name} src={logo} className="h-16 w-16 rounded-2xl" /> : <span aria-hidden="true" className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-lg font-bold", companyTile(job.org.name))}>{initials(job.org.name)}</span>}
+              <div className="min-w-0">
+                <h2 className="break-words text-2xl font-medium leading-tight tracking-tight sm:text-3xl">{job.title}</h2>
+                <p className="mt-1.5 font-medium text-muted-foreground">{job.org.name} · {job.location}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                  {eligibility.eligible
+                    ? <span className="inline-flex items-center gap-1.5 rounded-full bg-success/[0.12] px-3 py-1 font-medium text-success"><BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" />You&apos;re eligible</span>
+                    : <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 font-medium text-destructive"><CircleAlert aria-hidden="true" className="h-3.5 w-3.5" />Not eligible</span>}
+                  {closing && <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/[0.14] px-3 py-1 font-semibold text-warning"><Timer aria-hidden="true" className="h-3.5 w-3.5" />Closing soon</span>}
+                  {daysLeft != null && <span className="text-muted-foreground">{closing ? `Closes ${daysLeft <= 0 ? "today" : daysLeft === 1 ? "tomorrow" : `in ${daysLeft} days`}` : `Apply by ${formatDate(job.deadline)}`}</span>}
+                </div>
+              </div>
+            </div>
+            <dl className="mt-6 grid grid-cols-1 gap-3 min-[440px]:grid-cols-2 min-[1400px]:grid-cols-4">
+              {facts.map(([label, value]) => (
+                <div key={label} className="min-w-0 rounded-2xl border border-border/70 bg-card px-4 py-3">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="mt-1 break-words text-sm font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-6 flex flex-wrap items-center gap-3 border-t pt-5">
+              {active
+                ? <Button asChild variant="secondary"><Link href={`/student/applications/${last!.id}`}>View application <StudentStageBadge stage={toStudentStage(last!.stage, false)} className="ml-1" /></Link></Button>
+                : <ApplyDialog job={{ id: job.id, title: job.title, questions: job.questions.map((q) => ({ id: q.id, question: q.question, required: q.required })), requiredDocuments: job.requiredDocuments }} resumes={resumes} documents={documents} disabled={!eligibility.eligible || !!closed} defaultOpen={apply === "1"} atsCheck={readiness} />}
+              {!job.driveId && <SaveJobButton jobId={job.id} saved={job.savedBy.length > 0} />}
+              <Button asChild variant="outline"><Link href="/student/jobs">All jobs</Link></Button>
+            </div>
           </section>
 
-          <section className={CARD}>
-            <h2 className={TITLE}>Skills and eligibility</h2>
-            {job.skills.length > 0 && (
-              <ul className="mt-3 space-y-2.5 text-[15px]">
-                {jobSkills.map((s, i) => (
-                  <li key={s.name + i} className="flex flex-wrap items-baseline gap-x-1.5">
-                    <span className="min-w-0 break-words">{s.name}</span>
-                    {matching && <span className={s.status === "strong" ? "text-brand-teal" : "text-warning"}>{s.status === "strong" ? "Strong match" : s.status === "resume" ? "On your resume, not your profile" : "Improvement needed"}</span>}
-                    {matching && s.points != null && <span className="tabular-nums">{s.points} / {SKILL_TARGET}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {job.preferredSkills.length > 0 && <p className="mt-3 text-sm">Nice to have: {job.preferredSkills.join(", ")}</p>}
-            <p className="mt-3 text-sm text-muted-foreground">Eligibility: {eligibilityRules.join("; ")}</p>
+          {/* Student–Job Matching switched off (AI Control Center): no match rate to show. */}
+          {matching && <FitCard job={job} student={student} match={match} mismatch={eligibility.mismatch} />}
+
+          <section className="panel bg-gradient-to-br from-brand-blue/[0.11] via-brand-blue/[0.03] to-transparent p-4 sm:p-5">
+            <div className="px-1 pb-4"><p className="text-xs font-medium text-brand-blue">Role brief</p><h2 className="mt-0.5 text-xl font-semibold">Description</h2></div>
+            <div className={PANEL}>
+              <section><h3 className="mb-2 text-base font-semibold">About the role</h3><p className={PROSE}>{job.description}</p></section>
+              {job.responsibilities && <section><h3 className="mb-2 text-base font-semibold">Responsibilities</h3><p className={PROSE}>{job.responsibilities}</p></section>}
+              <JobSections job={job} sectionClassName="[&_h2]:text-base" />
+              <section>
+                <h3 className="mb-3 text-base font-semibold">Job details</h3>
+                <DL items={[
+                  ...(job.department ? [["Department", job.department] as [string, string]] : []),
+                  ["Experience", `${job.experienceMin}${job.experienceMax ? `–${job.experienceMax}` : "+"} years`],
+                  ["Location", job.location],
+                  ...(job.durationMonths ? [["Duration", `${job.durationMonths} months`] as [string, string]] : []),
+                ]} />
+              </section>
+            </div>
           </section>
 
-          <section className={CARD}>
-            <h2 className={TITLE}>Application process</h2>
-            <ol className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]">
-              {steps.map((step, i) => <li key={step + i} className="flex items-center gap-2">{i > 0 && <span aria-hidden="true">→</span>}{step}</li>)}
-            </ol>
-            {job.requiredDocuments.length > 0 && <p className="mt-3 text-sm">Documents to attach: resume, plus {list(job.requiredDocuments.map((d) => humanize(d).toLowerCase()))}.</p>}
-            {job.expectedJoiningDate && <p className="mt-2 text-sm">Expected joining: {formatDate(job.expectedJoiningDate)}</p>}
-            <div className="mt-5 space-y-4 border-t pt-5">
-              <div>
-                <h3 className="text-base font-semibold text-primary">About company</h3>
-                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <span className="font-medium">{job.org.name}</span>
-                  {job.org.status === "VERIFIED" && <span className="inline-flex items-center gap-1 font-medium text-brand-teal"><BadgeCheck aria-hidden="true" className="h-4 w-4" />Verified company</span>}
-                  {website && <a href={website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">Visit website <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" /></a>}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">{[job.org.industry, job.org.companySize && `${job.org.companySize} employees`, job.org.city].filter(Boolean).join(" · ")}</p>
+          <section className="panel bg-gradient-to-br from-brand-teal/[0.12] via-brand-teal/[0.03] to-transparent p-4 sm:p-5">
+            <div className="px-1 pb-4"><p className="text-xs font-medium text-brand-teal">Company</p><h2 className="mt-0.5 text-xl font-semibold">About {job.org.name}</h2></div>
+            <div className={PANEL}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {banner && <img src={banner} alt="" className="aspect-[4/1] w-full rounded-2xl object-cover" />}
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/[0.07] text-primary"><Building2 className="h-5 w-5" /></span>
+                <div className="min-w-0"><div className="font-display text-lg font-semibold">{job.org.name}</div><p className="text-muted-foreground">{[job.org.industry, job.org.companySize && `${job.org.companySize} employees`, job.org.city].filter(Boolean).join(" · ")}</p></div>
               </div>
               {job.org.description && <p className={PROSE}>{job.org.description}</p>}
               <CompanyStory org={job.org} />
@@ -171,50 +143,31 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
           </section>
         </div>
 
-        <aside className="space-y-5">
-          <section className={CARD}>
-            <h2 className={TITLE}>Application snapshot</h2>
-            {rate != null && <><p className="mt-4 text-sm text-muted-foreground">Match score</p><p className="font-display text-3xl font-semibold tabular-nums text-brand-teal">{rate}%</p></>}
-            <dl className="mt-4 space-y-2 text-[15px]">
-              {snapshot.map(([label, value]) => <div key={label} className="flex gap-1.5"><dt>{label}:</dt><dd className="min-w-0 break-words">{value}</dd></div>)}
-            </dl>
-            <div className="mt-5">{applyButton("w-full rounded-xl")}</div>
+        <aside className="space-y-5 xl:sticky xl:top-24 xl:self-start">
+          <section className="panel overflow-hidden">
+            <div aria-hidden="true" className="h-1.5 bg-gradient-to-r from-brand-teal to-primary" />
+            <div className="p-5">
+              <h2 className="font-semibold">Need help?</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Questions about this job? Contact Talentsphere support.</p>
+              <SupportContacts className="mt-4" />
+            </div>
           </section>
 
-          {/* Student–Job Matching and Career Readiness can be switched off (AI Control Center). */}
-          {(matching || readiness) && (
-            <section className={CARD}>
-              <h2 className={TITLE}>AI Match Insights</h2>
-              {matching && (
-                <>
-                  <ul className="mt-4 space-y-3 text-[15px]">
-                    {strong.length > 0 && <li className="flex items-start gap-2 text-brand-teal"><Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{list(strong)} aligned</span></li>}
-                    {gaps.map((s, i) => <li key={s.name + i} className="flex items-start gap-2 text-warning"><CircleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{s.name} skill gap: {s.gap} pts</span></li>)}
-                    {resumeOnly.length > 0 && <li className="flex items-start gap-2 text-warning"><CircleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{list(resumeOnly)} on your resume, not your profile</span></li>}
-                    {otherGaps.map((p) => <li key={p.label} className="flex items-start gap-2 text-warning"><CircleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{p.label} doesn&apos;t match your {p.label === "Experience" ? "profile" : "preferences"}</span></li>)}
-                  </ul>
-                  {toImprove.length > 0 ? <p className="mt-4 text-sm text-muted-foreground">Improve {list(toImprove)} to strengthen your application.</p>
-                    : resumeOnly.length > 0 ? <p className="mt-4 text-sm text-muted-foreground">Add {list(resumeOnly)} to your profile to strengthen your application.</p>
-                    : !match ? <p className="mt-4 text-sm text-muted-foreground">Add the roles, locations and pay you want for a fuller match.</p>
-                    : otherGaps.length === 0 && <p className="mt-4 text-sm text-muted-foreground">This job matches everything on your profile.</p>}
-                  {toImprove.length > 0 || resumeOnly.length > 0 ? <Button asChild className="mt-4 w-4/5 justify-start rounded-xl"><Link href="/student/profile#skills">{toImprove.length > 0 ? "Improve Skills" : "Add Skills"} <ChevronRight /></Link></Button>
-                    : (!match || otherGaps.length > 0) && <Button asChild className="mt-4 w-4/5 justify-start rounded-xl"><Link href={PREFERENCES}>{match ? "Edit preferences" : "Set job preferences"} <ChevronRight /></Link></Button>}
-                </>
-              )}
-              {readiness && (
-                <div className={cn("text-sm", matching ? "mt-5 border-t pt-4" : "mt-4")}>
-                  <p>{!defaultResume ? "Add a resume to see its ATS score for this job. You also need one to apply." : notResume ? notResume : ats ? <>Resume ATS score: <b className="tabular-nums">{ats.score}/100</b> ({scoreLabel(ats.score)})</> : "We couldn't read this resume. Open the full check to see why."}</p>
-                  <Link href={defaultResume ? `/student/resumes/ats?jobId=${job.id}&resumeId=${defaultResume.id}` : "/student/resumes"} className="mt-2 inline-block font-semibold text-brand-teal hover:underline">{defaultResume ? "See the full ATS report" : "Add a resume"}</Link>
-                </div>
-              )}
-            </section>
-          )}
-
-          <section className={CARD}>
-            <h2 className="font-semibold">Need help?</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Questions about this job? Contact Talentsphere support.</p>
-            <SupportContacts className="mt-4" />
-          </section>
+          {readiness && <section className="panel p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="flex items-center gap-2 font-semibold"><FileSearch aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-teal" />Resume ATS score</h2>
+                {defaultResume && <p className="mt-0.5 truncate text-xs text-muted-foreground">{defaultResume.name}</p>}
+              </div>
+              {ats && !notResume && <div className="shrink-0 text-right"><div className="font-display text-2xl font-medium leading-none tabular-nums">{ats.score}<span className="text-sm text-muted-foreground">/100</span></div><div className="mt-1 text-[11px] text-muted-foreground">{scoreLabel(ats.score)}</div></div>}
+            </div>
+            {atsSkills ? <div className="mt-4"><SkillsMatchView match={atsSkills} compact /></div>
+              : !defaultResume ? <p className="mt-3 text-sm text-muted-foreground">Add a resume to see how well it matches this job. You also need one to apply.</p>
+              
+              : notResume ? <p className="mt-3 text-sm text-muted-foreground">{notResume}</p>
+              : !ats && <p className="mt-3 text-sm text-muted-foreground">We couldn&apos;t read this resume. Open the full check to see why.</p>}
+            <Link href={defaultResume ? `/student/resumes/ats?jobId=${job.id}&resumeId=${defaultResume.id}` : "/student/resumes"} className="mt-4 inline-block text-xs font-semibold text-brand-teal hover:underline">{defaultResume ? "See the full ATS report" : "Add a resume"}</Link>
+          </section>}
         </aside>
       </div>
     </div>

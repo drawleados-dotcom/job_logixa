@@ -718,7 +718,6 @@ model StudentProfile {
   projects       Project[]
   achievements   Achievement[]
   resumes        Resume[]
-  resumeDraft    ResumeDraft?
   subscription   StudentSubscription?
   planRequests   PlanRequest[]
   documents      StudentDocument[]
@@ -728,22 +727,9 @@ model StudentProfile {
   eventRegs      EventRegistration[]
   internships    InternshipPlacement[]
   savedBy        SavedCandidate[]
-  careerHealth   CareerHealthDay[]
 
   @@index([collegeId, departmentId])
   @@index([collegeId, graduationYear])
-}
-
-/// A student's Career Health score on a day they opened their dashboard, for its trend (services/career.ts).
-model CareerHealthDay {
-  id        String         @id @default(cuid()) @map("_id")
-  studentId String
-  day       String // yyyy-MM-dd, in India
-  role      String? // the target role it was scored for; another role's scores aren't comparable
-  score     Int
-  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-
-  @@unique([studentId, day])
 }
 
 model Education {
@@ -788,13 +774,6 @@ model Experience {
   @@index([studentId])
 }
 
-type ProjectFile {
-  key      String
-  name     String
-  mimeType String
-  size     Int
-}
-
 model Project {
   id          String         @id @default(cuid()) @map("_id")
   studentId   String
@@ -805,19 +784,6 @@ model Project {
   liveUrl     String?
   skills      String[]
   published   Boolean        @default(true)
-  // Asked for on Add Project. Projects added before it, or in My Profile, don't have these (lib/projects.ts).
-  projectType String? // PROJECT_TYPES
-  category    String?
-  role        String?
-  startDate   DateTime?
-  endDate     DateTime?
-  status      String? // PROJECT_STATUSES
-  contribution String?
-  outcome     String?
-  files       ProjectFile[] // evidence: reports and screenshots. imageKey, the cover, can be one of them
-  onResume    Boolean? // unset = the same as published
-  visibleToEmployers Boolean? // unset = the same as published
-  draft       Boolean? // a draft is never published, on a resume or visible to employers
   sortOrder   Int            @default(0)
   createdAt   DateTime       @default(now())
   student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
@@ -860,17 +826,6 @@ model Resume {
   applications Application[]
 
   @@index([studentId])
-}
-
-/// The resume a student is still writing on Create Resume: one each.
-model ResumeDraft {
-  id        String         @id @default(cuid()) @map("_id")
-  studentId String         @unique
-  details   Json
-  template  String
-  kind      String
-  updatedAt DateTime       @updatedAt
-  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
 }
 
 model StudentDocument {

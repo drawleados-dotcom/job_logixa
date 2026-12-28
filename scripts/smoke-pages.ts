@@ -55,8 +55,7 @@ async function main() {
   const failures: string[] = [];
   const nimbus = await db.organization.findFirstOrThrow({ where: { slug: "nimbus-labs" } });
   const atu = await db.organization.findFirstOrThrow({ where: { slug: "anna-tech-university" } });
-  const job = await db.job.findFirstOrThrow({ where: { orgId: nimbus.id, status: "PUBLISHED", driveId: null, employmentType: { not: "INTERNSHIP" } } });
-  const internship = await db.job.findFirstOrThrow({ where: { orgId: nimbus.id, status: "PUBLISHED", driveId: null, employmentType: "INTERNSHIP" } });
+  const job = await db.job.findFirstOrThrow({ where: { orgId: nimbus.id, status: "PUBLISHED", driveId: null } });
   const app = await db.application.findFirstOrThrow({ where: { job: { orgId: nimbus.id } } });
   const priya = await db.user.findUniqueOrThrow({ where: { email: "priya@student.dev" }, include: { studentProfile: true } });
   const priyaApp = await db.application.findFirstOrThrow({ where: { studentId: priya.studentProfile!.id } });
@@ -70,11 +69,11 @@ async function main() {
     public: { email: null, paths: ["/", "/privacy", "/terms", "/refund-policy", "/contact", "/login", "/login?as=company", "/login?as=college", "/register", "/register?type=COMPANY", "/register?type=COLLEGE", "/forgot-password", "/demo", ...(priya.studentProfile!.portfolioSlug ? [`/p/${priya.studentProfile!.portfolioSlug}`, `/portfolio/${priya.studentProfile!.portfolioSlug}`] : [])] },
     student: {
       email: "priya@student.dev",
-      paths: ["/student", "/student/opportunities", "/student/opportunities?tab=internships", "/student/opportunities?tab=drives", "/student/jobs", `/student/applications`, `/student/applications/${priyaApp.id}`, "/student/saved-jobs", "/student/interviews", "/student/offers", "/student/drives", "/student/internships", "/student/internships?q=intern&mode=ONSITE", "/student/events", "/student/profile", "/student/resumes", "/student/resumes/ats", "/student/resumes/new", "/student/resumes/improve", "/student/portfolio", "/student/portfolio/new", "/student/settings", "/student/support", "/student/jobs?eligibleOnly=1&closingWithin=30", "/student/jobs?view=all&sort=match", "/student/jobs?view=recommended&sort=salary&type=FULL_TIME", "/account/security"],
+      paths: ["/student", "/student/jobs", `/student/applications`, `/student/applications/${priyaApp.id}`, "/student/saved-jobs", "/student/interviews", "/student/offers", "/student/drives", "/student/internships", "/student/internships?q=intern&mode=ONSITE", "/student/events", "/student/profile", "/student/resumes", "/student/resumes/ats", "/student/portfolio", "/student/settings", "/student/support", "/student/jobs?eligibleOnly=1&closingWithin=30", "/student/jobs?view=all&sort=match", "/student/jobs?view=recommended&sort=salary&type=FULL_TIME", "/account/security"],
     },
-    studentDrive: { email: "divya@student.dev", paths: [`/student/drives/${drive.id}`, `/student/jobs/${job.id}`, `/student/internships/${internship.id}`] },
+    studentDrive: { email: "divya@student.dev", paths: [`/student/drives/${drive.id}`, `/student/jobs/${job.id}`] },
     studentOffer: { email: "ananya@student.dev", paths: ["/student", "/student/jobs", "/student/drives", "/student/offers", "/student/profile"] },
-    studentPending: { email: "pending@student.dev", paths: ["/student", "/student/opportunities", "/student/jobs", "/student/drives", "/student/settings"] },
+    studentPending: { email: "pending@student.dev", paths: ["/student", "/student/jobs", "/student/drives", "/student/settings"] },
     company: {
       email: "hr@nimbus.dev",
       paths: ["/company", "/company/jobs", "/company/jobs/new", `/company/jobs/${job.id}`, `/company/jobs/${job.id}/edit`, `/company/jobs/${job.id}/analytics`, "/company/candidates", "/company/candidates?view=list", "/company/candidates?skill=React", `/company/candidates/${app.id}`, `/company/candidates/${app.id}?tab=history`, "/company/bottlenecks", "/company/tasks", "/company/tasks?when=overdue", "/company/talent", "/company/talent?saved=1", `/company/talent/${priya.studentProfile!.id}`, "/company/interviews", "/company/interviews?when=week", "/company/interviews?when=feedback", "/company/interviews?when=completed", "/company/interviews?when=all", "/company/jobs?status=CLOSING_SOON&q=eng", "/company/drives?tab=colleges", "/company/offers", "/company/drives", "/company/events", "/company/analytics", "/company/profile", "/company/team", "/company/settings", "/company/support", "/company/templates?tab=offers", `/company/jobs/${job.id}/preview`],
@@ -100,8 +99,6 @@ async function main() {
   // students can't open other portals.
   const deny: { email: string; path: string; to: string }[] = [
     { email: "priya@student.dev", path: "/student/profile?tab=preferences", to: "/student/profile#preferences" },
-    { email: "divya@student.dev", path: `/student/jobs/${internship.id}?apply=1`, to: `/student/internships/${internship.id}?apply=1` },
-    { email: "divya@student.dev", path: `/student/internships/${job.id}`, to: `/student/jobs/${job.id}` },
     { email: "priya@student.dev", path: "/student/preferences", to: "/student/profile#preferences" },
     { email: "priya@student.dev", path: "/student/profile?tab=certifications", to: "/student/profile#experience" },
     { email: "ops@logixa.dev", path: "/admin/subscriptions", to: "/admin?denied=1" },
@@ -144,10 +141,6 @@ async function main() {
     }
   }
   // Exports return files
-  const own = await fetch(BASE + "/api/export/my-applications", { headers: { cookie: `${SESSION_COOKIE}=${studentToken}` } });
-  const refused = await fetch(BASE + "/api/export/my-applications", { headers: { cookie: `${SESSION_COOKIE}=${companyToken}` } });
-  if (own.status !== 200 || !(await own.text()).startsWith("Role,")) failures.push(`${own.status} /api/export/my-applications`);
-  if (refused.status !== 403) failures.push(`${refused.status} /api/export/my-applications (company: not turned away)`);
   const adminToken = await sessionFor("admin@logixa.dev");
   for (const url of ["/api/export/admin?report=placements&format=xlsx", "/api/export/admin?report=users", "/api/health"]) {
     const r = await fetch(BASE + url, { headers: { cookie: `${SESSION_COOKIE}=${adminToken}` } });

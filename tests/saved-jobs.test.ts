@@ -56,31 +56,6 @@ describe("Saved Jobs page", () => {
     expect((await listSavedJobs(rahul, { page: -3 })).page).toBe(1);
   });
 
-  it("counts by kind, searches, and puts what closes first on top", async () => {
-    const student = await makeStudent("Asha Nair", "asha@student.test");
-    const day = (n: number) => new Date(Date.now() + n * 86400_000);
-    const add = async (title: string, data: Parameters<typeof db.job.update>[0]["data"]) => {
-      const { id } = await createJob(company, { ...jobInput({ title }), questions: [] }, { publish: true });
-      await db.job.update({ where: { id }, data });
-      await toggleSaveJob(student, id);
-      return id;
-    };
-    await add("Later Job", { deadline: day(9) });
-    await add("Soon Intern", { deadline: day(2), employmentType: "INTERNSHIP" });
-    await add("Undated Job", { deadline: null });
-    const closed = await add("Closed Job", { deadline: day(1) });
-    await db.job.update({ where: { id: closed }, data: { status: "CLOSED" } });
-
-    const all = await listSavedJobs(student, { sort: "deadline" });
-    expect(all.items.map((i) => i.title)).toEqual(["Soon Intern", "Later Job", "Undated Job", "Closed Job"]);
-    expect(all.collection).toEqual({ job: 3, internship: 1, training: 0, "live-project": 0 });
-    expect((await listSavedJobs(student, { kind: "internship" })).items.map((i) => i.title)).toEqual(["Soon Intern"]);
-    const search = await listSavedJobs(student, { q: "nimbus LATER" });
-    expect(search.items.map((i) => i.title)).toEqual(["Later Job"]);
-    expect(search.found).toMatchObject({ all: 1, job: 1, internship: 0 });
-    expect(search.collection.job).toBe(3);
-  });
-
   it("is for students only", async () => {
     await expect(listSavedJobs(company)).rejects.toThrow();
   });

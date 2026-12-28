@@ -63,28 +63,6 @@ export async function checkUploadedResume(file: { key: string; contentType: stri
   return kept(report);
 }
 
-/** What Create Resume can take over from an uploaded resume. Only what was found; the rest stays as the profile has it. */
-export async function readResumeDetails(file: { key: string; contentType: string; name: string }) {
-  const { contact: c, skillsFound, text, sections } = await readReport({ id: "", name: file.name, fileKey: file.key, mimeType: file.contentType, source: "UPLOAD" });
-  const lines = text.split("\n"), headings = new Set(sections.map((x) => x.heading?.trim()).filter(Boolean));
-  /** The lines under a section's heading, up to the next one. */
-  const under = (key: string) => {
-    const heading = sections.find((x) => x.key === key && x.found)?.heading?.trim();
-    const at = heading ? lines.findIndex((l) => l.trim() === heading) : -1;
-    const rest = at < 0 ? [] : lines.slice(at + 1), end = rest.findIndex((l) => headings.has(l.trim()));
-    return end < 0 ? rest : rest.slice(0, end);
-  };
-  // Links further down belong to projects and certificates, not to the person.
-  const first = lines.findIndex((l) => headings.has(l.trim())), top = lines.slice(0, first < 0 ? 15 : first).join("\n").toLowerCase();
-  const links = [c.linkedin, c.github, c.website].filter((l): l is string => !!l && top.includes(l.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")));
-  const summary = under("summary").join(" ").replace(/\s+/g, " ").trim().slice(0, 2000);
-  // What the resume lists as skills; without such a section, the skills it mentions.
-  const listed = under("skills").flatMap((l) => l.replace(/^[^:,]{1,40}:\s*/, "").split(/[,|•;]/)).map((x) => x.trim()).filter((x) => x.length > 0 && x.length <= 40);
-  const skills = [...new Set(listed.length ? listed : skillsFound)].slice(0, 30).join(", ");
-  const found = { fullName: c.name, email: c.email, phone: c.phone, location: c.location, links: links.join(" · "), summary, skills };
-  return Object.fromEntries(Object.entries(found).filter(([, v]) => v)) as Partial<Record<keyof typeof found, string>>;
-}
-
 /** Scores kept from before the scoring last changed, worked out again so that lists show today's. */
 export async function rescoreOutdated<T extends ResumeFile & Pick<Resume, "atsScore" | "atsVersion">>(resumes: T[]): Promise<T[]> {
   return Promise.all(resumes.map(async (r) => {

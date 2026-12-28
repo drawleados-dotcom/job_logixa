@@ -9,7 +9,7 @@ import { getSetting } from "./settings";
 /** Students can use the features that call Claude: there is an API key and the admin hasn't switched them off. */
 export const aiResumeToolsOn = async () => !!env.anthropicApiKey && (await getSetting("aiResumeTools"));
 
-export const AI_USES = { review: "ai.resume_review", skills: "ai.resume_skills", wording: "ai.wording" } as const;
+export const AI_USES = { review: "ai.resume_review", skills: "ai.resume_skills" } as const;
 
 /** Runs a call to Claude and records in the audit log that it was made and whether it worked (never the resume). */
 export async function recordAi<T>(use: keyof typeof AI_USES, actorId: string | null, call: () => Promise<T>): Promise<T> {

@@ -32,7 +32,7 @@ export async function PortalLayout({ role, portal, children }: { role: UserRole;
           .then(([c, p]) => ({ percent: c.percent, headline: p?.headline ?? null, href: "/student/profile" }))
           .catch(() => undefined)
       : undefined,
-    // Unread conversations, shown on the Inbox link (sidebar, or the student's account menu); a failure here must not break every page either.
+    // Unread conversations, shown on the sidebar's Inbox; a failure here must not break every page either.
     portal === "student" || portal === "company" ? inboxUnreadCount(actor).catch(() => 0) : 0,
     // Interviews without a time yet, shown on the recruiter's Interviews in the same way.
     portal === "company" ? interviewsToScheduleCount(actor).catch(() => 0) : 0,

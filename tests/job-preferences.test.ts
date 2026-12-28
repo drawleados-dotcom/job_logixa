@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { applyToJob } from "@/lib/services/applications";
-import { createJob, getJobForStudent, getJobPreferences, jobEligibility, openJobLocations, searchJobs } from "@/lib/services/jobs";
+import { createJob, getJobForStudent, getJobPreferences, jobEligibility, searchJobs } from "@/lib/services/jobs";
 import { matchPoints, preferenceMatch, roleMatches } from "@/lib/services/job-match";
 import { addUploadedResume, updatePreferences } from "@/lib/services/student";
 import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
@@ -49,17 +49,6 @@ describe("Job Preferences", () => {
     expect(res.items.every((j) => j.eligibility.eligible && j.match!.percent > 50)).toBe(true);
     expect(res.items[0]!.match).toMatchObject({ percent: 100, matched: ["Frontend Engineer", "React", "TypeScript", "Bengaluru"] });
     expect((await getJobPreferences(student)).matching).toBe(2);
-  });
-
-  it("ranks the Jobs page's recommendations by the match rate it shows", async () => {
-    const rates = (await searchJobs(student, { view: "recommended" }, { rankByMatch: true })).items.map((j) => j.match!.percent);
-    expect(rates.length).toBeGreaterThan(1);
-    expect(rates).toEqual([...rates].sort((a, b) => b - a));
-  });
-
-  it("lists the places open jobs are in, Remote first, and what of a job's skills the student has", async () => {
-    expect(await openJobLocations(student)).toEqual(["Remote", "Bengaluru", "Chennai", "Karnataka", "Pune"]);
-    expect((await getJobForStudent(student, ids.analyst!)).skillsMatch).toEqual({ percent: 50, matched: ["Excel"] });
   });
 
   it("shows every job on All jobs, still with a match score", async () => {

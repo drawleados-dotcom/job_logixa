@@ -24,7 +24,7 @@ const useUi = create<{ collapsed: boolean; toggle: () => void }>()(
   persist((set) => ({ collapsed: false, toggle: () => set((s) => ({ collapsed: !s.collapsed })) }), { name: "logixa-ui" }),
 );
 
-/** Counts beside sidebar and account menu items, by link; `label` says what is counted ("unread"). */
+/** Counts beside sidebar items, by link; `label` says what is counted ("unread"). */
 type NavBadges = Record<string, { count: number; label: string }>;
 
 type ShellUser = {
@@ -179,7 +179,7 @@ function HeaderSearch({ portal }: { portal: Portal }) {
 }
 
 /** The account pill (top right): avatar, name and a chevron; opens the account menu. */
-function AccountMenu({ portal, user, badges }: { portal: Portal; user: ShellUser; badges?: NavBadges }) {
+function AccountMenu({ portal, user }: { portal: Portal; user: ShellUser }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex h-10 items-center gap-2.5 rounded-full bg-card p-1 shadow-sm ring-1 ring-black/[0.04] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:pr-4">
@@ -212,10 +212,7 @@ function AccountMenu({ portal, user, badges }: { portal: Portal; user: ShellUser
           ACCOUNT_MENU[portal].map((group, gi) => (
             <React.Fragment key={gi}>
               {group.map(({ href, label, icon: Icon }) => (
-                <DropdownMenuItem key={href} asChild><Link href={href}>
-                  <Icon /> {label}
-                  {!!badges?.[href]?.count && <span className="ml-auto rounded-full bg-brand-teal px-1.5 text-[11px] font-semibold leading-5 text-white">{badges[href].count > 99 ? "99+" : badges[href].count}<span className="sr-only"> {badges[href].label}</span></span>}
-                </Link></DropdownMenuItem>
+                <DropdownMenuItem key={href} asChild><Link href={href}><Icon /> {label}</Link></DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
             </React.Fragment>
@@ -246,14 +243,14 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
     <div className="ml-auto flex min-w-0 items-center gap-2">
       <HeaderSearch portal={portal} />
       <Notifications initialUnread={unread} className={TOP_ICON} />
-      <AccountMenu portal={portal} user={user} badges={badges} />
+      <AccountMenu portal={portal} user={user} />
     </div>
   );
 
   return (
     <div className="flex min-h-screen">
       <PageProgress />
-      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar px-3 pb-4 text-sidebar-foreground transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : student ? "w-[16rem]" : "w-[15rem]")}>
+      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar px-3 pb-4 text-sidebar-foreground transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : "w-[15rem]")}>
         <Brand portal={portal} collapsed={isCollapsed} sub={sub} />
         {/* Continues the header's bottom border under the logo (the logo's h-16 = the header's h-16). */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-16 h-px bg-sidebar-foreground/15" />

@@ -58,14 +58,12 @@ function ItemForm({ kind, schema, fields, item, onDone }: { kind: SectionKind; s
  * A list of profile entries with add / edit (in a dialog) / delete.
  * `inline`: for a section on the profile page: a round icon per entry, rows separated by lines, "Add" underneath.
  */
-export function SectionEditor({ kind, label, items, schema, fields, render, inline, empty, section, unfinished, min = 1, lead }: {
+export function SectionEditor({ kind, label, items, schema, fields, render, inline, empty, section, unfinished, min = 1 }: {
   kind: SectionKind; label: string; items: Record<string, any>[]; schema: z.ZodTypeAny; fields: FieldDef[];
   render: (item: any) => { title: React.ReactNode; subtitle?: React.ReactNode; body?: React.ReactNode; extra?: React.ReactNode };
   inline?: boolean; empty?: string;
   /** My Profile section id: its profile strength link opens the first `unfinished` entry, or the "Add" form while there are fewer than `min`. */
   section?: string; unfinished?: (item: any) => boolean; min?: number;
-  /** Takes the place of the round icon in front of an entry (inline lists). */
-  lead?: (item: any) => React.ReactNode;
 }) {
   const [editing, setEditing] = React.useState<Record<string, any> | null | undefined>(undefined);
   useOpenSection(section, () => {
@@ -97,7 +95,7 @@ export function SectionEditor({ kind, label, items, schema, fields, render, inli
             const r = render(it);
             return (
               <li key={it.id} className="group flex items-start gap-4 py-5 first:pt-1">
-                {lead?.(it) ?? <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-card text-primary"><Icon className="h-[18px] w-[18px]" /></span>}
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-card text-primary"><Icon className="h-[18px] w-[18px]" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold">{r.title}</div>
                   {r.subtitle && <div className="mt-0.5 text-sm text-muted-foreground">{r.subtitle}</div>}

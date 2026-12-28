@@ -8,11 +8,8 @@ import { AppError } from "@/lib/errors";
 import { rateLimit } from "@/lib/rate-limit";
 import * as student from "@/lib/services/student";
 import { getJobForStudent, toggleSaveJob } from "@/lib/services/jobs";
-import { setTargetRole } from "@/lib/services/career";
 import { recordAi } from "@/lib/services/ai";
-import { addAiResumeSkills, atsJobInput, checkUploadedResume, readResumeDetails, scoreResume } from "@/lib/services/resume-ats";
-import { tidyWording } from "@/lib/ats/improve";
-import type { WordingInput } from "@/lib/ats/ai-wording";
+import { addAiResumeSkills, atsJobInput, checkUploadedResume, scoreResume } from "@/lib/services/resume-ats";
 import { getSetting, requireFeatureOn } from "@/lib/services/settings";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
 import { confirmInterview, requestInterviewReschedule, respondToOffer } from "@/lib/services/hiring";
@@ -35,9 +32,6 @@ export async function updateAcademicAction(values: unknown) {
 export async function updatePreferencesAction(values: unknown) {
   return run(async () => { await student.updatePreferences(await getActor(), values); rp("/student/jobs"); rp("/student/profile"); return true; }, "Job preferences saved");
 }
-export async function setTargetRoleAction(role: string) {
-  return run(async () => { await setTargetRole(await getActor(), role); rp("/student"); return true; }, "Target role changed");
-}
 export async function updatePrivacyAction(values: unknown) {
   return run(async () => { await student.updatePrivacy(await getActor(), values); rp("/student/settings"); return true; }, "Privacy settings saved");
 }
@@ -47,54 +41,14 @@ export async function upsertSectionAction(kind: student.SectionKind, values: unk
 export async function deleteSectionAction(kind: student.SectionKind, id: string) {
   return run(async () => { await student.deleteSection(await getActor(), kind, id); rp("/student/profile"); rp("/student/portfolio"); return true; }, "Deleted");
 }
-/** The pages that show a student's projects. */
-const projectPages = () => { rp("/student/resumes"); rp("/student/portfolio"); rp("/student/profile"); };
-
-export async function saveProjectAction(values: unknown, draft: boolean) {
-  return run(async () => { const id = await student.saveProject(await getActor(), values, draft === true); projectPages(); return id; });
-}
-export async function uploadProjectFileAction(projectId: string, fd: FormData) {
+export async function uploadProjectImageAction(projectId: string, fd: FormData) {
   return run(async () => {
     const actor = await getActor();
-    await student.checkProjectFileRoom(actor, projectId);
-    const file = fd.get("file") as File;
-    const f = await saveUpload(file, /\.webp$/i.test(file?.name ?? "") ? "image" : "document", `projects/${actor!.studentId}`);
-    await student.addProjectFile(actor, projectId, f);
-    projectPages();
+    const f = await saveUpload(fd.get("file") as File, "image", `projects/${actor?.studentId}`);
+    await student.setProjectImage(actor, projectId, f.key);
+    rp("/student/portfolio");
     return true;
-  });
-}
-export async function removeProjectFileAction(projectId: string, key: string) {
-  return run(async () => { await student.removeProjectFile(await getActor(), projectId, key); projectPages(); return true; }, "File removed");
-}
-
-/** Agreed to by the student each time: sends the given texts to Claude, or uses our own rules without `ai`. */
-async function betterWording(input: WordingInput, ai: boolean) {
-  const actor = await getActor();
-  if (!actor?.studentId) throw new AppError("Student account required", 403);
-  if (!ai) return Object.fromEntries(input.items.flatMap((x) => { const t = tidyWording(x.text); return t ? [[x.id, t]] : []; }));
-  rateLimit(`wording-ai:${actor.id}`, 20, 60 * 60_000);
-  const { improveWordingWithAi } = await import("@/lib/ats/ai-wording");
-  return recordAi("wording", actor.id, () => improveWordingWithAi(input));
-}
-/** Add Project's "Improve wording". Null when there is nothing to improve. */
-export async function improveWordingAction(text: string, ai: boolean) {
-  return run(async () => {
-    const t = String(text ?? "").trim().slice(0, 1000);
-    if (!t) throw new AppError("Write something first");
-    return (await betterWording({ items: [{ id: "text", text: t }] }, ai === true)).text ?? null;
-  });
-}
-/** Improve Resume's AI suggestions, by the text's id. */
-export async function improveResumeWordingAction(resumeId: string) {
-  return run(async () => {
-    const { resume } = await atsTarget(resumeId, "");
-    const { items, summary, skills, role } = await student.resumeTexts(await getActor(), resume);
-    return betterWording({ items: [{ id: "summary", text: summary }, ...items.filter((x) => x.text).map(({ id, text }) => ({ id, text }))], skills, role }, true);
-  });
-}
-export async function saveImprovedResumeAction(resumeId: string, values: unknown) {
-  return run(async () => { const r = await student.saveImprovedResume(await getActor(), resumeId, values); rp("/student/resumes"); return r.id; }, "Saved as a new version");
+  }, "Image uploaded");
 }
 
 export async function uploadResumeAction(fd: FormData) {
@@ -109,9 +63,7 @@ export async function uploadResumeAction(fd: FormData) {
     });
     // No score while Career Readiness is switched off (AI Control Center).
     const scored = (await getSetting("aiReadiness")) ? ats : null;
-    const added = await student.addUploadedResume(actor, f, String(fd.get("name") ?? ""), scored);
-    // "Replace": the new file becomes the primary resume. Applications keep the one they were sent with.
-    if (fd.get("makeDefault")) await student.setDefaultResume(actor, added.id);
+    await student.addUploadedResume(actor, f, String(fd.get("name") ?? ""), scored);
     rp("/student/resumes");
     return scored?.atsScore ?? null;
   });
@@ -124,24 +76,10 @@ export async function deleteResumeAction(id: string) {
   return run(async () => { await student.deleteResume(await getActor(), id); rp("/student/resumes"); return true; }, "Resume deleted");
 }
 export async function buildResumeAction(values: ResumeBuilderInput) {
-  return run(async () => { const actor = await getActor(); const r = await student.buildResume(actor, values); await student.clearResumeDraft(actor); rp("/student/resumes"); return r.id; }, "Saved to my resumes");
+  return run(async () => { const r = await student.buildResume(await getActor(), values); rp("/student/resumes"); return r.id; }, "Saved to my resumes");
 }
-export async function saveResumeDraftAction(values: unknown) {
-  return run(async () => { await student.saveResumeDraft(await getActor(), values); rp("/student/resumes/new"); return true; }, "Draft saved");
-}
-/** Create Resume's "Import existing resume": keeps the file as one of their resumes and reads what the builder can start with. */
-export async function importResumeAction(fd: FormData) {
-  return run(async () => {
-    const actor = await getActor();
-    if (!actor?.studentId) throw new AppError("Student account required", 403);
-    const f = await saveUpload(fd.get("file") as File, "resume", `resumes/${actor.studentId}`);
-    const discard = async (e: unknown) => { await storage().remove(f.key).catch((err) => console.error("[storage] remove failed", err)); throw e; };
-    const ats = await checkUploadedResume(f).catch(discard);
-    const found = await readResumeDetails(f).catch(discard);
-    await student.addUploadedResume(actor, f, "", (await getSetting("aiReadiness")) ? ats : null);
-    rp("/student/resumes");
-    return found;
-  }, "Resume imported. Check the details before you save");
+export async function resumeBuilderStartAction() {
+  return run(async () => student.resumeBuilderStart(await getActor()));
 }
 export async function resumeLinksAction(id: string) {
   return run(async () => student.resumeLinks(await getActor(), id));
@@ -200,12 +138,12 @@ export async function setProfilePublicAction(published: boolean) {
 }
 
 export async function toggleSaveJobAction(jobId: string) {
-  return run(async () => { const r = await toggleSaveJob(await getActor(), jobId); rp("/student/jobs"); rp("/student/opportunities"); rp("/student/applications"); rp("/student/saved-jobs"); return r; });
+  return run(async () => { const r = await toggleSaveJob(await getActor(), jobId); rp("/student/jobs"); rp("/student/applications"); rp("/student/saved-jobs"); return r; });
 }
 export async function applyAction(values: ApplyInput) {
   return run(async () => {
     const app = await applyToJob(await getActor(), values);
-    rp("/student"); rp("/student/opportunities"); rp("/student/applications"); rp("/student/jobs");
+    rp("/student"); rp("/student/applications"); rp("/student/jobs");
     return { id: app.id };
   }, "Application submitted!");
 }

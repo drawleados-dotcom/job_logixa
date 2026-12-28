@@ -1,6 +1,6 @@
 "use client";
 import {
-  LayoutDashboard, User, FileText, Compass, Search, KanbanSquare, CalendarClock, BadgeCheck, GraduationCap, Briefcase,
+  LayoutDashboard, User, FileText, FolderKanban, Search, KanbanSquare, CalendarClock, BadgeCheck, GraduationCap, Briefcase,
   Users, BarChart3, Building2, Settings, Handshake, CalendarDays, Layers, LifeBuoy, CreditCard,
   ClipboardList, School, Megaphone, BadgeCheckIcon, Scale, FileText as FileTextIcon, Inbox, Newspaper,   Bookmark, BrainCircuit, ShieldCheck,
 } from "lucide-react";
@@ -14,18 +14,26 @@ export type Portal = "student" | "company" | "college" | "admin";
 
 export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
   student: [
-    { items: [
-      { href: "/student", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/student/opportunities", label: "Opportunities", icon: Compass },
-      { href: "/student/jobs", label: "Jobs", icon: Briefcase },
+    { items: [{ href: "/student", label: "Career dashboard", icon: LayoutDashboard }] },
+    { section: "Jobs", items: [
+      { href: "/student/jobs", label: "Explore jobs", icon: Search },
       { href: "/student/internships", label: "Internships", icon: Layers },
-      { href: "/student/drives", label: "Campus Drives", icon: Megaphone },
-      { href: "/student/applications", label: "My Applications", icon: KanbanSquare, also: ["/student/offers", "/student/inbox"] },
-      { href: "/student/saved-jobs", label: "Saved Opportunities", icon: Bookmark },
-      { href: "/student/resumes", label: "Resume & Portfolio", icon: FileText, also: ["/student/portfolio"] },
-      { href: "/student/interviews", label: "Calendar & Interviews", icon: CalendarClock, also: ["/student/events"] },
-      { href: "/student/profile", label: "My Profile", icon: User },
+      { href: "/student/drives", label: "Placement drives", icon: Megaphone },
+      { href: "/student/events", label: "Events", icon: CalendarDays },
     ] },
+    { section: "My activity", items: [
+      { href: "/student/applications", label: "My applications", icon: KanbanSquare },
+      { href: "/student/saved-jobs", label: "Saved jobs", icon: Bookmark },
+      { href: "/student/inbox", label: "Inbox", icon: Inbox },
+      { href: "/student/interviews", label: "Interviews", icon: CalendarClock },
+      { href: "/student/offers", label: "Offers", icon: BadgeCheck },
+    ] },
+    { section: "My career", items: [
+      { href: "/student/profile", label: "My profile", icon: User },
+      { href: "/student/resumes", label: "Resume manager", icon: FileText },
+      { href: "/student/portfolio", label: "Portfolio", icon: FolderKanban },
+    ] },
+    { items: [{ href: "/student/plans", label: "Plans", icon: CreditCard }, { href: "/student/support", label: "Help & support", icon: LifeBuoy }, { href: "/student/settings", label: "Settings", icon: Settings }] },
   ],
   company: [
     { items: [{ href: "/company", label: "Dashboard", icon: LayoutDashboard }] },
@@ -107,18 +115,7 @@ function pick(portal: Portal, hrefs: string[]): NavItem[] {
 
 /** The account menu (avatar, top right), in groups separated by a divider. */
 export const ACCOUNT_MENU: Record<Portal, NavItem[][]> = {
-  // The student pages that are not in the sidebar.
-  student: [
-    [
-      { href: "/student/inbox", label: "Inbox", icon: Inbox },
-      { href: "/student/offers", label: "Offers", icon: BadgeCheck },
-      { href: "/student/plans", label: "Plans", icon: CreditCard },
-    ],
-    [
-      { href: "/student/support", label: "Help & support", icon: LifeBuoy },
-      { href: "/student/settings", label: "Settings", icon: Settings },
-    ],
-  ],
+  student: [pick("student", ["/student/support", "/student/settings"])], // applications, profile and resumes are in the sidebar
   company: [pick("company", ["/company/profile", "/company/team"]), pick("company", ["/company/support", "/company/settings"])],
   college: [pick("college", ["/college/profile", "/college/team"]), pick("college", ["/college/support", "/college/settings"])],
   admin: [[{ href: "/admin/settings/account", label: "Account settings", icon: Settings }]],
