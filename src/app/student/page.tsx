@@ -56,17 +56,14 @@ function Stat({ icon: Icon, label, children, link }: { icon: LucideIcon; label: 
 const FIGURE = "font-display text-[1.75rem] font-semibold leading-none tabular-nums";
 
 /** One of the four small cards at the bottom, with its button on the last line. */
-function Small({ icon: Icon, title, note, link, button, children }: { icon: LucideIcon; title: string; /** In red under the title, e.g. "Coming soon"; the link then stays on the right. */ note?: string; link: React.ReactNode; button?: { href: string; label: string }; children: React.ReactNode }) {
+function Small({ icon: Icon, title, note, link, button, children }: { icon: LucideIcon; title: string; /** In red, e.g. "Coming soon", on the right of a line under the title that starts with the link. */ note?: string; link: React.ReactNode; button?: { href: string; label: string }; children: React.ReactNode }) {
   return (
     <section aria-label={title} className="panel flex min-w-0 flex-col p-5">
       <div className="border-b pb-3">
-        {note ? (
-          <div className="flex items-start gap-2">
-            <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
-            <div className="mr-auto min-w-0"><h2 className="text-base font-semibold tracking-tight">{title}</h2><p className="text-sm font-semibold text-destructive">{note}</p></div>
-            <div className="mt-0.5 shrink-0">{link}</div>
-          </div>
-        ) : <Head icon={Icon} title={title} small>{link}</Head>}
+        {note ? <>
+          <Head icon={Icon} title={title} small />
+          <div className="mt-1 flex items-center justify-between gap-2 whitespace-nowrap">{link}<span className="text-sm font-semibold text-destructive">{note}</span></div>
+        </> : <Head icon={Icon} title={title} small>{link}</Head>}
       </div>
       <div className="flex-1 py-4 text-sm">{children}</div>
       {button && <Button asChild variant="secondary" className="justify-start rounded-xl"><Link href={button.href}>{button.label} <ArrowRight /></Link></Button>}
@@ -379,7 +376,7 @@ export default async function StudentDashboard() {
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Small icon={GraduationCap} title="My Learning" note="Coming soon" link={<More href="/student/events">Events</More>} button={internship ? { href: "/student/internships#yours", label: "Continue internship" } : { href: "/student/events", label: event ? "View event" : "Explore events" }}>
+        <Small icon={GraduationCap} title="My Learning" note="Coming soon" link={<More href="/student/events">All events</More>} button={internship ? { href: "/student/internships#yours", label: "Continue internship" } : { href: "/student/events", label: event ? "View event" : "Explore events" }}>
           {internship ? <>
             <p className="font-semibold">{internship.title}</p><p className="text-muted-foreground">Internship · {internship.companyName}</p>
             <div className="mt-3 flex items-center gap-3"><Progress value={internship.progress} tone="teal" /><span className="tabular-nums">{internship.progress}%</span></div>
