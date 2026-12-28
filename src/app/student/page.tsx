@@ -18,7 +18,6 @@ import { daysUntil, inDays } from "./jobs/closes-in";
 import { Opportunities, type Opportunity, type OpportunityTab } from "./opportunities";
 import { PreviewResumeButton } from "./resumes/popups";
 import { ScoreBreakdown } from "./score-breakdown";
-import { TargetRole } from "./target-role";
 import { VerifyMobile } from "./verify-mobile";
 
 type Data = Awaited<ReturnType<typeof studentDashboard>>;
@@ -168,14 +167,21 @@ function deadlines(d: Data): Deadline[] {
   return [...waiting, ...dated];
 }
 
-/** The one thing to do next, on the navy banner: what an employer waits for first. */
-function nextStep(d: Data): { icon: LucideIcon; title: string; note: string; when?: string; action: React.ReactNode } {
+/** The navy banner: the first upcoming interview, or else the one thing to do next. `href`: what a click on the banner opens. */
+function nextStep(d: Data): { icon: LucideIcon; title: string; note: string; when?: string; href?: string; action: React.ReactNode } {
   const style = "shrink-0 rounded-xl bg-white text-primary hover:bg-white/90";
   const link = (href: string, label: string) => <Button asChild className={style}><Link href={href}>{label} <ArrowRight /></Link></Button>;
+  const iv = d.upcomingInterviews[0];
+  if (iv) {
+    const confirm = !iv.candidateConfirmed && !iv.rescheduleRequestedAt, kind = iv.round === "ASSESSMENT" ? "assessment" : "interview";
+    return {
+      icon: CalendarDays, title: confirm ? `Confirm your ${kind}` : `Your next ${kind}`, note: `${iv.application.job.title} · ${iv.application.job.org.name}`,
+      when: `${inTz(iv, { day: "numeric", month: "short" })}, ${time(iv)}`, href: "/student/interviews",
+      action: confirm ? <ActionButton className={style} action={confirmInterviewAction.bind(null, iv.id)}>Confirm attendance <ArrowRight /></ActionButton> : link("/student/interviews", "View details"),
+    };
+  }
   const offer = d.offers[0];
   if (offer) return { icon: Award, title: "Respond to your offer", note: `${offer.title} · ${offer.application.job.org.name}`, when: offer.expiresAt ? `Respond ${inDays(offer.expiresAt)}` : undefined, action: link("/student/offers", "View offer") };
-  const iv = d.upcomingInterviews.find((i) => !i.candidateConfirmed && !i.rescheduleRequestedAt);
-  if (iv) return { icon: CalendarDays, title: "Confirm your interview", note: iv.application.job.title, when: `${inTz(iv, { day: "numeric", month: "short" })}, ${time(iv)}`, action: <ActionButton className={style} action={confirmInterviewAction.bind(null, iv.id)}>Confirm attendance <ArrowRight /></ActionButton> };
   const test = d.assessments[0];
   if (test) return { icon: FileText, title: "Complete your assessment", note: `${test.job.title} · ${test.job.org.name}`, action: link(`/student/inbox/${test.id}`, "Start assessment") };
   if (d.career.health && d.completion.missing.length) return { icon: User, title: "Complete your profile", note: `${d.completion.percent}% done. Employers see complete profiles first`, action: link("/student/profile", "Complete profile") };
@@ -206,16 +212,18 @@ export default async function StudentDashboard() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 xl:grid-cols-2">
         <div className="min-w-0">
           <h1 className="text-[25px] font-semibold leading-tight tracking-tight md:text-[30px]">{d.firstVisit ? "Welcome" : "Welcome back"}, {name}</h1>
-          <p className="mb-3 mt-1 text-sm text-muted-foreground">Track applications, prepare for interviews and find the right opportunities.</p>
-          <TargetRole roles={d.career.roles} />
+          <p className="mt-1 text-sm text-muted-foreground">Track applications, prepare for interviews and find the right opportunities.</p>
         </div>
-        <section aria-label="Next step" className="flex min-w-0 flex-col gap-4 rounded-2xl bg-primary p-5 text-primary-foreground sm:flex-row sm:items-center">
+        <section aria-label="Next step" className="relative flex min-w-0 flex-col gap-4 rounded-2xl bg-primary p-5 text-primary-foreground sm:flex-row sm:items-center">
           <step.icon aria-hidden="true" className="hidden h-6 w-6 shrink-0 sm:block" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold">{step.title}</h2>
-            <p className="text-sm">{step.note}{step.when && <> · <span className="font-semibold underline underline-offset-4">{step.when}</span></>}</p>
+            <h2 className="text-lg font-semibold">
+              {/* The link covers the whole banner; the button stays above it. */}
+              {step.href ? <Link href={step.href} className="after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white">{step.title}</Link> : step.title}
+            </h2>
+            <p className="text-sm">{step.note}{step.when && <> · <span className="font-semibold text-amber-300 underline underline-offset-4">{step.when}</span></>}</p>
           </div>
-          {step.action}
+          <div className="relative z-10 shrink-0">{step.action}</div>
         </section>
       </div>
       {!actor.phoneVerified && <VerifyMobile />}
