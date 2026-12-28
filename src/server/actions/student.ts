@@ -12,6 +12,7 @@ import { recordAi } from "@/lib/services/ai";
 import { addAiResumeSkills, atsJobInput, checkUploadedResume, scoreResume } from "@/lib/services/resume-ats";
 import { getSetting, requireFeatureOn } from "@/lib/services/settings";
 import { setTargetRole } from "@/lib/services/career";
+import { renewPlan, setPlanStatus } from "@/lib/services/career-plan";
 import { applyToJob, withdrawApplication } from "@/lib/services/applications";
 import { confirmInterview, requestInterviewReschedule, respondToOffer } from "@/lib/services/hiring";
 import { registerForDrive, unregisterFromDrive } from "@/lib/services/drives";
@@ -35,6 +36,12 @@ export async function updatePreferencesAction(values: unknown) {
 }
 export async function setTargetRoleAction(role: string) {
   return run(async () => { await setTargetRole(await getActor(), role); rp("/student"); return true; }, "Target role changed");
+}
+export async function setPlanStatusAction(week: number, status: string) {
+  return run(async () => { await setPlanStatus(await getActor(), week, status); rp("/student/career-health"); return true; }, "Plan updated");
+}
+export async function renewPlanAction() {
+  return run(async () => { await renewPlan(await getActor()); rp("/student/career-health"); return true; }, "New plan ready");
 }
 export async function updatePrivacyAction(values: unknown) {
   return run(async () => { await student.updatePrivacy(await getActor(), values); rp("/student/settings"); return true; }, "Privacy settings saved");

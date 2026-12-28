@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { studentDashboard } from "@/lib/services/analytics";
 import { keySkillsFor, profileSkillScore, setTargetRole, skillsReadiness } from "@/lib/services/career";
+import { buildPlan, careerHealthPage, renewPlan, setPlanStatus } from "@/lib/services/career-plan";
 import { createJob, getJobForStudent, searchJobs } from "@/lib/services/jobs";
 import { applyToJob } from "@/lib/services/applications";
 import { scheduleInterview } from "@/lib/services/hiring";
@@ -75,7 +76,7 @@ describe("Career Health", () => {
   it("leaves skills out without a target role, and has no score while Career Readiness is off", async () => {
     const { career } = await studentDashboard(rahul);
     expect(career).toMatchObject({ role: null, keySkills: [] });
-    expect(career.health!.parts).toHaveLength(2);
+    expect(career.health!.parts.map((p) => [p.label, p.percent !== null])).toEqual([["Profile completeness", true], ["Technical skills", false], ["Resume readiness", true], ["Interview readiness", false]]);
     await updateSetting(admin, "aiReadiness", false);
     try { expect((await studentDashboard(rahul)).career.health).toBeNull(); } finally { await updateSetting(admin, "aiReadiness", true); }
   });
@@ -96,4 +97,47 @@ it("counts an application that got to an interview in the tracker", async () => 
   expect(await studentDashboard(priya)).toMatchObject({ shortlisted: 0, interviewed: 0, offered: 0 });
   await scheduleInterview(company, { applicationId: app.id, round: "ROUND_1", scheduledAt: future(2), durationMinutes: 30, mode: "ONLINE", meetingLink: "https://meet.example.com/x", panelistIds: [company.id] });
   expect(await studentDashboard(priya)).toMatchObject({ shortlisted: 1, interviewed: 1, offered: 0 });
+});
+
+it("counts interview scores only once the employer shares them, and only for that student", async () => {
+  const iv = await db.interview.findFirstOrThrow({ where: { application: { studentId: priya.studentId! } } });
+  const readiness = async (who: Actor) => (await careerHealthPage(who)).career.health!.parts.find((p) => p.label === "Interview readiness")!.percent;
+  const feedback = await db.interviewFeedback.create({ data: { interviewId: iv.id, authorId: company.id, score: 7, recommendation: "HIRE", sharedWithCandidate: false } });
+  expect(await readiness(priya)).toBeNull();
+  await db.interviewFeedback.update({ where: { id: feedback.id }, data: { sharedWithCandidate: true } });
+  expect([await readiness(priya), await readiness(rahul)]).toEqual([70, null]);
+  // The page and the dashboard give the same score.
+  expect((await careerHealthPage(priya)).career.health!.score).toBe((await studentDashboard(priya)).career.health!.score);
+});
+
+describe("30-day plan", () => {
+  const skill = (name: string, points: number, demand = 50) => ({ name, points, demand });
+  const facts = { role: "Data Analyst", skills: [skill("SQL", 75), skill("Excel", 50), skill("Power BI", 0)], profileMissing: true, projects: 0, resume: { ats: 60 } };
+  it("starts from the widest gap, then a project, the resume and interviews", () => {
+    expect(buildPlan(facts).map((s) => s.title)).toEqual(["Learn Power BI fundamentals", "Build a project with Power BI", "Improve your resume and portfolio", "Get ready for interviews"]);
+    expect(buildPlan({ ...facts, resume: { ats: 90 } })[2]!.title).toBe("Strengthen your Excel");
+    expect(buildPlan({ ...facts, role: null, skills: [], resume: null }).map((s) => s.title).slice(0, 3)).toEqual(["Choose your target role", "Add your first project", "Add your resume"]);
+  });
+
+  it("stays as it is with the progress marked on it, until its 30 days are over, the role changes or the student asks", async () => {
+    const plan = async () => (await careerHealthPage(priya)).plan;
+    const first = await plan();
+    await setPlanStatus(priya, 1, "DONE");
+    expect((await plan()).steps.map((s) => s.status)).toEqual(["NOT_STARTED", "DONE", "NOT_STARTED", "NOT_STARTED"]);
+    expect((await plan()).startedOn).toEqual(first.startedOn);
+    await expect(setPlanStatus(priya, 9, "DONE")).rejects.toThrow();
+    await expect(setPlanStatus(priya, 0, "WON")).rejects.toThrow();
+    await expect(setPlanStatus(company, 0, "DONE")).rejects.toThrow();
+    const restarts = async () => (await plan()).steps.every((s) => s.status === "NOT_STARTED");
+    await renewPlan(priya);
+    expect(await restarts()).toBe(true);
+    await setPlanStatus(priya, 0, "IN_PROGRESS");
+    await db.careerPlan.update({ where: { studentId: priya.studentId! }, data: { startedOn: new Date(Date.now() - 31 * 86400_000) } });
+    expect(await restarts()).toBe(true);
+    await setPlanStatus(priya, 0, "IN_PROGRESS");
+    await setTargetRole(priya, "Software Engineer");
+    expect(await plan()).toMatchObject({ role: "Software Engineer" });
+    expect(await restarts()).toBe(true);
+    await setTargetRole(priya, "Data Analyst");
+  });
 });

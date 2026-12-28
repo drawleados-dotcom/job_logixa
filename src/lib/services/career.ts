@@ -12,6 +12,10 @@ export const SKILL_POINTS: Record<SkillLevel, number> = { BEGINNER: 25, INTERMED
 export const SKILL_TARGET = SKILL_POINTS.ADVANCED;
 /** How many of the role's most asked-for skills are its key skills. */
 const KEY_SKILLS = 5;
+/** How many the full list on Career Health has. */
+const ALL_SKILLS = 20;
+/** Interview readiness is the average of this many of the latest interviews with a score. */
+const INTERVIEWS = 3;
 /** The trend looks this many days back. */
 const TREND_DAYS = 30;
 
@@ -19,7 +23,7 @@ export type KeySkill = { name: string; points: number; /** Share of the role's o
 type Skill = { name: string; level: SkillLevel | null };
 
 /** The skills that the jobs for a role ask for most, with the student's points in each. */
-export function keySkillsFor(role: string, jobs: { title: string; skills: string[] }[], mine: Skill[]): KeySkill[] {
+export function keySkillsFor(role: string, jobs: { title: string; skills: string[] }[], mine: Skill[], limit = KEY_SKILLS): KeySkill[] {
   const forRole = jobs.filter((j) => j.skills.length && roleMatches(role, j.title));
   const asked = new Map<string, { name: string; count: number }>();
   for (const j of forRole) for (const [key, name] of new Map(j.skills.map((s) => [skillKey(s), s]))) {
@@ -29,7 +33,7 @@ export function keySkillsFor(role: string, jobs: { title: string; skills: string
   }
   // A skill saved without a level counts as Intermediate, the level the profile gives new skills.
   const points = new Map(mine.map((s) => [skillKey(s.name), SKILL_POINTS[s.level ?? "INTERMEDIATE"]]));
-  return [...asked].sort(([, a], [, b]) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, KEY_SKILLS)
+  return [...asked].sort(([, a], [, b]) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, limit)
     .map(([key, s]) => ({ name: s.name, points: points.get(key) ?? 0, demand: Math.round((s.count / forRole.length) * 100) }));
 }
 
@@ -54,31 +58,46 @@ export function profileSkillScore(jobSkills: string[], student: { skills: string
 /** How close the key skills are to the target, 0–100. Being above it in one doesn't make up for another. */
 export const skillsReadiness = (skills: KeySkill[]) => Math.round((skills.reduce((n, s) => n + Math.min(1, s.points / SKILL_TARGET), 0) / skills.length) * 100);
 
+/** The average score of the latest interviews whose feedback the employer shared, 0–100. Null before the first. */
+async function interviewReadiness(studentId: string) {
+  const rows = await db.interview.findMany({
+    where: { application: { studentId }, feedback: { some: { sharedWithCandidate: true } } },
+    orderBy: { scheduledAt: "desc" }, take: INTERVIEWS,
+    select: { feedback: { where: { sharedWithCandidate: true }, select: { score: true } } },
+  });
+  const scores = rows.map((r) => r.feedback.reduce((n, f) => n + f.score, 0) / r.feedback.length);
+  return scores.length ? Math.round((scores.reduce((n, x) => n + x, 0) / scores.length) * 10) : null;
+}
+
 /** The day in India, yyyy-MM-dd. */
 const dayOf = (d: Date) => new Date(+d + 5.5 * 3600_000).toISOString().slice(0, 10);
 
 /**
  * Career Health, 0–100: the average of profile completion, the default resume's ATS score (0 until it has one) and how
- * close the student is to their target role's key skills (left out without a role, or open jobs to compare with).
+ * close the student is to their target role's key skills, and the interview scores employers shared with them. The last
+ * two are left out of it (percent null) while there is nothing to go by: no role or open jobs for it, no shared score.
  * The day's score is saved, so `change` and `trend` are real: they start with the second day the dashboard is opened.
  * No score while Career Readiness is switched off (AI Control Center).
  */
 export async function careerHealth(studentId: string, input: { roles: string[]; skills: Skill[]; profile: number; resume: { atsScore: number | null } | null }) {
   const role = input.roles[0] ?? null;
-  const [on, jobs] = await Promise.all([
+  const [on, interviews, jobs] = await Promise.all([
     getSetting("aiReadiness"),
+    interviewReadiness(studentId),
     role ? db.job.findMany({ where: { status: "PUBLISHED", moderationStatus: { not: "REMOVED" }, OR: [{ deadline: null }, { deadline: { gte: new Date() } }] }, select: { title: true, skills: true }, orderBy: { publishedAt: "desc" }, take: 500 }) : [],
   ]);
-  const keySkills = role ? keySkillsFor(role, jobs, input.skills) : [];
-  const base = { role, roles: input.roles, keySkills };
+  const allSkills = role ? keySkillsFor(role, jobs, input.skills, ALL_SKILLS) : [], keySkills = allSkills.slice(0, KEY_SKILLS);
+  const base = { role, roles: input.roles, keySkills, /** The key skills, then the others the role's jobs ask for. */ allSkills };
   if (!on) return { ...base, health: null };
 
-  const parts = [
-    { label: "Profile completion", percent: input.profile, href: "/student/profile" },
-    { label: "Resume (ATS score)", percent: input.resume?.atsScore ?? 0, href: "/student/resumes" },
-    ...(keySkills.length ? [{ label: `Key skills for ${role}`, percent: skillsReadiness(keySkills), href: "/student/profile#skills" }] : []),
+  const parts: { label: string; percent: number | null; href: string; /** Why there is no percentage. */ none?: string }[] = [
+    { label: "Profile completeness", percent: input.profile, href: "/student/profile" },
+    { label: "Technical skills", percent: keySkills.length ? skillsReadiness(keySkills) : null, href: role ? "/student/profile#skills" : "/student/profile#preferences", none: role ? `No open ${role} jobs to compare with` : "Set a target role" },
+    { label: "Resume readiness", percent: input.resume?.atsScore ?? 0, href: "/student/resumes" },
+    { label: "Interview readiness", percent: interviews, href: "/student/interviews", none: "No interview scores yet" },
   ];
-  const score = Math.round(parts.reduce((n, p) => n + p.percent, 0) / parts.length);
+  const counted = parts.flatMap((p) => p.percent ?? []);
+  const score = Math.round(counted.reduce((n, p) => n + p, 0) / counted.length);
   const now = new Date(), day = dayOf(now);
   let days: { day: string; score: number }[] = [];
   try {

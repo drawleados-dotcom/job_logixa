@@ -728,6 +728,7 @@ model StudentProfile {
   internships    InternshipPlacement[]
   savedBy        SavedCandidate[]
   careerHealth   CareerHealthDay[]
+  careerPlan     CareerPlan?
 
   @@index([collegeId, departmentId])
   @@index([collegeId, graduationYear])
@@ -743,6 +744,23 @@ model CareerHealthDay {
   student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, day])
+}
+
+type CareerPlanStep {
+  title  String
+  note   String
+  href   String
+  status String // PLAN_STATUSES (services/career-plan.ts)
+}
+
+/// A student's 30-day improvement plan on Career Health: one step a week, made from their gaps on the day it starts.
+model CareerPlan {
+  id        String           @id @default(cuid()) @map("_id")
+  studentId String           @unique
+  role      String?
+  startedOn DateTime
+  steps     CareerPlanStep[]
+  student   StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
 }
 
 model Education {
