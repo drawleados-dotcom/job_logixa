@@ -90,22 +90,13 @@ const inTz = (iv: { scheduledAt: Date; timezone: string }, parts: Intl.DateTimeF
 const time = (iv: { scheduledAt: Date; timezone: string }) => inTz(iv, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 const points = (n: number) => `${n > 0 ? "+" : ""}${n} point${Math.abs(n) === 1 ? "" : "s"}`;
 
-function whyMatched(j: Job) {
-  const skills = j.skillsMatch?.matched ?? [];
-  const role = j.match?.parts.some((p) => p.label === "Role" && p.percent === 100);
-  return [
-    skills.length ? `your ${skills.slice(0, 3).join(", ")} skill${skills.length === 1 ? "" : "s"}` : "",
-    role ? "one of your preferred roles" : "",
-  ].filter(Boolean).join(", and ").replace(/^./, (c) => c.toUpperCase()) || null;
-}
-
 /** The rate is the skills match with their profile, as on the job's tile and page. */
 function fromJob(j: Job): Opportunity {
   const percent = j.skillScore?.percent;
   return {
     id: j.id, href: `/student/${j.employmentType === "INTERNSHIP" ? "internships" : "jobs"}/${j.id}`, title: j.title, org: j.org.name, location: j.location, mode: j.workMode === "ONSITE" ? "In office" : humanize(j.workMode),
     badge: percent == null ? null : { text: `${percent}% skills match`, tone: percent >= 70 ? "success" : "default" },
-    closes: closes(j.deadline), why: whyMatched(j), saved: j.saved,
+    closes: closes(j.deadline), saved: j.saved,
   };
 }
 const canRegister = (v: Drive) => !v.registered && v.eligibility.eligible && !!v.registrationDeadline && v.registrationDeadline >= new Date();
@@ -113,7 +104,7 @@ function fromDrive(v: Drive): Opportunity {
   return {
     id: v.id, href: `/student/drives/${v.id}`, title: v.title, org: v.companies.map((c) => c.company.name).join(", ") || "Companies to be announced", location: v.venue, mode: formatDate(v.driveDate, "dd MMM"),
     badge: v.registered ? { text: "Registered", tone: "success" } : v.eligibility.eligible ? { text: "Eligible", tone: "default" } : { text: "Not eligible", tone: "destructive" },
-    closes: canRegister(v) ? { ...closes(v.registrationDeadline)!, date: `Register by ${formatDate(v.registrationDeadline, "dd MMM")}` } : null, why: null, saved: null,
+    closes: canRegister(v) ? { ...closes(v.registrationDeadline)!, date: `Register by ${formatDate(v.registrationDeadline, "dd MMM")}` } : null, saved: null,
   };
 }
 
