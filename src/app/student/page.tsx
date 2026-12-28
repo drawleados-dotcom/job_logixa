@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
 import { ApplicationTracker } from "./application-tracker";
 import { daysUntil, inDays } from "./jobs/closes-in";
+import { NextStepBanner, type Step } from "./next-step-banner";
 import { Opportunities, type Opportunity, type OpportunityTab } from "./opportunities";
 import { PreviewResumeButton } from "./resumes/popups";
 import { ScoreBreakdown } from "./score-breakdown";
@@ -167,25 +168,39 @@ function deadlines(d: Data): Deadline[] {
   return [...waiting, ...dated];
 }
 
-/** The navy banner: the first upcoming interview, or else the one thing to do next. `href`: what a click on the banner opens. */
-function nextStep(d: Data): { icon: LucideIcon; title: string; note: string; when?: string; href?: string; action: React.ReactNode } {
+/**
+ * The navy banner: the next upcoming interview and any others on the same day (the banner steps through them),
+ * or else the one thing to do next. `href`: what a click on the banner opens. `label`: which day, after the count.
+ */
+function nextSteps(d: Data): { steps: Step[]; label?: string } {
   const style = "shrink-0 rounded-xl bg-white text-primary hover:bg-white/90";
   const link = (href: string, label: string) => <Button asChild className={style}><Link href={href}>{label} <ArrowRight /></Link></Button>;
-  const iv = d.upcomingInterviews[0];
-  if (iv) {
-    const confirm = !iv.candidateConfirmed && !iv.rescheduleRequestedAt, kind = iv.round === "ASSESSMENT" ? "assessment" : "interview";
+  const icon = (Icon: LucideIcon) => <Icon aria-hidden="true" className="h-6 w-6" />;
+  const one = (s: Omit<Step, "icon"> & { icon: LucideIcon }) => ({ steps: [{ ...s, icon: icon(s.icon) }] });
+  const first = d.upcomingInterviews[0];
+  if (first) {
+    // The day by the interview's own calendar, as its date is shown.
+    const day = (iv: typeof first) => inTz(iv, { year: "numeric", month: "2-digit", day: "2-digit" });
+    const sameDay = d.upcomingInterviews.filter((iv) => day(iv) === day(first));
+    const today = day(first) === new Intl.DateTimeFormat("en-IN", { timeZone: first.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     return {
-      icon: CalendarDays, title: confirm ? `Confirm your ${kind}` : `Your next ${kind}`, note: `${iv.application.job.title} · ${iv.application.job.org.name}`,
-      when: `${inTz(iv, { day: "numeric", month: "short" })}, ${time(iv)}`, href: "/student/interviews",
-      action: confirm ? <ActionButton className={style} action={confirmInterviewAction.bind(null, iv.id)}>Confirm attendance <ArrowRight /></ActionButton> : link("/student/interviews", "View details"),
+      label: today ? "interviews today" : `interviews on ${inTz(first, { day: "numeric", month: "short" })}`,
+      steps: sameDay.map((iv, n) => {
+        const confirm = !iv.candidateConfirmed && !iv.rescheduleRequestedAt, kind = iv.round === "ASSESSMENT" ? "assessment" : "interview";
+        return {
+          icon: icon(CalendarDays), title: confirm ? `Confirm your ${kind}` : n === 0 ? `Your next ${kind}` : `Your ${kind}`, note: `${iv.application.job.title} · ${iv.application.job.org.name}`,
+          when: `${inTz(iv, { day: "numeric", month: "short" })}, ${time(iv)}`, href: "/student/interviews",
+          action: confirm ? <ActionButton className={style} action={confirmInterviewAction.bind(null, iv.id)}>Confirm attendance <ArrowRight /></ActionButton> : link("/student/interviews", "View details"),
+        };
+      }),
     };
   }
   const offer = d.offers[0];
-  if (offer) return { icon: Award, title: "Respond to your offer", note: `${offer.title} · ${offer.application.job.org.name}`, when: offer.expiresAt ? `Respond ${inDays(offer.expiresAt)}` : undefined, action: link("/student/offers", "View offer") };
+  if (offer) return one({ icon: Award, title: "Respond to your offer", note: `${offer.title} · ${offer.application.job.org.name}`, when: offer.expiresAt ? `Respond ${inDays(offer.expiresAt)}` : undefined, action: link("/student/offers", "View offer") });
   const test = d.assessments[0];
-  if (test) return { icon: FileText, title: "Complete your assessment", note: `${test.job.title} · ${test.job.org.name}`, action: link(`/student/applications/${test.id}#messages`, "Start assessment") };
-  if (d.career.health && d.completion.missing.length) return { icon: User, title: "Complete your profile", note: `${d.completion.percent}% done. Employers see complete profiles first`, action: link("/student/profile", "Complete profile") };
-  return { icon: Sparkles, title: "Find your next opportunity", note: "Explore the jobs open to you", action: link("/student/jobs", "Explore jobs") };
+  if (test) return one({ icon: FileText, title: "Complete your assessment", note: `${test.job.title} · ${test.job.org.name}`, action: link(`/student/applications/${test.id}#messages`, "Start assessment") });
+  if (d.career.health && d.completion.missing.length) return one({ icon: User, title: "Complete your profile", note: `${d.completion.percent}% done. Employers see complete profiles first`, action: link("/student/profile", "Complete profile") });
+  return one({ icon: Sparkles, title: "Find your next opportunity", note: "Explore the jobs open to you", action: link("/student/jobs", "Explore jobs") });
 }
 
 /** The student portal's home. Every figure is the student's own, and each card links to the page behind it. */
@@ -202,7 +217,7 @@ export default async function StudentDashboard() {
     Promise.all(shown.map(async (o) => [o.id, <CompanyLogo key={o.id} name={o.org} src={await assetUrl(logoKeys.get(o.id)?.logoKey)} />] as const)),
     Promise.all(appLogoKeys.map(async (key) => [key, await assetUrl(key)] as const)).then((x) => new Map(x)),
   ]);
-  const step = nextStep(d), coming = deadlines(d).slice(0, SHOWN);
+  const next = nextSteps(d), coming = deadlines(d).slice(0, SHOWN);
   const name = actor.name.trim().split(/\s+/)[0]!;
   const resume = d.resumes[0];
   const savedNext = d.saved.items.filter((j) => j.open && j.deadline).sort((a, b) => +a.deadline! - +b.deadline!)[0];
@@ -211,20 +226,11 @@ export default async function StudentDashboard() {
     <div className="space-y-5">
       <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 xl:grid-cols-2">
         <div className="min-w-0">
-          <h1 className="text-[25px] font-semibold leading-tight tracking-tight md:text-[30px]">{d.firstVisit ? "Welcome" : "Welcome back"}, {name}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Track applications, prepare for interviews and find the right opportunities.</p>
+          {/* The same title and description styles as the other student pages' headers (PageHeader compact). */}
+          <h1 className="break-words font-display text-[25px] font-medium tracking-tight md:text-[30px] md:leading-[1.2]">{d.firstVisit ? "Welcome" : "Welcome back"}, {name}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Track applications, prepare for interviews and find the right opportunities.</p>
         </div>
-        <section aria-label="Next step" className="relative flex min-w-0 flex-col gap-4 rounded-2xl bg-primary p-5 text-primary-foreground sm:flex-row sm:items-center">
-          <step.icon aria-hidden="true" className="hidden h-6 w-6 shrink-0 sm:block" />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold">
-              {/* The link covers the whole banner; the button stays above it. */}
-              {step.href ? <Link href={step.href} className="after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white">{step.title}</Link> : step.title}
-            </h2>
-            <p className="text-sm">{step.note}{step.when && <> · <span className="font-semibold text-amber-300 underline underline-offset-4">{step.when}</span></>}</p>
-          </div>
-          <div className="relative z-10 shrink-0">{step.action}</div>
-        </section>
+        <NextStepBanner steps={next.steps} label={next.label} />
       </div>
       {!actor.phoneVerified && <VerifyMobile />}
 
