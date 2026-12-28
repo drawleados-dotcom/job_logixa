@@ -14,8 +14,8 @@ type Saved = { id: string; name: string; query: Record<string, string> };
 export function SavedSearches({ saved, current }: { saved: Saved[]; current: Record<string, string> }) {
   const router = useRouter();
   const [pending, start] = React.useTransition();
-  // Switching between Recommended and All jobs is not a search to save.
-  const hasFilters = Object.entries(current).some(([k, v]) => !["page", "view"].includes(k) && v);
+  // Switching lists or the order is not a search to save.
+  const hasFilters = Object.entries(current).some(([k, v]) => !["page", "view", "sort"].includes(k) && v);
   const save = async () => {
     const name = await ask({ title: "Save this search", description: "Run it again from here with one click.", input: { label: "Name", defaultValue: current.q || current.skills || current.location || "My search", required: true, maxLength: 80 }, confirmLabel: "Save search" });
     if (!name) return;

@@ -30,7 +30,7 @@ export function SaveJobButton({ jobId, saved: initial, iconOnly, className }: { 
     );
   return (
     <Button variant={saved ? "secondary" : "outline"} loading={pending} onClick={toggle} className={className}>
-      {saved ? <BookmarkCheck /> : <Bookmark />}{saved ? "Saved" : "Save"}
+      {saved ? <BookmarkCheck /> : <Bookmark />}{saved ? "Saved" : "Save job"}
     </Button>
   );
 }

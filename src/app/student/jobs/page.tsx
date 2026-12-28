@@ -2,13 +2,12 @@ import Link from "next/link";
 import { Briefcase, CircleCheck, CircleX, MapPin, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { requirePortal } from "@/lib/auth/current";
-import { searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
+import { openJobLocations, searchJobs, JOB_PAGE_SIZE } from "@/lib/services/jobs";
 import { PageHeader, Pagination, EmptyState } from "@/components/app/page";
-import { JobTiles } from "./job-tiles";
+import { JobRows } from "./job-rows";
 import { VerifyMobile } from "../verify-mobile";
 import { SavedSearches } from "./saved-searches";
-import { JobFilters } from "./job-filters";
-import { ListTabs } from "./list-tabs";
+import { JobSearchPanel, ListControls } from "./job-search-panel";
 import { listSavedSearches } from "@/lib/services/saved-searches";
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -16,40 +15,45 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const actor = await requirePortal("STUDENT");
   // Find Jobs opens on Recommended for you: the open jobs the student is eligible for that match the skills in
   // their resume. Open jobs has every open job, and marks the ones the student is not eligible for; a search (the
-  // keyword and city bars here, a saved search or a link) and saved jobs are listed there too. Eligible jobs (no tab;
-  // linked from the dashboard) has every one they can apply to. Jobs the student has applied to are under Applied,
+  // search here, a saved search or a link) and saved jobs are listed there too. Eligible jobs (also linked from the
+  // dashboard) has every one they can apply to. Jobs the student has applied to are under Applied,
   // Rejected and Withdrawn jobs instead.
+  // Salary, job type and experience have no field on this page, but a saved search or a link can still narrow by them.
   const filterKeys = ["location", "salaryMin", "stipendMin", "mode", "type", "experience"];
-  // The dropdowns on this page send the tab they were used on. A location or experience without one
-  // comes from a search, which lists every job like a keyword does.
+  // The search on this page sends the list it was used on. A filter without one comes from a link, which lists
+  // every job like a keyword does.
   const barSearch = !sp.view && filterKeys.some((k) => sp[k]);
   const searching = barSearch || Object.entries(sp).some(([k, v]) => !["page", "sort", "view", ...filterKeys].includes(k) && v);
-  const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? (searching ? "all" : "recommended") }), listSavedSearches(actor)]);
+  const [res, saved, locations] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? (searching ? "all" : "recommended") }, { rankByMatch: true }), listSavedSearches(actor), openJobLocations(actor)]);
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
-  // Recommended without skills or preferences falls back to all open jobs, but its tab stays picked. With
-  // Student–Job Matching switched off there is no Recommended tab, so the page opens on Open jobs.
+  // Recommended without skills or preferences falls back to all open jobs, but it stays the picked list. With
+  // Student–Job Matching switched off there is no Recommended list, so the page opens on Open jobs.
   const tab = res.matching && (sp.view === "recommended" || (!sp.view && !searching)) ? "recommended" : res.view;
   const recommended = res.view === "recommended";
   const eligible = res.view === "eligible";
   const mine = res.view === "applied" || res.view === "rejected" || res.view === "withdrawn";
   const filtered = filterKeys.some((k) => current[k]);
-  const roles = mine ? `${res.total} ${res.view === "withdrawn" ? "withdrawn " : ""}application${res.total === 1 ? "" : "s"}${res.view === "rejected" ? " not selected" : ""}` : `${res.total} open role${res.total === 1 ? "" : "s"}`;
-  const href = (params: Record<string, string | undefined>) => {
-    const q = new URLSearchParams();
-    for (const [k, v] of Object.entries({ ...current, ...params })) if (v) q.set(k, v);
-    return `/student/jobs?${q.toString()}`;
-  };
-
-  const tabs = <ListTabs basePath="/student/jobs" current={current} picked={tab} counts={res.counts} matching={res.matching} />;
+  const cleared = `/student/jobs?${new URLSearchParams({ view: res.view, ...(current.sort ? { sort: current.sort } : {}) }).toString()}`;
+  const narrowed = Object.entries(current).some(([k, v]) => !["view", "sort"].includes(k) && v);
+  const heading = mine ? { applied: "Applied jobs", withdrawn: "Withdrawn jobs", rejected: "Not selected" }[res.view as "applied" | "withdrawn" | "rejected"]
+    : recommended ? "Recommended jobs for you" : eligible ? "Jobs you're eligible for" : narrowed ? "Jobs matching your search" : "Open jobs";
+  const views = [
+    ...(res.matching ? [{ value: "recommended", label: `Recommended (${res.counts.recommended})` }] : []),
+    { value: "all", label: `Open jobs (${res.counts.all})` },
+    { value: "eligible", label: `Eligible (${res.counts.eligible})` },
+    { value: "applied", label: `Applied (${res.counts.applied})` },
+    { value: "withdrawn", label: `Withdrawn (${res.counts.withdrawn})` },
+    { value: "rejected", label: `Not selected (${res.counts.rejected})` },
+  ];
+  // The student's own applications are always newest first.
+  const sorts = mine ? [] : [
+    ...(recommended || res.hasPreferences ? [{ value: "match", label: "Best match" }] : []),
+    { value: "recent", label: "Newest" }, { value: "salary", label: "Highest salary" }, { value: "deadline", label: "Closing soon" },
+  ];
 
   return (
     <>
-      <PageHeader
-        title="Jobs"
-        compact
-        tabs={tabs}
-        description={recommended || eligible ? `${roles} ${recommended ? "picked for you" : "you're eligible for"}${filtered ? ", matching your filters" : ""}` : searching || filtered ? `${roles} matching your ${searching ? "search" : "filters"}` : roles}
-      />
+      <PageHeader title="Explore Jobs" compact description="Find jobs matching your skills, experience and career goals." />
       {!actor!.phoneVerified && <VerifyMobile />}
       {res.matching && !res.hasPreferences && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-primary px-6 py-5 text-sm text-primary-foreground">
@@ -58,13 +62,18 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <JobFilters current={current} view={tab} />
+      <JobSearchPanel current={current} view={tab} locations={locations} clearHref={narrowed ? cleared : undefined} />
       <SavedSearches saved={saved.map((s) => ({ id: s.id, name: s.name, query: s.query as Record<string, string> }))} current={current} />
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-2xl font-semibold tracking-tight">{heading}</h2>
+        <ListControls current={current} view={tab} views={views} sort={sorts.some((o) => o.value === res.sort) ? res.sort! : "recent"} sorts={sorts} />
+      </div>
 
       {res.items.length === 0 ? (
         filtered ? (
-          <EmptyState icon={MapPin} title="No jobs match these filters" description="Try another location, salary or job type."
-            action={<Button asChild variant="outline"><Link href={href({ q: undefined, location: undefined, salaryMin: undefined, stipendMin: undefined, mode: undefined, type: undefined, experience: undefined, view: res.view, page: undefined })}>Clear filters</Link></Button>} />
+          <EmptyState icon={MapPin} title="No jobs match these filters" description="Try another location or work mode."
+            action={<Button asChild variant="outline"><Link href={cleared}>Clear filters</Link></Button>} />
         ) : res.view === "applied" ? (
           <EmptyState icon={CircleCheck} title="You haven't applied to any jobs yet" description="Jobs you apply to move here from Recommended for you, with where each application stands."
             action={<Button asChild><Link href="/student/jobs">Explore jobs</Link></Button>} />
@@ -87,8 +96,10 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         )
       ) : (
         <>
-          <JobTiles jobs={res.items} mine={mine} bySkills={recommended && !!res.basis.from} studentId={actor!.studentId!} />
-          {res.total > JOB_PAGE_SIZE && <div className="panel mt-5 overflow-hidden"><Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={sp} basePath="/student/jobs" /></div>}
+          <JobRows jobs={res.items} mine={mine} />
+          {res.total > JOB_PAGE_SIZE
+            ? <div className="panel mt-5 overflow-hidden"><Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={sp} basePath="/student/jobs" /></div>
+            : <p className="mt-6 px-2 text-sm text-muted-foreground">Showing {res.total} job{res.total === 1 ? "" : "s"}</p>}
         </>
       )}
     </>

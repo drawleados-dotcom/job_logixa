@@ -9,6 +9,7 @@ import { pay } from "@/components/site/job-card";
 import { STUDENT_STAGE_LABEL, toStudentStage } from "@/lib/constants";
 import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
 import { SaveJobButton } from "./save-button";
+import { WORK_MODE } from "./job-text";
 import { ApplyDialog } from "./[id]/apply-dialog";
 import { getSetting } from "@/lib/services/settings";
 
@@ -19,7 +20,6 @@ import { getSetting } from "@/lib/services/settings";
  */
 export const SLEEVE = "bg-gradient-to-r from-[hsl(223_70%_93%)] from-45% via-[hsl(220_85%_90%)] via-80% to-[hsl(173_50%_86%)]";
 const TAB = "bg-[hsl(223_70%_93%)]";
-const WORK_MODE: Record<string, string> = { ONSITE: "In office", REMOTE: "Remote", HYBRID: "Hybrid" };
 
 /** The folder tab's label: a campus drive's job, or an open job or internship. */
 function folderLabel(j: { driveId: string | null; employmentType: string }) {
@@ -36,7 +36,7 @@ function closingSoon(deadline: Date | null) {
 }
 
 /**
- * Search results as tiles (Find Jobs, and Find internships), each in a light folder. An eligible job shows its match rate and
+ * Jobs as tiles (Opportunities, and Find internships), each in a light folder. An eligible job shows its match rate and
  * an Apply button; one the student can't apply to says why, and shows 0% when its role or skills don't
  * match (its own rate when only an employer's rule, like the CGPA, is in the way). `mine`: the student's own
  * applications, which show where they stand. `bySkills`: Recommended for You, which shows the skills match
@@ -115,27 +115,6 @@ export async function JobTiles({ jobs, mine = false, bySkills = false, studentId
         );
       })}
     </ul>
-  );
-}
-
-/**
- * A percentage as a ring, with its label below. By default it reads as a match: teal for a good one, navy
- * for a fair one, red for a poor one; `tone` picks the colour instead (an internship's progress).
- */
-export function MatchRing({ percent, label, tone: fixed }: { percent: number; label: string; tone?: "teal" | "navy" }) {
-  const p = Math.max(0, Math.min(100, percent));
-  const tone = fixed ? (fixed === "teal" ? "stroke-brand-teal" : "stroke-primary") : p >= 70 ? "stroke-brand-teal" : p >= 40 ? "stroke-primary" : "stroke-destructive";
-  return (
-    <div className="flex shrink-0 flex-col items-center gap-1" role="img" aria-label={`${label} ${percent}%`}>
-      <div className="relative h-16 w-16">
-        <svg viewBox="0 0 64 64" aria-hidden="true" className="h-full w-full -rotate-90">
-          <circle cx="32" cy="32" r="28" fill="none" strokeWidth="5" className="stroke-muted" />
-          {p > 0 && <circle cx="32" cy="32" r="28" fill="none" strokeWidth="5" strokeLinecap="round" pathLength={100} strokeDasharray="100 100" style={{ strokeDashoffset: 100 - p }} className={cn("animate-ring", tone)} />}
-        </svg>
-        <span className="absolute inset-0 flex items-center justify-center font-display text-base font-semibold tabular-nums">{percent}%</span>
-      </div>
-      <span className="whitespace-nowrap text-[11px] text-muted-foreground">{label}</span>
-    </div>
   );
 }
 

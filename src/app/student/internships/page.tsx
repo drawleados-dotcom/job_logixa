@@ -40,10 +40,10 @@ async function findInternships(sp: Record<string, string | undefined>, actor: Ac
     : tab === "recommended" ? <EmptyState icon={Search} title="No matching internships are available right now" description="Every open internship, including ones you aren't eligible for, is under Open internships."
         action={<Button asChild><Link href="/student/internships?view=all">View open internships</Link></Button>} />
     : <EmptyState icon={Search} title="No open internships right now" description="Check back for new opportunities." />;
-  const tabs = <ListTabs internships basePath="/student/internships" current={current} picked={tab} counts={res.counts} matching={res.matching} />;
+  const tabs = <ListTabs basePath="/student/internships" current={current} picked={tab} counts={res.counts} matching={res.matching} />;
   const body = (
     <section aria-label="Find internships" className="mb-8">
-      <JobFilters internships current={current} view={tab} />
+      <JobFilters current={current} view={tab} />
       {res.items.length === 0 ? empty : <JobTiles jobs={res.items} mine={mine} bySkills={res.view === "recommended" && !!res.basis.from} studentId={actor!.studentId!} />}
       {res.total > JOB_PAGE_SIZE && <div className="panel mt-5 overflow-hidden"><Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={current} basePath="/student/internships" /></div>}
     </section>

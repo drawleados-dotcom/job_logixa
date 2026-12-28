@@ -276,8 +276,11 @@ async function recommendOn(studentId: string, profileSkills: string[]) {
   return { from: profileSkills.length ? ("profile" as const) : null, resume, skills: profileSkills };
 }
 
-/** `withoutInternships`: for a list that shows internships separately. */
-export async function searchJobs(actor: Actor | null, raw: Record<string, unknown>, { withoutInternships = false } = {}) {
+/**
+ * `withoutInternships`: for a list that shows internships separately. `rankByMatch`: Recommended for you puts the
+ * highest match rate first, then the resume's skills (the Jobs page, which shows that rate), not the skills first.
+ */
+export async function searchJobs(actor: Actor | null, raw: Record<string, unknown>, { withoutInternships = false, rankByMatch = false } = {}) {
   const { studentId } = requireStudent(actor);
   const f = jobSearchSchema.parse(raw);
   const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
@@ -355,7 +358,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   const byMatch = bySkills ? !f.sort || f.sort === "match" : prefs && (f.sort === "match" || (view === "eligible" && !f.sort));
   let page: Awaited<ReturnType<typeof find>>;
   if (byMatch) {
-    const ids = rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || (bySkills ? b.skills - a.skills : 0) || b.percent - a.percent).slice(skip, skip + JOB_PAGE_SIZE).map((r) => r.id);
+    const ids = rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || (rankByMatch ? b.percent - a.percent : 0) || (bySkills ? b.skills - a.skills : 0) || b.percent - a.percent).slice(skip, skip + JOB_PAGE_SIZE).map((r) => r.id);
     page = (await find({ where: { id: { in: ids } }, orderBy: [], skip: 0, take: JOB_PAGE_SIZE })).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   } else {
     const eligible = rows.filter((r) => r.eligible).map((r) => r.id), others = rows.filter((r) => !r.eligible).map((r) => r.id);
@@ -365,6 +368,20 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     page = [...first, ...second];
   }
   return { total, counts, basis, matching, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
+}
+
+/** The places open jobs are in, for the Jobs page's Location filter: Remote first, then A to Z. */
+export async function openJobLocations(actor: Actor | null) {
+  const { studentId } = requireStudent(actor);
+  const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { collegeId: true, collegeLinkStatus: true } });
+  const jobs = await db.job.findMany({ where: marketplaceWhere(student), select: { location: true, workMode: true } });
+  const places = new Map<string, string>();
+  // "Bengaluru, Karnataka / Chennai" → Bengaluru, Karnataka, Chennai
+  for (const place of jobs.flatMap((j) => j.location.split(/[,/|;]/)).map((p) => p.trim())) {
+    if (place && !isRemote(place) && !places.has(place.toLowerCase())) places.set(place.toLowerCase(), place);
+  }
+  const remote = jobs.some((j) => j.workMode === "REMOTE" || /remote/i.test(j.location));
+  return [...(remote ? ["Remote"] : []), ...[...places.values()].sort((a, b) => a.localeCompare(b))];
 }
 
 /** My Profile → Job preferences: saved preferences, suggestions taken from open jobs, and how many jobs match. */
@@ -402,7 +419,7 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
   const job = await db.job.findFirst({
     where: { id: jobId, OR: [marketplaceWhere(student), { driveId: { not: null }, status: "PUBLISHED", drive: { registrations: { some: { studentId } } } }] },
     include: {
-      org: { select: { name: true, logoKey: true, bannerKey: true, website: true, industry: true, companySize: true, description: true, city: true, mission: true, culture: true, employeeStories: true, internshipPrograms: true } },
+      org: { select: { name: true, logoKey: true, bannerKey: true, website: true, verifiedAt: true, industry: true, companySize: true, description: true, city: true, mission: true, culture: true, employeeStories: true, internshipPrograms: true } },
       questions: { orderBy: { sortOrder: "asc" } },
       drive: { select: { id: true, title: true } },
       savedBy: { where: { studentId } },
@@ -411,7 +428,9 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
   });
   if (!job) throw new NotFoundError("Job");
   const matching = await getSetting("aiMatching");
-  return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student, matching), student, matching };
+  return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student, matching), student, matching,
+    /** The job's skills the student's resume (or, without one, their profile) shows. Null when the job lists none, or with matching off. */
+    skillsMatch: matching ? skillsMatch(job.skills, (await recommendOn(studentId, student.skills)).skills) : null };
 }
 
 export async function toggleSaveJob(actor: Actor | null, jobId: string) {
