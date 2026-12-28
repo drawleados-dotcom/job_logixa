@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { createJob, toggleSaveJob } from "@/lib/services/jobs";
+import { createJob, listSavedJobTiles, toggleSaveJob } from "@/lib/services/jobs";
 import { listSavedJobs, SAVED_JOBS_PAGE_SIZE } from "@/lib/services/saved-jobs";
 import { jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
 
@@ -54,6 +54,27 @@ describe("Saved Jobs page", () => {
     expect(second.items.map((i) => i.title)).toEqual(["Backend Engineer"]);
     expect((await listSavedJobs(rahul, { page: 99 })).page).toBe(2);
     expect((await listSavedJobs(rahul, { page: -3 })).page).toBe(1);
+  });
+
+  it("counts, searches and filters the tiles, and marks the ones that closed", async () => {
+    const meera = await makeStudent("Meera Iyer", "meera@student.test");
+    const add = async (over: Parameters<typeof jobInput>[0]) => { const j = await createJob(company, { ...jobInput(over), questions: [] }, { publish: true }); await toggleSaveJob(meera, j.id); return j.id; };
+    const old = await add({ title: "QA Engineer", location: "Chennai" });
+    await add({ title: "Node Developer", location: "Coimbatore" });
+    const intern = await add({ title: "Design Intern", location: "Chennai" });
+    // Its type only: an internship's own fields don't matter here.
+    await db.job.update({ where: { id: intern }, data: { employmentType: "INTERNSHIP" } });
+    await db.job.update({ where: { id: old }, data: { status: "CLOSED" } });
+    const list = await listSavedJobTiles(meera);
+    expect(list).toMatchObject({ saved: 3, total: 3, counts: { jobs: 2, internships: 1, trainings: 0, projects: 0 }, locations: ["Chennai", "Coimbatore"], types: ["FULL_TIME", "INTERNSHIP"] });
+    expect(list.items.map((i) => [i.title, i.closed])).toEqual([["Design Intern", false], ["Node Developer", false], ["QA Engineer", true]]);
+    const titles = async (f: Parameters<typeof listSavedJobTiles>[1]) => (await listSavedJobTiles(meera, f)).items.map((i) => i.title);
+    expect(await titles({ kind: "internships" })).toEqual(["Design Intern"]);
+    expect(await titles({ kind: "trainings" })).toEqual([]);
+    expect(await titles({ location: "Chennai", kind: "jobs" })).toEqual(["QA Engineer"]);
+    expect(await titles({ q: "nimbus node" })).toEqual(["Node Developer"]);
+    expect(await titles({ type: "INTERNSHIP", page: 9 })).toEqual(["Design Intern"]);
+    await expect(listSavedJobTiles(company)).rejects.toThrow();
   });
 
   it("is for students only", async () => {

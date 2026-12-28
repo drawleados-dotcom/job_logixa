@@ -21,9 +21,9 @@ export const SLEEVE = "bg-gradient-to-r from-[hsl(223_70%_93%)] from-45% via-[hs
 const TAB = "bg-[hsl(223_70%_93%)]";
 const WORK_MODE: Record<string, string> = { ONSITE: "In office", REMOTE: "Remote", HYBRID: "Hybrid" };
 
-/** The folder tab's label: a campus drive's job, or an open job or internship. */
-function folderLabel(j: { driveId: string | null; employmentType: string }) {
-  return j.driveId ? "Campus drive" : j.employmentType === "INTERNSHIP" ? "Open internship" : "Open job";
+/** The folder tab's label: a campus drive's job, or an open (or, among saved jobs, closed) job or internship. */
+function folderLabel(j: { driveId: string | null; employmentType: string; closed?: boolean }) {
+  return j.driveId ? "Campus drive" : `${j.closed ? "Closed" : "Open"} ${j.employmentType === "INTERNSHIP" ? "internship" : "job"}`;
 }
 
 /** "Closes in 8 days", in amber in the last 2 days. */
@@ -32,13 +32,19 @@ function closing(deadline: Date) {
   return <p className={cn("inline-flex items-center gap-1.5 text-sm font-medium", soon ? "rounded-full bg-warning/[0.14] px-3 py-1 text-warning" : "text-muted-foreground")}><Timer aria-hidden="true" className="h-4 w-4" />Closes {inDays(deadline)}</p>;
 }
 
+type Tile = Pick<Awaited<ReturnType<typeof searchJobs>>["items"][number], "id" | "title" | "org" | "driveId" | "employmentType" | "workMode" | "location" | "deadline" | "publishedAt" | "createdAt"
+  | "stipend" | "salaryMin" | "salaryMax" | "salaryPeriod" | "questions" | "requiredDocuments" | "saved" | "eligibility" | "application" | "skillScore"> & Parameters<typeof pay>[0]
+  /** A saved job that is no longer open: it has no page to open and can't be applied to. */
+  & { closed?: boolean };
+
 /**
  * Search results as tiles (Find Jobs, and Find internships), each in a light folder. An eligible job has an Apply
  * button; one the student can't apply to says why. The rate is the match with the skills in their profile, the same
- * one as on the job's page. `mine`: the student's own applications, which show where they stand.
+ * one as on the job's page. `mine`: the student's own applications, which show where they stand. Saved jobs are tiles too;
+ * one they have applied to since opens the application.
  */
-export async function JobTiles({ jobs, mine = false, studentId }: { jobs: Awaited<ReturnType<typeof searchJobs>>["items"]; mine?: boolean; studentId: string }) {
-  const canApply = !mine && jobs.some((j) => j.eligibility.eligible);
+export async function JobTiles({ jobs, mine: allMine = false, studentId }: { jobs: Tile[]; mine?: boolean; studentId: string }) {
+  const canApply = !allMine && jobs.some((j) => j.eligibility.eligible && !j.closed);
   const [logos, resumes, documents, readiness] = await Promise.all([
     Promise.all(jobs.map((j) => assetUrl(j.org.logoKey))),
     canApply ? db.resume.findMany({ where: { studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, isDefault: true } }) : [],
@@ -48,16 +54,18 @@ export async function JobTiles({ jobs, mine = false, studentId }: { jobs: Awaite
   return (
     <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-3">
       {jobs.map((j, i) => {
+        const mine = allMine || (!!j.application && !["WITHDRAWN", "REJECTED"].includes(j.application.stage));
+        const closed = !!j.closed && !mine;
         const stage = j.application ? toStudentStage(j.application.stage, false) : null;
         // Applied and withdrawn jobs show where the application stands instead.
-        const notEligible = !mine && !j.eligibility.eligible;
+        const notEligible = !mine && !closed && !j.eligibility.eligible;
         const undisclosed = j.employmentType === "INTERNSHIP" ? !j.stipend : !j.salaryMin && !j.salaryMax;
         return (
           <li key={j.id} className="group relative flex animate-rise flex-col pt-2.5" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
             {/* A folder: a plain pale navy tab above a pale navy-to-teal sleeve, the job on a white card in it. (A teal top
                 border on the tab was drawn as a tapering arc round its rounded corners, so the tab has none.) */}
             <div aria-hidden="true" className={cn("absolute left-0 top-0 h-9 w-2/5 rounded-t-2xl", TAB)} />
-            <div className={cn("relative flex flex-1 flex-col rounded-3xl rounded-tl-none shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-18px_rgba(15,23,42,0.18)] transition-shadow group-hover:shadow-xl", SLEEVE)}>
+            <div className={cn("relative flex flex-1 flex-col rounded-3xl rounded-tl-none shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-18px_rgba(15,23,42,0.18)] transition-shadow", !closed && "group-hover:shadow-xl", SLEEVE)}>
               <div className="flex items-center justify-between gap-2 py-1.5 pl-4 pr-2">
                 <span className="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-primary"><Briefcase aria-hidden="true" className="h-4 w-4 shrink-0" /><span className="truncate">{folderLabel(j)}</span></span>
                 <SaveJobButton jobId={j.id} saved={j.saved} iconOnly className="relative z-10 h-8 w-8 rounded-lg border-white bg-white hover:bg-white/80" />
@@ -69,13 +77,15 @@ export async function JobTiles({ jobs, mine = false, studentId }: { jobs: Awaite
                   </span>
                   <div className="min-w-0 flex-1">
                     {/* The title link covers the whole card; the save and apply buttons sit above it. */}
-                    <Link href={mine && j.application ? `/student/applications/${j.application.id}` : `/student/${j.employmentType === "INTERNSHIP" ? "internships" : "jobs"}/${j.id}`} className="line-clamp-2 font-display text-lg font-semibold leading-snug underline-offset-4 after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary">{j.title}</Link>
+                    {closed ? <p className="line-clamp-2 font-display text-lg font-semibold leading-snug">{j.title}</p>
+                      : <Link href={mine && j.application ? `/student/applications/${j.application.id}` : `/student/${j.employmentType === "INTERNSHIP" ? "internships" : "jobs"}/${j.id}`} className="line-clamp-2 font-display text-lg font-semibold leading-snug underline-offset-4 after:absolute after:inset-0 after:rounded-3xl group-hover:text-primary">{j.title}</Link>}
                     <div className="mt-0.5 truncate text-sm text-muted-foreground">{j.org.name}</div>
                   </div>
                 </div>
                 {/* Where the student stands: their application, why they can't apply, or how soon it closes. */}
                 <div className="mt-4 space-y-1.5">
                   {stage ? <span className={cn("inline-flex rounded-full px-3 py-1 text-xs font-medium", stage === "WITHDRAWN" || stage === "REJECTED" ? "bg-destructive/10 text-destructive" : "bg-success/[0.12] text-success")}>{STUDENT_STAGE_LABEL[stage]}</span>
+                    : closed ? <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive"><CircleAlert aria-hidden="true" className="h-3.5 w-3.5" />No longer accepting applications</span>
                     : notEligible ? <>
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive"><CircleAlert aria-hidden="true" className="h-3.5 w-3.5" />Not eligible</span>
                         <p className="line-clamp-2 text-xs text-muted-foreground" title={j.eligibility.reasons.join("; ")}>{j.eligibility.brief.join(" · ")}</p>
@@ -91,7 +101,7 @@ export async function JobTiles({ jobs, mine = false, studentId }: { jobs: Awaite
                 <div className="mt-auto pt-5">
                   <div className="flex items-center justify-between gap-3 border-t pt-4">
                     {j.skillScore ? <FitRing percent={j.skillScore.percent} /> : <span />}
-                    {mine || notEligible
+                    {closed ? null : mine || notEligible
                       ? <span aria-hidden="true" className="icon-btn transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"><ArrowUpRight /></span>
                       // Above the title link that covers the card, so it opens the application form right here.
                       : <div className="relative z-10 shrink-0"><ApplyDialog job={{ id: j.id, title: j.title, questions: j.questions.map((q) => ({ id: q.id, question: q.question, required: q.required })), requiredDocuments: j.requiredDocuments }} resumes={resumes} documents={documents} atsCheck={readiness} triggerLabel="Apply now" triggerClassName="rounded-xl bg-primary/[0.08] px-5 text-primary shadow-none hover:bg-primary/[0.14]" /></div>}

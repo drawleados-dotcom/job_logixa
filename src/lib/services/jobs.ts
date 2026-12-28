@@ -413,6 +413,44 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
   return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student, matching), student, matching, skillScore: matching ? profileSkillScore(job.skills, student) : null };
 }
 
+/** The kinds of opportunities on the Saved jobs page. Trainings and live projects aren't on the platform yet, so nothing is one. */
+export const SAVED_KINDS = ["jobs", "internships", "trainings", "projects"] as const;
+export type SavedKind = (typeof SAVED_KINDS)[number];
+const savedKind = (job: { employmentType: string }): SavedKind => (job.employmentType === "INTERNSHIP" ? "internships" : "jobs");
+
+/**
+ * The student's saved jobs as tiles for the Saved jobs page, most recently saved first. `closed`: the job is no longer
+ * open to them, so it has no page to open; it stays listed until they remove it. `counts`: what each kind has with the
+ * search and filters; `saved`: every saved job, whatever the filters.
+ */
+export async function listSavedJobTiles(actor: Actor | null, f: { kind?: SavedKind; q?: string; location?: string; type?: string; page?: number } = {}) {
+  const { studentId } = requireStudent(actor);
+  const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
+  const all = await db.savedJob.findMany({ where: { studentId }, orderBy: { createdAt: "desc" }, select: { jobId: true, job: { select: { title: true, location: true, employmentType: true, org: { select: { name: true } } } } } });
+  const words = (f.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const matching = all.filter(({ job }) => (!f.location || job.location === f.location) && (!f.type || job.employmentType === f.type)
+    && words.every((w) => `${job.title} ${job.org.name}`.toLowerCase().includes(w)));
+  const counts = Object.fromEntries(SAVED_KINDS.map((k) => [k, matching.filter((s) => savedKind(s.job) === k).length])) as Record<SavedKind, number>;
+  const rows = f.kind ? matching.filter((s) => savedKind(s.job) === f.kind) : matching;
+  const page = Math.min(Math.max(1, Math.floor(f.page ?? 1) || 1), Math.max(1, Math.ceil(rows.length / JOB_PAGE_SIZE)));
+  const ids = rows.slice((page - 1) * JOB_PAGE_SIZE, page * JOB_PAGE_SIZE).map((s) => s.jobId);
+  const [jobs, open, matchingOn] = await Promise.all([
+    db.job.findMany({
+      where: { id: { in: ids } },
+      include: { org: { select: { name: true, logoKey: true, slug: true } }, applications: { where: { studentId }, orderBy: { appliedAt: "desc" }, take: 1, select: { id: true, stage: true } }, questions: { orderBy: { sortOrder: "asc" } } },
+    }),
+    db.job.findMany({ where: { AND: [{ id: { in: ids } }, marketplaceWhere(student)] }, select: { id: true } }),
+    getSetting("aiMatching"),
+  ]);
+  const openIds = new Set(open.map((j) => j.id));
+  const items = jobs.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)).map((j) => {
+    const { eligible, reasons, brief } = jobEligibility(j, student, matchingOn);
+    return { ...j, saved: true, closed: !openIds.has(j.id), eligibility: { eligible, reasons, brief }, application: j.applications[0] ?? null, skillScore: matchingOn ? profileSkillScore(j.skills, student) : null };
+  });
+  const distinct = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
+  return { saved: all.length, total: rows.length, page, counts, items, locations: distinct(all.map((s) => s.job.location)), types: distinct(all.map((s) => s.job.employmentType)) };
+}
+
 export async function toggleSaveJob(actor: Actor | null, jobId: string) {
   const { studentId } = requireStudent(actor);
   const existing = await db.savedJob.findUnique({ where: { studentId_jobId: { studentId, jobId } } });
