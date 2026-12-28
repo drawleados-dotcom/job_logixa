@@ -142,12 +142,12 @@ export async function setProfilePublicAction(published: boolean) {
 }
 
 export async function toggleSaveJobAction(jobId: string) {
-  return run(async () => { const r = await toggleSaveJob(await getActor(), jobId); rp("/student/jobs"); rp("/student/applications"); rp("/student/saved-jobs"); return r; });
+  return run(async () => { const r = await toggleSaveJob(await getActor(), jobId); rp("/student/jobs"); rp("/student/opportunities"); rp("/student/applications"); rp("/student/saved-jobs"); return r; });
 }
 export async function applyAction(values: ApplyInput) {
   return run(async () => {
     const app = await applyToJob(await getActor(), values);
-    rp("/student"); rp("/student/applications"); rp("/student/jobs");
+    rp("/student"); rp("/student/opportunities"); rp("/student/applications"); rp("/student/jobs");
     return { id: app.id };
   }, "Application submitted!");
 }

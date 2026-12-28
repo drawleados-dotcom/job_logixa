@@ -276,7 +276,8 @@ async function recommendOn(studentId: string, profileSkills: string[]) {
   return { from: profileSkills.length ? ("profile" as const) : null, resume, skills: profileSkills };
 }
 
-export async function searchJobs(actor: Actor | null, raw: Record<string, unknown>) {
+/** `withoutInternships`: for a list that shows internships separately. */
+export async function searchJobs(actor: Actor | null, raw: Record<string, unknown>, { withoutInternships = false } = {}) {
   const { studentId } = requireStudent(actor);
   const f = jobSearchSchema.parse(raw);
   const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
@@ -296,6 +297,7 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
     if (skills.length) filters.push({ OR: skills.map((s) => ({ skills: { has: s } })) });
   }
   filters.push(...commonJobFilters(f));
+  if (withoutInternships) filters.push({ employmentType: { not: "INTERNSHIP" } });
   if (f.saved) filters.push({ savedBy: { some: { studentId } } });
   const find = (a: { where: Prisma.JobWhereInput; orderBy: Prisma.JobOrderByWithRelationInput[]; skip: number; take: number }) => db.job.findMany({
     ...a,
