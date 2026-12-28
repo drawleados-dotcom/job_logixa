@@ -29,7 +29,7 @@ const dayIn = (d: Date, timeZone: string) => inTz(d, timeZone, { year: "numeric"
 async function jobsForYou(actor: Actor) {
   const found = new Map<string, Awaited<ReturnType<typeof searchJobs>>["items"][number]>();
   for (const view of ["recommended", "eligible", "all"]) {
-    for (const j of (await searchJobs(actor, { view })).items) if (j.employmentType !== "INTERNSHIP") found.set(j.id, found.get(j.id) ?? j);
+    for (const j of (await searchJobs(actor, { kind: "jobs", view })).items) found.set(j.id, found.get(j.id) ?? j);
     if (found.size >= JOBS) break;
   }
   return [...found.values()].slice(0, JOBS);

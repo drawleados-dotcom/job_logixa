@@ -24,10 +24,11 @@ function Highlight({ text, query }: { text: string; query: string }) {
 /**
  * A search box with a type-ahead list (ARIA combobox) from /api/job-suggest: roles, companies and
  * skills for the keyword, Remote and places for the location. Free text is always allowed.
+ * `kind`: suggest only what has an open job, or only what has an open internship.
  * `onPick` runs when a suggestion is picked (the Find Jobs location filter applies it at once).
  */
-export function Suggest({ field, name, defaultValue, placeholder, inputClassName, className, listClassName, onPick, ...aria }: {
-  field: "keyword" | "location"; name: string; defaultValue: string; placeholder: string; inputClassName: string; className?: string; listClassName?: string;
+export function Suggest({ field, kind, name, defaultValue, placeholder, inputClassName, className, listClassName, onPick, ...aria }: {
+  field: "keyword" | "location"; kind: "jobs" | "internships"; name: string; defaultValue: string; placeholder: string; inputClassName: string; className?: string; listClassName?: string;
   onPick?: (value: string) => void; "aria-label": string;
 }) {
   const listId = React.useId();
@@ -47,18 +48,18 @@ export function Suggest({ field, name, defaultValue, placeholder, inputClassName
     if (!open) return;
     const ctrl = new AbortController();
     setLoading(true);
-    fetch(`/api/job-suggest?field=${field}&q=${encodeURIComponent(query)}&limit=8`, { signal: ctrl.signal })
+    fetch(`/api/job-suggest?field=${field}&kind=${kind}&q=${encodeURIComponent(query)}&limit=8`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((d: { items: Suggestion[] }) => { setItems(d.items); setActive(-1); })
       .catch(() => {})
       .finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
     return () => ctrl.abort();
-  }, [field, query, open]);
+  }, [field, kind, query, open]);
 
   // Hide the one suggestion that is exactly what's typed already.
   const options = items.filter((o) => o.label.toLowerCase() !== value.trim().toLowerCase() || items.length > 1);
   const show = open && options.length > 0;
-  const title = field === "keyword" ? (query ? "Suggestions" : "Popular roles") : (query ? "Locations" : "Popular locations");
+  const title = field === "keyword" ? (query ? "Suggestions" : kind === "jobs" ? "Popular roles" : "Popular internships") : (query ? "Locations" : "Popular locations");
 
   function pick(o: Suggestion) {
     setValue(o.label);
@@ -99,7 +100,7 @@ export function Suggest({ field, name, defaultValue, placeholder, inputClassName
           <ul id={listId} role="listbox" aria-label={title} className="max-h-80 overflow-y-auto p-1.5 pt-0">
             {options.map((o, i) => {
               const k = KIND[o.kind];
-              const sub = o.count > 0 ? `${o.count} open ${o.count === 1 ? "job" : "jobs"}` : o.sub ?? k.label;
+              const sub = o.count > 0 ? `${o.count} open ${kind === "jobs" ? "job" : "internship"}${o.count === 1 ? "" : "s"}` : o.sub ?? k.label;
               return (
                 <li
                   key={`${o.kind}:${o.label}`}

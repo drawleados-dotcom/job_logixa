@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Briefcase, CircleCheck, CircleX, MapPin, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { requirePortal } from "@/lib/auth/current";
@@ -14,6 +15,11 @@ import { listSavedSearches } from "@/lib/services/saved-searches";
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const actor = await requirePortal("STUDENT");
+  // Internships have their own page; a saved search or an older link may still ask for them here.
+  if (sp.type === "INTERNSHIP") {
+    const { type: _type, salaryMin: _salary, page: _page, ...rest } = sp;
+    redirect(`/student/internships?${new URLSearchParams(Object.entries(rest).filter((e): e is [string, string] => typeof e[1] === "string" && !!e[1]))}`);
+  }
   // Find Jobs opens on Recommended for you: the open jobs the student is eligible for that match the skills in
   // their resume. Open jobs has every open job, and marks the ones the student is not eligible for; a search (the
   // keyword and city bars here, a saved search or a link) and saved jobs are listed there too. Eligible jobs (no tab;
@@ -24,7 +30,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // comes from a search, which lists every job like a keyword does.
   const barSearch = !sp.view && filterKeys.some((k) => sp[k]);
   const searching = barSearch || Object.entries(sp).some(([k, v]) => !["page", "sort", "view", ...filterKeys].includes(k) && v);
-  const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, view: sp.view ?? (searching ? "all" : "recommended") }), listSavedSearches(actor)]);
+  const [res, saved] = await Promise.all([searchJobs(actor, { ...sp, kind: "jobs", view: sp.view ?? (searching ? "all" : "recommended") }), listSavedSearches(actor)]);
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
   // Recommended without skills or preferences falls back to all open jobs, but its tab stays picked. With
   // Student–Job Matching switched off there is no Recommended tab, so the page opens on Open jobs.

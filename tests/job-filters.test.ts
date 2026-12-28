@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Actor } from "@/lib/auth/actor";
 import { createJob, searchJobs } from "@/lib/services/jobs";
+import { suggestKeywords, suggestLocations } from "@/lib/services/job-suggest";
 import { searchPublicJobs } from "@/lib/services/public-jobs";
 import { applyToJob, moveStage, withdrawApplication } from "@/lib/services/applications";
 import { addUploadedResume } from "@/lib/services/student";
@@ -69,6 +70,27 @@ describe("Find Jobs filters", () => {
   it("filters internships on their monthly stipend", async () => {
     expect(await listed({ type: "INTERNSHIP", stipendMin: "25000" })).toEqual(only("intern"));
     expect(await listed({ type: "INTERNSHIP", stipendMin: "35000" })).toEqual([]);
+  });
+
+  it("lists only jobs on Explore jobs and only internships on Internships, in every tab's count", async () => {
+    expect(await listed({ kind: "internships" })).toEqual(only("intern"));
+    expect(await listed({ kind: "jobs" })).toEqual(only("yearly", "monthly", "low", "undisclosed", "remoteText", "hybrid"));
+    // The same words and place find the job on one page and the internship on the other
+    expect(await listed({ kind: "jobs", q: "Frontend" })).toEqual(only("yearly"));
+    expect(await listed({ kind: "internships", q: "Frontend" })).toEqual(only("intern"));
+    expect(await listed({ kind: "jobs", location: "Remote" })).toEqual(only("remoteText"));
+    expect((await searchJobs(student, { kind: "internships", view: "applied" })).counts.all).toBe(1);
+  });
+
+  it("suggests only what the page's own kind has", async () => {
+    const labels = async (list: Promise<{ label: string }[]>) => (await list).map((s) => s.label);
+    expect(await labels(suggestKeywords("", 8, "internships"))).toEqual(["Frontend Intern"]);
+    expect(await labels(suggestKeywords("front", 8, "internships"))).toEqual(["Frontend Intern"]);
+    expect(await labels(suggestKeywords("front", 8, "jobs"))).toEqual(["Frontend Engineer"]);
+    expect(await labels(suggestKeywords("sales", 8, "internships"))).toEqual([]);
+    expect(await labels(suggestLocations("", 8, "internships"))).toEqual(["Remote"]);
+    expect(await labels(suggestLocations("chen", 8, "internships"))).toEqual([]);
+    expect(await labels(suggestLocations("chen", 8, "jobs"))).toEqual(["Chennai"]);
   });
 
   it("filters on location, with Remote meaning remote jobs", async () => {

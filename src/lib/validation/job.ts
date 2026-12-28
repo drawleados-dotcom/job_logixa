@@ -63,6 +63,8 @@ export const jobSearchSchema = z.object({
   degree: z.string().optional(),
   eligibleOnly: z.string().optional(),
   type: z.enum(["FULL_TIME", "PART_TIME", "INTERNSHIP", "CONTRACT"]).optional().catch(undefined),
+  /** The page searched: Explore jobs lists every type but internships, Internships only those. */
+  kind: z.enum(["jobs", "internships"]).optional().catch(undefined),
   mode: z.enum(["REMOTE", "HYBRID", "ONSITE"]).optional().catch(undefined),
   sort: z.enum(["recent", "salary", "deadline", "match"]).optional().catch(undefined),
   /**

@@ -114,10 +114,10 @@ export async function studentDashboard(actor: Actor | null) {
     }),
     db.interview.findMany({ where: { application: { studentId }, status: "SCHEDULED", scheduledAt: { gte: now } }, include: { application: { include: { job: { select: { title: true, org: { select: { name: true } } } } } } }, orderBy: { scheduledAt: "asc" } }),
     profileCompletion(studentId),
-    // The same lists as Find Jobs → Recommended for You and Eligible Jobs, so the counts and the order match them.
-    searchJobs(actor, { view: "recommended" }),
-    searchJobs(actor, { view: "eligible" }),
-    searchJobs(actor, { view: "eligible", type: "INTERNSHIP" }),
+    // The same lists as Explore jobs → Recommended for you and Eligible jobs, and as Internships, so the counts and the order match them.
+    searchJobs(actor, { kind: "jobs", view: "recommended" }),
+    searchJobs(actor, { kind: "jobs", view: "eligible" }),
+    searchJobs(actor, { kind: "internships", view: "eligible" }),
     searchJobs(actor, { view: "eligible", closingWithin: CLOSING_SOON_DAYS, sort: "deadline" }),
     listDrivesForStudent(actor),
     listSavedJobs(actor),

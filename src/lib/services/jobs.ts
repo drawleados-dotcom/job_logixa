@@ -366,14 +366,14 @@ export async function searchJobs(actor: Actor | null, raw: Record<string, unknow
   return { total, counts, basis, matching, page: f.page, filters: f, view, hasPreferences: prefs, sort: byMatch ? "match" : f.sort, items: shape(page) };
 }
 
-/** My Profile → Job preferences: saved preferences, suggestions taken from open jobs, and how many jobs match. */
+/** My Profile → Job preferences: saved preferences, suggestions taken from open jobs, and how many jobs match (as Explore jobs lists them, so no internships). */
 export async function getJobPreferences(actor: Actor | null) {
   const { studentId } = requireStudent(actor);
   const student = await db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, include: { department: true } });
   const all = await db.job.findMany({ where: marketplaceWhere(student), select: ELIGIBILITY_SELECT, orderBy: { publishedAt: "desc" } });
   const open = all.slice(0, 300);
   const matchingOn = await getSetting("aiMatching");
-  const matching = hasPreferences(student) ? all.filter((j) => jobEligibility(j, student, matchingOn).eligible).length : null;
+  const matching = hasPreferences(student) ? all.filter((j) => j.employmentType !== "INTERNSHIP" && jobEligibility(j, student, matchingOn).eligible).length : null;
   const top = (values: string[], n = 8) => {
     const counts = new Map<string, { name: string; n: number }>();
     for (const v of values.map((x) => x.trim()).filter(Boolean)) {
@@ -473,6 +473,7 @@ export function commonJobFilters(f: JobSearch): Prisma.JobWhereInput[] {
   if (f.salaryMin != null) and.push(payAtLeastWhere(f.salaryMin));
   if (f.stipendMin != null) and.push({ stipend: { gte: f.stipendMin } });
   if (f.type) and.push({ employmentType: f.type });
+  if (f.kind) and.push({ employmentType: f.kind === "internships" ? "INTERNSHIP" : { not: "INTERNSHIP" } });
   if (f.mode) and.push({ workMode: f.mode });
   if (f.closingWithin) and.push({ deadline: { gte: new Date(), lte: new Date(Date.now() + f.closingWithin * 86400_000) } });
   if (f.degree) and.push({ OR: [{ eligibleDegrees: { isEmpty: true } }, { eligibleDegrees: { has: f.degree } }] });

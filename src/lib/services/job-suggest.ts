@@ -5,7 +5,8 @@ import { publicJobWhere } from "./public-jobs";
 /**
  * Type-ahead for the header job search: roles, companies and skills (keyword box), and places
  * (location box). Built only from public open jobs (the same ones anonymous visitors can see),
- * plus a list of common roles and the world city list, so nothing private leaks.
+ * plus a list of common roles and the world city list, so nothing private leaks. For one kind (Explore jobs or
+ * Internships) it is only what an open job, or an open internship, has: nothing from the other page or the lists.
  */
 
 export type SuggestKind = "role" | "company" | "skill" | "remote" | "city";
@@ -26,7 +27,9 @@ const COMMON_ROLES = [
 
 type Index = { roles: Map<string, Suggestion>; companies: Map<string, Suggestion>; skills: Map<string, Suggestion>; locations: Map<string, Suggestion> };
 const TTL_MS = 5 * 60_000;
-let cached: { at: number; index: Promise<Index> } | null = null;
+export type JobKind = "jobs" | "internships";
+type Indexes = Record<JobKind | "all", Index>;
+let cached: { at: number; index: Promise<Indexes> } | null = null;
 
 function bump(map: Map<string, Suggestion>, label: string, kind: SuggestKind) {
   const clean = label.trim().replace(/\s+/g, " ");
@@ -37,11 +40,7 @@ function bump(map: Map<string, Suggestion>, label: string, kind: SuggestKind) {
   else map.set(key, { label: clean, kind, count: 1 });
 }
 
-async function buildIndex(): Promise<Index> {
-  const [jobs, companies] = await Promise.all([
-    db.job.findMany({ where: publicJobWhere(), select: { title: true, skills: true, location: true, workMode: true, org: { select: { name: true } } }, take: 5000 }),
-    db.organization.findMany({ where: { type: "COMPANY", status: "VERIFIED" }, select: { name: true }, orderBy: { name: "asc" }, take: 5000 }),
-  ]);
+function indexOf(jobs: { title: string; skills: string[]; location: string; workMode: string; org: { name: string } }[]): Index {
   const index: Index = { roles: new Map(), companies: new Map(), skills: new Map(), locations: new Map() };
   for (const j of jobs) {
     bump(index.roles, j.title, "role");
@@ -50,13 +49,22 @@ async function buildIndex(): Promise<Index> {
     if (j.workMode === "REMOTE" || /^remote$/i.test(j.location.trim())) bump(index.locations, "Remote", "remote");
     else for (const part of j.location.split(/[,/|;]| or /i)) bump(index.locations, part, "city");
   }
+  return index;
+}
+
+async function buildIndex(): Promise<Indexes> {
+  const [jobs, companies] = await Promise.all([
+    db.job.findMany({ where: publicJobWhere(), select: { title: true, employmentType: true, skills: true, location: true, workMode: true, org: { select: { name: true } } }, take: 5000 }),
+    db.organization.findMany({ where: { type: "COMPANY", status: "VERIFIED" }, select: { name: true }, orderBy: { name: "asc" }, take: 5000 }),
+  ]);
+  const index = indexOf(jobs);
   // Include verified employers even if they do not currently have a public job posting.
   for (const c of companies) {
     const key = c.name.trim().replace(/\s+/g, " ").toLowerCase();
     if (key && !index.companies.has(key)) index.companies.set(key, { label: c.name.trim().replace(/\s+/g, " "), kind: "company", count: 0 });
   }
   for (const r of COMMON_ROLES) if (!index.roles.has(r.toLowerCase())) index.roles.set(r.toLowerCase(), { label: r, kind: "role", count: 0 });
-  return index;
+  return { all: index, jobs: indexOf(jobs.filter((j) => j.employmentType !== "INTERNSHIP")), internships: indexOf(jobs.filter((j) => j.employmentType === "INTERNSHIP")) };
 }
 
 function getIndex() {
@@ -88,12 +96,12 @@ function match(items: Iterable<Suggestion>, q: string, take: number) {
 const byCount = (items: Iterable<Suggestion>, take: number) => [...items].filter((s) => s.count > 0).sort((a, b) => b.count - a.count).slice(0, take);
 
 /** Keyword box: roles first, then companies and skills. Empty query: the roles with the most open jobs. */
-export async function suggestKeywords(raw: string, limit = 8): Promise<Suggestion[]> {
+export async function suggestKeywords(raw: string, limit = 8, kind?: JobKind): Promise<Suggestion[]> {
   const q = raw.trim().toLowerCase().slice(0, 80);
-  const { roles, companies, skills } = await getIndex();
+  const { roles, companies, skills } = (await getIndex())[kind ?? "all"];
   if (!q) {
     const top = byCount(roles.values(), limit);
-    return top.length ? top : COMMON_ROLES.slice(0, limit).map((label) => ({ label, kind: "role" as const, count: 0 }));
+    return top.length || kind ? top : COMMON_ROLES.slice(0, limit).map((label) => ({ label, kind: "role" as const, count: 0 }));
   }
   const r = match(roles.values(), q, limit);
   const c = match(companies.values(), q, 3);
@@ -107,18 +115,19 @@ export async function suggestKeywords(raw: string, limit = 8): Promise<Suggestio
 export async function suggestCompanies(raw: string, limit = 8): Promise<Suggestion[]> {
   const q = raw.trim().toLowerCase().slice(0, 80);
   if (q.length < 1) return [];
-  return match((await getIndex()).companies.values(), q, limit);
+  return match((await getIndex()).all.companies.values(), q, limit);
 }
 
 /** Location box: Remote and places with open jobs first, then world cities. Empty query: places with the most open jobs. */
-export async function suggestLocations(raw: string, limit = 8): Promise<Suggestion[]> {
+export async function suggestLocations(raw: string, limit = 8, kind?: JobKind): Promise<Suggestion[]> {
   const q = raw.trim().toLowerCase().slice(0, 80);
-  const { locations } = await getIndex();
-  const remote: Suggestion = locations.get("remote") ?? { label: "Remote", kind: "remote", count: 0 };
-  if (!q) return [remote, ...byCount([...locations.values()].filter((s) => s.kind === "city"), limit - 1)];
-  const withJobs = match([remote, ...[...locations.values()].filter((s) => s.kind === "city")], q, 4);
+  const { locations } = (await getIndex())[kind ?? "all"];
+  const known = locations.get("remote");
+  const remote: Suggestion[] = known ? [known] : kind ? [] : [{ label: "Remote", kind: "remote", count: 0 }];
+  if (!q) return [...remote, ...byCount([...locations.values()].filter((s) => s.kind === "city"), limit - 1)];
+  const withJobs = match([...remote, ...[...locations.values()].filter((s) => s.kind === "city")], q, 4);
   const seen = new Set(withJobs.map((s) => s.label.toLowerCase()));
-  const world = q.length < 2 ? [] : searchPlaces("city", q, { limit: limit + 4, preferCountry: "IN" })
+  const world = kind || q.length < 2 ? [] : searchPlaces("city", q, { limit: limit + 4, preferCountry: "IN" })
     .filter((p) => !seen.has(p.name.toLowerCase()) && (seen.add(p.name.toLowerCase()), true))
     .map((p): Suggestion => ({ label: p.name, kind: "city", count: 0, sub: [p.state, p.country].filter(Boolean).join(", ").trim() }));
   // A place with open jobs gets its state / country from the world list when the names match.

@@ -32,12 +32,12 @@ export function DummyJobSearch({ button }: { button: string }) {
       className="mx-auto mt-14 flex max-w-[1318px] flex-col gap-3 rounded-[20px] bg-white p-4 shadow-[0_12px_30px_-24px_rgba(15,42,74,0.3)] md:flex-row md:gap-[18px] md:p-[18px]">
       <div className={`${field} md:flex-[3_1_0%]`}>
         <Search aria-hidden="true" className="h-6 w-6 shrink-0 text-[#0f9a9a]" strokeWidth={2.2} />
-        <Suggest field="keyword" name="q" defaultValue="" aria-label="Job title, skill or company" placeholder="Job title, skill or company"
+        <Suggest field="keyword" kind="jobs" name="q" defaultValue="" aria-label="Job title, skill or company" placeholder="Job title, skill or company"
           inputClassName={input} className="min-w-0 flex-1" listClassName={list} onPick={(v) => search({ q: v })} />
       </div>
       <div className={`${field} md:flex-[2_1_0%]`}>
         <MapPin aria-hidden="true" className="h-6 w-6 shrink-0 text-[#0f9a9a]" strokeWidth={2.2} />
-        <Suggest field="location" name="location" defaultValue="" aria-label="Location" placeholder="City, or Remote"
+        <Suggest field="location" kind="jobs" name="location" defaultValue="" aria-label="Location" placeholder="City, or Remote"
           inputClassName={input} className="min-w-0 flex-1" listClassName={list} onPick={(v) => search({ location: v })} />
       </div>
       <button type="submit" className="h-[60px] shrink-0 rounded-xl bg-[#0c2350] px-10 text-lg font-bold text-white transition-colors hover:bg-[#13306e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c2350] focus-visible:ring-offset-2 sm:h-[68px] md:w-[220px] sm:text-[21px]">{button}</button>

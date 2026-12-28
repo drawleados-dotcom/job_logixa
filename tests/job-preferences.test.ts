@@ -48,7 +48,9 @@ describe("Job Preferences", () => {
     expect(res.items.map((j) => [j.id, j.skillScore!.percent])).toEqual([[ids.intern, 100], [ids.frontend, 83]]);
     expect(res.items.every((j) => j.eligibility.eligible && j.match!.percent > 50)).toBe(true);
     expect(res.items[1]!.match).toMatchObject({ percent: 100, matched: ["Frontend Engineer", "React", "TypeScript", "Bengaluru"] });
-    expect((await getJobPreferences(student)).matching).toBe(2);
+    // The count on Job preferences links to Explore jobs, so it leaves the internship out
+    expect((await getJobPreferences(student)).matching).toBe((await searchJobs(student, { view: "eligible", kind: "jobs" })).total);
+    expect((await getJobPreferences(student)).matching).toBe(1);
   });
 
   it("shows every job on All jobs, still with a match score", async () => {

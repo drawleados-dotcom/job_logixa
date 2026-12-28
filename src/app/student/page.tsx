@@ -124,7 +124,7 @@ function opportunityTabs(d: Data): OpportunityTab[] {
   return [
     {
       key: "jobs", label: matched ? "Matched jobs" : "Eligible jobs", total: jobs.total, best: rows(jobs.items),
-      closing: rows(d.closingSoon.items.filter((j) => !matched || (j.skillsMatch?.percent ?? 0) >= MIN_SKILLS_MATCH)),
+      closing: rows(d.closingSoon.items.filter((j) => j.employmentType !== "INTERNSHIP" && (!matched || (j.skillsMatch?.percent ?? 0) >= MIN_SKILLS_MATCH))),
       all: { href: `/student/jobs?view=${matched ? "recommended" : "eligible"}`, label: "See all jobs" },
       empty: matched ? { text: "No open jobs match the skills in your resume closely right now.", href: "/student/jobs?view=all", action: "Explore open jobs" } : { text: "No open jobs to apply to right now. Upload your resume to be matched as new ones open.", href: "/student/resumes", action: "Upload resume" },
     },

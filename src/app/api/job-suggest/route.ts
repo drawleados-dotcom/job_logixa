@@ -4,13 +4,14 @@ import { rateLimit } from "@/lib/rate-limit";
 import { RateLimitError } from "@/lib/errors";
 
 /**
- * GET /api/job-suggest?field=keyword|location|company&q=…[&limit=8]
+ * GET /api/job-suggest?field=keyword|location|company&q=…[&kind=jobs|internships][&limit=8]
  * Suggestions contain public job data or verified company names only.
  */
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   const field = p.get("field");
   if (field !== "keyword" && field !== "location" && field !== "company") return NextResponse.json({ error: "field must be keyword, location, or company" }, { status: 400 });
+  const kind = p.get("kind") === "internships" ? "internships" : p.get("kind") === "jobs" ? "jobs" : undefined;
   const q = (p.get("q") ?? "").slice(0, 80);
   const limit = Math.min(12, Math.max(1, Number(p.get("limit")) || 8));
   try {
@@ -19,6 +20,6 @@ export async function GET(req: NextRequest) {
     if (e instanceof RateLimitError) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     throw e;
   }
-  const items = field === "keyword" ? await suggestKeywords(q, limit) : field === "location" ? await suggestLocations(q, limit) : await suggestCompanies(q, limit);
+  const items = field === "keyword" ? await suggestKeywords(q, limit, kind) : field === "location" ? await suggestLocations(q, limit, kind) : await suggestCompanies(q, limit);
   return NextResponse.json({ items }, { headers: { "Cache-Control": "public, max-age=60" } });
 }

@@ -18,7 +18,7 @@ const FILTERS = ["stipendMin", "mode", "experience"];
  */
 async function findInternships(sp: Record<string, string | undefined>, actor: Actor | null) {
   const searching = !!(sp.q || sp.location);
-  const res = await searchJobs(actor, { ...sp, type: "INTERNSHIP", view: sp.view ?? (searching ? "all" : "recommended") });
+  const res = await searchJobs(actor, { ...sp, type: undefined, kind: "internships", view: sp.view ?? (searching ? "all" : "recommended") });
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => !["page", "find"].includes(k) && typeof v === "string" && v)) as Record<string, string>;
   // Recommended without skills or preferences falls back to all open internships, but its tab stays picked.
   // With Student–Job Matching switched off there is no Recommended tab.
