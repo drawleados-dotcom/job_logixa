@@ -55,7 +55,8 @@ async function main() {
   const failures: string[] = [];
   const nimbus = await db.organization.findFirstOrThrow({ where: { slug: "nimbus-labs" } });
   const atu = await db.organization.findFirstOrThrow({ where: { slug: "anna-tech-university" } });
-  const job = await db.job.findFirstOrThrow({ where: { orgId: nimbus.id, status: "PUBLISHED", driveId: null } });
+  const job = await db.job.findFirstOrThrow({ where: { orgId: nimbus.id, status: "PUBLISHED", driveId: null, employmentType: { not: "INTERNSHIP" } } });
+  const internship = await db.job.findFirstOrThrow({ where: { orgId: nimbus.id, status: "PUBLISHED", driveId: null, employmentType: "INTERNSHIP" } });
   const app = await db.application.findFirstOrThrow({ where: { job: { orgId: nimbus.id } } });
   const priya = await db.user.findUniqueOrThrow({ where: { email: "priya@student.dev" }, include: { studentProfile: true } });
   const priyaApp = await db.application.findFirstOrThrow({ where: { studentId: priya.studentProfile!.id } });
@@ -71,7 +72,7 @@ async function main() {
       email: "priya@student.dev",
       paths: ["/student", "/student/opportunities", "/student/jobs", `/student/applications`, `/student/applications/${priyaApp.id}`, "/student/saved-jobs", "/student/interviews", "/student/offers", "/student/drives", "/student/internships", "/student/internships?q=intern&mode=ONSITE", "/student/events", "/student/profile", "/student/resumes", "/student/resumes/ats", "/student/portfolio", "/student/settings", "/student/support", "/student/jobs?eligibleOnly=1&closingWithin=30", "/student/jobs?view=all&sort=match", "/student/jobs?view=recommended&sort=salary&type=FULL_TIME", "/account/security"],
     },
-    studentDrive: { email: "divya@student.dev", paths: [`/student/drives/${drive.id}`, `/student/jobs/${job.id}`] },
+    studentDrive: { email: "divya@student.dev", paths: [`/student/drives/${drive.id}`, `/student/jobs/${job.id}`, `/student/internships/${internship.id}`] },
     studentOffer: { email: "ananya@student.dev", paths: ["/student", "/student/jobs", "/student/drives", "/student/offers", "/student/profile"] },
     studentPending: { email: "pending@student.dev", paths: ["/student", "/student/opportunities", "/student/jobs", "/student/drives", "/student/settings"] },
     company: {
@@ -99,6 +100,8 @@ async function main() {
   // students can't open other portals.
   const deny: { email: string; path: string; to: string }[] = [
     { email: "priya@student.dev", path: "/student/profile?tab=preferences", to: "/student/profile#preferences" },
+    { email: "divya@student.dev", path: `/student/jobs/${internship.id}?apply=1`, to: `/student/internships/${internship.id}?apply=1` },
+    { email: "divya@student.dev", path: `/student/internships/${job.id}`, to: `/student/jobs/${job.id}` },
     { email: "priya@student.dev", path: "/student/preferences", to: "/student/profile#preferences" },
     { email: "priya@student.dev", path: "/student/profile?tab=certifications", to: "/student/profile#experience" },
     { email: "ops@logixa.dev", path: "/admin/subscriptions", to: "/admin?denied=1" },

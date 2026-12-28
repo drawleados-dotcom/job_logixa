@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { differenceInCalendarDays } from "date-fns";
 import { BadgeCheck, Briefcase, Building2, CircleAlert, FileSearch, Timer } from "lucide-react";
 import { SupportContacts } from "@/components/app/support-contacts";
@@ -35,6 +35,8 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   let data;
   try { data = await getJobForStudent(actor, (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { job, eligibility, student, matching } = data;
+  // Internships have a page of their own; saved links, emails and notifications still point here.
+  if (job.employmentType === "INTERNSHIP" && !job.driveId) redirect(`/student/internships/${job.id}${apply === "1" ? "?apply=1" : ""}`);
   const [resumes, documents, logo, banner, applied, readiness] = await Promise.all([
     db.resume.findMany({ where: { studentId: actor!.studentId! }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, isDefault: true } }),
     db.studentDocument.findMany({ where: { studentId: actor!.studentId! }, orderBy: { createdAt: "desc" }, select: { id: true, kind: true, name: true } }),

@@ -25,12 +25,11 @@ const select = (on: boolean) => cn(pill, "h-11 w-full min-w-0 border-0 pl-4 sm:w
  * experience. They keep the rest of the search and apply at once: a picked option or suggestion, or
  * Enter. A keyword or city searches all open jobs, under Open jobs; clearing both stays there. The
  * dropdowns narrow the list the student is on, as everything does on Applied, Rejected and Withdrawn jobs.
- * `internships`: the same search and tabs on the Internships page, for internships only.
  */
-export function JobFilters({ current, view, internships }: { current: Record<string, string>; view: string; internships?: boolean }) {
+export function JobFilters({ current, view }: { current: Record<string, string>; view: string }) {
   const open = useOpenInPage();
   const form = React.useRef<HTMLFormElement>(null);
-  const internship = internships || current.type === "INTERNSHIP";
+  const internship = current.type === "INTERNSHIP";
   const payKey = internship ? "stipendMin" : "salaryMin";
   const pay = current[payKey] ?? "";
   const location = current.location ?? "";
@@ -40,7 +39,7 @@ export function JobFilters({ current, view, internships }: { current: Record<str
   const payOptions = pay && !options.some((o) => o.value === pay) && Number(pay) > 0
     ? [...options, { value: pay, label: internship ? `${inr(Number(pay))} / month & above` : `${inr(Number(pay))} a year & above` }].sort((a, b) => Number(a.value) - Number(b.value))
     : options;
-  const filtered = !!(keyword || location || current.salaryMin || current.stipendMin || current.mode || (!internships && current.type) || current.experience);
+  const filtered = !!(keyword || location || current.salaryMin || current.stipendMin || current.mode || current.type || current.experience);
 
   function apply(changes: Record<string, string>) {
     const q = new URLSearchParams(current);
@@ -51,7 +50,7 @@ export function JobFilters({ current, view, internships }: { current: Record<str
     const mine = ["applied", "rejected", "withdrawn"].includes(view);
     if (!mine && (q.get("q") || q.get("location"))) q.delete("view");
     else q.set("view", !mine && view !== "all" && ("q" in changes || "location" in changes) ? "recommended" : view);
-    open(`/student/${internships ? "internships" : "jobs"}?${q.toString()}`);
+    open(`/student/jobs?${q.toString()}`);
   }
   /** Both bars at once, so a keyword typed before picking a city isn't lost. */
   function search(picked: { q?: string; location?: string } = {}) {
@@ -62,17 +61,15 @@ export function JobFilters({ current, view, internships }: { current: Record<str
   const clear = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground";
   const go = "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90";
 
-  // One row as soon as everything fits: the searches keep room to type and the dropdowns give way. Find Jobs has
-  // one dropdown more, so it needs a wider screen. Before that: the searches on one row, the dropdowns on the next.
-  // Either search button submits both bars, so the city one makes way where its text needs the room.
-  const row = internships
-    ? { bar: "xl:flex-nowrap", keyword: "xl:flex-[4_0_13.5rem]", city: "xl:flex-[2_0_12.5rem]", cityGo: location && "xl:hidden", select: "xl:flex-[1_1_auto]", clear: "xl:w-11 xl:px-0", clearText: "xl:sr-only" }
-    : { bar: "min-[1400px]:flex-nowrap", keyword: "min-[1400px]:flex-[4_0_14rem]", city: "min-[1400px]:flex-[2_0_12rem]", cityGo: "min-[1400px]:hidden", select: "min-[1400px]:flex-[1_1_auto]", clear: "min-[1400px]:w-11 min-[1400px]:px-0", clearText: "min-[1400px]:sr-only" };
+  // One row as soon as everything fits: the searches keep room to type and the dropdowns give way. Before that:
+  // the searches on one row, the dropdowns on the next. Either search button submits both bars, so the city one
+  // makes way where its text needs the room.
+  const row = { bar: "min-[1400px]:flex-nowrap", keyword: "min-[1400px]:flex-[4_0_14rem]", city: "min-[1400px]:flex-[2_0_12rem]", cityGo: "min-[1400px]:hidden", select: "min-[1400px]:flex-[1_1_auto]", clear: "min-[1400px]:w-11 min-[1400px]:px-0", clearText: "min-[1400px]:sr-only" };
   const searchBar = "col-span-2 flex h-11 w-full items-center gap-1 pl-4 pr-1 sm:w-auto sm:min-w-0 sm:flex-[1_1_40%]";
 
   return (
     <div className={cn("mb-5 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap", row.bar)}>
-      <form ref={form} role="search" aria-label={internships ? "Search internships" : "Search jobs"} onSubmit={(e) => { e.preventDefault(); search(); }}
+      <form ref={form} role="search" aria-label="Search jobs" onSubmit={(e) => { e.preventDefault(); search(); }}
         className="contents">
         {/* The inputs remount when the search changes, so they always show what's in the URL. */}
         <div className={cn(pill, searchBar, row.keyword, keyword && "ring-brand-teal/40")}>
@@ -107,10 +104,10 @@ export function JobFilters({ current, view, internships }: { current: Record<str
       </NativeSelect>
 
       {/* Internships are filtered on a monthly stipend, other jobs on a yearly salary, so a new type drops the other one. */}
-      {!internships && <NativeSelect value={current.type ?? ""} onChange={(e) => apply({ type: e.target.value, [e.target.value === "INTERNSHIP" ? "salaryMin" : "stipendMin"]: "" })} aria-label="Job type" className={cn(select(!!current.type), row.select)}>
+      <NativeSelect value={current.type ?? ""} onChange={(e) => apply({ type: e.target.value, [e.target.value === "INTERNSHIP" ? "salaryMin" : "stipendMin"]: "" })} aria-label="Job type" className={cn(select(!!current.type), row.select)}>
         <option value="">Any job type</option>
         {TYPES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-      </NativeSelect>}
+      </NativeSelect>
 
       <NativeSelect value={current.experience ?? ""} onChange={(e) => apply({ experience: e.target.value })} aria-label="Years of experience" className={cn(select(!!current.experience), row.select)}>
         <option value="">Any experience</option>

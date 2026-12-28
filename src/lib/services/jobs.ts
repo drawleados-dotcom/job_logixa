@@ -402,7 +402,7 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
   const job = await db.job.findFirst({
     where: { id: jobId, OR: [marketplaceWhere(student), { driveId: { not: null }, status: "PUBLISHED", drive: { registrations: { some: { studentId } } } }] },
     include: {
-      org: { select: { name: true, logoKey: true, bannerKey: true, website: true, industry: true, companySize: true, description: true, city: true, mission: true, culture: true, employeeStories: true, internshipPrograms: true } },
+      org: { select: { name: true, status: true, logoKey: true, bannerKey: true, website: true, industry: true, companySize: true, description: true, city: true, mission: true, culture: true, employeeStories: true, internshipPrograms: true } },
       questions: { orderBy: { sortOrder: "asc" } },
       drive: { select: { id: true, title: true } },
       savedBy: { where: { studentId } },
@@ -411,7 +411,9 @@ export async function getJobForStudent(actor: Actor | null, jobId: string) {
   });
   if (!job) throw new NotFoundError("Job");
   const matching = await getSetting("aiMatching");
-  return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student, matching), student, matching };
+  // The skills on their resume (or profile) against the job's, as on the lists.
+  const skills = matching ? skillsMatch(job.skills, (await recommendOn(studentId, student.skills)).skills) : null;
+  return { job, eligibility: job.driveId ? { ...checkEligibility(job, student), mismatch: false } : jobEligibility(job, student, matching), student, matching, skillsMatch: skills };
 }
 
 export async function toggleSaveJob(actor: Actor | null, jobId: string) {

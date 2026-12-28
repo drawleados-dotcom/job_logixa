@@ -8,47 +8,60 @@ import type { Actor } from "@/lib/auth/actor";
 import { PageHeader, Pagination, StatusBadge, EmptyState } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, initials } from "@/lib/utils";
-import { JobFilters } from "../jobs/job-filters";
 import { ListTabs } from "../jobs/list-tabs";
-import { JobTiles, SLEEVE } from "../jobs/job-tiles";
+import { SLEEVE } from "../jobs/job-tiles";
+import { InternshipRows } from "./internship-rows";
+import { InternshipSearch, SortInternships } from "./search";
 
-const FILTERS = ["stipendMin", "mode", "experience"];
+/** The heading over each list. */
+const HEADING: Record<string, string> = { recommended: "Recommended for you", eligible: "Internships you're eligible for", all: "Open internships", applied: "Applied internships", withdrawn: "Withdrawn applications", rejected: "Not selected" };
 
 /**
- * Finding internships, with the Explore jobs tabs for internships only: Recommended for you (the eligible ones
- * that match the student's skills), Open internships (every one, marked when they aren't eligible; a keyword or city
- * search lists here), and their internship applications under Applied, Withdrawn and Not selected.
+ * Finding internships: the search, tabs and a list of one internship per row. Recommended for you has the eligible
+ * ones that match the student's skills, Open internships every one, marked when they aren't eligible (a keyword or
+ * city search lists here), and Applied, Withdrawn and Not selected their applications.
  */
 async function findInternships(sp: Record<string, string | undefined>, actor: Actor | null) {
   const searching = !!(sp.q || sp.location);
-  const res = await searchJobs(actor, { ...sp, type: "INTERNSHIP", view: sp.view ?? (searching ? "all" : "recommended") });
+  const query = { ...sp, type: "INTERNSHIP" };
+  const res = await searchJobs(actor, { ...query, view: sp.view ?? (searching ? "all" : "recommended") });
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => !["page", "find"].includes(k) && typeof v === "string" && v)) as Record<string, string>;
   // Recommended without skills or preferences falls back to all open internships, but its tab stays picked.
   // With Student–Job Matching switched off there is no Recommended tab.
   const tab = res.matching && (sp.view === "recommended" || (!sp.view && !searching)) ? "recommended" : res.view;
   const mine = res.view === "applied" || res.view === "rejected" || res.view === "withdrawn";
-  const filtered = FILTERS.some((k) => sp[k]);
-  const n = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-  const description = mine
-    ? `${n(res.total, res.view === "withdrawn" ? "withdrawn application" : "application")}${res.view === "rejected" ? " not selected" : ""}${filtered ? ", matching your filters" : ""}`
-    : [n(res.total, "open internship"), searching ? "matching your search" : tab === "recommended" ? "picked for you" : res.view === "eligible" ? "you're eligible for" : ""].filter(Boolean).join(" ") + (filtered && !searching ? ", matching your filters" : "");
-  const empty = searching ? <EmptyState icon={Search} title="No internships match your search" description="Try another keyword or city." />
-    : filtered ? <EmptyState icon={Search} title="No internships match these filters" description="Try another stipend, work mode or experience." />
+  // Nothing recommended: the open ones follow, so the page isn't empty while there are internships to see.
+  const others = tab === "recommended" && res.total === 0 && res.counts.all > 0 ? await searchJobs(actor, { ...query, view: "all", page: undefined }) : null;
+  const filtered = searching || ["stipendMin", "mode", "experience"].some((k) => sp[k]);
+  const empty = others ? <p className="panel px-5 py-4 text-sm text-muted-foreground sm:px-6">Nothing matches your skills closely {filtered ? "with this search" : "right now"}. Adding skills to your resume can bring up more. <Link href="/student/resumes" className="font-semibold text-brand-teal hover:underline">Update my resume</Link></p>
+    : filtered ? <EmptyState icon={Search} title="No internships match your search" description="Try another keyword, city or work mode." />
     : res.view === "applied" ? <EmptyState icon={CircleCheck} title="You haven't applied to any internships yet" description="Internships you apply to move here, with where each application stands." />
     : res.view === "rejected" ? <EmptyState icon={CircleX} title="No applications here" description="Internship applications that employers did not select are listed here." />
     : res.view === "withdrawn" ? <EmptyState icon={Undo2} title="No withdrawn applications" description="Internship applications you withdraw are listed here." />
-    : tab === "recommended" ? <EmptyState icon={Search} title="No matching internships are available right now" description="Every open internship, including ones you aren't eligible for, is under Open internships."
-        action={<Button asChild><Link href="/student/internships?view=all">View open internships</Link></Button>} />
     : <EmptyState icon={Search} title="No open internships right now" description="Check back for new opportunities." />;
-  const tabs = <ListTabs internships basePath="/student/internships" current={current} picked={tab} counts={res.counts} matching={res.matching} />;
-  const body = (
-    <section aria-label="Find internships" className="mb-8">
-      <JobFilters internships current={current} view={tab} />
-      {res.items.length === 0 ? empty : <JobTiles jobs={res.items} mine={mine} bySkills={res.view === "recommended" && !!res.basis.from} studentId={actor!.studentId!} />}
+  // Only Recommended for you can be put in order of match: it is ranked by the rate its rows show.
+  const best = res.view === "recommended";
+  return (
+    <section aria-label="Find internships" className="mb-10">
+      <InternshipSearch current={current} />
+      <div className="mb-6 w-fit max-w-full"><ListTabs internships basePath="/student/internships" current={current} picked={tab} counts={res.counts} matching={res.matching} /></div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">{HEADING[tab]}</h2>
+        {!mine && res.total > 1 && <SortInternships current={current} view={tab} best={best} />}
+      </div>
+      {res.items.length === 0 ? empty : <InternshipRows jobs={res.items} mine={mine} />}
+      {others && (
+        <>
+          <div className="mb-4 mt-8 flex items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">{HEADING.all}</h2>
+            {others.total > others.items.length && <Link href="/student/internships?view=all" className="text-sm font-semibold text-primary hover:underline">See all {others.total}</Link>}
+          </div>
+          <InternshipRows jobs={others.items} />
+        </>
+      )}
       {res.total > JOB_PAGE_SIZE && <div className="panel mt-5 overflow-hidden"><Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={current} basePath="/student/internships" /></div>}
     </section>
   );
-  return { tabs, description, body };
 }
 
 export default async function StudentInternships({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -66,10 +79,10 @@ export default async function StudentInternships({ searchParams }: { searchParam
 
   return (
     <>
-      <PageHeader title="Internships" compact tabs={find.tabs} description={find.description} />
+      <PageHeader title="Explore internships" bold compact description="Find internships that fit your skills, goals and availability." />
       {/* The internships the student was hired for are further down. */}
       {items.length > 0 && <Button asChild variant="outline" size="sm" className="mb-4"><Link href="#yours"><Layers /> Your internships ({items.length})</Link></Button>}
-      {find.body}
+      {find}
       {items.length > 0 && (
         <section id="yours" aria-labelledby="yours-title" className="scroll-mt-24 border-t pt-8">
           <h2 id="yours-title" className="font-display text-2xl font-medium tracking-tight">Your internships</h2>
