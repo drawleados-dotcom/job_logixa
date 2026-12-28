@@ -27,6 +27,19 @@ beforeAll(async () => {
 });
 
 describe("Student dashboard", () => {
+  it("puts each application in the tracker steps it got to, and counts the same ones", async () => {
+    const steps = async () => Object.fromEntries((await studentDashboard(priya)).applications.map((x) => [x.id, x.steps]));
+    expect(await steps()).toEqual({ [apps.assessed!]: ["applied", "shortlisted"], [apps.rejected!]: ["applied"] });
+    const before = await db.application.findUniqueOrThrow({ where: { id: apps.assessed! }, select: { stage: true } });
+    try {
+      await db.application.update({ where: { id: apps.assessed! }, data: { stage: "OFFER_RELEASED" } });
+      expect((await steps())[apps.assessed!]).toEqual(["applied", "shortlisted", "interviews", "offers"]);
+      expect(await studentDashboard(priya)).toMatchObject({ total: 2, shortlisted: 1, interviewed: 1, offered: 1 });
+    } finally {
+      await db.application.update({ where: { id: apps.assessed! }, data: before });
+    }
+  });
+
   it("shows only jobs the student is eligible for, the same as Find Jobs", async () => {
     const d = await studentDashboard(priya);
     expect(d.jobs.items.map((j) => j.id)).toEqual([jobs.open]);

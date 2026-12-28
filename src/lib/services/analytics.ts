@@ -87,6 +87,15 @@ export async function isFirstVisit(userId: string) {
 /** "Opportunities Closing Soon" on the dashboard looks this far ahead. */
 export const CLOSING_SOON_DAYS = 14;
 
+/** The steps of the application tracker. An application counts in every step it got to, unless it was turned down or withdrawn since. */
+export type TrackerStep = "applied" | "shortlisted" | "interviews" | "offers";
+const OFFER_STAGES: StudentStage[] = ["OFFER_RECEIVED", "HIRED"];
+const INTERVIEW_STAGES: StudentStage[] = ["INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", ...OFFER_STAGES];
+const SHORTLIST_STAGES: StudentStage[] = ["SHORTLISTED", "ASSESSMENT", ...INTERVIEW_STAGES];
+function trackerSteps(stage: StudentStage): TrackerStep[] {
+  return ["applied", ...(SHORTLIST_STAGES.includes(stage) ? ["shortlisted" as const] : []), ...(INTERVIEW_STAGES.includes(stage) ? ["interviews" as const] : []), ...(OFFER_STAGES.includes(stage) ? ["offers" as const] : [])];
+}
+
 /** Everything on the student dashboard. Each tile shows the first few; the page behind it has the rest. */
 export async function studentDashboard(actor: Actor | null) {
   const { actor: a, studentId } = requireStudent(actor);
@@ -127,7 +136,11 @@ export async function studentDashboard(actor: Actor | null) {
   ]);
   const skills = student.skillDetails.length ? student.skillDetails : student.skills.map((name) => ({ name, level: null }));
   const career = await careerHealth(studentId, { roles: student.preferredRoles, skills, profile: completion.percent, resume: resumes[0] ?? null });
-  const applications = apps.map((x) => ({ ...x, studentStage: toStudentStage(x.stage, x.interviews.length > 0) }));
+  const applications = apps.map((x) => {
+    const studentStage = toStudentStage(x.stage, x.interviews.length > 0);
+    return { ...x, studentStage, steps: trackerSteps(studentStage) };
+  });
+  const reached = (step: TrackerStep) => applications.filter((x) => x.steps.includes(step)).length;
   // Where each application is now, in one part only, so the parts add up to the total.
   const split = { review: 0, shortlisted: 0, assessment: 0, interview: 0, interviewed: 0, selected: 0, rejected: 0, withdrawn: 0 };
   for (const x of applications) split[SPLIT[x.studentStage]]++;
@@ -145,10 +158,10 @@ export async function studentDashboard(actor: Actor | null) {
     },
     split,
     /** Applications that got to an interview, and to an offer, and weren't turned down since (the tracker). */
-    interviewed: applications.filter((x) => ["INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"].includes(x.studentStage)).length,
-    offered: applications.filter((x) => ["OFFER_RECEIVED", "HIRED"].includes(x.studentStage)).length,
+    interviewed: reached("interviews"),
+    offered: reached("offers"),
     active: apps.filter((x) => ACTIVE_STAGES.includes(x.stage)).length,
-    shortlisted: applications.filter((x) => ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"].includes(x.studentStage)).length,
+    shortlisted: reached("shortlisted"),
     applications,
     /** Applications waiting on an assessment; the employer's link is in the Inbox conversation. */
     assessments: applications.filter((x) => x.stage === "ASSESSMENT"),

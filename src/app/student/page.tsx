@@ -13,6 +13,7 @@ import { Avatar, Progress } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
+import { ApplicationTracker } from "./application-tracker";
 import { Opportunities, type Opportunity, type OpportunityTab } from "./opportunities";
 import { PreviewResumeButton } from "./resumes/popups";
 import { ScoreBreakdown } from "./score-breakdown";
@@ -189,24 +190,18 @@ export default async function StudentDashboard() {
   const d = await studentDashboard(actor);
   const { health, keySkills, role } = d.career;
   const tabs = opportunityTabs(d);
-  const recent = d.applications.slice(0, SHOWN);
+  const appLogoKeys = [...new Set(d.applications.flatMap((a) => a.job.org.logoKey ?? []))];
   const logoKeys = new Map([...d.jobs.items, ...d.eligible.items, ...d.internships.items, ...d.closingSoon.items].map((j) => [j.id, j.org]));
   // Only the rows that can show: the first few of each tab, in either order.
   const shown = [...new Map(tabs.flatMap((t) => [...t.best.slice(0, SHOWN), ...t.closing.slice(0, SHOWN)]).map((o) => [o.id, o])).values()];
-  const [logos, recentLogos] = await Promise.all([
+  const [logos, appLogos] = await Promise.all([
     Promise.all(shown.map(async (o) => [o.id, <CompanyLogo key={o.id} name={o.org} src={await assetUrl(logoKeys.get(o.id)?.logoKey)} />] as const)),
-    Promise.all(recent.map((a) => assetUrl(a.job.org.logoKey))),
+    Promise.all(appLogoKeys.map(async (key) => [key, await assetUrl(key)] as const)).then((x) => new Map(x)),
   ]);
   const step = nextStep(d), coming = deadlines(d).slice(0, SHOWN);
   const name = actor.name.trim().split(/\s+/)[0]!;
   const resume = d.resumes[0];
   const savedNext = d.saved.items.filter((j) => j.open && j.deadline).sort((a, b) => +a.deadline! - +b.deadline!)[0];
-  const tracker = [
-    { label: "Applied", value: d.total, href: "/student/applications?stage=SENT" },
-    { label: "Shortlisted", value: d.shortlisted, href: "/student/applications" },
-    { label: "Interviews", value: d.interviewed, href: "/student/interviews" },
-    { label: "Offers", value: d.offered, href: "/student/offers" },
-  ];
 
   return (
     <div className="space-y-5">
@@ -246,43 +241,25 @@ export default async function StudentDashboard() {
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section aria-label="Application tracker" className="panel min-w-0 overflow-hidden">
-          <div className="bg-primary p-5 text-primary-foreground">
-            <Head icon={FileText} title="Application tracker"><More href="/student/applications" className="text-primary-foreground">View all applications</More></Head>
-            <ol className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl sm:grid-cols-4 sm:gap-0">
-              {tracker.map((t, i) => (
-                // From sm up each step ends in an arrow over the next one; the last one is teal.
-                <li key={t.label} className={cn("relative", i === tracker.length - 1 ? "bg-brand-teal" : "bg-sidebar-accent")}>
-                  {i > 0 && <svg aria-hidden="true" viewBox="0 0 12 60" preserveAspectRatio="none" className="absolute inset-y-0 left-0 hidden h-full w-3 sm:block"><path d="M0 0L12 30L0 60Z" className="fill-sidebar-accent" /><path d="M0 0L12 30L0 60" fill="none" stroke="white" strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>}
-                  <Link href={t.href} className="block px-5 py-3 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
-                    <span className="block text-sm">{t.label}</span><span className="font-display text-2xl font-semibold tabular-nums">{t.value}</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="p-5">
-            <h3 className="text-sm font-semibold">Recent application activity</h3>
-            {recent.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Jobs you apply to are tracked here. <Link href="/student/jobs" className="font-semibold text-primary hover:underline">Explore jobs</Link></p> : (
-              <ul className="mt-1 divide-y">
-                {recent.map((a, i) => (
-                  <li key={a.id}>
-                    <Link href={`/student/applications/${a.id}`} className="group flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                      <CompanyLogo name={a.job.org.name} src={recentLogos[i]} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold group-hover:text-primary group-hover:underline">{a.job.title}</span>
-                        <span className="block truncate text-sm text-muted-foreground">{a.job.org.name}</span>
-                      </span>
-                      <span className="max-sm:order-last max-sm:basis-full max-sm:pl-14 sm:w-44"><StudentStageBadge stage={a.studentStage} /></span>
-                      <span className="w-14 text-sm text-muted-foreground">{formatDate(a.stageChangedAt, "dd MMM")}</span>
-                      <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
+        <ApplicationTracker
+          recent={SHOWN}
+          head={<Head icon={FileText} title="Application tracker"><More href="/student/applications" className="text-primary-foreground">View all applications</More></Head>}
+          rows={d.applications.map((a) => ({
+            id: a.id, steps: a.steps,
+            row: (
+              <Link href={`/student/applications/${a.id}`} className="group flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                <CompanyLogo name={a.job.org.name} src={a.job.org.logoKey ? appLogos.get(a.job.org.logoKey) ?? null : null} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold group-hover:text-primary group-hover:underline">{a.job.title}</span>
+                  <span className="block truncate text-sm text-muted-foreground">{a.job.org.name}</span>
+                </span>
+                <span className="max-sm:order-last max-sm:basis-full max-sm:pl-14 sm:w-44"><StudentStageBadge stage={a.studentStage} /></span>
+                <span className="w-14 text-sm text-muted-foreground">{formatDate(a.stageChangedAt, "dd MMM")}</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+              </Link>
+            ),
+          }))}
+        />
 
         <section aria-label="Upcoming & deadlines" className="panel flex min-w-0 flex-col p-5">
           <Head icon={CalendarDays} title="Upcoming & deadlines"><More href="/student/interviews">View schedule</More></Head>
