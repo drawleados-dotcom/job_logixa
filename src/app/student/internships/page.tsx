@@ -1,16 +1,13 @@
 import Link from "next/link";
-import { Briefcase, CalendarDays, CircleCheck, CircleX, Download, Layers, Search, Undo2 } from "lucide-react";
-import { db } from "@/lib/db";
+import { CircleCheck, CircleX, Search, Undo2 } from "lucide-react";
 import { requirePortal } from "@/lib/auth/current";
-import { privateUrl } from "@/lib/storage";
 import { JOB_PAGE_SIZE, searchJobs } from "@/lib/services/jobs";
 import type { Actor } from "@/lib/auth/actor";
-import { PageHeader, Pagination, StatusBadge, EmptyState } from "@/components/app/page";
+import { PageHeader, Pagination, EmptyState } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
-import { cn, formatDate, initials } from "@/lib/utils";
 import { JobFilters } from "../jobs/job-filters";
 import { ListTabs } from "../jobs/list-tabs";
-import { JobTiles, SLEEVE } from "../jobs/job-tiles";
+import { JobTiles } from "../jobs/job-tiles";
 
 const FILTERS = ["stipendMin", "mode", "experience"];
 
@@ -54,60 +51,12 @@ async function findInternships(sp: Record<string, string | undefined>, actor: Ac
 export default async function StudentInternships({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const actor = await requirePortal("STUDENT");
   const sp = await searchParams;
-  const [items, find] = await Promise.all([
-    db.internshipPlacement.findMany({
-      where: { studentId: actor!.studentId! },
-      include: { college: { select: { name: true } } },
-      orderBy: { createdAt: "desc" },
-    }),
-    findInternships(sp, actor),
-  ]);
-  const certs = await Promise.all(items.map((i) => (i.certificateKey ? privateUrl(i.certificateKey, `internship-certificate-${i.id}.pdf`) : null)));
+  const find = await findInternships(sp, actor);
 
   return (
     <>
       <PageHeader title="Internships" compact tabs={find.tabs} description={find.description} />
-      {/* The internships the student was hired for are further down. */}
-      {items.length > 0 && <Button asChild variant="outline" size="sm" className="mb-4"><Link href="#yours"><Layers /> Your internships ({items.length})</Link></Button>}
       {find.body}
-      {items.length > 0 && (
-        <section id="yours" aria-labelledby="yours-title" className="scroll-mt-24 border-t pt-8">
-          <h2 id="yours-title" className="font-display text-2xl font-medium tracking-tight">Your internships</h2>
-          <p className="mb-5 mt-1 text-sm text-muted-foreground">Internships you&apos;ve been hired for or that your college recorded.</p>
-          <div className="space-y-5">
-            {items.map((i, idx) => (
-              <article key={i.id} className="panel overflow-hidden">
-                {/* A header band in the job tiles' light brand gradient, pale navy to pale teal. */}
-                <div className={cn("flex items-start gap-4 px-4 py-4 text-primary sm:px-6", SLEEVE)}>
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-base font-bold text-primary">{initials(i.companyName)}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-xl font-semibold tracking-tight">{i.companyName}</h3>
-                      <StatusBadge status={i.status} className="bg-white" />
-                    </div>
-                    {i.college && <p className="text-sm text-primary/70">Tracked by {i.college.name}</p>}
-                  </div>
-                </div>
-                <div className="p-4 sm:p-6">
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    {([
-                      ["Job title", i.title, Briefcase],
-                      ["Start date", formatDate(i.startDate), CalendarDays],
-                      ["End date", formatDate(i.endDate), CalendarDays],
-                    ] as const).map(([label, value, Icon]) => (
-                      <div key={label} className="rounded-2xl bg-muted px-4 py-3">
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5" />{label}</div>
-                        <div className="mt-1 truncate text-sm font-medium">{value}</div>
-                      </div>
-                    ))}
-                  </div>
-                  {certs[idx] && <div className="mt-5"><Button asChild variant="accent"><a href={certs[idx]!}><Download /> Completion certificate</a></Button></div>}
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
     </>
   );
 }
