@@ -6,7 +6,7 @@ import { AppError, NotFoundError } from "../errors";
 import { activity } from "../audit";
 import { skillKey } from "./job-match";
 import { bestMatch, talentMatch, verifiedSkills, type TalentCandidate, type TalentJob, type TalentMatch } from "../talent-match";
-import { PUBLIC_PROFILE } from "./student";
+import { EMPLOYER_PROFILE, EMPLOYER_PROJECTS } from "./student";
 
 /**
  * Talent Discovery (/company/talent). An employer can find students who said they are open to
@@ -27,7 +27,7 @@ const CANDIDATE = {
   availability: true, availableFrom: true, skills: true, preferredLocations: true, collegeName: true, collegeLinkStatus: true, openToRecruiters: true,
   user: { select: { name: true, avatarKey: true } },
   college: { select: { id: true, name: true } },
-  projects: { where: { published: true }, select: { skills: true } },
+  projects: { where: EMPLOYER_PROJECTS, select: { skills: true } },
   certifications: { select: { name: true } },
   resumes: { where: { isDefault: true }, select: { skills: true }, take: 1 },
 } satisfies Prisma.StudentProfileSelect;
@@ -108,7 +108,7 @@ export async function getTalentProfile(actor: Actor | null, studentId: string) {
   const s = await db.studentProfile.findFirst({ where: { AND: [{ id: studentId }, await visibleWhere(orgId)] }, select: { ...CANDIDATE, userId: true } });
   if (!s) throw new NotFoundError("Candidate");
   const [profile, contact, educations, applications, saved, jobs] = await Promise.all([
-    db.studentProfile.findUnique({ where: { id: studentId }, select: PUBLIC_PROFILE }),
+    db.studentProfile.findUnique({ where: { id: studentId }, select: EMPLOYER_PROFILE }),
     db.user.findUnique({ where: { id: s.userId }, select: { email: true } }),
     db.education.findMany({ where: { studentId }, orderBy: { endYear: "desc" } }),
     db.application.findMany({ where: { studentId, job: { orgId } }, orderBy: { appliedAt: "desc" }, select: { id: true, stage: true, customStage: true, appliedAt: true, stageChangedAt: true, job: { select: { title: true } } } }),

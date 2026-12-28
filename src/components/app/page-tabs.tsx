@@ -16,4 +16,3 @@ export function PageTabs({ label, tabs, current }: { label: string; tabs: { href
 }
 
 export const CALENDAR_TABS = { label: "Calendar & interviews", tabs: [{ href: "/student/interviews", label: "Interviews" }, { href: "/student/events", label: "Events" }] };
-export const RESUME_TABS = { label: "Resume & portfolio", tabs: [{ href: "/student/resumes", label: "Resume" }, { href: "/student/portfolio", label: "Portfolio" }] };

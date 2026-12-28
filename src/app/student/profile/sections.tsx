@@ -4,6 +4,7 @@
  * function, which can't be passed from a Server Component (the page) to a Client Component, so each
  * section is wrapped here and the page passes only the items (plain data).
  */
+import type * as React from "react";
 import { Code2, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { SectionEditor } from "@/components/forms/section-editor";
@@ -13,6 +14,8 @@ import { formatDate } from "@/lib/utils";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- items are the page's JSON copies of the Prisma rows */
 type Items = any[];
+/** Create Resume puts a checkbox in front of each entry. */
+type Lead = (item: any) => React.ReactNode;
 
 function duration(start?: Date | null, end?: Date | null) {
   if (!start) return "";
@@ -21,17 +24,17 @@ function duration(start?: Date | null, end?: Date | null) {
   return [y && `${y} yr${y > 1 ? "s" : ""}`, m && `${m} mo${m > 1 ? "s" : ""}`].filter(Boolean).join(" ");
 }
 
-export function EducationList({ items }: { items: Items }) {
+export function EducationList({ items, lead }: { items: Items; lead?: Lead }) {
   return (
-    <SectionEditor inline kind="education" label="Education" items={items} schema={educationSchema} empty="Add your school and any earlier degrees."
+    <SectionEditor inline lead={lead} kind="education" label="Education" items={items} schema={educationSchema} empty="Add your school and any earlier degrees."
       fields={[{ name: "institution", label: "Institution", required: true, full: true }, { name: "degree", label: "Degree / class", required: true }, { name: "fieldOfStudy", label: "Field of study" }, { name: "startYear", label: "Start year", type: "number" }, { name: "endYear", label: "End year", type: "number" }, { name: "grade", label: "Grade / CGPA / %" }]}
       render={(e) => ({ title: `${e.degree}${e.fieldOfStudy ? `, ${e.fieldOfStudy}` : ""}`, subtitle: [e.institution, [e.startYear, e.endYear].filter(Boolean).join(" – "), e.grade].filter(Boolean).join(" · ") })} />
   );
 }
 
-export function ExperienceList({ items }: { items: Items }) {
+export function ExperienceList({ items, lead }: { items: Items; lead?: Lead }) {
   return (
-    <SectionEditor inline section="experience" unfinished={(e) => experienceInputs(e).some(([, ok]) => !ok)} kind="experience" label="Experience" items={items} schema={experienceSchema} empty="Add internships and jobs, with what you worked on."
+    <SectionEditor inline lead={lead} section="experience" unfinished={(e) => experienceInputs(e).some(([, ok]) => !ok)} kind="experience" label="Experience" items={items} schema={experienceSchema} empty="Add internships and jobs, with what you worked on."
       fields={[
         { name: "kind", label: "Type", type: "select", options: [{ value: "INTERNSHIP", label: "Internship" }, { value: "EMPLOYMENT", label: "Employment (job)" }] },
         { name: "title", label: "Role / designation", required: true }, { name: "company", label: "Company", type: "company", required: true }, { name: "location", label: "Location", type: "city" },
@@ -64,17 +67,17 @@ export function ProjectList({ items }: { items: Items }) {
   );
 }
 
-export function AchievementList({ items }: { items: Items }) {
+export function AchievementList({ items, lead }: { items: Items; lead?: Lead }) {
   return (
-    <SectionEditor inline kind="achievement" label="Achievement" items={items} schema={achievementSchema} empty="Hackathons, competitions, awards, scholarships."
+    <SectionEditor inline lead={lead} kind="achievement" label="Achievement" items={items} schema={achievementSchema} empty="Hackathons, competitions, awards, scholarships."
       fields={[{ name: "title", label: "Title", required: true, full: true }, { name: "date", label: "Date", type: "date" }, { name: "description", label: "Description", type: "textarea" }]}
       render={(a) => ({ title: a.title, subtitle: a.date && formatDate(a.date), body: a.description })} />
   );
 }
 
-export function CertificationList({ items }: { items: Items }) {
+export function CertificationList({ items, lead }: { items: Items; lead?: Lead }) {
   return (
-    <SectionEditor inline kind="certification" label="Certification" items={items} schema={certificationSchema} empty="Courses and certifications with a credential link."
+    <SectionEditor inline lead={lead} kind="certification" label="Certification" items={items} schema={certificationSchema} empty="Courses and certifications with a credential link."
       fields={[{ name: "name", label: "Name", required: true, full: true }, { name: "issuer", label: "Issued by" }, { name: "issuedOn", label: "Issued on", type: "date" }, { name: "credentialUrl", label: "Credential URL", type: "url", full: true }]}
       render={(c) => ({ title: c.name, subtitle: [c.issuer, c.issuedOn && formatDate(c.issuedOn, "MMM yyyy")].filter(Boolean).join(" · "), extra: c.credentialUrl && <a href={c.credentialUrl} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View credential</a> })} />
   );

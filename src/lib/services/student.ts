@@ -11,11 +11,12 @@ import { assetUrl, privateUrl, storage } from "../storage";
 import { randomToken } from "../crypto";
 import { generateResumePdf, layoutAllTemplates, photoFormat, type ResumeData } from "../pdf";
 import { formatDate, resumeFileName, slugify } from "../utils";
-import { RESUME_KINDS, type ResumeKind, type StudentTemplate } from "../resume-templates";
+import { MAX_PROJECT_FILES, isOnResume, projectText } from "../projects";
+import { DEFAULT_RESUME_TEMPLATE, RESUME_KINDS, type ResumeKind, type StudentTemplate } from "../resume-templates";
 import { templatesForStudent } from "./resume-templates";
 import {
   academicSchema, achievementSchema, certificationSchema, educationSchema, experienceSchema, personalFields, personalSchema, preferencesSchema,
-  privacySchema, projectSchema, resumeBuilderSchema, resumeDownloadSchema, resumeDraftSchema, skillsSchema, studentOnboardingSchema,
+  improvedResumeSchema, privacySchema, projectDetailsSchema, projectDraftSchema, projectSchema, resumeBuilderSchema, resumeDetailsSchema, resumeDownloadSchema, resumeDraftSchema, resumeSaveDraftSchema, skillsSchema, studentOnboardingSchema,
   type ResumeBuilderInput, type ResumeDetails, type ResumeDownloadInput,
 } from "../validation/student";
 import type { CodingProfile, DocumentKind } from "@prisma/client";
@@ -193,6 +194,7 @@ export async function upsertSection(actor: Actor | null, kind: SectionKind, inpu
   const { studentId } = requireStudent(actor);
   const cfg = SECTIONS[kind];
   if (!cfg) throw new AppError("Unknown section");
+  if (kind === "project") await publishFromProfile(studentId, input);
   const { id, ...parsed } = cfg.schema.parse(input) as { id?: string } & Record<string, unknown>;
   // The form always holds the whole entry, so an optional field that is missing was emptied: clear it
   // (undefined would keep the old value).
@@ -207,24 +209,92 @@ export async function upsertSection(actor: Actor | null, kind: SectionKind, inpu
   return row.id as string;
 }
 
+/** A draft published with My Profile's short form is a draft no longer. */
+async function publishFromProfile(studentId: string, input: unknown) {
+  const v = projectSchema.parse(input);
+  if (v.id && v.published) await db.project.updateMany({ where: { id: v.id, studentId, draft: true }, data: { draft: false, onResume: null, visibleToEmployers: null } });
+}
+
 export async function deleteSection(actor: Actor | null, kind: SectionKind, id: string) {
   const { studentId } = requireStudent(actor);
   const cfg = SECTIONS[kind];
   if (!cfg) throw new AppError("Unknown section");
   if (kind === "project") {
     const p = await db.project.findFirst({ where: { id, studentId } });
-    if (p?.imageKey) await storage().remove(p.imageKey).catch((e) => console.error("[storage] remove failed", e));
+    if (p) await Promise.all(projectFileKeys(p).map(dropFile));
   }
   const r = await (db as any)[cfg.model].deleteMany({ where: { id, studentId } });
   if (!r.count) throw new NotFoundError("Item");
 }
 
-export async function setProjectImage(actor: Actor | null, projectId: string, key: string) {
-  const { studentId } = requireStudent(actor);
-  const p = await db.project.findFirst({ where: { id: projectId, studentId } });
+// ───────── Portfolio projects ─────────
+
+const dropFile = (key: string) => storage().remove(key).catch((e) => console.error("[storage] remove failed", e));
+const projectFileKeys = (p: { imageKey: string | null; files: { key: string }[] }) => [...new Set([p.imageKey, ...p.files.map((f) => f.key)].filter((k): k is string => !!k))];
+
+async function ownProject(studentId: string, id: string) {
+  const p = await db.project.findFirst({ where: { id, studentId } });
   if (!p) throw new NotFoundError("Project");
-  if (p.imageKey) await storage().remove(p.imageKey).catch(() => {});
-  await db.project.update({ where: { id: p.id }, data: { imageKey: key } });
+  return p;
+}
+
+/** Add Project and Edit Project. A draft only needs a title, and stays out of the portfolio, resumes and employers' view. */
+export async function saveProject(actor: Actor | null, input: unknown, draft: boolean) {
+  const { studentId } = requireStudent(actor);
+  const { id, ...v } = (draft ? projectDraftSchema : projectDetailsSchema).parse(input);
+  // The form holds the whole project, so a field that is missing was emptied.
+  const text = (s?: string) => s || null;
+  const data = {
+    title: v.title, skills: v.skills, description: text(v.description), contribution: text(v.contribution), outcome: text(v.outcome),
+    projectType: v.projectType ?? null, category: text(v.category), role: text(v.role), status: v.status ?? null,
+    startDate: v.startDate ?? null, endDate: v.endDate ?? null, githubUrl: text(v.githubUrl), liveUrl: text(v.liveUrl),
+    draft, published: !draft && v.published, onResume: !draft && v.onResume, visibleToEmployers: !draft && v.visibleToEmployers,
+  };
+  if (!id) return (await db.project.create({ data: { ...data, studentId } })).id;
+  const r = await db.project.updateMany({ where: { id, studentId }, data });
+  if (!r.count) throw new NotFoundError("Project");
+  return id;
+}
+
+/** Throws before a file is stored when the project can't take another one. */
+export async function checkProjectFileRoom(actor: Actor | null, projectId: string) {
+  const { studentId } = requireStudent(actor);
+  const p = await ownProject(studentId, projectId);
+  if (p.files.length >= MAX_PROJECT_FILES) throw new AppError(`A project can have up to ${MAX_PROJECT_FILES} files. Remove one first.`);
+}
+
+/** Adds evidence to a project. The first picture becomes its cover. */
+export async function addProjectFile(actor: Actor | null, projectId: string, file: { key: string; contentType: string; size: number; name: string }) {
+  const { studentId } = requireStudent(actor);
+  const p = await ownProject(studentId, projectId);
+  const cover = !p.imageKey && file.contentType.startsWith("image/") ? { imageKey: file.key } : {};
+  await db.project.update({ where: { id: p.id }, data: { files: { push: { key: file.key, name: file.name.slice(0, 150), mimeType: file.contentType, size: file.size } }, ...cover } });
+}
+
+/** Removes a file, or a cover from before projects had files. The next picture takes over as the cover. */
+export async function removeProjectFile(actor: Actor | null, projectId: string, key: string) {
+  const { studentId } = requireStudent(actor);
+  const p = await ownProject(studentId, projectId);
+  if (!projectFileKeys(p).includes(key)) throw new NotFoundError("File");
+  const files = p.files.filter((f) => f.key !== key);
+  const imageKey = p.imageKey === key ? files.find((f) => f.mimeType.startsWith("image/"))?.key ?? null : p.imageKey;
+  await db.project.update({ where: { id: p.id }, data: { files: { set: files }, imageKey } });
+  await dropFile(key);
+}
+
+/** A project with links to its cover and files. Callers check who is asking. */
+export async function withProjectUrls<T extends { imageKey: string | null; files: { key: string; name: string; mimeType: string; size: number }[] }>(p: T) {
+  const [coverUrl, evidence] = await Promise.all([assetUrl(p.imageKey), Promise.all(p.files.map(async (f) => ({ ...f, url: (await assetUrl(f.key))! })))]);
+  return { ...p, coverUrl, evidence };
+}
+
+export async function listProjects(actor: Actor | null) {
+  const { studentId } = requireStudent(actor);
+  return db.project.findMany({ where: { studentId }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] });
+}
+export async function getProject(actor: Actor | null, id: string) {
+  const { studentId } = requireStudent(actor);
+  return withProjectUrls(await ownProject(studentId, id));
 }
 
 // ───────── Profile completion ─────────
@@ -309,17 +379,19 @@ const draw = (content: ResumeData, t: StudentTemplate, kind: ResumeKind) => gene
 async function resumeContent(studentId: string, v: z.output<typeof resumeDraftSchema>): Promise<ResumeData> {
   const p = await db.studentProfile.findUniqueOrThrow({
     where: { id: studentId },
-    include: { educations: { orderBy: { endYear: "desc" } }, experiences: { orderBy: { startDate: "desc" } }, projects: { where: { published: true }, orderBy: { sortOrder: "asc" } }, certifications: true, achievements: true, user: { select: { avatarKey: true } } },
+    include: { educations: { orderBy: { endYear: "desc" } }, experiences: { orderBy: { startDate: "desc" } }, projects: { orderBy: { sortOrder: "asc" } }, certifications: true, achievements: true, user: { select: { avatarKey: true } } },
   });
+  const left = new Set(v.exclude);
+  const kept = <T extends { id: string }>(on: boolean, items: T[]) => (on ? items.filter((x) => !left.has(x.id)) : []);
   const period = (s?: Date | null, e?: Date | null, cur?: boolean) => [s ? formatDate(s, "MMM yyyy") : null, cur ? "Present" : e ? formatDate(e, "MMM yyyy") : null].filter(Boolean).join(" - ");
   return {
     fullName: v.fullName, headline: p.headline, email: v.email, phone: v.phone, location: v.location, links: v.links, summary: v.summary,
     skills: v.skills.split(",").map((s) => s.trim()).filter(Boolean),
-    education: v.includeEducation ? p.educations : [],
-    experience: v.includeExperience ? p.experiences.map((e) => ({ title: e.title, company: e.company, location: e.location, period: period(e.startDate, e.endDate, e.current), description: e.description })) : [],
-    projects: v.includeProjects ? p.projects.map((pr) => ({ title: pr.title, description: pr.description, skills: pr.skills, links: [pr.githubUrl, pr.liveUrl].filter(Boolean).join("  ") })) : [],
-    certifications: v.includeCertifications ? p.certifications.map((c) => ({ name: c.name, issuer: c.issuer, year: c.issuedOn ? String(c.issuedOn.getFullYear()) : undefined })) : [],
-    achievements: v.includeAchievements ? p.achievements : [],
+    education: kept(v.includeEducation, p.educations),
+    experience: kept(v.includeExperience, p.experiences).map((e) => ({ title: e.title, company: e.company, location: e.location, period: period(e.startDate, e.endDate, e.current), description: v.texts?.[e.id] ?? e.description })),
+    projects: kept(v.includeProjects, p.projects.filter(isOnResume)).map((pr) => ({ title: pr.title, description: v.texts?.[pr.id] ?? projectText(pr), skills: pr.skills, links: [pr.githubUrl, pr.liveUrl].filter(Boolean).join("  ") })),
+    certifications: kept(v.includeCertifications, p.certifications).map((c) => ({ name: c.name, issuer: c.issuer, year: c.issuedOn ? String(c.issuedOn.getFullYear()) : undefined })),
+    achievements: kept(v.includeAchievements, p.achievements),
     photo: await resumePhoto(p.user.avatarKey),
   };
 }
@@ -347,6 +419,80 @@ export async function resumeBuilderStart(actor: Actor | null) {
   return { details, kind, templates, previews: await layoutAllTemplates(await resumeContent(studentId, resumeDraftSchema.parse(details)), templates) };
 }
 export type ResumeBuilderStart = Awaited<ReturnType<typeof resumeBuilderStart>>;
+
+/** Create Resume: what the builder starts from, the profile entries it can pick from, and a draft left from last time. */
+export async function createResumeStart(actor: Actor | null) {
+  const { studentId } = requireStudent(actor);
+  const [start, p, saved] = await Promise.all([
+    resumeBuilderStart(actor),
+    db.studentProfile.findUniqueOrThrow({
+      where: { id: studentId },
+      select: { educations: { orderBy: { endYear: "desc" } }, experiences: { orderBy: { startDate: "desc" } }, projects: { orderBy: { sortOrder: "asc" } }, certifications: true, achievements: true },
+    }),
+    db.resumeDraft.findUnique({ where: { studentId } }),
+  ]);
+  const parsed = saved && resumeSaveDraftSchema.safeParse(saved);
+  const draft = parsed && parsed.success ? { ...parsed.data, previews: await layoutAllTemplates(await resumeContent(studentId, parsed.data.details), start.templates) } : null;
+  return { ...start, draft, items: { ...p, projects: p.projects.filter(isOnResume).map((x) => ({ id: x.id, title: x.title, skills: x.skills })) } };
+}
+export type CreateResumeStart = Awaited<ReturnType<typeof createResumeStart>>;
+
+export async function saveResumeDraft(actor: Actor | null, input: unknown) {
+  const { studentId } = requireStudent(actor);
+  const v = resumeSaveDraftSchema.parse(input);
+  const data = { details: v.details as unknown as Prisma.InputJsonValue, template: v.template, kind: v.kind };
+  await db.resumeDraft.upsert({ where: { studentId }, create: { studentId, ...data }, update: data });
+}
+
+export async function clearResumeDraft(actor: Actor | null) {
+  const { studentId } = requireStudent(actor);
+  await db.resumeDraft.deleteMany({ where: { studentId } });
+}
+
+/** The details a resume was, or would be, made from: the builder's own for one made here, the profile's for an uploaded file. */
+async function resumeSource(actor: Actor | null, resume: { source: string; builderData: Prisma.JsonValue }) {
+  const { studentId } = requireStudent(actor);
+  const start = await resumeBuilderStart(actor);
+  const own = resume.source === "BUILDER" ? resumeDownloadSchema.safeParse(resume.builderData) : null;
+  if (!own?.success) return { studentId, details: start.details, template: DEFAULT_RESUME_TEMPLATE, kind: start.kind };
+  const { template, kind, ...details } = own.data;
+  // Its template may since have been taken off the plan.
+  const offered = start.templates.some((t) => t.id === template && !t.locked && t.kinds.includes(kind));
+  return { studentId, details: details as ResumeDetails, template: offered ? template : DEFAULT_RESUME_TEMPLATE, kind };
+}
+
+/** Improve Resume: the texts of a resume that can be reworded, and what it still lacks before a new version can be made. */
+export async function resumeTexts(actor: Actor | null, resume: { source: string; builderData: Prisma.JsonValue }) {
+  const { studentId, details } = await resumeSource(actor, resume);
+  const p = await db.studentProfile.findUniqueOrThrow({
+    where: { id: studentId },
+    select: { branch: true, degree: true, graduationYear: true, headline: true, preferredRoles: true, projects: { orderBy: { sortOrder: "asc" } }, experiences: { orderBy: { startDate: "desc" } } },
+  });
+  const left = new Set(details.exclude), wording = details.texts ?? {};
+  const check = resumeDetailsSchema.omit({ summary: true }).safeParse(details);
+  return {
+    summary: details.summary, skills: details.skills.split(",").map((s) => s.trim()).filter(Boolean), role: p.preferredRoles[0] ?? null,
+    branch: p.branch ?? p.degree, graduationYear: p.graduationYear,
+    items: [
+      ...(details.includeProjects ? p.projects.filter((x) => isOnResume(x) && !left.has(x.id)).map((x) => ({ id: x.id, kind: "project" as const, title: x.title, text: wording[x.id] ?? projectText(x) ?? "" })) : []),
+      ...(details.includeExperience ? p.experiences.filter((x) => !left.has(x.id)).map((x) => ({ id: x.id, kind: "experience" as const, title: `${x.title}, ${x.company}`, text: wording[x.id] ?? x.description ?? "" })) : []),
+    ],
+    missing: check.success ? [] : [...new Set(check.error.issues.map((i) => String(i.path[0])))],
+  };
+}
+export type ResumeTexts = Awaited<ReturnType<typeof resumeTexts>>;
+
+/** Saves the wording the student accepted as a new resume. The one it came from stays as it is. */
+export async function saveImprovedResume(actor: Actor | null, resumeId: string, input: unknown) {
+  const { studentId } = requireStudent(actor);
+  const v = improvedResumeSchema.parse(input);
+  const r = await db.resume.findFirst({ where: { id: resumeId, studentId } });
+  if (!r) throw new NotFoundError("Resume");
+  if (!v.summary && !Object.keys(v.texts).length) throw new AppError("Apply at least one suggestion first");
+  if ([v.summary ?? "", ...Object.values(v.texts)].some((t) => /\[add\b/i.test(t))) throw new AppError("Replace the text in [brackets] with your own result first");
+  const { details, template, kind } = await resumeSource(actor, r);
+  return buildResume(actor, { ...details, summary: v.summary ?? details.summary, texts: { ...details.texts, ...v.texts }, template, kind, name: v.name, makeDefault: v.makeDefault });
+}
 
 /** Fresh links to one of the student's own resumes. */
 export async function resumeLinks(actor: Actor | null, resumeId: string) {
@@ -419,17 +565,25 @@ const publicAt = (slug: string) => ({ portfolioSlug: slug, portfolioPublished: t
 
 /** The public profile (/p/…). Only what the student is told is public: no email, phone, date of birth, gender, address or applications. */
 /** What the public profile shows: the student's work, not their contact details, marks or documents. */
+const PROJECT_SHOWN = { id: true, title: true, description: true, contribution: true, outcome: true, projectType: true, status: true, imageKey: true, files: true, githubUrl: true, liveUrl: true, skills: true } satisfies Prisma.ProjectSelect;
 export const PUBLIC_PROFILE = {
   portfolioSlug: true, headline: true, bio: true, city: true, degree: true, branch: true, collegeName: true, collegeLinkStatus: true,
   skills: true, skillDetails: true, codingProfiles: true, githubUrl: true, linkedinUrl: true, websiteUrl: true,
   user: { select: { name: true, avatarKey: true } },
   college: { select: { name: true } },
-  projects: { where: { published: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, title: true, description: true, imageKey: true, githubUrl: true, liveUrl: true, skills: true } },
+  projects: { where: { published: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: PROJECT_SHOWN },
   certifications: { orderBy: { issuedOn: "desc" }, select: { id: true, name: true, issuer: true, issuedOn: true, credentialUrl: true } },
   achievements: { orderBy: { date: "desc" }, select: { id: true, title: true, description: true, date: true } },
   experiences: { orderBy: { startDate: "desc" }, select: { id: true, kind: true, title: true, company: true, location: true, startDate: true, endDate: true, current: true } },
   eventRegs: { where: { certificateIssuedAt: { not: null } }, orderBy: { certificateIssuedAt: "desc" }, select: { id: true, certificateIssuedAt: true, event: { select: { title: true, org: { select: { name: true } } } } } },
 } satisfies Prisma.StudentProfileSelect;
+
+/** The projects employers see: what the student chose for them or, where they were never asked, what is in the portfolio. */
+export const EMPLOYER_PROJECTS = {
+  OR: [{ visibleToEmployers: true }, { published: true, OR: [{ visibleToEmployers: null }, { visibleToEmployers: { isSet: false } }] }],
+} satisfies Prisma.ProjectWhereInput;
+/** The same profile as an employer sees it. */
+export const EMPLOYER_PROFILE = { ...PUBLIC_PROFILE, projects: { ...PUBLIC_PROFILE.projects, where: EMPLOYER_PROJECTS } } satisfies Prisma.StudentProfileSelect;
 export type PublicProfileData = Prisma.StudentProfileGetPayload<{ select: typeof PUBLIC_PROFILE }>;
 
 export async function getPublicProfile(slug: string) {
@@ -441,7 +595,7 @@ export async function getPublicProfile(slug: string) {
  * the candidate page opens on it. Callers check the employer may see the student.
  */
 export async function getApplicantPublicProfile(studentId: string) {
-  return db.studentProfile.findUnique({ where: { id: studentId }, select: PUBLIC_PROFILE });
+  return db.studentProfile.findUnique({ where: { id: studentId }, select: EMPLOYER_PROFILE });
 }
 
 /** The portfolio (/portfolio/…): the student's work in full. On and off together with the public profile. */

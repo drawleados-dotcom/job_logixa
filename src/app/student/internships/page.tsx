@@ -8,7 +8,6 @@ import type { Actor } from "@/lib/auth/actor";
 import { PageHeader, Pagination, StatusBadge, EmptyState } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, initials } from "@/lib/utils";
-import { ListTabs } from "../jobs/list-tabs";
 import { SLEEVE } from "../jobs/job-tiles";
 import { InternshipRows } from "./internship-rows";
 import { InternshipSearch, SortInternships } from "./search";
@@ -17,21 +16,23 @@ import { InternshipSearch, SortInternships } from "./search";
 const HEADING: Record<string, string> = { recommended: "Recommended for you", eligible: "Internships you're eligible for", all: "Open internships", applied: "Applied internships", withdrawn: "Withdrawn applications", rejected: "Not selected" };
 
 /**
- * Finding internships: the search, tabs and a list of one internship per row. Recommended for you has the eligible
- * ones that match the student's skills, Open internships every one, marked when they aren't eligible (a keyword or
- * city search lists here), and Applied, Withdrawn and Not selected their applications.
+ * Finding internships: the search, then one internship per row. The page opens on Recommended for you (the eligible
+ * ones that match the student's skills) with the other open ones below, marked when they aren't eligible. A keyword
+ * or city searches all open internships. The student's own applications are on My applications; links with
+ * ?view=applied, withdrawn or rejected list them here too.
  */
 async function findInternships(sp: Record<string, string | undefined>, actor: Actor | null) {
   const searching = !!(sp.q || sp.location);
   const query = { ...sp, type: "INTERNSHIP" };
   const res = await searchJobs(actor, { ...query, view: sp.view ?? (searching ? "all" : "recommended") });
   const current = Object.fromEntries(Object.entries(sp).filter(([k, v]) => !["page", "find"].includes(k) && typeof v === "string" && v)) as Record<string, string>;
-  // Recommended without skills or preferences falls back to all open internships, but its tab stays picked.
-  // With Student–Job Matching switched off there is no Recommended tab.
+  // Recommended without skills or preferences falls back to all open internships, under the same heading.
+  // With Student–Job Matching switched off there are no recommended ones.
   const tab = res.matching && (sp.view === "recommended" || (!sp.view && !searching)) ? "recommended" : res.view;
   const mine = res.view === "applied" || res.view === "rejected" || res.view === "withdrawn";
-  // Nothing recommended: the open ones follow, so the page isn't empty while there are internships to see.
-  const others = tab === "recommended" && res.total === 0 && res.counts.all > 0 ? await searchJobs(actor, { ...query, view: "all", page: undefined }) : null;
+  // The open ones that aren't recommended follow on the first page.
+  const others = res.view === "recommended" && res.page === 1 && res.counts.all > res.total ? await searchJobs(actor, { ...query, view: "all", sort: undefined, page: undefined }) : null;
+  const rest = others?.items.filter((j) => !res.items.some((r) => r.id === j.id)) ?? [];
   const filtered = searching || ["stipendMin", "mode", "experience"].some((k) => sp[k]);
   const empty = others ? <p className="panel px-5 py-4 text-sm text-muted-foreground sm:px-6">Nothing matches your skills closely {filtered ? "with this search" : "right now"}. Adding skills to your resume can bring up more. <Link href="/student/resumes" className="font-semibold text-brand-teal hover:underline">Update my resume</Link></p>
     : filtered ? <EmptyState icon={Search} title="No internships match your search" description="Try another keyword, city or work mode." />
@@ -44,7 +45,6 @@ async function findInternships(sp: Record<string, string | undefined>, actor: Ac
   return (
     <section aria-label="Find internships" className="mb-10">
       <InternshipSearch current={current} />
-      <div className="mb-6 w-fit max-w-full"><ListTabs basePath="/student/internships" current={current} picked={tab} counts={res.counts} matching={res.matching} /></div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">{HEADING[tab]}</h2>
         {!mine && res.total > 1 && <SortInternships current={current} view={tab} best={best} />}
@@ -53,10 +53,10 @@ async function findInternships(sp: Record<string, string | undefined>, actor: Ac
       {others && (
         <>
           <div className="mb-4 mt-8 flex items-center justify-between gap-3">
-            <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">{HEADING.all}</h2>
-            {others.total > others.items.length && <Link href="/student/internships?view=all" className="text-sm font-semibold text-primary hover:underline">See all {others.total}</Link>}
+            <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">{res.total ? "More open internships" : HEADING.all}</h2>
+            {others.total > others.items.length && <Link href={`/student/internships?${new URLSearchParams({ ...current, view: "all" })}`} className="text-sm font-semibold text-primary hover:underline">See all {others.total}</Link>}
           </div>
-          <InternshipRows jobs={others.items} />
+          <InternshipRows jobs={rest} />
         </>
       )}
       {res.total > JOB_PAGE_SIZE && <div className="panel mt-5 overflow-hidden"><Pagination page={res.page} pageSize={JOB_PAGE_SIZE} total={res.total} searchParams={current} basePath="/student/internships" /></div>}

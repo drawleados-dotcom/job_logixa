@@ -34,7 +34,7 @@ export function aiFeatures({ configured, toolsOn, matchingOn, readinessOn, bottl
       offHint: configured ? "Off hides the AI review button for every student." : "No AI key is set on the server (ANTHROPIC_API_KEY), so students don't see it either way.",
       what: "Reviews a resume's wording and suggests better phrasing.",
       how: "Claude, by Anthropic, reads the resume and is told not to invent experience, results or skills. The student asks for each review and agrees before anything is sent.",
-      data: "The resume's text goes to Anthropic, only for students who agree.",
+      data: "The text of the resume, or of the project they are describing, goes to Anthropic, only for students who agree.",
     },
   ];
 }

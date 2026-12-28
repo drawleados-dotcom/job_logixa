@@ -37,7 +37,7 @@ export function InternshipSearch({ current }: { current: Record<string, string> 
     go({ ...next, ...(words && !MINE.includes(current.view ?? "") && { view: "" }) });
   }
   return (
-    <section className="panel mb-5 p-5 sm:p-6">
+    <section className="panel mb-7 p-5 sm:p-6">
       <h2 className="mb-3 text-lg font-semibold">Search internships</h2>
       {/* The fields remount when the search changes, so they always show what's in the URL. */}
       <form key={`${q}|${location}|${mode}|${resets}`} ref={form} role="search" aria-label="Search internships" onSubmit={(e) => { e.preventDefault(); apply(); }}

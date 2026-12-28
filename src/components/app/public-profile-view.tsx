@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight, Award, BadgeCheck, Briefcase, Code2, ExternalLink, FolderKanban, GraduationCap, MapPin, Sparkles, Trophy, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Award, BadgeCheck, Briefcase, Code2, ExternalLink, FolderKanban, GraduationCap, MapPin, Paperclip, Sparkles, Trophy, type LucideIcon } from "lucide-react";
 import { LinkIcon } from "@/components/app/link-icon";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/misc";
 import { profileLinks } from "@/lib/profile-links";
-import type { PublicProfileData } from "@/lib/services/student";
+import { withProjectUrls, type PublicProfileData } from "@/lib/services/student";
 import { assetUrl } from "@/lib/storage";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -54,7 +54,8 @@ function Entry({ icon: Icon, title, sub, href, children }: { icon: LucideIcon; t
  */
 export async function PublicProfileView({ p, portfolioHref, heading = "h1" }: { p: PublicProfileData; portfolioHref: string | null; heading?: "h1" | "h2" }) {
   const projects = p.projects.slice(0, PASTELS.length);
-  const [avatar, images] = await Promise.all([assetUrl(p.user.avatarKey), Promise.all(projects.map((x) => assetUrl(x.imageKey)))]);
+  const [avatar, withUrls] = await Promise.all([assetUrl(p.user.avatarKey), Promise.all(projects.map(withProjectUrls))]);
+  const images = withUrls.map((x) => x.coverUrl), files = withUrls.map((x) => x.evidence);
   const Name = heading;
   const institution = p.college?.name ?? p.collegeName;
   const links = profileLinks(p).filter((l) => l.url);
@@ -169,11 +170,13 @@ export async function PublicProfileView({ p, portfolioHref, heading = "h1" }: { 
                   <div className="flex flex-1 flex-col p-4 sm:p-5">
                     <h3 className="break-words font-medium">{x.title}</h3>
                     {x.description && <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-foreground/75">{x.description}</p>}
+                    {[["Contribution", x.contribution], ["Outcome", x.outcome]].map(([label, text]) => text && <p key={label} className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-foreground/75"><b className="font-medium text-foreground">{label}:</b> {text}</p>)}
                     {x.skills.length > 0 && <ul aria-label="Skills used" className="mt-3 flex flex-wrap gap-1.5">{x.skills.map((s) => <li key={s} className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-medium">{s}</li>)}</ul>}
-                    {(webUrl(x.githubUrl) || webUrl(x.liveUrl)) && (
+                    {(webUrl(x.githubUrl) || webUrl(x.liveUrl) || x.files.length > 0) && (
                       <div className="mt-auto flex flex-wrap gap-4 pt-4 text-sm font-medium text-primary">
                         {webUrl(x.githubUrl) && <a href={webUrl(x.githubUrl)!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline"><Code2 aria-hidden="true" className="h-4 w-4" /> Code</a>}
                         {webUrl(x.liveUrl) && <a href={webUrl(x.liveUrl)!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline"><ExternalLink aria-hidden="true" className="h-4 w-4" /> Live</a>}
+                        {files[i]!.map((f) => <a key={f.key} href={f.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1.5 hover:underline"><Paperclip aria-hidden="true" className="h-4 w-4 shrink-0" /> <span className="truncate">{f.name}</span></a>)}
                       </div>
                     )}
                   </div>
