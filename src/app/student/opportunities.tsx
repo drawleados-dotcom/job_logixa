@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Briefcase, ChevronDown, Clock, ListFilter, MapPin, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Briefcase, ChevronDown, Clock, ListFilter, MapPin, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -15,7 +15,6 @@ export type Opportunity = {
   badge: { text: string; tone: "success" | "default" | "destructive" } | null;
   /** "Closes in 2 days", and the date under it. */
   closes: { text: string; soon: boolean; date: string } | null;
-  why: string | null;
   /** Null for a campus drive, which can't be saved. */
   saved: boolean | null;
 };
@@ -27,7 +26,7 @@ export type OpportunityTab = {
 
 const SHOWN = 3;
 
-function Row({ o, logo, first }: { o: Opportunity; logo: React.ReactNode; first: boolean }) {
+function Row({ o, logo }: { o: Opportunity; logo: React.ReactNode }) {
   return (
     <li className="py-4 first:pt-5 last:pb-0">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 xl:grid-cols-[auto_minmax(0,1fr)_9rem_10rem_auto]">
@@ -55,11 +54,6 @@ function Row({ o, logo, first }: { o: Opportunity; logo: React.ReactNode; first:
           </div>
         </div>
       </div>
-      {first && o.why && (
-        <p className="mt-3 flex items-start gap-2 rounded-xl bg-brand-teal/10 px-4 py-2 text-sm xl:ml-14 xl:mr-40">
-          <Sparkles aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-teal" /><span><b className="font-semibold">Why matched:</b> {o.why}</span>
-        </p>
-      )}
     </li>
   );
 }
@@ -119,7 +113,7 @@ export function Opportunities({ tabs, logos }: { tabs: OpportunityTab[]; logos: 
               : tab.empty.href && <Button asChild size="sm" variant="outline"><Link href={tab.empty.href}>{tab.empty.action}</Link></Button>}
           </div>
         ) : <>
-          <ul className="divide-y">{rows.map((o, i) => <Row key={o.id} o={o} logo={logos[o.id]} first={i === 0} />)}</ul>
+          <ul className="divide-y">{rows.map((o) => <Row key={o.id} o={o} logo={logos[o.id]} />)}</ul>
           {(closing ? tab.closing.length : tab.total) > rows.length && <Link href={tab.all.href} className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">{tab.all.label} <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>}
         </>}
       </div>
