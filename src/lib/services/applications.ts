@@ -470,15 +470,29 @@ export async function listStudentApplications(actor: Actor | null) {
   };
 }
 
+/** The student's application history as spreadsheet rows, newest application first. */
+export async function studentApplicationRows(actor: Actor | null) {
+  const { apps } = await listStudentApplications(actor);
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  // Employers write these: a leading = + - @ would run as a formula in a spreadsheet.
+  const text = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+  return apps.sort((a, b) => +b.appliedAt - +a.appliedAt).map((a) => ({
+    Role: text(a.job.title), Employer: text(a.job.org.name), Type: a.job.employmentType === "INTERNSHIP" ? "Internship" : "Job", Location: text(a.job.location),
+    Status: STUDENT_STAGE_LABEL[a.studentStage], Applied: day(a.appliedAt), "Last update": day(a.stageChangedAt),
+  }));
+}
+
 export async function getStudentApplication(actor: Actor | null, applicationId: string) {
   const { studentId } = requireStudent(actor);
   const app = await db.application.findFirst({
     where: { id: applicationId, studentId },
     include: {
       job: { include: { org: { select: { name: true, logoKey: true, website: true } } } },
-      resume: { select: { id: true, name: true } },
+      resume: { select: { id: true, name: true, fileKey: true, skills: true } },
       answers: { include: { question: true } },
       history: { orderBy: { createdAt: "asc" } },
+      // The employer's latest messages; the whole conversation is in the inbox.
+      messages: { where: { fromCompany: true }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, body: true, linkUrl: true, linkLabel: true, createdAt: true } },
       interviews: { orderBy: { scheduledAt: "desc" }, include: { feedback: { where: { sharedWithCandidate: true }, select: { id: true, score: true, strengths: true, weaknesses: true, comments: true, createdAt: true } } } },
       offer: true,
     },

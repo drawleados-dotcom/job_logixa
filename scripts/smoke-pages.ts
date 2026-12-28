@@ -144,6 +144,10 @@ async function main() {
     }
   }
   // Exports return files
+  const own = await fetch(BASE + "/api/export/my-applications", { headers: { cookie: `${SESSION_COOKIE}=${studentToken}` } });
+  const refused = await fetch(BASE + "/api/export/my-applications", { headers: { cookie: `${SESSION_COOKIE}=${companyToken}` } });
+  if (own.status !== 200 || !(await own.text()).startsWith("Role,")) failures.push(`${own.status} /api/export/my-applications`);
+  if (refused.status !== 403) failures.push(`${refused.status} /api/export/my-applications (company: not turned away)`);
   const adminToken = await sessionFor("admin@logixa.dev");
   for (const url of ["/api/export/admin?report=placements&format=xlsx", "/api/export/admin?report=users", "/api/health"]) {
     const r = await fetch(BASE + url, { headers: { cookie: `${SESSION_COOKIE}=${adminToken}` } });
