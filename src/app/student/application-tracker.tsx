@@ -11,6 +11,8 @@ const STEPS: { key: TrackerStep; label: string; title: string; empty: string }[]
   { key: "offers", label: "Offers", title: "Jobs with offers", empty: "No offers yet. When an employer sends you one, the job appears here." },
 ];
 
+const CHOSEN = { bg: "bg-[hsl(223_90%_13%)]", fill: "fill-[hsl(223_90%_13%)]" };
+
 /**
  * The application tracker. A step lists its jobs below, on this page; pressing it again goes back to
  * the latest activity. `rows`: every application, the last one to change first; `recent`: how many
@@ -28,11 +30,11 @@ export function ApplicationTracker({ head, rows, recent }: { head: React.ReactNo
           {STEPS.map((s, i) => {
             const on = s.key === key;
             return (
-              // From sm up each step ends in an arrow over the next one; the last one is teal, the chosen one white.
-              <li key={s.key} className={cn("relative", on ? "bg-white text-primary" : i === STEPS.length - 1 ? "bg-brand-teal" : "bg-sidebar-accent")}>
-                {i > 0 && <svg aria-hidden="true" viewBox="0 0 12 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-y-0 left-0 hidden h-full w-3 sm:block"><path d="M0 0L12 30L0 60Z" className={STEPS[i - 1]!.key === key ? "fill-white" : "fill-sidebar-accent"} /><path d="M0 0L12 30L0 60" fill="none" stroke="white" strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>}
+              // From sm up each step ends in an arrow over the next one; the last one is teal, the chosen one dark navy (darker than the card, so it stands out).
+              <li key={s.key} className={cn("relative", on ? CHOSEN.bg : i === STEPS.length - 1 ? "bg-brand-teal" : "bg-sidebar-accent")}>
+                {i > 0 && <svg aria-hidden="true" viewBox="0 0 12 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-y-0 left-0 hidden h-full w-3 sm:block"><path d="M0 0L12 30L0 60Z" className={STEPS[i - 1]!.key === key ? CHOSEN.fill : "fill-sidebar-accent"} /><path d="M0 0L12 30L0 60" fill="none" stroke="white" strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>}
                 <button type="button" aria-pressed={on} aria-controls="tracker-jobs" onClick={() => setKey(on ? null : s.key)}
-                  className={cn("block w-full px-5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset", on ? "focus-visible:ring-primary" : "hover:bg-white/10 focus-visible:ring-white")}>
+                  className={cn("block w-full px-5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white", !on && "hover:bg-white/10")}>
                   <span className={cn("block text-sm", on && "font-semibold")}>{s.label}</span>
                   <span className="font-display text-2xl font-semibold tabular-nums">{rows.filter((r) => r.steps.includes(s.key)).length}</span>
                 </button>
@@ -46,8 +48,8 @@ export function ApplicationTracker({ head, rows, recent }: { head: React.ReactNo
         {shown.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">{step?.empty ?? "Jobs you apply to are tracked here."} {rows.length === 0 && <Link href="/student/jobs" className="font-semibold text-primary hover:underline">Explore jobs</Link>}</p>
         ) : (
-          // A long list scrolls inside the card, so the rest of the dashboard stays close.
-          <ul key={key} className="mt-1 max-h-[28rem] divide-y overflow-y-auto">{shown.map((r) => <li key={r.id}>{r.row}</li>)}</ul>
+          // A step's jobs scroll in about the height of the latest three; the cut-off row shows there is more.
+          <ul key={key} className={cn("mt-1 divide-y", step && "max-h-80 overflow-y-auto pr-2 sm:max-h-56")}>{shown.map((r) => <li key={r.id}>{r.row}</li>)}</ul>
         )}
       </div>
     </section>
