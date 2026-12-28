@@ -727,9 +727,22 @@ model StudentProfile {
   eventRegs      EventRegistration[]
   internships    InternshipPlacement[]
   savedBy        SavedCandidate[]
+  careerHealth   CareerHealthDay[]
 
   @@index([collegeId, departmentId])
   @@index([collegeId, graduationYear])
+}
+
+/// A student's Career Health score on a day they opened their dashboard, for its trend (services/career.ts).
+model CareerHealthDay {
+  id        String         @id @default(cuid()) @map("_id")
+  studentId String
+  day       String // yyyy-MM-dd, in India
+  role      String? // the target role it was scored for; another role's scores aren't comparable
+  score     Int
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, day])
 }
 
 model Education {

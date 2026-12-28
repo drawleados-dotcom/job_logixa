@@ -1,386 +1,416 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Award, Bell, Bookmark, Briefcase, CalendarClock, Check, ClipboardCheck, Compass, FileText, GraduationCap, Hourglass, Layers, MapPin, Rocket, Search, Sparkles, Trophy, UserCheck, Video, BadgeCheck } from "lucide-react";
-import { db } from "@/lib/db";
+import { ArrowRight, Award, BarChart3, Bookmark, BookOpen, Building2, CalendarDays, ChevronRight, CircleCheck, Clock, FileText, GraduationCap, Layers, Sparkles, Target, TrendingUp, User } from "lucide-react";
 import { requirePortal } from "@/lib/auth/current";
 import { CLOSING_SOON_DAYS, studentDashboard } from "@/lib/services/analytics";
+import { SKILL_TARGET } from "@/lib/services/career";
+import { MIN_SKILLS_MATCH } from "@/lib/services/jobs";
 import { assetUrl } from "@/lib/storage";
-import { completionMessage } from "@/lib/profile-strength";
-import { isNotResume, scoreLabel, scoreTone } from "@/lib/ats/score";
-import { getSetting } from "@/lib/services/settings";
 import { ROUND_LABEL } from "@/lib/constants";
 import { confirmInterviewAction } from "@/server/actions/student";
-import { KpiCard, PageHeader } from "@/components/app/page";
+import { StudentStageBadge } from "@/components/app/page";
 import { ActionButton } from "@/components/app/action-button";
-import { companyTile, pay } from "@/components/site/job-card";
-import { Avatar } from "@/components/ui/misc";
+import { Avatar, Progress } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cn, formatDate, formatInTz, humanize, initials, timeAgo } from "@/lib/utils";
-import { ProfileCard } from "./profile/profile-card";
-import { CompletionPie } from "./completion-pie";
-import { NotificationList } from "./notification-list";
-import { BuildResumeButton, PreviewResumeButton, UploadResumeButton } from "./resumes/popups";
+import { cn, formatDate, humanize, timeAgo } from "@/lib/utils";
+import { Opportunities, type Opportunity, type OpportunityTab } from "./opportunities";
+import { PreviewResumeButton } from "./resumes/popups";
+import { ScoreBreakdown } from "./score-breakdown";
+import { TargetRole } from "./target-role";
 import { VerifyMobile } from "./verify-mobile";
 
-/** One tile of the bento grid: icon, title, optional count and tagline, a link to the full page, then its content. */
-function Tile({ title, tagline, icon: Icon, count, href, linkLabel, dark, className, children }: {
-  title: string; tagline?: string; icon: LucideIcon; count?: number; href: string; linkLabel: string; dark?: boolean; className?: string; children: React.ReactNode;
-}) {
-  return (
-    <section aria-label={title} className={cn("flex min-w-0 flex-col p-5", dark ? "rounded-3xl bg-primary text-primary-foreground" : "panel", className)}>
-      <div className="mb-4 flex items-center gap-2.5">
-        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", dark ? "bg-white/10" : "bg-primary/[0.07] text-primary")}><Icon className="h-4 w-4" /></span>
-        <h2 className="min-w-0 font-display text-base font-semibold leading-tight tracking-tight">{title}</h2>
-        {!!count && <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", dark ? "bg-white/10" : "bg-muted")}>{count}</span>}
-        <Link href={href} aria-label={linkLabel} title={linkLabel} className={cn("icon-btn ml-auto h-9 w-9", dark && "border-transparent bg-brand-teal text-white hover:bg-brand-teal/85")}><ArrowUpRight /></Link>
-      </div>
-      {tagline && <p className="-mt-1 mb-4 text-sm text-muted-foreground">{tagline}</p>}
-      <div className="flex flex-1 flex-col">{children}</div>
-    </section>
-  );
-}
+type Data = Awaited<ReturnType<typeof studentDashboard>>;
+type Job = Data["jobs"]["items"][number];
+type Drive = Data["drives"][number];
 
-/** What a tile says when there is nothing in it yet, and what to do about it. */
-function Empty({ title, children, href, action, dark }: { title?: string; children: React.ReactNode; href?: string; action?: string; dark?: boolean }) {
+/** Rows a list shows here; its link opens the rest. */
+const SHOWN = 3;
+const LINK = "inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const More = ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <Link href={href} className={cn(LINK, className)}>{children} <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>;
+
+/** The heading of a card: icon, title and a link on the right. */
+function Head({ icon: Icon, title, small, children }: { icon: LucideIcon; title: string; small?: boolean; children?: React.ReactNode }) {
   return (
-    <div className={cn("flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl px-4 py-6 text-center text-sm", dark ? "bg-white/[0.06] text-primary-foreground/75" : "bg-muted/60 text-muted-foreground")}>
-      <div className="max-w-xs">
-        {title && <p className={cn("mb-1 font-medium", dark ? "text-primary-foreground" : "text-foreground")}>{title}</p>}
-        <p>{children}</p>
-      </div>
-      {href && action && <Button asChild size="sm" variant={dark ? "accent" : "outline"}><Link href={href}>{action}</Link></Button>}
+    <div className={cn("flex flex-wrap items-center gap-y-1", small ? "gap-x-2" : "gap-x-3")}>
+      <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+      <h2 className={cn("mr-auto font-semibold tracking-tight", small ? "text-base" : "text-lg")}>{title}</h2>
+      {children}
     </div>
   );
 }
 
-function CompanyLogo({ name, src }: { name: string; src: string | null | undefined }) {
-  return src
-    ? <Avatar name={name} src={src} className="h-10 w-10 rounded-xl" />
-    : <span aria-hidden="true" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold", companyTile(name))}>{initials(name)}</span>;
-}
-
-/** One part of a tile that has several: its own title, link to the full list and up to SHOWN rows. */
-function Part({ title, icon: Icon, count, href, linkLabel, children }: { title: string; icon: LucideIcon; count?: number; href?: string; linkLabel?: string; children: React.ReactNode }) {
+/** One of the four figures at the top. */
+function Stat({ icon: Icon, label, children, link }: { icon: LucideIcon; label: string; children: React.ReactNode; link: React.ReactNode }) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col rounded-2xl border p-4">
-      <div className="mb-2 flex min-h-8 items-center gap-2">
-        <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-teal" />
-        <h3 className="min-w-0 text-sm font-semibold">{title}</h3>
-        {!!count && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">{count}</span>}
-        {href && <Link href={href} aria-label={linkLabel} title={linkLabel} className="icon-btn ml-auto h-8 w-8"><ArrowUpRight /></Link>}
+    <section aria-label={label} className="panel flex min-w-0 gap-3 p-5">
+      <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <h2 className="text-sm font-medium text-muted-foreground">{label}</h2>
+        <div className="mb-3 mt-1.5">{children}</div>
+        <div className="mt-auto">{link}</div>
       </div>
-      <div className="flex flex-1 flex-col">{children}</div>
+    </section>
+  );
+}
+const FIGURE = "font-display text-[1.75rem] font-semibold leading-none tabular-nums";
+
+/** One of the four small cards at the bottom, with its button on the last line. */
+function Small({ icon, title, link, button, children }: { icon: LucideIcon; title: string; link: React.ReactNode; button?: { href: string; label: string }; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="panel flex min-w-0 flex-col p-5">
+      <div className="border-b pb-3"><Head icon={icon} title={title} small>{link}</Head></div>
+      <div className="flex-1 py-4 text-sm">{children}</div>
+      {button && <Button asChild variant="secondary" className="justify-start rounded-xl"><Link href={button.href}>{button.label} <ArrowRight /></Link></Button>}
     </section>
   );
 }
 
-/** A job or internship in Opportunities for you; `children` is the label on its right. */
-function OpportunityRow({ job: j, logo, note, children }: { job: Job; logo: string | null | undefined; note: string; children?: React.ReactNode }) {
+function CompanyLogo({ name, src }: { name: string; src: string | null | undefined }) {
+  return src ? <Avatar name={name} src={src} className="h-10 w-10 rounded-xl" />
+    : <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-primary"><Building2 className="h-5 w-5" /></span>;
+}
+
+/** The score over the past month, one point per day the dashboard was opened. */
+function Trend({ scores }: { scores: number[] }) {
+  const low = Math.min(...scores) - 2, range = Math.max(...scores) + 2 - low;
+  const line = scores.map((s, i) => `${(i / (scores.length - 1)) * 100},${30 - ((s - low) / range) * 28}`).join(" ");
   return (
-    <li>
-      <Link href={`/student/jobs/${j.id}`} className={cn(ROW, "max-sm:flex-wrap max-sm:gap-y-1")}>
-        <CompanyLogo name={j.org.name} src={logo} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{j.title}</span>
-          <span className="block truncate text-xs text-muted-foreground" title={note}>{note}</span>
-        </span>
-        {/* Under the title on phones, where there is no room beside it. */}
-        {children && <span className="shrink-0 max-sm:basis-full max-sm:pl-[3.25rem]">{children}</span>}
-      </Link>
-    </li>
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label={`Career Health over the past month, from ${scores[0]} to ${scores.at(-1)}`} className="h-10 w-full text-brand-teal">
+      <polygon points={`0,30 ${line} 100,30`} className="fill-current opacity-10" />
+      <polyline points={line} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    </svg>
   );
 }
 
-function Earned({ icon: Icon, title, note }: { icon: LucideIcon; title: string; note: string }) {
-  return (
-    <li className="flex min-w-0 items-center gap-3 p-2">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-teal/10 text-brand-teal"><Icon aria-hidden="true" className="h-4 w-4" /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium" title={title}>{title}</span>
-        {note && <span className="block truncate text-xs text-muted-foreground" title={note}>{note}</span>}
-      </span>
-    </li>
-  );
-}
-
-/** Below a short list: the page with all of it. */
-const ShowAll = ({ href, children }: { href: string; children: React.ReactNode }) => <Button asChild size="sm" variant="outline" className="mt-3 self-start"><Link href={href}>{children} <ArrowUpRight /></Link></Button>;
-
-/** "Closes today", "Closes tomorrow" or "Closes in 5 days", by the calendar in India. */
-function closesIn(deadline: Date) {
-  const day = (d: Date) => Math.floor((+d + 5.5 * 3600_000) / 86400_000);
-  const days = day(deadline) - day(new Date());
-  return days <= 0 ? "Closes today" : days === 1 ? "Closes tomorrow" : `Closes in ${days} days`;
-}
-
+/** Whole days from today, by the calendar in India. */
+const daysUntil = (d: Date) => { const day = (x: Date) => Math.floor((+x + 5.5 * 3600_000) / 86400_000); return day(d) - day(new Date()); };
+const inDays = (d: Date) => { const n = daysUntil(d); return n <= 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`; };
+const closes = (d: Date | null): Opportunity["closes"] => d && { text: `Closes ${inDays(d)}`, soon: daysUntil(d) <= CLOSING_SOON_DAYS, date: `Apply by ${formatDate(d, "dd MMM")}` };
 /** Part of an interview's date or time, in the interview's own time zone. */
 const inTz = (iv: { scheduledAt: Date; timezone: string }, parts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: iv.timezone, ...parts }).format(iv.scheduledAt);
+const time = (iv: { scheduledAt: Date; timezone: string }) => inTz(iv, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+const points = (n: number) => `${n > 0 ? "+" : ""}${n} point${Math.abs(n) === 1 ? "" : "s"}`;
 
-type Job = Awaited<ReturnType<typeof studentDashboard>>["jobs"]["items"][number];
+function whyMatched(j: Job) {
+  const skills = j.skillsMatch?.matched ?? [];
+  const role = j.match?.parts.some((p) => p.label === "Role" && p.percent === 100);
+  return [
+    skills.length ? `your ${skills.slice(0, 3).join(", ")} skill${skills.length === 1 ? "" : "s"}` : "",
+    role ? "one of your preferred roles" : "",
+  ].filter(Boolean).join(", and ").replace(/^./, (c) => c.toUpperCase()) || null;
+}
 
-/** Rows a list shows here; its button or arrow opens the rest. */
-const SHOWN = 3;
-const ROW = "flex min-w-0 items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-muted";
-const SUBHEAD = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
-const LEVEL: Record<string, number> = { BEGINNER: 1, INTERMEDIATE: 2, ADVANCED: 3, EXPERT: 4 };
+/** `bySkills`: the rate is the match with the skills in the resume, as on Recommended for you. */
+function fromJob(j: Job, bySkills: boolean): Opportunity {
+  const percent = (bySkills ? j.skillsMatch : j.match)?.percent;
+  return {
+    id: j.id, href: `/student/jobs/${j.id}`, title: j.title, org: j.org.name, location: j.location, mode: j.workMode === "ONSITE" ? "In office" : humanize(j.workMode),
+    badge: percent == null ? null : { text: `${percent}% fit`, tone: percent >= 70 ? "success" : "default" },
+    closes: closes(j.deadline), why: whyMatched(j), saved: j.saved,
+  };
+}
+const canRegister = (v: Drive) => !v.registered && v.eligibility.eligible && !!v.registrationDeadline && v.registrationDeadline >= new Date();
+function fromDrive(v: Drive): Opportunity {
+  return {
+    id: v.id, href: `/student/drives/${v.id}`, title: v.title, org: v.companies.map((c) => c.company.name).join(", ") || "Companies to be announced", location: v.venue, mode: formatDate(v.driveDate, "dd MMM"),
+    badge: v.registered ? { text: "Registered", tone: "success" } : v.eligibility.eligible ? { text: "Eligible", tone: "default" } : { text: "Not eligible", tone: "destructive" },
+    closes: canRegister(v) ? { ...closes(v.registrationDeadline)!, date: `Register by ${formatDate(v.registrationDeadline, "dd MMM")}` } : null, why: null, saved: null,
+  };
+}
 
-/** The student portal's home: the profile card and a tile per part of the job hunt, each linking to its page. */
+function opportunityTabs(d: Data): OpportunityTab[] {
+  // Matched to the skills in the resume. Without any (or with Student–Job Matching switched off), the jobs they can apply to.
+  const matched = !!d.jobs.basis.from;
+  const jobs = matched ? d.jobs : d.eligible;
+  const rows = (items: Job[], bySkills = false) => items.map((j) => fromJob(j, bySkills));
+  return [
+    {
+      key: "jobs", label: matched ? "Matched jobs" : "Eligible jobs", total: jobs.total, best: rows(jobs.items, matched),
+      closing: rows(d.closingSoon.items.filter((j) => !matched || (j.skillsMatch?.percent ?? 0) >= MIN_SKILLS_MATCH), matched),
+      all: { href: `/student/jobs?view=${matched ? "recommended" : "eligible"}`, label: "See all jobs" },
+      empty: matched ? { text: "No open jobs match the skills in your resume closely right now.", href: "/student/jobs?view=all", action: "Explore open jobs" } : { text: "No open jobs to apply to right now. Upload your resume to be matched as new ones open.", href: "/student/resumes", action: "Upload resume" },
+    },
+    {
+      key: "internships", label: "Internships", total: d.internships.total, best: rows(d.internships.items), closing: rows(d.closingSoon.items.filter((j) => j.employmentType === "INTERNSHIP")),
+      all: { href: "/student/internships?view=eligible", label: "See all internships" },
+      empty: { text: "No matching internships are available right now.", href: "/student/internships?view=all", action: "Explore internships" },
+    },
+    {
+      key: "drives", label: "Campus drives", total: d.drives.length, best: d.drives.map(fromDrive),
+      closing: d.drives.filter((v) => canRegister(v) && daysUntil(v.registrationDeadline!) <= CLOSING_SOON_DAYS).sort((a, b) => +a.registrationDeadline! - +b.registrationDeadline!).map(fromDrive),
+      all: { href: "/student/drives", label: "See all campus drives" },
+      empty: d.collegeVerified ? { text: "No drives are planned right now. New ones from your college appear here." } : { text: "Once your college is verified, its placement drives appear here.", href: "/student/profile#academic", action: "Check my college" },
+    },
+  ];
+}
+
+type Deadline = { key: string; at: Date | null; day: string; month: string; kind: string; title: string; note: string; due?: boolean; action: React.ReactNode };
+
+/** Interviews, offers, assessments, drives and saved jobs with a date coming up, the first one first. */
+function deadlines(d: Data): Deadline[] {
+  const on = (at: Date) => ({ at, day: formatDate(at, "dd"), month: formatDate(at, "MMM") });
+  const button = (href: string, label: string) => <Button asChild size="sm" variant="outline" className="rounded-xl"><Link href={href}>{label}</Link></Button>;
+  const dated: Deadline[] = [
+    ...d.upcomingInterviews.map((iv) => ({
+      key: iv.id, at: iv.scheduledAt, day: inTz(iv, { day: "2-digit" }), month: inTz(iv, { month: "short" }), kind: iv.round === "ASSESSMENT" ? "Assessment" : "Interview", title: iv.application.job.title,
+      note: `${time(iv)} · ${iv.mode === "ONLINE" ? "Virtual" : iv.venue ?? humanize(iv.mode)}`,
+      action: iv.candidateConfirmed ? <Badge variant="success">Confirmed</Badge> : iv.rescheduleRequestedAt ? <Badge variant="warning">Reschedule requested</Badge>
+        : <ActionButton size="sm" variant="outline" className="rounded-xl" aria-label={`Confirm attendance: ${iv.application.job.title}`} action={confirmInterviewAction.bind(null, iv.id)}>RSVP</ActionButton>,
+    })),
+    ...d.offers.filter((o) => o.expiresAt).map((o) => ({ key: o.id, ...on(o.expiresAt!), kind: "Offer · Due", due: true, title: o.title, note: `${o.application.job.org.name} · Respond ${inDays(o.expiresAt!)}`, action: button("/student/offers", "Respond") })),
+    ...d.drives.filter((v) => daysUntil(v.driveDate) >= 0).map((v) => ({
+      key: v.id, ...on(v.driveDate), kind: "Campus drive", title: v.title, note: v.venue ?? "Venue to be announced",
+      action: v.registered ? <Badge variant="success">Registered</Badge> : <More href={`/student/drives/${v.id}`}>{canRegister(v) ? "Register" : "Check eligibility"}</More>,
+    })),
+    ...d.saved.items.filter((j) => j.open && j.deadline && daysUntil(j.deadline) <= CLOSING_SOON_DAYS).map((j) => ({ key: j.jobId, ...on(j.deadline!), kind: "Saved job · Closing", due: true, title: j.title, note: `${j.company} · Closes ${inDays(j.deadline!)}`, action: button(`/student/jobs/${j.jobId}`, "Apply") })),
+  ].sort((a, b) => +a.at - +b.at);
+  // An assessment the employer set no time for has no date, but it is waiting for the student now.
+  const waiting = d.assessments.filter((a) => !a.interviews.length).map((a): Deadline => ({ key: a.id, at: null, day: "", month: "", kind: "Assessment · Due", due: true, title: a.job.title, note: `${a.job.org.name} · Sent ${timeAgo(a.stageChangedAt)}`, action: button(`/student/inbox/${a.id}`, "Start test") }));
+  return [...waiting, ...dated];
+}
+
+/** The one thing to do next, on the navy banner: what an employer waits for first. */
+function nextStep(d: Data): { icon: LucideIcon; title: string; note: string; when?: string; action: React.ReactNode } {
+  const style = "shrink-0 rounded-xl bg-white text-primary hover:bg-white/90";
+  const link = (href: string, label: string) => <Button asChild className={style}><Link href={href}>{label} <ArrowRight /></Link></Button>;
+  const offer = d.offers[0];
+  if (offer) return { icon: Award, title: "Respond to your offer", note: `${offer.title} · ${offer.application.job.org.name}`, when: offer.expiresAt ? `Respond ${inDays(offer.expiresAt)}` : undefined, action: link("/student/offers", "View offer") };
+  const iv = d.upcomingInterviews.find((i) => !i.candidateConfirmed && !i.rescheduleRequestedAt);
+  if (iv) return { icon: CalendarDays, title: "Confirm your interview", note: iv.application.job.title, when: `${inTz(iv, { day: "numeric", month: "short" })}, ${time(iv)}`, action: <ActionButton className={style} action={confirmInterviewAction.bind(null, iv.id)}>Confirm attendance <ArrowRight /></ActionButton> };
+  const test = d.assessments[0];
+  if (test) return { icon: FileText, title: "Complete your assessment", note: `${test.job.title} · ${test.job.org.name}`, action: link(`/student/inbox/${test.id}`, "Start assessment") };
+  if (d.career.health && d.completion.missing.length) return { icon: User, title: "Complete your profile", note: `${d.completion.percent}% done. Employers see complete profiles first`, action: link("/student/profile", "Complete profile") };
+  return { icon: Sparkles, title: "Find your next opportunity", note: "Explore the jobs open to you", action: link("/student/jobs", "Explore jobs") };
+}
+
+/** What would help most: the key skill furthest from the target, then the resume, then applying. */
+function suggestion({ career, resumes }: Data) {
+  const gap = career.keySkills.filter((s) => s.points < SKILL_TARGET).sort((a, b) => a.points - b.points || b.demand - a.demand)[0];
+  if (gap) return {
+    icon: BarChart3, title: gap.points ? `Strengthen your ${gap.name}` : `Learn ${gap.name}`,
+    text: `${gap.name} is ${SKILL_TARGET - gap.points} points below your ${career.role} target. ${gap.demand}% of open ${career.role} jobs ask for it.`, href: "/student/profile#skills", action: "Update my skills",
+  };
+  if (!resumes.length) return { icon: FileText, title: "Add your resume", text: "Jobs are matched to the skills in it, and you need one to apply.", href: "/student/resumes", action: "Add resume" };
+  if (!career.role) return { icon: Target, title: "Set your target role", text: "See which skills employers ask for in the role you want, and how close you are.", href: "/student/profile#preferences", action: "Choose a role" };
+  if (career.health && (resumes[0]!.atsScore ?? 0) < 75) return { icon: FileText, title: "Improve your resume", text: resumes[0]!.atsScore == null ? "Check how well employers' screening software reads your resume." : `Its ATS score is ${resumes[0]!.atsScore} out of 100. See what to fix.`, href: `/student/resumes/ats?resumeId=${resumes[0]!.id}`, action: "Review resume" };
+  return { icon: Sparkles, title: "You're ready to apply", text: `Your skills meet the target${career.role ? ` for ${career.role}` : ""}. Apply to the jobs that fit you best.`, href: "/student/jobs", action: "Explore jobs" };
+}
+
+/** The student portal's home. Every figure is the student's own, and each card links to the page behind it. */
 export default async function StudentDashboard() {
   const actor = await requirePortal("STUDENT");
-  const [d, p, avatar, readiness] = await Promise.all([
-    studentDashboard(actor),
-    db.studentProfile.findUniqueOrThrow({ where: { id: actor.studentId! }, include: { college: { select: { name: true } } } }),
-    assetUrl(actor.avatarKey),
-    // Career Readiness (AI Control Center): profile completion and ATS scores.
-    getSetting("aiReadiness"),
+  const d = await studentDashboard(actor);
+  const { health, keySkills, role } = d.career;
+  const tabs = opportunityTabs(d);
+  const recent = d.applications.slice(0, SHOWN);
+  const logoKeys = new Map([...d.jobs.items, ...d.eligible.items, ...d.internships.items, ...d.closingSoon.items].map((j) => [j.id, j.org]));
+  // Only the rows that can show: the first few of each tab, in either order.
+  const shown = [...new Map(tabs.flatMap((t) => [...t.best.slice(0, SHOWN), ...t.closing.slice(0, SHOWN)]).map((o) => [o.id, o])).values()];
+  const [logos, recentLogos] = await Promise.all([
+    Promise.all(shown.map(async (o) => [o.id, <CompanyLogo key={o.id} name={o.org} src={await assetUrl(logoKeys.get(o.id)?.logoKey)} />] as const)),
+    Promise.all(recent.map((a) => assetUrl(a.job.org.logoKey))),
   ]);
-  const jobs = d.jobs.items.slice(0, SHOWN);
-  const resumes = d.resumes.slice(0, 2); // "Add new resume" sits beside one, or below two
-  // The ones that match the skills in the resume. None without any skills to match on.
-  const aiMatched = d.jobs.basis.from ? jobs.filter((j) => j.skillsMatch?.matched.length) : [];
-  const internships = d.internships.items.slice(0, SHOWN);
-  const closingSoon = d.closingSoon.items.slice(0, SHOWN);
-  const logos = new Map(await Promise.all([...jobs, ...internships, ...closingSoon].map(async (j) => [j.id, await assetUrl(j.org.logoKey)] as const)));
-  const skills = [...d.skills].sort((a, b) => (LEVEL[b.level ?? ""] ?? 0) - (LEVEL[a.level ?? ""] ?? 0)).slice(0, 5);
+  const step = nextStep(d), tip = suggestion(d), coming = deadlines(d).slice(0, SHOWN);
   const name = actor.name.trim().split(/\s+/)[0]!;
-
-  // Whatever the percentage, 100% included.
-  const showCompletion = !!readiness;
+  const resume = d.resumes[0];
+  const savedNext = d.saved.items.filter((j) => j.open && j.deadline).sort((a, b) => +a.deadline! - +b.deadline!)[0];
+  const [latest, previous] = d.feedback;
+  const { internship, event } = d.learning;
+  const tracker = [
+    { label: "Applied", value: d.total, href: "/student/applications?stage=SENT" },
+    { label: "Shortlisted", value: d.shortlisted, href: "/student/applications" },
+    { label: "Interviews", value: d.interviewed, href: "/student/interviews" },
+    { label: "Offers", value: d.offered, href: "/student/offers" },
+  ];
 
   return (
-    <>
-      <PageHeader title={d.firstVisit ? `Welcome, ${name}` : `Welcome back, ${name}!`} crumb="Career dashboard" compact description="Stay connected with opportunities that match your skills and aspirations."
-        actions={<Button asChild><Link href="/student/jobs"><Search /> Explore jobs</Link></Button>} />
+    <div className="space-y-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 xl:grid-cols-2">
+        <div className="min-w-0">
+          <h1 className="text-[25px] font-semibold leading-tight tracking-tight md:text-[30px]">{d.firstVisit ? "Welcome" : "Welcome back"}, {name}</h1>
+          <p className="mb-3 mt-1 text-sm text-muted-foreground">Track applications, prepare for interviews and find the right opportunities.</p>
+          <TargetRole roles={d.career.roles} />
+        </div>
+        <section aria-label="Next step" className="flex min-w-0 flex-col gap-4 rounded-2xl bg-primary p-5 text-primary-foreground sm:flex-row sm:items-center">
+          <step.icon aria-hidden="true" className="hidden h-6 w-6 shrink-0 sm:block" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold">{step.title}</h2>
+            <p className="text-sm">{step.note}{step.when && <> · <span className="font-semibold underline underline-offset-4">{step.when}</span></>}</p>
+          </div>
+          {step.action}
+        </section>
+      </div>
       {!actor.phoneVerified && <VerifyMobile />}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-flow-dense md:grid-cols-2 xl:grid-cols-12">
-        {/* In order of priority: profile and its completion, opportunities, then skills, saved jobs and resumes. */}
-        {/* The first row, 30 | 70 on wide screens (40 | 60 on smaller laptops, so the card's photo has room): the profile card, then profile completion as a pie. With
-            Career Readiness off, the profile card has the row to itself. */}
-        <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4 md:col-span-2 xl:col-span-12", showCompletion && "xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] 2xl:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]")}>
-          <ProfileCard p={p} name={actor.name} avatar={avatar} plain={JSON.parse(JSON.stringify({ ...p, name: actor.name }))} linksHref="/student/profile#links" />
-          {showCompletion && (
-            <Tile title="Profile completion" icon={UserCheck} href="/student/profile" linkLabel="Open my profile">
-              <div className="flex flex-1 flex-col justify-center">
-                <CompletionPie percent={d.completion.percent} sections={d.completion.sections} />
-              </div>
-              <div className="mt-5 flex flex-col gap-3 border-t pt-4 md:flex-row md:items-center md:justify-between">
-                <p className="text-sm text-muted-foreground">{completionMessage(d.completion)}</p>
-                {d.completion.missing.length > 0 && <Button asChild size="sm" className="shrink-0 self-start md:self-center"><Link href="/student/profile">Complete my profile</Link></Button>}
-              </div>
-            </Tile>
-          )}
-        </div>
+      {/* Profile completion and Career Health are gone while Career Readiness is switched off (AI Control Center). */}
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2", health && "xl:grid-cols-4")}>
+        {health && <>
+          <Stat icon={User} label="Profile completion" link={<More href="/student/profile">{d.completion.percent === 100 ? "View profile" : "Complete profile"}</More>}>
+            <div className={FIGURE}>{d.completion.percent}%</div>
+            <Progress value={d.completion.percent} tone="teal" className="mt-3" />
+          </Stat>
+          <Stat icon={TrendingUp} label="Career Health" link={health.trend.length > 1 ? <Trend scores={health.trend} /> : <p className="text-sm text-muted-foreground">Your trend starts with your next visit.</p>}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div><span className={FIGURE}>{health.score}</span> <span className="text-sm text-muted-foreground">/ 100</span></div>
+              {!!health.change && <Badge variant={health.change > 0 ? "success" : "warning"}>{points(health.change)}</Badge>}
+            </div>
+          </Stat>
+        </>}
+        <Stat icon={Layers} label="Active applications" link={<More href="/student/applications">Track applications</More>}><div className={FIGURE}>{d.active}</div></Stat>
+        <Stat icon={CalendarDays} label="Upcoming interviews" link={<More href="/student/interviews">View schedule</More>}><div className={FIGURE}>{d.upcomingInterviews.length}</div></Stat>
+      </div>
 
-        {/* How many of each the student has applied to. */}
-        <section aria-label="Applied" className="grid grid-cols-2 gap-4 md:col-span-2 xl:col-span-12 xl:grid-cols-4">
-          <KpiCard label="Jobs" value={d.applied.jobs} hint="applied" compact icon={Briefcase} href="/student/applications?type=job" />
-          <KpiCard label="Internships" value={d.applied.internships} hint="applied" compact icon={Layers} tone="success" href="/student/applications?type=internship" />
-          <KpiCard label="Trainings" value={d.applied.trainings} hint="applied" compact icon={GraduationCap} tone="warning" href="/student/applications?type=training" />
-          <KpiCard label="Live Projects" value={d.applied.liveProjects} hint="applied" compact icon={Rocket} href="/student/applications?type=live-project" />
-        </section>
-
-        <Tile title="Opportunities for you" tagline="Jobs, internships and hiring drives selected for your profile." icon={Compass} href="/student/jobs" linkLabel="Explore jobs" className="md:col-span-2 xl:col-span-12">
-          <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
-            {/* Gone while Student–Job Matching is switched off (AI Control Center). */}
-            {d.jobs.matching && <Part title="AI-matched jobs" icon={Sparkles} href="/student/jobs?view=recommended" linkLabel="See all AI-matched jobs">
-              {aiMatched.length === 0 ? (
-                <Empty href="/student/resumes" action="Upload / Update resume">{d.jobs.basis.resume ? "No open jobs match the skills in your resume closely right now." : "Upload your resume to see jobs matched to your skills."}</Empty>
-              ) : (
-                <ul className="space-y-1">{aiMatched.map((j) => <OpportunityRow key={j.id} job={j} logo={logos.get(j.id)} note={`${j.org.name} · ${j.location} · ${humanize(j.employmentType)}`}><Badge variant={j.skillsMatch!.percent >= 70 ? "success" : "default"} className="shrink-0">{j.skillsMatch!.percent}% skills match</Badge></OpportunityRow>)}</ul>
-              )}
-            </Part>}
-            <Part title="Recommended internships" icon={Layers} href="/student/internships" linkLabel="See all internships">
-              {internships.length === 0 ? (
-                <Empty href="/student/internships" action="Explore internships">No matching internships are available right now. Check back for new opportunities.</Empty>
-              ) : (
-                <ul className="space-y-1">{internships.map((j) => <OpportunityRow key={j.id} job={j} logo={logos.get(j.id)} note={`${j.org.name} · ${j.location} · ${pay(j)}`}>{j.match && <Badge variant={j.match.percent >= 70 ? "success" : "default"} className="shrink-0">{j.match.percent}% match</Badge>}</OpportunityRow>)}</ul>
-              )}
-            </Part>
-            <Part title="Upcoming hiring drives" icon={GraduationCap} href="/student/drives" linkLabel="See all hiring drives">
-              {!d.collegeVerified ? (
-                <Empty href="/student/profile#academic" action="Check my college">Once your college is verified, upcoming placement drives will appear here.</Empty>
-              ) : d.drives.length === 0 ? (
-                <Empty>No drives are planned right now. New ones from your college appear here.</Empty>
-              ) : (
-                <ul className="space-y-1">
-                  {d.drives.slice(0, SHOWN).map((v) => (
-                    <li key={v.id}>
-                      <Link href={`/student/drives/${v.id}`} className={ROW}>
-                        <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-brand-teal/10 leading-none text-brand-teal">
-                          <span className="font-display text-lg font-semibold tabular-nums">{formatDate(v.driveDate, "d")}</span>
-                          <span className="mt-0.5 text-[11px] font-medium">{formatDate(v.driveDate, "MMM")}</span>
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{v.title}</span>
-                          <span className="block truncate text-xs text-muted-foreground">{v.companies.map((c) => c.company.name).join(", ") || "Companies to be announced"}{v.venue && ` · ${v.venue}`}</span>
-                          {!v.registered && v.eligibility.eligible && v.registrationDeadline && v.registrationDeadline >= new Date() && <span className="block text-xs text-muted-foreground">Register by {formatDate(v.registrationDeadline, "dd MMM")}</span>}
-                        </span>
-                        {v.registered ? <Badge variant="success" className="shrink-0">Registered</Badge> : v.eligibility.eligible ? <Badge className="shrink-0">Eligible</Badge> : <Badge variant="destructive" className="shrink-0" title={v.eligibility.reasons.join("; ")}>Not eligible</Badge>}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Part>
-            <Part title="Opportunities closing soon" icon={Hourglass} href="/student/jobs?view=eligible&sort=deadline" linkLabel="See all opportunities, the first to close first">
-              {closingSoon.length === 0 ? (
-                <Empty href="/student/jobs?view=eligible" action="View eligible jobs">No eligible opportunities are closing in the next {CLOSING_SOON_DAYS} days.</Empty>
-              ) : (
-                <ul className="space-y-1">{closingSoon.map((j) => <OpportunityRow key={j.id} job={j} logo={logos.get(j.id)} note={`${j.org.name} · ${j.location} · ${humanize(j.employmentType)}`}><Badge variant="warning" className="shrink-0">{closesIn(j.deadline!)}</Badge></OpportunityRow>)}</ul>
-              )}
-            </Part>
-          </div>
-        </Tile>
-
-        <Tile title="Skills & expertise" tagline="Highlight your skills to help employers understand your strengths." icon={ClipboardCheck} href="/student/profile#skills" linkLabel="Edit my skills" className="xl:col-span-5">
-          {skills.length === 0 ? (
-            <Empty href="/student/profile#skills" action="Add skills">Add your skills to discover relevant job opportunities.</Empty>
-          ) : (
-            <ul className="space-y-3.5">
-              {skills.map((s) => (
-                <li key={s.name} className="text-sm">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate" title={s.name}>{s.name}</span>
-                    {s.level && <span className="shrink-0 text-xs text-muted-foreground">{humanize(s.level)}</span>}
-                  </div>
-                  {s.level && <span aria-hidden="true" className="mt-1.5 flex gap-1">{[1, 2, 3, 4].map((n) => <span key={n} className={cn("h-1.5 flex-1 rounded-full", n <= LEVEL[s.level!]! ? "bg-brand-teal" : "bg-foreground/10")} />)}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Tile>
-
-        <Tile title="Saved jobs" icon={Bookmark} count={d.saved.total} href="/student/saved-jobs" linkLabel="See all saved jobs" className="xl:col-span-7">
-          {d.saved.items.length === 0 ? (
-            <Empty title="No saved jobs yet" href="/student/jobs" action="Explore jobs">Save jobs that interest you and revisit them whenever you&apos;re ready to apply.</Empty>
-          ) : (
-            <ul className="space-y-1">
-              {d.saved.items.slice(0, 3).map((j) => (
-                <li key={j.jobId}>
-                  <Link href={`/student/jobs/${j.jobId}`} className={ROW}>
-                    <CompanyLogo name={j.company} src={j.logoUrl} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{j.title}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{j.company} · {j.location}</span>
-                    </span>
-                    <span className={cn("shrink-0 text-xs", j.open ? "text-muted-foreground" : "font-medium text-destructive")}>{!j.open ? "Closed" : j.deadline ? `Apply by ${formatDate(j.deadline, "dd MMM")}` : `Saved ${timeAgo(j.savedAt)}`}</span>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section aria-label="Application tracker" className="panel min-w-0 overflow-hidden">
+          <div className="bg-primary p-5 text-primary-foreground">
+            <Head icon={FileText} title="Application tracker"><More href="/student/applications" className="text-primary-foreground">View all applications</More></Head>
+            <ol className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl sm:grid-cols-4 sm:gap-0">
+              {tracker.map((t, i) => (
+                // From sm up each step ends in an arrow over the next one; the last one is teal.
+                <li key={t.label} className={cn("relative", i === tracker.length - 1 ? "bg-brand-teal" : "bg-sidebar-accent")}>
+                  {i > 0 && <svg aria-hidden="true" viewBox="0 0 12 60" preserveAspectRatio="none" className="absolute inset-y-0 left-0 hidden h-full w-3 sm:block"><path d="M0 0L12 30L0 60Z" className="fill-sidebar-accent" /><path d="M0 0L12 30L0 60" fill="none" stroke="white" strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>}
+                  <Link href={t.href} className="block px-5 py-3 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
+                    <span className="block text-sm">{t.label}</span><span className="font-display text-2xl font-semibold tabular-nums">{t.value}</span>
                   </Link>
                 </li>
               ))}
-            </ul>
-          )}
-        </Tile>
+            </ol>
+          </div>
+          <div className="p-5">
+            <h3 className="text-sm font-semibold">Recent application activity</h3>
+            {recent.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Jobs you apply to are tracked here. <Link href="/student/jobs" className="font-semibold text-primary hover:underline">Explore jobs</Link></p> : (
+              <ul className="mt-1 divide-y">
+                {recent.map((a, i) => (
+                  <li key={a.id}>
+                    <Link href={`/student/applications/${a.id}`} className="group flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                      <CompanyLogo name={a.job.org.name} src={recentLogos[i]} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold group-hover:text-primary group-hover:underline">{a.job.title}</span>
+                        <span className="block truncate text-sm text-muted-foreground">{a.job.org.name}</span>
+                      </span>
+                      <span className="max-sm:order-last max-sm:basis-full max-sm:pl-14 sm:w-44"><StudentStageBadge stage={a.studentStage} /></span>
+                      <span className="w-14 text-sm text-muted-foreground">{formatDate(a.stageChangedAt, "dd MMM")}</span>
+                      <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
 
-        <Tile title="Resume manager" tagline="Manage your resumes and present your experience with confidence." icon={FileText} count={d.resumes.length} href="/student/resumes" linkLabel="Manage resumes" className="md:col-span-2 xl:col-span-8">
-          <ul className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
-            {resumes.map((r) => (
-              <li key={r.id} className="flex min-w-0 flex-col rounded-2xl bg-muted/60 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary"><FileText className="h-4 w-4" /></span>
-                  <PreviewResumeButton resumeId={r.id} name={r.name} size="sm" variant="outline" />
-                </div>
-                <div className="mt-3 line-clamp-2 break-words text-sm font-medium" title={r.name}>{r.name}</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">Added {formatDate(r.createdAt)}</div>
-                <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs">
-                  {r.isDefault && <Badge variant="success">Default</Badge>}
-                  {readiness && <Link href={`/student/resumes/ats?resumeId=${r.id}`} className="rounded-full font-medium text-primary hover:underline">
-                    {isNotResume(r) ? <Badge variant="destructive">Not a resume</Badge> : r.atsScore === null ? "Check ATS score" : <Badge variant={scoreTone(r.atsScore)}>ATS {r.atsScore} · {scoreLabel(r.atsScore)}</Badge>}
-                  </Link>}
-                </div>
-              </li>
-            ))}
-            <li className={cn("flex min-h-32 min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-4 text-center", resumes.length !== 1 && "md:col-span-2")}>
-              <h3 className="text-sm font-medium">Add new resume</h3>
-              <div className="flex flex-wrap justify-center gap-2">
-                <UploadResumeButton size="sm" />
-                <BuildResumeButton size="sm" variant="outline" />
-              </div>
-            </li>
-          </ul>
-        </Tile>
-
-        <Tile title="Upcoming interviews" icon={CalendarClock} count={d.upcomingInterviews.length} href="/student/interviews" linkLabel="See all interviews" className="md:col-span-2 xl:col-span-4">
-          {d.upcomingInterviews.length === 0 ? (
-            <div className="flex flex-1 flex-col justify-between gap-4 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
-              <p>Your scheduled interviews will appear here. Keep exploring opportunities and stay ready for your next career milestone.</p>
-              <Link href="/student/jobs" aria-label="Search for jobs" title="Search for jobs" className="flex h-11 w-11 shrink-0 items-center justify-center self-end rounded-full bg-primary text-primary-foreground shadow-sm transition-transform hover:scale-105"><Search className="h-4 w-4" /></Link>
-            </div>
-          ) : (
-            <ul className="space-y-3">
-              {d.upcomingInterviews.slice(0, 3).map((iv) => (
-                <li key={iv.id} className="flex gap-3">
-                  <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-brand-teal/10 leading-none text-brand-teal">
-                    <span className="font-display text-lg font-semibold tabular-nums">{inTz(iv, { day: "numeric" })}</span>
-                    <span className="mt-0.5 text-[11px] font-medium">{inTz(iv, { month: "short" })}</span>
+        <section aria-label="Upcoming & deadlines" className="panel flex min-w-0 flex-col p-5">
+          <Head icon={CalendarDays} title="Upcoming & deadlines"><More href="/student/interviews">View schedule</More></Head>
+          {coming.length === 0 ? <p className="flex flex-1 items-center justify-center py-8 text-center text-sm text-muted-foreground">Interviews, campus drives and closing dates of the jobs you save appear here.</p> : (
+            <ul className="mt-2 divide-y">
+              {coming.map((c) => (
+                <li key={c.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+                  <span className={cn("flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl font-semibold uppercase leading-tight", c.due ? "bg-warning/[0.14] text-warning" : "bg-brand-teal/10 text-brand-teal")}>
+                    {c.at ? <><span className="text-lg tabular-nums">{c.day}</span><span className="text-sm">{c.month}</span></> : <Clock aria-hidden="true" className="h-5 w-5" />}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/student/applications/${iv.applicationId}`} className="block truncate text-sm font-medium hover:text-primary hover:underline">{iv.application.job.title}</Link>
-                    <div className="truncate text-xs text-muted-foreground">{iv.application.job.org.name} · {ROUND_LABEL[iv.round]}</div>
-                    <div className="text-xs text-muted-foreground">{inTz(iv, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })} ({iv.durationMinutes} min)</div>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                      {iv.candidateConfirmed ? <Badge variant="success"><Check className="h-3 w-3" /> Confirmed</Badge>
-                        : iv.rescheduleRequestedAt ? <Badge variant="warning">Reschedule requested</Badge>
-                        : <ActionButton size="sm" action={confirmInterviewAction.bind(null, iv.id)}>Confirm attendance</ActionButton>}
-                      {iv.meetingLink && <a href={iv.meetingLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><Video className="h-3.5 w-3.5" />Join</a>}
-                      {iv.venue && <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{iv.venue}</span></span>}
-                    </div>
+                  <div className="min-w-0 flex-1 basis-40">
+                    <div className={cn("text-xs font-semibold uppercase", c.due ? "text-warning" : "text-brand-teal")}>{c.kind}</div>
+                    <div className="truncate text-sm font-semibold" title={c.title}>{c.title}</div>
+                    <div className="truncate text-sm text-muted-foreground" title={c.note}>{c.note}</div>
                   </div>
+                  {c.action}
                 </li>
               ))}
             </ul>
           )}
-        </Tile>
+        </section>
+      </div>
 
-        <Tile title="Activity & assessments" icon={Bell} href="/student/inbox" linkLabel="Open my inbox" className="md:col-span-2 xl:col-span-12">
-          <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2">
-            <div className="min-w-0">
-              <h3 className={SUBHEAD}>Recent activity</h3>
-              {d.recent.length === 0 ? <p className="text-sm text-muted-foreground">You&apos;re all caught up.</p> : <NotificationList items={d.recent} />}
-            </div>
-            <div className="min-w-0 border-t pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
-              <h3 className={SUBHEAD}>Pending assessment</h3>
-              {d.assessments.length === 0 ? <p className="text-sm text-muted-foreground">No pending assessments. Assessments assigned by employers will appear here.</p> : (
-                <ul className="space-y-1">
-                  {d.assessments.slice(0, SHOWN).map((a) => (
-                    <li key={a.id}>
-                      <Link href={`/student/inbox/${a.id}`} className={cn(ROW, "flex-col items-start gap-2 bg-warning/10 p-3 hover:bg-warning/[0.16]")}>
-                        <span className="w-full min-w-0">
-                          <span className="block truncate text-sm font-medium">{a.job.title}</span>
-                          <span className="block truncate text-xs text-muted-foreground">{a.job.org.name} · {a.interviews[0] ? formatInTz(a.interviews[0].scheduledAt, a.interviews[0].timezone) : `sent ${timeAgo(a.stageChangedAt)}`}</span>
-                        </span>
-                        <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground">Start assessment</span>
-                      </Link>
+      <Opportunities tabs={tabs.map((t) => ({ ...t, best: t.best.slice(0, SHOWN) }))} logos={Object.fromEntries(logos)} />
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
+        <section aria-label="Career Health & skill gaps" className="panel min-w-0 p-5">
+          <Head icon={BarChart3} title={health ? "Career Health & skill gaps" : "Skill gaps"}>{health && <ScoreBreakdown score={health.score} parts={health.parts} className={LINK} />}</Head>
+          <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
+            {health && (
+              <div className="flex shrink-0 flex-col items-center gap-2 sm:border-r sm:pr-6">
+                <div className="relative h-28 w-28" role="img" aria-label={`Career Health ${health.score} out of 100`}>
+                  <svg viewBox="0 0 64 64" aria-hidden="true" className="h-full w-full -rotate-90">
+                    <circle cx="32" cy="32" r="28" fill="none" strokeWidth="6" className="stroke-foreground/[0.07]" />
+                    {health.score > 0 && <circle cx="32" cy="32" r="28" fill="none" strokeWidth="6" pathLength={100} strokeDasharray="100 100" style={{ strokeDashoffset: 100 - health.score }} className="animate-ring stroke-brand-teal" />}
+                  </svg>
+                  <span className="absolute inset-0 flex flex-col items-center justify-center"><span className={FIGURE}>{health.score}</span><span className="text-sm text-muted-foreground">/ 100</span></span>
+                </div>
+                {health.change !== null && <span className={cn("text-sm font-medium", health.change < 0 ? "text-warning" : "text-success")}>{health.change ? `${points(health.change)} this month` : "Steady this month"}</span>}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              {keySkills.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{role ? `There are no open ${role} jobs to compare your skills with right now.` : <><Link href="/student/profile#preferences" className="font-semibold text-primary hover:underline">Set a target role</Link> to see the skills employers ask for and how close you are.</>}</p>
+              ) : <>
+                <p className="mb-4 text-sm text-muted-foreground">Key skills vs. target ({SKILL_TARGET}, Advanced)</p>
+                <ul className="space-y-4">
+                  {keySkills.map((s) => (
+                    <li key={s.name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_4.25rem] items-center gap-3 text-sm">
+                      <span className="truncate" title={s.name}>{s.name}</span><Progress value={s.points} tone="teal" /><span className="text-right tabular-nums">{s.points} / {SKILL_TARGET}</span>
                     </li>
                   ))}
                 </ul>
-              )}
-              {d.assessments.length > 0 && <ShowAll href="/student/applications?stage=ASSESSMENT">Show all assessments</ShowAll>}
+              </>}
             </div>
           </div>
-        </Tile>
+        </section>
 
-        <Tile title="Achievements" tagline="Your certificates, achievements and the badges you've earned." icon={Trophy} count={d.certificates.length + d.achievements.length + d.badges.length} href="/student/profile#certifications" linkLabel="Edit my certificates and achievements" className="md:col-span-2 xl:col-span-12">
-          <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-3">
-            <Part title="Certificates" icon={Award} count={d.certificates.length} href="/student/profile#certifications" linkLabel="Edit my certificates">
-              {d.certificates.length === 0 ? <Empty href="/student/profile#certifications" action="Add a certificate">Your uploaded and earned certifications will appear here.</Empty> : (
-                <ul className="space-y-1">{d.certificates.slice(0, SHOWN).map((c) => <Earned key={c.id} icon={Award} title={c.title} note={[c.by, c.on && formatDate(c.on, "MMM yyyy")].filter(Boolean).join(" · ")} />)}</ul>
-              )}
-            </Part>
-            <Part title="Achievements" icon={Trophy} count={d.achievements.length} href="/student/profile#achievements" linkLabel="Edit my achievements">
-              {d.achievements.length === 0 ? <Empty href="/student/profile#achievements" action="Add an achievement">Showcase your awards, hackathon achievements, projects and other accomplishments.</Empty> : (
-                <ul className="space-y-1">{d.achievements.slice(0, SHOWN).map((a) => <Earned key={a.id} icon={Trophy} title={a.title} note={a.date ? formatDate(a.date, "MMM yyyy") : ""} />)}</ul>
-              )}
-            </Part>
-            <Part title="Badges" icon={BadgeCheck} count={d.badges.length}>
-              {d.badges.length === 0 ? <Empty>Earn badges by verifying your college, completing your profile and participating in internships.</Empty> : (
-                <ul className="space-y-1">{d.badges.slice(0, SHOWN).map((b) => <Earned key={b.id} icon={BadgeCheck} title={b.title} note={b.note} />)}</ul>
-              )}
-            </Part>
+        <section aria-label="AI Career Copilot" className="panel flex min-w-0 flex-col p-5">
+          <Head icon={Sparkles} title="AI Career Copilot">{health && <More href="/student/resumes/ats">Review my resume</More>}</Head>
+          <div className="mt-4 flex flex-1 items-start gap-4 rounded-2xl bg-brand-teal/10 p-5">
+            <tip.icon aria-hidden="true" className="h-6 w-6 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <h3 className="font-semibold">{tip.title}</h3>
+              <p className="mb-4 mt-1 text-sm text-muted-foreground">{tip.text}</p>
+              <Button asChild className="rounded-xl"><Link href={tip.href}>{tip.action} <ArrowRight /></Link></Button>
+            </div>
           </div>
-        </Tile>
+        </section>
       </div>
-    </>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Small icon={GraduationCap} title="My Learning" link={<More href="/student/events">All events</More>} button={internship ? { href: "/student/internships#yours", label: "Continue internship" } : { href: "/student/events", label: event ? "View event" : "Explore events" }}>
+          {internship ? <>
+            <p className="font-semibold">{internship.title}</p><p className="text-muted-foreground">Internship · {internship.companyName}</p>
+            <div className="mt-3 flex items-center gap-3"><Progress value={internship.progress} tone="teal" /><span className="tabular-nums">{internship.progress}%</span></div>
+          </> : event ? <>
+            <p className="font-semibold">{event.title}</p><p className="text-muted-foreground">{humanize(event.type)} · {event.org.name}</p><p className="mt-2">{formatDate(event.startsAt, "dd MMM, h:mm a")}</p>
+          </> : <p className="flex gap-2 text-muted-foreground"><BookOpen aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />Internships under way and the workshops and seminars you register for appear here.</p>}
+        </Small>
+
+        <Small icon={FileText} title="Resume & Portfolio" link={<More href="/student/resumes">{resume ? "Edit" : "Add"}</More>}>
+          {resume ? (
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="min-w-0 flex-1 basis-44">
+                <p className="truncate font-semibold" title={resume.name}>{resume.name}</p>
+                <p className="text-muted-foreground">{resume.isDefault && <><CircleCheck aria-hidden="true" className="mr-1 inline h-4 w-4 align-text-bottom text-success" />Primary · </>}Added {timeAgo(resume.createdAt)}</p>
+              </div>
+              <PreviewResumeButton resumeId={resume.id} name={resume.name} size="sm" variant="outline" />
+            </div>
+          ) : <p className="text-muted-foreground">Upload or build a resume to apply and get matched to jobs.</p>}
+          <Link href="/student/portfolio" className="mt-4 flex items-center gap-3 border-y py-3 font-semibold hover:text-primary"><Layers aria-hidden="true" className="h-5 w-5" />{d.projects ? `${d.projects} portfolio project${d.projects === 1 ? "" : "s"}` : "Add portfolio projects"}<ChevronRight aria-hidden="true" className="ml-auto h-4 w-4" /></Link>
+        </Small>
+
+        <Small icon={Bookmark} title="Saved Jobs" link={<More href="/student/saved-jobs">View all</More>} button={d.saved.total ? { href: "/student/saved-jobs", label: "Review saved roles" } : { href: "/student/jobs", label: "Explore jobs" }}>
+          <p><span className={FIGURE}>{d.saved.total}</span> saved role{d.saved.total === 1 ? "" : "s"}</p>
+          {savedNext ? (
+            <Link href={`/student/jobs/${savedNext.jobId}`} className="mt-3 block rounded-xl bg-warning/10 p-3 hover:bg-warning/[0.16]">
+              <span className="flex items-center gap-1.5 font-semibold text-warning"><Clock aria-hidden="true" className="h-4 w-4" />Next closes {inDays(savedNext.deadline!)}</span>
+              <span className="block truncate">{savedNext.title} · {savedNext.company}</span>
+            </Link>
+          ) : d.saved.total === 0 && <p className="mt-3 text-muted-foreground">Save jobs that interest you and come back when you&apos;re ready to apply.</p>}
+        </Small>
+
+        <Small icon={Target} title="Interview Prep" link={<More href="/student/interviews">Interviews</More>} button={latest ? { href: `/student/applications/${latest.applicationId}`, label: "View feedback" } : { href: "/student/interviews", label: "View interviews" }}>
+          {latest ? <>
+            <p className="font-semibold">Latest interview feedback</p>
+            <p className="my-2 flex flex-wrap items-center gap-3"><span className={FIGURE}>{latest.percent}%</span>{previous && latest.percent !== previous.percent && <Badge variant={latest.percent > previous.percent ? "success" : "warning"}>{latest.percent > previous.percent ? "+" : ""}{latest.percent - previous.percent} pts</Badge>}</p>
+            <p className="text-muted-foreground">{latest.title} · {ROUND_LABEL[latest.round]}</p>
+          </> : <p className="text-muted-foreground">Scores and feedback that employers share after an interview appear here, so you know what to work on.</p>}
+        </Small>
+      </div>
+    </div>
   );
 }

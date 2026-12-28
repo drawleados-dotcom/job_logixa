@@ -8,6 +8,7 @@ import { NotFoundError } from "../errors";
 import { pct } from "../utils";
 import { format, subDays, startOfDay, startOfWeek, startOfMonth, eachDayOfInterval, eachWeekOfInterval, eachMonthOfInterval, differenceInCalendarDays } from "date-fns";
 import { profileCompletion } from "./student";
+import { careerHealth, interviewFeedback, learningNow, openOffers } from "./career";
 import { searchJobs } from "./jobs";
 import { resumeSkills } from "./resume-ats";
 import { listDrivesForStudent } from "./drives";
@@ -92,7 +93,7 @@ export async function studentDashboard(actor: Actor | null) {
   const now = new Date();
   // The lists below all match jobs to the default resume: a new one is read once here, not by each of them.
   await resumeSkills(studentId);
-  const [apps, upcoming, completion, jobs, eligible, internships, closingSoon, { drives }, saved, resumes, recent, student, firstVisit] = await Promise.all([
+  const [apps, upcoming, completion, jobs, eligible, internships, closingSoon, { drives }, saved, resumes, recent, student, firstVisit, offers, learning, feedback, projects] = await Promise.all([
     db.application.findMany({
       where: { studentId },
       orderBy: { stageChangedAt: "desc" },
@@ -114,14 +115,20 @@ export async function studentDashboard(actor: Actor | null) {
     db.resume.findMany({ where: { studentId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, fileKey: true, mimeType: true, source: true, isDefault: true, atsScore: true, atsVersion: true, createdAt: true } }).then(async (r) => ((await getSetting("aiReadiness")) ? rescoreOutdated(r) : r)),
     db.notification.findMany({ where: { userId: a.id }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, title: true, body: true, link: true, readAt: true, createdAt: true } }),
     db.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: {
-      placementStatus: true, skills: true, skillDetails: true, collegeLinkStatus: true, collegeName: true, college: { select: { name: true } },
+      placementStatus: true, skills: true, skillDetails: true, preferredRoles: true, collegeLinkStatus: true, collegeName: true, college: { select: { name: true } },
       certifications: { orderBy: { issuedOn: "desc" }, select: { id: true, name: true, issuer: true, issuedOn: true } },
       achievements: { orderBy: { date: "desc" }, select: { id: true, title: true, date: true } },
       eventRegs: { where: { certificateIssuedAt: { not: null } }, orderBy: { certificateIssuedAt: "desc" }, select: { id: true, certificateIssuedAt: true, event: { select: { title: true, org: { select: { name: true } } } } } },
       internships: { where: { status: "COMPLETED" }, orderBy: { completedAt: "desc" }, select: { id: true, title: true, companyName: true } },
     } }),
     isFirstVisit(a.id),
+    openOffers(studentId),
+    learningNow(studentId),
+    interviewFeedback(studentId),
+    db.project.count({ where: { studentId } }),
   ]);
+  const skills = student.skillDetails.length ? student.skillDetails : student.skills.map((name) => ({ name, level: null }));
+  const career = await careerHealth(studentId, { roles: student.preferredRoles, skills, profile: completion.percent, resume: resumes[0] ?? null });
   const applications = apps.map((x) => ({ ...x, studentStage: toStudentStage(x.stage, x.interviews.length > 0) }));
   // Where each application is now, in one part only, so the parts add up to the total.
   const split = { review: 0, shortlisted: 0, assessment: 0, interview: 0, interviewed: 0, selected: 0, rejected: 0, withdrawn: 0 };
@@ -139,6 +146,9 @@ export async function studentDashboard(actor: Actor | null) {
       liveProjects: 0,
     },
     split,
+    /** Applications that got to an interview, and to an offer, and weren't turned down since (the tracker). */
+    interviewed: applications.filter((x) => ["INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"].includes(x.studentStage)).length,
+    offered: applications.filter((x) => ["OFFER_RECEIVED", "HIRED"].includes(x.studentStage)).length,
     active: apps.filter((x) => ACTIVE_STAGES.includes(x.stage)).length,
     shortlisted: applications.filter((x) => ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "SELECTED", "OFFER_RECEIVED", "HIRED"].includes(x.studentStage)).length,
     applications,
@@ -156,7 +166,16 @@ export async function studentDashboard(actor: Actor | null) {
     collegeVerified: student.collegeLinkStatus === "VERIFIED",
     saved,
     resumes,
-    skills: student.skillDetails.length ? student.skillDetails : student.skills.map((name) => ({ name, level: null })),
+    skills,
+    /** Career Health, its trend and the skills of the target role. */
+    career,
+    /** Offers waiting for the student's answer, the first to expire first. */
+    offers,
+    /** The internship under way and the next event they registered for. */
+    learning,
+    /** The latest interview scores employers shared, newest first. */
+    feedback,
+    projects,
     recent,
     /** Added by the student, or issued for an event on Logixa. */
     certificates: [
