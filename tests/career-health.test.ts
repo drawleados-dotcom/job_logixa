@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { studentDashboard } from "@/lib/services/analytics";
-import { keySkillsFor, setTargetRole, skillsReadiness } from "@/lib/services/career";
+import { jobSkillsFor, keySkillsFor, setTargetRole, skillsReadiness } from "@/lib/services/career";
 import { createJob } from "@/lib/services/jobs";
 import { applyToJob } from "@/lib/services/applications";
 import { scheduleInterview } from "@/lib/services/hiring";
@@ -21,6 +21,18 @@ beforeAll(async () => {
   await db.studentProfile.update({ where: { id: priya.studentId! }, data: { skillDetails: { set: [{ name: "sql", level: "ADVANCED", category: "TECHNICAL" }] }, skills: ["sql"] } });
 });
 beforeEach(() => db.careerHealthDay.deleteMany());
+
+describe("A job's skills", () => {
+  it("are scored by the level on the profile, against the same target as the dashboard", () => {
+    expect(jobSkillsFor(["SQL", "React.js", "Power BI", "Excel", "Tableau"], [{ name: "sql", level: "EXPERT" }, { name: "ReactJS", level: "ADVANCED" }, { name: "Power BI", level: null }], ["Excel", "SQL"])).toEqual([
+      { name: "SQL", points: 100, gap: 0, status: "strong" },
+      { name: "React.js", points: 75, gap: 0, status: "strong" },
+      { name: "Power BI", points: 50, gap: 25, status: "improve" },
+      { name: "Excel", points: null, gap: 0, status: "resume" },
+      { name: "Tableau", points: 0, gap: 75, status: "improve" },
+    ]);
+  });
+});
 
 describe("Key skills", () => {
   const jobs = [{ title: "Data Analyst", skills: ["SQL", "React.js"] }, { title: "Senior Data Analyst", skills: ["SQL"] }, { title: "Sales Executive", skills: ["Negotiation"] }];

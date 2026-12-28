@@ -3,6 +3,7 @@ import { db } from "../db";
 import { AppError } from "../errors";
 import { requireStudent } from "../auth/guards";
 import type { Actor } from "../auth/actor";
+import { keyOf } from "../ats/resume-skills";
 import { roleMatches, skillKey } from "./job-match";
 import { getSetting } from "./settings";
 
@@ -30,6 +31,24 @@ export function keySkillsFor(role: string, jobs: { title: string; skills: string
   const points = new Map(mine.map((s) => [skillKey(s.name), SKILL_POINTS[s.level ?? "INTERMEDIATE"]]));
   return [...asked].sort(([, a], [, b]) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, KEY_SKILLS)
     .map(([key, s]) => ({ name: s.name, points: points.get(key) ?? 0, demand: Math.round((s.count / forRole.length) * 100) }));
+}
+
+/** A job's skill against the student's: the points of their level, or null when it isn't on their profile. */
+export type JobSkill = { name: string; points: number | null; /** Points short of the target. */ gap: number; status: "strong" | "improve" | "resume" };
+
+/**
+ * Each skill a job asks for, scored as on the dashboard (SKILL_POINTS against SKILL_TARGET). A skill that isn't on the
+ * profile has 0 points, or none to show ("resume") when it is among `onResume`: a resume doesn't say how well they know it.
+ */
+export function jobSkillsFor(jobSkills: string[], mine: Skill[], onResume: string[] = []): JobSkill[] {
+  const levels = new Map(mine.map((s) => [keyOf(s.name), SKILL_POINTS[s.level ?? "INTERMEDIATE"]]));
+  const resume = new Set(onResume.map(keyOf));
+  return jobSkills.map((name) => {
+    const key = keyOf(name), level = levels.get(key);
+    if (level == null && resume.has(key)) return { name, points: null, gap: 0, status: "resume" };
+    const points = level ?? 0, gap = Math.max(0, SKILL_TARGET - points);
+    return { name, points, gap, status: gap ? "improve" : "strong" };
+  });
 }
 
 /** How close the key skills are to the target, 0–100. Being above it in one doesn't make up for another. */

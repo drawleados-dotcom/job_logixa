@@ -5,7 +5,8 @@ import { SupportContacts } from "@/components/app/support-contacts";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { getJobForStudent } from "@/lib/services/jobs";
-import { hasPreferences, matchPoints, preferenceMatch, skillKey } from "@/lib/services/job-match";
+import { SKILL_TARGET, jobSkillsFor } from "@/lib/services/career";
+import { hasPreferences, matchPoints, preferenceMatch } from "@/lib/services/job-match";
 import { NotFoundError } from "@/lib/errors";
 import { StudentStageBadge } from "@/components/app/page";
 import { toStudentStage } from "@/lib/constants";
@@ -53,15 +54,13 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   const rate = matchRate({ match, mismatch: eligibility.mismatch, skillsMatch });
   // A job the role or skills rule out is a 0% match, so it has no points to count.
   const points = match ? matchPoints(match) : [];
-  const lost = (label: string) => points.find((p) => p.label === label)?.lost ?? 0;
-  const aligned = skillsMatch?.matched ?? [];
-  // The match rate counts the profile's skills, so one only the resume shows still has to be added there.
-  const onProfile = new Set(student.skills.map(skillKey));
-  const skillStatus = (skill: string) => onProfile.has(skillKey(skill)) || (aligned.includes(skill) && !student.skills.length) ? "strong" : aligned.includes(skill) ? "resume" : "missing";
-  /** How well the student says they know it, if they do. */
-  const levelOf = (skill: string) => student.skillDetails.find((d) => skillKey(d.name) === skillKey(skill))?.level;
-  const missing = matching ? job.skills.filter((k) => skillStatus(k) !== "strong") : [];
-  const matchedSkills = matching ? job.skills.filter((k) => skillStatus(k) === "strong") : [];
+  // The job's skills against the levels on the profile, in the same points as the dashboard.
+  const mySkills = student.skillDetails.length ? student.skillDetails : student.skills.map((name) => ({ name, level: null }));
+  const jobSkills = jobSkillsFor(job.skills, mySkills, skillsMatch?.matched);
+  const namesOf = (status: string) => (matching ? jobSkills.filter((s) => s.status === status).map((s) => s.name) : []);
+  const strong = namesOf("strong"), resumeOnly = namesOf("resume");
+  const gaps = matching ? jobSkills.filter((s) => s.status === "improve").sort((a, b) => b.gap - a.gap) : [];
+  const toImprove = gaps.map((s) => s.name);
   const otherGaps = points.filter((p) => p.lost > 0 && p.label !== "Skills");
 
   const internship = job.employmentType === "INTERNSHIP";
@@ -135,16 +134,14 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
           <section className={CARD}>
             <h2 className={TITLE}>Skills and eligibility</h2>
             {job.skills.length > 0 && (
-              <ul className="mt-3 divide-y">
-                {job.skills.map((skill) => {
-                  const status = skillStatus(skill), level = levelOf(skill);
-                  return (
-                    <li key={skill} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-[15px]">
-                      <span className="min-w-0 break-words font-medium">{skill}</span>
-                      {matching && <span className={cn("text-sm font-medium", status === "strong" ? "text-brand-teal" : "text-warning")}>{status === "strong" ? `${level === "BEGINNER" ? "Basic match" : "Strong match"}${level ? ` · ${humanize(level)}` : ""}` : status === "resume" ? "On your resume, not your profile" : "Improvement needed"}</span>}
-                    </li>
-                  );
-                })}
+              <ul className="mt-3 space-y-2.5 text-[15px]">
+                {jobSkills.map((s, i) => (
+                  <li key={s.name + i} className="flex flex-wrap items-baseline gap-x-1.5">
+                    <span className="min-w-0 break-words">{s.name}</span>
+                    {matching && <span className={s.status === "strong" ? "text-brand-teal" : "text-warning"}>{s.status === "strong" ? "Strong match" : s.status === "resume" ? "On your resume, not your profile" : "Improvement needed"}</span>}
+                    {matching && s.points != null && <span className="tabular-nums">{s.points} / {SKILL_TARGET}</span>}
+                  </li>
+                ))}
               </ul>
             )}
             {job.preferredSkills.length > 0 && <p className="mt-3 text-sm">Nice to have: {job.preferredSkills.join(", ")}</p>}
@@ -191,15 +188,17 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
               {matching && (
                 <>
                   <ul className="mt-4 space-y-3 text-[15px]">
-                    {matchedSkills.length > 0 && <li className="flex items-start gap-2 text-brand-teal"><Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{list(matchedSkills)} aligned</span></li>}
-                    {missing.length > 0 && <li className="flex items-start gap-2 text-warning"><CircleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{list(missing)} skill gap{!eligibility.mismatch && lost("Skills") > 0 && `: ${lost("Skills")} pts`}</span></li>}
-                    {otherGaps.map((p) => <li key={p.label} className="flex items-start gap-2 text-warning"><CircleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{p.label} doesn&apos;t match your {p.label === "Experience" ? "profile" : "preferences"}{!eligibility.mismatch && `: ${p.lost} pts`}</span></li>)}
+                    {strong.length > 0 && <li className="flex items-start gap-2 text-brand-teal"><Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{list(strong)} aligned</span></li>}
+                    {gaps.map((s, i) => <li key={s.name + i} className="flex items-start gap-2 text-warning"><CircleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{s.name} skill gap: {s.gap} pts</span></li>)}
+                    {resumeOnly.length > 0 && <li className="flex items-start gap-2 text-warning"><CircleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{list(resumeOnly)} on your resume, not your profile</span></li>}
+                    {otherGaps.map((p) => <li key={p.label} className="flex items-start gap-2 text-warning"><CircleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>{p.label} doesn&apos;t match your {p.label === "Experience" ? "profile" : "preferences"}</span></li>)}
                   </ul>
-                  {!match ? <p className="mt-4 text-sm text-muted-foreground">Add the roles, locations and pay you want for a fuller match.</p>
-                    : missing.length > 0 ? <p className="mt-4 text-sm text-muted-foreground">Improve {list(missing)} to strengthen your application.</p>
+                  {toImprove.length > 0 ? <p className="mt-4 text-sm text-muted-foreground">Improve {list(toImprove)} to strengthen your application.</p>
+                    : resumeOnly.length > 0 ? <p className="mt-4 text-sm text-muted-foreground">Add {list(resumeOnly)} to your profile to strengthen your application.</p>
+                    : !match ? <p className="mt-4 text-sm text-muted-foreground">Add the roles, locations and pay you want for a fuller match.</p>
                     : otherGaps.length === 0 && <p className="mt-4 text-sm text-muted-foreground">This job matches everything on your profile.</p>}
-                  {missing.length > 0 ? <Button asChild className="mt-4 rounded-xl"><Link href="/student/profile#skills">Improve Skills <ChevronRight /></Link></Button>
-                    : (!match || otherGaps.length > 0) && <Button asChild className="mt-4 rounded-xl"><Link href={PREFERENCES}>{match ? "Edit preferences" : "Set job preferences"} <ChevronRight /></Link></Button>}
+                  {toImprove.length > 0 || resumeOnly.length > 0 ? <Button asChild className="mt-4 w-4/5 justify-start rounded-xl"><Link href="/student/profile#skills">{toImprove.length > 0 ? "Improve Skills" : "Add Skills"} <ChevronRight /></Link></Button>
+                    : (!match || otherGaps.length > 0) && <Button asChild className="mt-4 w-4/5 justify-start rounded-xl"><Link href={PREFERENCES}>{match ? "Edit preferences" : "Set job preferences"} <ChevronRight /></Link></Button>}
                 </>
               )}
               {readiness && (

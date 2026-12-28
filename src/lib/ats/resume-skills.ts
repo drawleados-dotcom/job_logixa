@@ -28,7 +28,7 @@ export function readSkills(raw: string): string[] {
 }
 
 /** One spelling per skill, across the skill list's other names for it too ("NodeJS", "node js" and "Node.js"). */
-const keyOf = (skill: string) => skillKey(lookupSkill(skill)?.name ?? skill);
+export const keyOf = (skill: string) => skillKey(lookupSkill(skill)?.name ?? skill);
 
 export function uniqueSkills(skills: string[]) {
   const seen = new Set<string>();
