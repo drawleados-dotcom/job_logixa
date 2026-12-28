@@ -751,9 +751,10 @@ type CareerPlanStep {
   title  String
   note   String
   href   String
-  status String // PLAN_STATUSES (services/career-plan.ts)
+  status String // NOT_STARTED, IN_PROGRESS or DONE
 }
 
+/// No longer shown or written; kept so saved plans are still deleted with their student.
 /// A student's 30-day improvement plan on Career Health: one step a week, made from their gaps on the day it starts.
 model CareerPlan {
   id        String           @id @default(cuid()) @map("_id")

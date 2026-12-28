@@ -1,16 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, Check, RefreshCw } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { requirePortal } from "@/lib/auth/current";
 import { SKILL_TARGET } from "@/lib/services/career";
-import { careerHealthPage, PLAN_DAYS } from "@/lib/services/career-plan";
-import { renewPlanAction } from "@/server/actions/student";
+import { careerHealthPage } from "@/lib/services/career-health";
 import { PageHeader } from "@/components/app/page";
-import { ActionButton } from "@/components/app/action-button";
 import { Progress } from "@/components/ui/misc";
-import { cn, formatDate } from "@/lib/utils";
-import { daysUntil } from "../jobs/closes-in";
+import { cn } from "@/lib/utils";
 import { TargetRole } from "../target-role";
-import { PlanStatus } from "./plan-status";
 
 const TITLE = "text-xl font-semibold text-primary";
 const CARD = "panel min-w-0 p-5 sm:p-6";
@@ -18,19 +14,15 @@ const LINK = "inline-flex items-center gap-1.5 text-sm font-semibold text-brand-
 const points = (n: number) => `${n > 0 ? "+" : ""}${n} point${Math.abs(n) === 1 ? "" : "s"}`;
 const status = (score: number) => (score >= 80 ? "Career ready" : score >= 40 ? "Progressing toward career readiness" : "Just getting started");
 
-/** A student's readiness, skill gaps and 30-day plan. The score is the one on the dashboard. */
+/** A student's readiness and skill gaps. The score is the one on the dashboard. */
 export default async function CareerHealthPage({ searchParams }: { searchParams: Promise<{ skills?: string }> }) {
   const all = (await searchParams).skills === "all";
-  const { career: { health, role, roles, keySkills, allSkills }, plan } = await careerHealthPage(await requirePortal("STUDENT"));
+  const { career: { health, role, roles, keySkills, allSkills } } = await careerHealthPage(await requirePortal("STUDENT"));
   const skills = all ? allSkills : keySkills;
-  const day = (n: number) => new Date(+plan.startedOn + n * 86400_000);
-  // Four weeks; the last one takes the two days left of the 30.
-  const weeks = plan.steps.map((s, i) => ({ ...s, from: day(i * 7), to: day(i === plan.steps.length - 1 ? PLAN_DAYS - 1 : i * 7 + 6) }));
-  const done = weeks.filter((w) => w.status === "DONE").length;
 
   return (
     <>
-      <PageHeader title="Career Health" compact description="Understand your readiness, skill gaps and the next steps to improve." />
+      <PageHeader title="Career Health" compact description="Understand your readiness and skill gaps." />
 
       {/* No score while Career Readiness is switched off (AI Control Center). */}
       {health && (
@@ -63,7 +55,7 @@ export default async function CareerHealthPage({ searchParams }: { searchParams:
         </div>
       )}
 
-      <section id="skills" aria-labelledby="skills-title" className={cn(CARD, "mb-5 scroll-mt-24")}>
+      <section id="skills" aria-labelledby="skills-title" className={cn(CARD, "mb-10 scroll-mt-24")}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 id="skills-title" className={TITLE}>Skill gap analysis</h2>
@@ -90,32 +82,6 @@ export default async function CareerHealthPage({ searchParams }: { searchParams:
           {allSkills.length > keySkills.length && <Link href={all ? "/student/career-health" : "/student/career-health?skills=all"} scroll={false} className={LINK}>{all ? "Show key skills only" : "View complete skill assessment"} <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>}
           {role && <Link href="/student/profile#skills" className={LINK}>Update my skill levels <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>}
         </div>
-      </section>
-
-      <section aria-labelledby="plan-title" className={cn(CARD, "mb-10")}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="plan-title" className={TITLE}>Your 30-day improvement plan</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{done} of {weeks.length} done · Ends {formatDate(day(PLAN_DAYS - 1), "dd MMM yyyy")}</p>
-          </div>
-          <ActionButton variant="outline" size="sm" action={renewPlanAction} confirm={{ title: "Make a new plan?", description: "It starts today, from your current gaps. The progress marked on this one is cleared.", confirmLabel: "Make a new plan" }}><RefreshCw /> New plan</ActionButton>
-        </div>
-        <ol className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {weeks.map((w, i) => {
-            const now = daysUntil(w.from) <= 0 && daysUntil(w.to) >= 0;
-            return (
-              <li key={i} aria-current={now ? "step" : undefined} className={cn("flex min-w-0 flex-col rounded-2xl bg-muted p-4", now && "ring-2 ring-brand-teal/60")}>
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="flex items-center gap-1.5 font-semibold text-brand-teal">Week {i + 1}{w.status === "DONE" && <Check aria-label="Done" className="h-4 w-4" />}</span>
-                  <span className="text-xs text-muted-foreground">{formatDate(w.from, "dd MMM")} – {formatDate(w.to, "dd MMM")}</span>
-                </div>
-                <h3 className="mt-2 break-words font-semibold text-primary"><Link href={w.href} className="hover:underline">{w.title}</Link></h3>
-                <p className="mb-4 mt-1 text-sm text-muted-foreground">{w.note}</p>
-                <div className="mt-auto"><PlanStatus week={i} status={w.status} title={w.title} /></div>
-              </li>
-            );
-          })}
-        </ol>
       </section>
     </>
   );
