@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { Briefcase, CalendarDays, FilePlus2, Handshake, Plus, Star, Users } from "lucide-react";
+import { Plus } from "lucide-react";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { RECRUITER_ROLES } from "@/lib/auth/guards";
 import { companyDashboard } from "@/lib/services/analytics";
 import { TREND_RANGES, toTrendRange } from "@/lib/periods";
-import { PageHeader } from "@/components/app/page";
+import { KpiCard, PageHeader } from "@/components/app/page";
 import { PeriodSelect } from "@/components/app/period-select";
-import { ActionPanel, BottlenecksPanel, HealthPanel, PipelinePanel, RecommendedPanel, StatTile, UpcomingPanel } from "@/components/app/employer-dashboard";
+import { ActionPanel, BottlenecksPanel, HealthPanel, PipelinePanel, RecommendedPanel, UpcomingPanel } from "@/components/app/employer-dashboard";
 import { Button } from "@/components/ui/button";
 import { getSetting } from "@/lib/services/settings";
 
@@ -26,12 +26,12 @@ export default async function CompanyDashboard({ searchParams }: { searchParams:
       <PageHeader title="Employer Dashboard"
         actions={<div className="flex items-center gap-2"><PeriodSelect value={range} basePath="/company" /><Button asChild><Link href="/company/jobs/new"><Plus /> Post a Job</Link></Button></div>} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
-        <StatTile label="Active Jobs" value={d.activeJobs} icon={Briefcase} href="/company/jobs?status=PUBLISHED" />
-        <StatTile label="Applications" value={d.total} icon={Users} href={candidates()} />
-        <StatTile label="New Applications" value={d.newApps} icon={FilePlus2} href={candidates("NEW")} />
-        <StatTile label="Shortlisted" value={d.shortlisted} icon={Star} href={candidates("SHORTLISTED")} />
-        <StatTile label="Upcoming Interviews" value={d.interviews} icon={CalendarDays} href="/company/interviews" />
-        <StatTile label="Offers Sent" value={d.offersSent} icon={Handshake} href="/company/offers" />
+        <KpiCard label="Active Jobs" value={d.activeJobs} href="/company/jobs?status=PUBLISHED" wrap />
+        <KpiCard label="Applications" value={d.total} href={candidates()} wrap />
+        <KpiCard label="New Applications" value={d.newApps} href={candidates("NEW")} wrap />
+        <KpiCard label="Shortlisted" value={d.shortlisted} href={candidates("SHORTLISTED")} wrap />
+        <KpiCard label="Upcoming Interviews" value={d.interviews} href="/company/interviews" wrap />
+        <KpiCard label="Offers Sent" value={d.offersSent} href="/company/offers" wrap />
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <HealthPanel health={d.health} period={TREND_RANGES.find((r) => r.key === range)!.option.replace("Last ", "")} />

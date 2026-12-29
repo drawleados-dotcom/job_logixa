@@ -50,18 +50,19 @@ const TONE = {
 
 /** A figure on a tile. `pending`: how many of them wait for a decision, beside the figure (red when there are any). */
 /** `active`: the list below is filtered to this figure; pass it (true or false) on filter tiles so the page keeps its scroll position. */
+/** `wrap`: for narrow tiles; a long label takes two lines instead of being cut off, and the figures in a row stay level. */
 /** `compact`: less padding, with the hint on the number's line ("3 applied") instead of under it. */
-export function KpiCard({ label, value, pending, hint, icon: Icon, href, tone = "default", compact, active }: { label: string; value: React.ReactNode; pending?: number; hint?: React.ReactNode; icon?: LucideIcon; href?: string; tone?: keyof typeof TONE; compact?: boolean; active?: boolean }) {
+export function KpiCard({ label, value, pending, hint, icon: Icon, href, tone = "default", compact, active, wrap }: { label: string; value: React.ReactNode; pending?: number; hint?: React.ReactNode; icon?: LucideIcon; href?: string; tone?: keyof typeof TONE; compact?: boolean; active?: boolean; wrap?: boolean }) {
   const body = (
-    <Card className={cn("relative h-full transition-shadow", compact ? "px-5 py-4" : "p-5", href && "group hover:shadow-lg", active && "ring-2 ring-primary/40")}>
+    <Card className={cn("relative h-full transition-shadow", compact ? "px-5 py-4" : "p-5", href && "group hover:shadow-lg", active && "ring-2 ring-primary/40", wrap && "flex flex-col")}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {Icon && <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", TONE[tone])}><Icon className="h-4 w-4" /></span>}
-          <div className="min-w-0 text-sm font-medium text-muted-foreground sm:truncate">{label}</div>
+          <div className={cn("min-w-0 text-sm font-medium text-muted-foreground", !wrap && "sm:truncate")}>{label}</div>
         </div>
         {href && <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />}
       </div>
-      <div className={cn("flex flex-wrap items-baseline gap-y-1", compact ? "mt-3 gap-x-2" : "mt-4 gap-x-3")}>
+      <div className={cn("flex flex-wrap items-baseline gap-y-1", compact ? "mt-3 gap-x-2" : "mt-4 gap-x-3", wrap && "mt-auto pt-4")}>
         <span className="font-display text-[2rem] font-medium leading-none tracking-tight tabular-nums">{value}</span>
         {compact && hint && <span className="text-sm text-muted-foreground">{hint}</span>}
         {pending != null && <span className={cn("text-sm font-semibold tabular-nums", pending ? "text-destructive" : "text-muted-foreground")}>{pending} pending</span>}
