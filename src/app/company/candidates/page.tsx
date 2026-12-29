@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { RECRUITER_ROLES } from "@/lib/permissions";
 import { listPipeline, pipelineStageCounts, ATS_PAGE_SIZE } from "@/lib/services/applications";
-import { PageHeader, FilterBar, FilterInput, FilterSelect, Pagination, pageParam, EmptyState } from "@/components/app/page";
+import { PageHeader, FilterBar, FilterInput, FilterSelect, Pagination, pageParam, EmptyState, KpiCard } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { getStageSettings } from "@/lib/services/pipeline";
 import { getStageTemplates } from "@/lib/services/stage-messages";
@@ -13,9 +13,8 @@ import { TREND_RANGES } from "@/lib/periods";
 import { CandidateTable } from "./table";
 import { StageTabs } from "./stage-tabs";
 import { PipelineBoard } from "./board";
-import { StatTile } from "@/components/app/employer-dashboard";
 import { cn } from "@/lib/utils";
-import { Download, FilePlus2, Hourglass, KanbanSquare, List, Star, Users } from "lucide-react";
+import { Download, KanbanSquare, List, Users } from "lucide-react";
 
 /** The board's candidates. Hired, rejected and withdrawn ones load apart, so many of them can't crowd out the active ones. */
 async function listBoard(...[actor, f]: Parameters<typeof listPipeline>) {
@@ -78,10 +77,10 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
       <PageHeader title="Candidates" description="Your recruitment pipeline across all jobs."
         actions={<><nav aria-label="View" className="flex gap-1 rounded-full border bg-card p-1">{view("board", "Board", KanbanSquare)}{view("list", "List", List)}</nav><Button asChild variant="outline"><a href={`/api/export/applications${sp.jobId ? `?jobId=${sp.jobId}` : ""}`}><Download /> CSV</a></Button></>} />
       <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="All Applications" value={totals.all ?? 0} icon={Users} href={only()} active={plain} />
-        <StatTile label="New, last 7 days" value={recent.all ?? 0} icon={FilePlus2} href={only("applied=7d")} active={sp.applied === "7d" && !sp.stage} />
-        <StatTile label="Shortlisted" value={totals.SHORTLISTED ?? 0} icon={Star} href={only("stage=SHORTLISTED")} active={sp.stage === "SHORTLISTED"} />
-        <StatTile label="Awaiting Review" value={totals.NEW ?? 0} icon={Hourglass} href={only("stage=NEW")} active={sp.stage === "NEW"} />
+        <KpiCard label="All Applications" value={totals.all ?? 0} href={only()} active={plain} />
+        <KpiCard label="New, last 7 days" value={recent.all ?? 0} href={only("applied=7d")} active={sp.applied === "7d" && !sp.stage} />
+        <KpiCard label="Shortlisted" value={totals.SHORTLISTED ?? 0} href={only("stage=SHORTLISTED")} active={sp.stage === "SHORTLISTED"} />
+        <KpiCard label="Awaiting Review" value={totals.NEW ?? 0} href={only("stage=NEW")} active={sp.stage === "NEW"} />
       </div>
       <FilterBar action={only()} className="mb-4">
         {!board && <input type="hidden" name="view" value="list" />}

@@ -2,15 +2,14 @@ import Link from "next/link";
 import type { JobStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
-import { PageHeader, StatusBadge, EmptyState, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
+import { PageHeader, StatusBadge, EmptyState, FilterBar, FilterInput, FilterSelect, Pagination, pageParam, KpiCard } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { formatDate, humanize } from "@/lib/utils";
 import { closingSoonWhere, jobBadge } from "@/lib/job-status";
 import { RECRUITER_ROLES } from "@/lib/permissions";
-import { StatTile } from "@/components/app/employer-dashboard";
-import { Briefcase, CalendarClock, FilePen, Pencil, Plus, Users } from "lucide-react";
+import { Briefcase, Pencil, Plus } from "lucide-react";
 
 const PAGE = 20;
 export default async function CompanyJobs({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -38,10 +37,10 @@ export default async function CompanyJobs({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title="Jobs & internships" description="Create, publish and manage your openings." actions={canManage ? <Button asChild><Link href="/company/jobs/new"><Plus /> Post new job</Link></Button> : undefined} />
       <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="Active Jobs" value={active} icon={Briefcase} href="/company/jobs?status=PUBLISHED" active={sp.status === "PUBLISHED"} />
-        <StatTile label="Draft Jobs" value={drafts} icon={FilePen} href="/company/jobs?status=DRAFT" active={sp.status === "DRAFT"} />
-        <StatTile label="Total Applications" value={applications} icon={Users} href="/company/candidates" />
-        <StatTile label="Closing Soon" value={closingSoon} icon={CalendarClock} href="/company/jobs?status=CLOSING_SOON" active={sp.status === "CLOSING_SOON"} />
+        <KpiCard label="Active Jobs" value={active} href="/company/jobs?status=PUBLISHED" active={sp.status === "PUBLISHED"} />
+        <KpiCard label="Draft Jobs" value={drafts} href="/company/jobs?status=DRAFT" active={sp.status === "DRAFT"} />
+        <KpiCard label="Total Applications" value={applications} href="/company/candidates" />
+        <KpiCard label="Closing Soon" value={closingSoon} href="/company/jobs?status=CLOSING_SOON" active={sp.status === "CLOSING_SOON"} />
       </div>
       <FilterBar action="/company/jobs">
         <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Job title or department" />

@@ -49,14 +49,15 @@ const TONE = {
 } as const;
 
 /** A figure on a tile. `pending`: how many of them wait for a decision, beside the figure (red when there are any). */
+/** `active`: the list below is filtered to this figure; pass it (true or false) on filter tiles so the page keeps its scroll position. */
 /** `compact`: less padding, with the hint on the number's line ("3 applied") instead of under it. */
-export function KpiCard({ label, value, pending, hint, icon: Icon, href, tone = "default", compact }: { label: string; value: React.ReactNode; pending?: number; hint?: React.ReactNode; icon?: LucideIcon; href?: string; tone?: keyof typeof TONE; compact?: boolean }) {
+export function KpiCard({ label, value, pending, hint, icon: Icon, href, tone = "default", compact, active }: { label: string; value: React.ReactNode; pending?: number; hint?: React.ReactNode; icon?: LucideIcon; href?: string; tone?: keyof typeof TONE; compact?: boolean; active?: boolean }) {
   const body = (
-    <Card className={cn("relative h-full transition-shadow", compact ? "px-5 py-4" : "p-5", href && "group hover:shadow-lg")}>
+    <Card className={cn("relative h-full transition-shadow", compact ? "px-5 py-4" : "p-5", href && "group hover:shadow-lg", active && "ring-2 ring-primary/40")}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {Icon && <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", TONE[tone])}><Icon className="h-4 w-4" /></span>}
-          <div className="truncate text-sm font-medium text-muted-foreground">{label}</div>
+          <div className="min-w-0 text-sm font-medium text-muted-foreground sm:truncate">{label}</div>
         </div>
         {href && <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />}
       </div>
@@ -68,7 +69,7 @@ export function KpiCard({ label, value, pending, hint, icon: Icon, href, tone = 
       {!compact && hint && <div className="mt-2 text-xs text-muted-foreground">{hint}</div>}
     </Card>
   );
-  return href ? <Link href={href} className="block h-full rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{body}</Link> : body;
+  return href ? <Link href={href} scroll={active === undefined} aria-current={active ? "true" : undefined} className="block h-full rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{body}</Link> : body;
 }
 
 export function EmptyState({ title, description, action, icon: Icon = Inbox }: { title: string; description?: string; action?: React.ReactNode; icon?: LucideIcon }) {
