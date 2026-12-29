@@ -7,6 +7,7 @@ import { addDays, dayKey, monthGrid, parseDay, parseMonth, weekOf } from "@/lib/
 import { closingSoonWhere, jobBadge } from "@/lib/job-status";
 import { notify } from "@/lib/notify";
 import { businessDue, DEFAULT_SLA, slaOf } from "@/lib/recruitment-sla";
+import { largestDelay } from "@/lib/recruitment-insights";
 import { healthAdvice, type HealthPart } from "@/lib/recruitment-health";
 import { talentMatch, verifiedSkills } from "@/lib/talent-match";
 import { applyToJob, listPipeline, moveStage, pipelineStageCounts } from "@/lib/services/applications";
@@ -73,6 +74,14 @@ describe("Bottleneck detector", () => {
     expect(r.interviewers.map((i) => [i.name, i.available])).toEqual([["Bala", true], ["Asha", false]]);
     expect(r.slots.length).toBeGreaterThan(0);
     expect(r.slots.every((s) => s.free.length === 1 && s.free[0] === "Bala")).toBe(true);
+  });
+});
+
+describe("Largest current delay", () => {
+  it("names the step with the most overdue candidates, and nothing when nobody is late", () => {
+    const b = (title: string, overdue: number) => ({ title, overdue, active: 10, recommendation: "Do it." });
+    expect(largestDelay([b("Interview Bottleneck", 2), b("Screening Bottleneck", 6)])).toEqual({ title: "Screening is the largest current delay.", text: "6 of 10 overdue. Do it." });
+    expect(largestDelay([b("Interview Bottleneck", 0)])).toBeNull();
   });
 });
 

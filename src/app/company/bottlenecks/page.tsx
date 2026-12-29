@@ -4,7 +4,7 @@ import { requirePortal } from "@/lib/auth/current";
 import { bottleneckReport } from "@/lib/services/bottlenecks";
 import { getSetting } from "@/lib/services/settings";
 import { bottleneckSummary, MIN_SAMPLE, recommendedActions, SEVERITY_TONE, type Severity } from "@/lib/bottlenecks";
-import { KpiCard, PageHeader } from "@/components/app/page";
+import { KpiCard, PageHeader, PillLink } from "@/components/app/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -63,7 +63,7 @@ export default async function BottlenecksPage() {
                   <li key={a.kind}>
                     <h4 className="font-semibold">{i + 1}. {a.title}</h4>
                     <p className="mt-1 text-sm text-muted-foreground">{a.detail}</p>
-                    <Link href={caseHref(a.kind)} aria-label={`View cases: ${a.title}`} className="mt-2.5 inline-flex rounded-full bg-success/[0.12] px-4 py-1.5 text-sm font-semibold text-success transition-colors hover:bg-success/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View cases</Link>
+                    <PillLink href={caseHref(a.kind)} aria-label={`View cases: ${a.title}`} className="mt-2.5">View cases</PillLink>
                   </li>
                 ))}
               </ol>

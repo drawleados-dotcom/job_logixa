@@ -41,6 +41,11 @@ export function PageHeader({ title, description, actions, tabs, back, crumb, bol
   );
 }
 
+/** A small green link that opens what a line is about ("View cases"). */
+export const PillLink = ({ className, ...props }: React.ComponentProps<typeof Link>) => (
+  <Link className={cn("inline-flex shrink-0 rounded-full bg-success/[0.12] px-4 py-1.5 text-sm font-semibold text-success transition-colors hover:bg-success/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)} {...props} />
+);
+
 const TONE = {
   default: "bg-primary/[0.07] text-primary",
   success: "bg-brand-teal/[0.12] text-brand-teal",
