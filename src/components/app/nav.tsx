@@ -50,11 +50,6 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
       { href: "/company/drives", label: "Campus Drives", icon: Megaphone },
       { href: "/company/events", label: "Event Invites", icon: CalendarDays },
     ] },
-    { section: "Organization", items: [
-      { href: "/company/team", label: "Team", icon: Users },
-      { href: "/company/profile", label: "Company Profile", icon: Building2 },
-      { href: "/company/plans", label: "Plans & Billing", icon: CreditCard },
-    ] },
     { items: [{ href: "/company/support", label: "Help & Support", icon: LifeBuoy }, { href: "/company/settings", label: "Settings", icon: Settings }] },
   ],
   college: [
@@ -114,7 +109,15 @@ function pick(portal: Portal, hrefs: string[]): NavItem[] {
 /** The account menu (avatar, top right), in groups separated by a divider. */
 export const ACCOUNT_MENU: Record<Portal, NavItem[][]> = {
   student: [pick("student", ["/student/support", "/student/settings"])], // applications, profile and resumes are in the sidebar
-  company: [pick("company", ["/company/profile", "/company/team"]), pick("company", ["/company/support", "/company/settings"])],
+  // The first group is not in the sidebar: this menu is where employers find these pages.
+  company: [
+    [
+      { href: "/company/profile", label: "Company Profile", icon: Building2 },
+      { href: "/company/team", label: "Team", icon: Users },
+      { href: "/company/plans", label: "Plans & Billing", icon: CreditCard },
+    ],
+    pick("company", ["/company/support", "/company/settings"]),
+  ],
   college: [pick("college", ["/college/profile", "/college/team"]), pick("college", ["/college/support", "/college/settings"])],
   admin: [[{ href: "/admin/settings/account", label: "Account settings", icon: Settings }]],
 };
