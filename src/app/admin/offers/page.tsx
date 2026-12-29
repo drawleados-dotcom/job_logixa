@@ -1,4 +1,4 @@
-import type { OfferStatus, Prisma } from "@prisma/client";
+import { OfferStatus, type Prisma } from "@prisma/client";
 import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { recordedOffersWhere } from "@/lib/services/admin-overview";
 import { formatDate, formatMoney, plural } from "@/lib/utils";
+import { listParams } from "@/lib/list-params";
 
 const PAGE = 40, PATH = "/admin/offers";
 const CHECKS: Record<string, { label: string; where: Prisma.OfferWhereInput }> = {
@@ -16,7 +17,7 @@ const CHECKS: Record<string, { label: string; where: Prisma.OfferWhereInput }> =
 /** Every offer employers have sent. Read-only: the employer, the student and the college each record their part. */
 export default async function AdminOffers({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requirePortal("SUPER_ADMIN");
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { status: OfferStatus, check: CHECKS });
   const page = pageParam(sp.page);
   const has = { contains: sp.q, mode: "insensitive" as const };
   const where: Prisma.OfferWhereInput = {

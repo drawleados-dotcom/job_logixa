@@ -1,4 +1,4 @@
-import type { EmploymentType, ModerationStatus, Prisma } from "@prisma/client";
+import { EmploymentType, JobStatus, ModerationStatus, type Prisma } from "@prisma/client";
 import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
@@ -11,6 +11,7 @@ import { expiredJobsWhere, jobQualityWhere } from "@/lib/services/admin-overview
 import { ActionButton } from "@/components/app/action-button";
 import { archiveExpiredJobsAction } from "@/server/actions/admin";
 import { formatDate, plural } from "@/lib/utils";
+import { listParams } from "@/lib/list-params";
 
 const PAGE = 30;
 const VIEWS = {
@@ -19,7 +20,7 @@ const VIEWS = {
 };
 export default async function JobModeration({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requirePortal("SUPER_ADMIN");
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { type: EmploymentType, moderation: ModerationStatus, status: JobStatus, view: VIEWS });
   const page = pageParam(sp.page);
   const view = VIEWS[sp.view as keyof typeof VIEWS];
   const rule: Prisma.JobWhereInput = view ? await view.where() : {};

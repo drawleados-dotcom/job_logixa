@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
-  title: { default: `${BRAND.name} — ${BRAND.tagline}`, template: `%s · ${BRAND.name}` },
+  title: { default: `${BRAND.name} — ${BRAND.tagline}`, template: `%s – ${BRAND.name}` },
   description: BRAND.description,
   applicationName: BRAND.name,
   openGraph: { siteName: BRAND.name, type: "website", title: BRAND.name, description: BRAND.description },

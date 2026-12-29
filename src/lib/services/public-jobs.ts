@@ -4,6 +4,7 @@ import { jobSearchSchema } from "../validation/job";
 import { findJobPage } from "./job-sort";
 import { commonJobFilters } from "./jobs";
 import { SECTORS, isSector } from "../sectors";
+import { beforeDeadlineWhere } from "../job-status";
 
 export const PUBLIC_PAGE_SIZE = 12;
 
@@ -18,7 +19,7 @@ export const publicJobWhere = (): Prisma.JobWhereInput => ({
   driveId: null,
   collegeRestriction: "OPEN_TO_ALL",
   org: { status: "VERIFIED" },
-  OR: [{ deadline: null }, { deadline: { gte: new Date() } }],
+  ...beforeDeadlineWhere(),
 });
 
 // Only public company fields are ever selected for anonymous pages.

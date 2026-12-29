@@ -10,9 +10,12 @@ import { ActivityFeed } from "@/components/app/dashboard";
 import { ScrollAfter } from "@/components/app/scroll-after";
 import { companyActivity } from "@/lib/services/analytics";
 import { TREND_RANGES, toTrendRange } from "@/lib/periods";
+import { listParams } from "@/lib/list-params";
+
+export const metadata = { title: "Analytics" };
 
 export default async function CompanyAnalytics({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams);
   const actor = await requirePortal("COMPANY");
   const jobs = await db.job.findMany({ where: { orgId: actor!.org!.id }, select: { id: true, title: true }, orderBy: { createdAt: "desc" } });
   const jobId = jobs.some((j) => j.id === sp.jobId) ? sp.jobId : undefined;

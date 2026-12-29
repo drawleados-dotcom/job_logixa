@@ -7,6 +7,7 @@ import { saveCompanyProfileAction } from "@/server/actions/org";
 import { useActionForm, FInput, FSelect, FTextarea, FCheckbox } from "@/components/app/form";
 import { FPlace } from "@/components/app/place-field";
 import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/utils";
 
 export const INDUSTRIES = ["Software", "IT Services", "Fintech", "Banking & Finance", "E-commerce", "Healthcare", "Pharma", "Manufacturing", "Engineering & Construction", "Consulting", "Education", "Telecom", "Automotive", "Media", "Other"];
 export const SIZES = ["1-10", "11-50", "51-200", "201-1000", "1001-5000", "5000+"];
@@ -51,7 +52,7 @@ export function CompanyProfileForm({ org, onboarding }: { org: Organization; onb
         <p className="text-sm text-muted-foreground">I confirm that I am authorized to represent this company, that the information provided is accurate, and that jobs posted will be genuine openings that comply with applicable law. Talentsphere may verify these details and suspend the account if they are false.</p>
         <FInput form={form} name="declarationName" label="Full name of authorized representative" required={!org.declarationAcceptedAt} />
         <FCheckbox form={form} name="acceptDeclaration" label="I accept this declaration" />
-        {org.declarationAcceptedAt && <p className="text-xs text-muted-foreground">Accepted by {org.declarationName} on {new Date(org.declarationAcceptedAt).toLocaleDateString("en-IN")}.</p>}
+        {org.declarationAcceptedAt && <p className="text-xs text-muted-foreground">Accepted by {org.declarationName} on {formatDate(org.declarationAcceptedAt)}.</p>}
       </fieldset>
       <div className="sm:col-span-2"><Button type="submit" loading={pending}>{onboarding ? (org.status === "PENDING" ? "Submit for approval" : "Complete setup") : "Save profile"}</Button></div>
     </form>

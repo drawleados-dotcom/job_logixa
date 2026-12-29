@@ -32,6 +32,8 @@ import { Download, Handshake, MessageSquare } from "lucide-react";
 import type { ApplicationStage } from "@prisma/client";
 import { humanize } from "@/lib/utils";
 
+export const metadata = { title: "Candidate" };
+
 /** The round the schedule form starts on for a stage. */
 const ROUND_FOR: Partial<Record<ApplicationStage, "ASSESSMENT" | "ROUND_1" | "ROUND_2" | "HR">> = { ASSESSMENT: "ASSESSMENT", INTERVIEW_2: "ROUND_2", HR_INTERVIEW: "HR" };
 const TABS = ["profile", "resume", "application", "history", "timeline", "comms"];

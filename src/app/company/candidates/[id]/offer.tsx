@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Textarea } from "@/components/ui/input";
 import { INBOX_LIMITS } from "@/lib/constants";
 import { formatDate, formatDateTime, formatMoney, humanize } from "@/lib/utils";
+import { dayKey } from "@/lib/calendar-days";
 
 type Template = { id: string; name: string };
 
@@ -76,7 +77,7 @@ function ClarificationReply({ offerId, appId }: { offerId: string; appId: string
 /** Marks the candidate hired, with the welcome message from Templates, which can be changed first. */
 function ConfirmJoining({ appId, joiningDate, candidateName, welcome }: { appId: string; joiningDate: string; candidateName: string; welcome: string }) {
   const router = useRouter();
-  const [date, setDate] = React.useState(joiningDate.slice(0, 10) <= new Date().toISOString().slice(0, 10) ? joiningDate.slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const [date, setDate] = React.useState(joiningDate.slice(0, 10) <= dayKey(new Date()) ? joiningDate.slice(0, 10) : dayKey(new Date()));
   const [send, setSend] = React.useState(true);
   const [body, setBody] = React.useState(welcome);
   const [pending, start] = React.useTransition();
@@ -92,7 +93,7 @@ function ConfirmJoining({ appId, joiningDate, candidateName, welcome }: { appId:
         </>
       )}
       <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs text-muted-foreground">Joined on<Input type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} className="h-9" /></label>
+        <label className="text-xs text-muted-foreground">Joined on<Input type="date" value={date} max={dayKey(new Date())} onChange={(e) => setDate(e.target.value)} className="h-9" /></label>
         <Button size="sm" variant="success" loading={pending} onClick={() => {
           if (send && !body.trim()) return void toast.error("Write the message");
           start(async () => { const r = await hireAction(appId, date, send ? body : undefined); if (r.ok) { toast.success(r.message); router.refresh(); } else toast.error(r.error); });

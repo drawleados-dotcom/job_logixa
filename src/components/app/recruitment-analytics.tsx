@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { FunnelViz, DonutChart, BarsChart } from "./charts";
-import { format } from "date-fns";
+import { formatZoned as format } from "@/lib/dates";
 import Link from "next/link";
 import { BadgeCheck, CalendarClock, Download, Timer, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,22 +32,29 @@ function InsightList({ items, empty }: { items: Insight[]; empty: string }) {
 /** Shared by the company-wide and per-job analytics pages. */
 export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }: { jobId?: string; sp: Record<string, string | undefined>; basePath: string; extraFilters?: React.ReactNode }) {
   const range = parseRange(sp, 90);
+  const from = format(range.from, "yyyy-MM-dd"), to = format(range.to, "yyyy-MM-dd");
+  const reversed = range.from > range.to; // no such period: say so rather than show zeros
+  const filters = (
+    <QueryForm action={basePath} className="mb-6 grid grid-cols-2 items-end gap-2 rounded-3xl border border-black/[0.05] bg-card p-3 sm:flex sm:flex-wrap">
+      {extraFilters}
+      <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">From<input type="date" name="from" defaultValue={from} className="h-9 w-full min-w-0 rounded-xl border px-2 text-sm text-foreground" /></label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">To<input type="date" name="to" defaultValue={to} className="h-9 w-full min-w-0 rounded-xl border px-2 text-sm text-foreground" /></label>
+      <Button type="submit" className="col-span-2 sm:col-span-1">Apply</Button>
+      {!reversed && <>
+        <Button asChild variant="outline" className="sm:ml-auto"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}`}><Download /> CSV</a></Button>
+        <Button asChild variant="outline"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}&format=xlsx`}><Download /> Excel</a></Button>
+      </>}
+    </QueryForm>
+  );
+  if (reversed) return <>{filters}<p role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/5 p-4 text-sm font-medium text-destructive">&quot;From&quot; ({format(range.from, "dd MMM yyyy")}) is later than &quot;To&quot; ({format(range.to, "dd MMM yyyy")}). Choose a From date on or before the To date.</p></>;
   const actor = await getActor();
   const a = await recruitmentAnalytics(actor, { jobId, range });
   // Hiring Bottleneck Detection switched off (AI Control Center): no bottleneck insights.
   const bottlenecksOn = await getSetting("aiBottlenecks");
   const list = bottlenecksOn ? (await bottlenecks(actor!.org!.id, new Date(), jobId)).list : null;
-  const from = format(range.from, "yyyy-MM-dd"), to = format(range.to, "yyyy-MM-dd");
   return (
     <>
-      <QueryForm action={basePath} className="mb-6 grid grid-cols-2 items-end gap-2 rounded-3xl border border-black/[0.05] bg-card p-3 sm:flex sm:flex-wrap">
-        {extraFilters}
-        <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">From<input type="date" name="from" defaultValue={from} className="h-9 w-full min-w-0 rounded-xl border px-2 text-sm text-foreground" /></label>
-        <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">To<input type="date" name="to" defaultValue={to} className="h-9 w-full min-w-0 rounded-xl border px-2 text-sm text-foreground" /></label>
-        <Button type="submit" className="col-span-2 sm:col-span-1">Apply</Button>
-        <Button asChild variant="outline" className="sm:ml-auto"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}`}><Download /> CSV</a></Button>
-        <Button asChild variant="outline"><a href={`/api/export/applications?from=${from}&to=${to}${jobId ? `&jobId=${jobId}` : ""}&format=xlsx`}><Download /> Excel</a></Button>
-      </QueryForm>
+      {filters}
       <p className="mb-3 text-xs text-muted-foreground">Cohort: applications submitted between {from} and {to}.</p>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Total Applications" value={a.total} icon={Users} />
@@ -59,8 +66,8 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
         <KpiCard label="Screening rate" value={`${a.rates.screening}%`} hint="screened ÷ applied" />
         <KpiCard label="Shortlisting" value={`${a.rates.shortlisting}%`} hint="shortlisted ÷ applied" />
         <KpiCard label="Interview conv." value={`${a.rates.interview}%`} hint="interviewed ÷ shortlisted" />
-        <KpiCard label="Offer conv." value={`${a.rates.offer}%`} hint="offered ÷ interviewed" />
-        <KpiCard label="Hiring conv." value={`${a.rates.hiring}%`} hint="hired ÷ offered" tone="success" />
+        <KpiCard label="Offer conv." value={`${a.rates.offer}%`} hint="offers sent ÷ interviewed" />
+        <KpiCard label="Hiring conv." value={`${a.rates.hiring}%`} hint="hired after an offer ÷ offers sent" tone="success" />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card><CardHeader><CardTitle>Hiring funnel</CardTitle></CardHeader><CardContent><FunnelViz data={a.funnelChart} /></CardContent></Card>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { OfferStatus } from "@prisma/client";
+import { OfferStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,12 @@ import { ActionButton } from "@/components/app/action-button";
 import { hireAction } from "@/server/actions/company";
 import { formatDate, formatMoney, humanize } from "@/lib/utils";
 import { Trophy } from "lucide-react";
+import { listParams } from "@/lib/list-params";
+
+export const metadata = { title: "Offers" };
 
 export default async function CompanyOffers({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { status: OfferStatus });
   const actor = await requirePortal("COMPANY");
   const orgWhere = { application: { job: { orgId: actor!.org!.id } } };
   const [offers, counts] = await Promise.all([

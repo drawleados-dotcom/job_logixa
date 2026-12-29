@@ -2,6 +2,7 @@ import { db } from "../db";
 import { requireStudent } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { assetUrl } from "../storage";
+import { deadlinePassed } from "../job-status";
 
 /** Saved jobs per page on the Saved Jobs page. */
 export const SAVED_JOBS_PAGE_SIZE = 20;
@@ -32,7 +33,7 @@ export async function listSavedJobs(actor: Actor | null, opts: { page?: number }
     logoUrl: await assetUrl(job.org.logoKey),
     location: job.location,
     deadline: job.deadline,
-    open: job.status === "PUBLISHED" && (!job.deadline || job.deadline >= now),
+    open: job.status === "PUBLISHED" && !deadlinePassed(job.deadline, now),
   })));
   return { total, page, items };
 }

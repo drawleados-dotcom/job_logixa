@@ -1,8 +1,8 @@
 import type { Prisma } from "@prisma/client";
-import { startOfDay } from "date-fns";
 import { db } from "../db";
 import type { Actor } from "../auth/actor";
 import { requireOrg } from "../auth/guards";
+import { startOfDay } from "../dates";
 
 /** Campus Recruitment (/company/drives): the figures above the drives, and finding colleges. */
 

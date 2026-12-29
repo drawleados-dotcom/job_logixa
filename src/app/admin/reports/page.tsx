@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
-import { format, subDays } from "date-fns";
+import { subDays } from "date-fns";
+import { formatZoned as format } from "@/lib/dates";
 import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, FilterBar, FilterInput } from "@/components/app/page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

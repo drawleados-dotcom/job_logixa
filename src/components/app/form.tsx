@@ -11,6 +11,7 @@ import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { DatePicker } from "@/components/app/date-picker";
 import { DateTimePicker } from "@/components/app/date-time-picker";
 import { cn } from "@/lib/utils";
+import "@/lib/validation/messages";
 
 /**
  * React Hook Form + Zod on the client, the same Zod schema re-validated on the server.

@@ -1,5 +1,5 @@
 import { CreditCard } from "lucide-react";
-import type { OrgType, Prisma, Subscription, SubscriptionStatus } from "@prisma/client";
+import { type OrgType, type Prisma, type Subscription, SubscriptionStatus } from "@prisma/client";
 import { requireSuperAdminPage } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { EmptyState, PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect } from "@/components/app/page";
@@ -9,13 +9,14 @@ import { renewalsDueWhere } from "@/lib/services/admin-overview";
 import { listPlans, studentSubscriptions } from "@/lib/services/plans";
 import { subscriptionName, subscriptionRuns } from "@/lib/plans";
 import { SubscriptionEditor, type SubscriptionValue } from "./editor";
+import { listParams } from "@/lib/list-params";
 
 /** A company or college without a subscription yet is on the free plan. */
 const valueOf = (s: Subscription | null): SubscriptionValue => ({ plan: s?.plan ?? "FREE", planId: s?.planId ?? null, planName: s?.planName ?? null, cycle: s?.cycle ?? null, price: s?.price ?? null, status: s?.status ?? "ACTIVE", seats: s?.seats ?? 3, renewsAt: s?.renewsAt?.toISOString() ?? null });
 
 export default async function Subscriptions({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const actor = await requireSuperAdminPage();
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { type: ["COMPANY", "COLLEGE", "STUDENT"], status: SubscriptionStatus });
   const students = sp.type === "STUDENT";
   const plans = await listPlans();
   const rules: Prisma.SubscriptionWhereInput[] = [...(sp.status ? [{ status: sp.status as SubscriptionStatus }] : []), ...(sp.paid ? [{ plan: { not: "FREE" as const }, ...(sp.status ? {} : { status: { in: ["ACTIVE", "TRIALING"] as SubscriptionStatus[] } }) }] : []), ...(sp.due ? [renewalsDueWhere()] : [])];

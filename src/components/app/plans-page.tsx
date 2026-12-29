@@ -29,7 +29,7 @@ export async function PlansPage({ actor }: { actor: Actor }) {
       )}
       {c && (
         <Card className="mb-5 p-5">
-          <DL className="sm:grid-cols-4" items={[["Your plan", name], ["Price", c.price && c.cycle ? priceLabel(c.price, c.cycle) : null], [student ? "Runs until" : "Renews on", c.renewsAt ? formatDate(c.renewsAt) : "No end date"], ["Status", <StatusBadge key="s" status={c.status} />]]} />
+          <DL className="sm:grid-cols-4" items={[["Your plan", name], ["Price", c.price && c.cycle ? priceLabel(c.price, c.cycle) : null], [student ? "Runs until" : "Renews on", c.renewsAt ? formatDate(c.renewsAt, undefined, "UTC") : "No end date"], ["Status", <StatusBadge key="s" status={c.status} />]]} />
         </Card>
       )}
       <PlanCards plans={d.plans} currentId={d.currentId} currentCycle={c?.cycle ?? null} requested={r ? { planId: r.planId, cycle: r.cycle } : null} canRequest={d.canRequest} templates={templates} />

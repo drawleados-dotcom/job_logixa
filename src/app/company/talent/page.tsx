@@ -13,12 +13,15 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { SaveCandidate } from "./save-button";
+import { listParams, wholeNumber } from "@/lib/list-params";
+
+export const metadata = { title: "Talent Discovery" };
 
 const MAX_SKILLS = 6;
 
 /** Talent Discovery: students open to recruiters (and this company's applicants), the best match first. */
 export default async function TalentPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { saved: ["1"], graduationYear: wholeNumber, availability: AVAILABILITY_LABEL });
   const actor = await requirePortal("COMPANY");
   if (!RECRUITER_ROLES.includes(actor.memberRole!)) {
     return <><PageHeader title="Talent Discovery" /><EmptyState icon={ShieldAlert} title="Not available for your role" description="Recruiters, HR managers and company administrators can search for candidates." /></>;

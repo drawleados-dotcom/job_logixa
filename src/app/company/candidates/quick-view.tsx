@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/misc";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/app/page";
-import { cn, formatDate, formatDateTime } from "@/lib/utils";
+import { cn, formatDate, formatInTz } from "@/lib/utils";
 import { MoveStageDialog } from "./move-dialog";
 
 /** A row of the candidates list, as the page passes it to the browser (dates as strings). */
@@ -24,7 +24,7 @@ export type PipelineItem = {
   rating: number | null;
   job: { id: string; title: string };
   assignedTo: { id: string; name: string } | null;
-  interviews: { scheduledAt: string; round: InterviewRound }[];
+  interviews: { scheduledAt: string; timezone: string; round: InterviewRound }[];
   student: {
     skills: string[]; cgpa: number | null; graduationYear: number | null; degree: string | null; branch: string | null;
     phone: string | null; city: string | null; state: string | null; collegeName: string | null;
@@ -94,7 +94,7 @@ export function CandidateQuickView({ item, stages, templates, companyName, onClo
           {next && (
             <p className="flex items-center gap-2 rounded-2xl bg-primary/[0.06] px-3 py-2 text-sm">
               <CalendarClock aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
-              <span><b>{ROUND_LABEL[next.round]}</b> · {formatDateTime(next.scheduledAt)}</span>
+              <span><b>{ROUND_LABEL[next.round]}</b> · {formatInTz(new Date(next.scheduledAt), next.timezone)}</span>
             </p>
           )}
 

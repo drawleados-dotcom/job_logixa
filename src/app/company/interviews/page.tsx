@@ -16,9 +16,12 @@ import { InterviewActions, RescheduleRequest, ScheduleInterview } from "../candi
 import { InterviewCalendar } from "./calendar";
 import { CalendarCheck, CalendarClock, CalendarRange, CheckCircle2, MessageSquareWarning } from "lucide-react";
 import type { Prisma } from "@prisma/client";
+import { listParams } from "@/lib/list-params";
+
+export const metadata = { title: "Interviews" };
 
 export default async function CompanyInterviews({ searchParams }: { searchParams: Promise<{ when?: string; mine?: string; day?: string; month?: string }> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { when: ["today", "week", "past", "feedback", "completed", "all"], mine: ["1"] });
   const actor = await requirePortal("COMPANY");
   const orgId = actor!.org!.id;
   const now = new Date();

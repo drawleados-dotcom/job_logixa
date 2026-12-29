@@ -7,6 +7,8 @@ import { CollegeProfileForm } from "@/components/forms/college-profile-form";
 import { Logo } from "@/components/brand/logo";
 import { isAdminRole } from "@/lib/permissions";
 
+export const metadata = { title: "Onboarding" };
+
 export const dynamic = "force-dynamic";
 
 export default async function OnboardingPage() {

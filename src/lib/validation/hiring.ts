@@ -1,15 +1,16 @@
 import { z } from "zod";
 import { optStr, optUrl } from "./org";
+import { currentZoneName, DEFAULT_TIME_ZONE } from "../calendar-days";
 import { optDate, optInt } from "./student";
 
 export const interviewSchema = z
   .object({
-    applicationId: z.string().min(1),
+    applicationId: z.string().min(1, "Select a candidate"),
     round: z.enum(["ASSESSMENT", "ROUND_1", "ROUND_2", "HR"]),
     scheduledAt: z.preprocess((v) => (v ? new Date(v as string) : undefined), z.date({ required_error: "Pick a date and time" })),
     durationMinutes: z.preprocess((v) => (v === "" || v == null ? 45 : Number(v)), z.number().int().min(10).max(480)),
     mode: z.enum(["ONLINE", "ONSITE", "PHONE", "CAMPUS"]),
-    timezone: z.string().trim().min(3).max(60).default("Asia/Kolkata"),
+    timezone: z.string().trim().min(3).max(60).default(DEFAULT_TIME_ZONE).transform(currentZoneName),
     meetingLink: optUrl,
     venue: optStr(300),
     instructions: optStr(3000),
@@ -23,7 +24,7 @@ export type InterviewInput = z.input<typeof interviewSchema>;
 
 export const rescheduleSchema = z
   .object({
-    scheduledAt: z.preprocess((v) => (v ? new Date(v as string) : undefined), z.date()),
+    scheduledAt: z.preprocess((v) => (v ? new Date(v as string) : undefined), z.date({ required_error: "Pick a date and time" })),
     durationMinutes: z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().int().min(10).max(480).optional()),
     meetingLink: optUrl,
     venue: optStr(300),
@@ -51,7 +52,7 @@ export const feedbackSchema = z.object({
 });
 
 export const offerSchema = z.object({
-  applicationId: z.string().min(1),
+  applicationId: z.string().min(1, "Select a candidate"),
   title: z.string().trim().min(2).max(150),
   salary: z.preprocess((v) => Number(v), z.number().int().positive("Salary must be positive")),
   currency: z.string().trim().length(3).default("INR"),

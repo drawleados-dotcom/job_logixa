@@ -1,4 +1,5 @@
-import { startOfDay, subDays } from "date-fns";
+import { subDays } from "date-fns";
+import { startOfDay } from "./dates";
 
 /** Periods offered by the dashboard and trend filters. Safe to import in client components. */
 export const TREND_RANGES = [

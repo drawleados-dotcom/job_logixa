@@ -6,10 +6,11 @@ import { ActionButton } from "@/components/app/action-button";
 import { contactHandledAction } from "@/server/actions/admin";
 import { formatDateTime, humanize } from "@/lib/utils";
 import { Inbox } from "lucide-react";
+import { listParams } from "@/lib/list-params";
 
 export default async function ContactMessages({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await requirePortal("SUPER_ADMIN");
-  const { status } = await searchParams;
+  const { status } = await listParams(searchParams, { status: ["NEW", "HANDLED"] });
   const messages = await db.contactMessage.findMany({ where: status ? { status } : {}, orderBy: { createdAt: "desc" }, take: 200 });
   return (
     <>

@@ -6,9 +6,10 @@ import { AdminRoleSelect } from "./role-select";
 import { formatDate } from "@/lib/utils";
 import { requirePortal } from "@/lib/auth/current";
 import { BulkSelect, BulkDeleteBar, SelectAll, RowSelect, DeleteRowButton } from "@/components/app/bulk-delete";
+import { listParams } from "@/lib/list-params";
 
 export default async function Recruiters({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const { type } = await searchParams;
+  const { type } = await listParams(searchParams, { type: ["COMPANY", "COLLEGE"] });
   const members = await db.orgMember.findMany({ where: type ? { org: { type: type as never } } : {}, include: { user: { select: { name: true, email: true, status: true, lastLoginAt: true } }, org: { select: { name: true, type: true } } }, orderBy: { createdAt: "desc" }, take: 300 });
   const isSuper = (await requirePortal("SUPER_ADMIN")).role === "SUPER_ADMIN"; // only Super Admins change org roles
   const counts = await db.application.groupBy({ by: ["assignedToId"], where: { assignedToId: { in: members.map((m) => m.userId) } }, _count: true });

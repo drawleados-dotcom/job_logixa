@@ -4,6 +4,8 @@ import { getThread, listInbox } from "@/lib/services/inbox";
 import { NotFoundError } from "@/lib/errors";
 import { InboxView } from "@/components/app/inbox";
 
+export const metadata = { title: "Inbox" };
+
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requirePortal("COMPANY");
   let open;

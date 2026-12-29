@@ -79,7 +79,7 @@ export function BillingSection({ data }: { data: Data }) {
     <Card id="billing" className="max-w-3xl">
       <CardHeader><CardTitle>Billing & plans</CardTitle><CardDescription>Talentsphere manages plans and invoices with you directly.</CardDescription></CardHeader>
       <CardContent className="space-y-5">
-        <DL items={[["Plan", subscriptionName(s)], ["Price", s?.price && s.cycle ? priceLabel(s.price, s.cycle) : null], ["Status", <StatusBadge key="status" status={s?.status ?? "ACTIVE"} />], ["Renews on", s?.renewsAt ? formatDate(s.renewsAt) : "No renewal date"], ["Started", s ? formatDate(s.createdAt) : null]]} />
+        <DL items={[["Plan", subscriptionName(s)], ["Price", s?.price && s.cycle ? priceLabel(s.price, s.cycle) : null], ["Status", <StatusBadge key="status" status={s?.status ?? "ACTIVE"} />], ["Renews on", s?.renewsAt ? formatDate(s.renewsAt, undefined, "UTC") : "No renewal date"], ["Started", s ? formatDate(s.createdAt) : null]]} />
         <div className="text-sm">
           <div className="mb-1.5 flex justify-between"><span className="font-medium">Team seats</span><span className="tabular-nums text-muted-foreground">{seatsUsed} of {s?.seats ?? "unlimited"} used</span></div>
           {s && <Progress value={Math.min(100, Math.round((seatsUsed / Math.max(1, s.seats)) * 100))} />}

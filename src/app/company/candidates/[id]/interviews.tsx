@@ -4,6 +4,7 @@ import { CalendarPlus, CheckCircle2 } from "lucide-react";
 import { interviewSchema, rescheduleSchema, feedbackSchema } from "@/lib/validation/hiring";
 import { scheduleInterviewAction, rescheduleInterviewAction, interviewStatusAction, feedbackAction, interviewOutcomeAction, declineRescheduleAction } from "@/server/actions/company";
 import { toast } from "sonner";
+import { currentZoneName } from "@/lib/calendar-days";
 import { NativeSelect } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { useActionForm, FInput, FSelect, FTextarea, FCheckbox, Field } from "@/components/app/form";
@@ -27,7 +28,7 @@ export function ScheduleInterview({ applicationId, candidates, team, round = "RO
 }) {
   const [open, setOpen] = React.useState(false);
   const { form, onSubmit, pending } = useActionForm(interviewSchema, scheduleInterviewAction, {
-    defaultValues: { applicationId: applicationId ?? "", round, mode: "ONLINE", durationMinutes: 45, panelistIds: [], timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata" } as never,
+    defaultValues: { applicationId: applicationId ?? "", round, mode: "ONLINE", durationMinutes: 45, panelistIds: [], timezone: currentZoneName(Intl.DateTimeFormat().resolvedOptions().timeZone) } as never,
     onSuccess: () => setOpen(false), reset: true,
   });
   const mode = form.watch("mode");

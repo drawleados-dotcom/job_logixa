@@ -9,9 +9,11 @@ import { ActionButton } from "@/components/app/action-button";
 import { reviewLinkAction, resendInviteAction } from "@/server/actions/college";
 import { AddStudentDialog, ImportDialog } from "./forms";
 import { GraduationCap, Download } from "lucide-react";
+import { listParams, wholeNumber } from "@/lib/list-params";
+import { PlacementStatus } from "@prisma/client";
 
 export default async function CollegeStudents({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { link: ["VERIFIED", "PENDING"], placement: PlacementStatus, year: wholeNumber, maxBacklogs: wholeNumber });
   const actor = await requirePortal("COLLEGE");
   const [res, opts] = await Promise.all([listCollegeStudents(actor, { ...sp, page: pageParam(sp.page) }), collegeOptions(actor!.org!.id)]);
   return (

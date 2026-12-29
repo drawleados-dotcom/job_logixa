@@ -1,4 +1,4 @@
-import type { DriveStatus, Prisma } from "@prisma/client";
+import { DriveStatus, type Prisma } from "@prisma/client";
 import Link from "next/link";
 import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { conflictingDriveIds, thisWeek } from "@/lib/services/admin-overview";
 import { formatDate, plural } from "@/lib/utils";
+import { listParams } from "@/lib/list-params";
 
 const PAGE = 30, PATH = "/admin/drives";
 const RUNNING: DriveStatus[] = ["PUBLISHED", "ONGOING"];
@@ -19,7 +20,7 @@ const VIEWS = {
 /** Campus drives of every college. Read-only: colleges plan and run their own drives. */
 export default async function AdminDrives({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requirePortal("SUPER_ADMIN");
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { status: DriveStatus, view: VIEWS });
   const page = pageParam(sp.page);
   const view = VIEWS[sp.view as keyof typeof VIEWS];
   const rule: Prisma.PlacementDriveWhereInput = view ? await view.where() : {};

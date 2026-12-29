@@ -6,6 +6,35 @@ import type { NextConfig } from "next";
  */
 const skipBuildChecks = process.env.SKIP_BUILD_CHECKS === "1";
 
+/**
+ * Sent with every response. The Content-Security-Policy only reports for now (in the browser's console) and blocks
+ * nothing: once no page reports anything, rename the header to Content-Security-Policy to switch it on.
+ * Google's addresses are for phone sign-in (Firebase and its reCAPTCHA); Supabase is the optional file storage.
+ */
+const securityHeaders = (frameOptions: "DENY" | "SAMEORIGIN", ancestors: string) => [
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  { key: "X-Frame-Options", value: frameOptions },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Content-Security-Policy-Report-Only",
+    value: [
+      "default-src 'self'",
+      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://www.google.com https://www.gstatic.com https://apis.google.com`,
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      "img-src 'self' data: blob: https:",
+      "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.google.com https://*.supabase.co",
+      "frame-src 'self' blob: https://www.google.com https://*.firebaseapp.com https://*.supabase.co",
+      "worker-src 'self' blob:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      `frame-ancestors ${ancestors}`,
+    ].join("; "),
+  },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   eslint: { ignoreDuringBuilds: skipBuildChecks },
@@ -45,7 +74,13 @@ const nextConfig: NextConfig = {
     return [{ source: "/home2", destination: "/home2.html" }];
   },
   async headers() {
-    return ["/home2", "/home2.html"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }));
+    const drafts = ["/home2", "/home2.html"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }));
+    // Resume previews show a file from /api/files in a frame, so those may be framed by our own pages only.
+    return [
+      { source: "/:path*", headers: securityHeaders("DENY", "'none'") },
+      { source: "/api/files", headers: securityHeaders("SAMEORIGIN", "'self'") },
+      ...drafts,
+    ];
   },
 };
 

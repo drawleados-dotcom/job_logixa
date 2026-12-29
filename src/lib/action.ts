@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { Prisma } from "@prisma/client";
 import { unstable_rethrow } from "next/navigation";
 import { AppError } from "./errors";
+import "./validation/messages";
 
 export type ActionResult<T = unknown> =
   | { ok: true; data: T; message?: string }

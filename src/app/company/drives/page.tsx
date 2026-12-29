@@ -10,12 +10,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/app/action-button";
 import { respondDriveAction } from "@/server/actions/company";
-import { startOfDay } from "date-fns";
+import { startOfDay } from "@/lib/dates";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { CalendarClock, GraduationCap, Handshake, Megaphone, Plus } from "lucide-react";
+import { listParams } from "@/lib/list-params";
+
+export const metadata = { title: "Campus Drives" };
 
 export default async function CompanyDrives({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { tab: ["colleges"], partner: ["1"] });
   const actor = await requirePortal("COMPANY");
   const colleges = sp.tab === "colleges";
   const canRecruit = RECRUITER_ROLES.includes(actor!.memberRole!);

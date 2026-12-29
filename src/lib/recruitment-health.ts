@@ -104,10 +104,18 @@ export function recruitmentHealth(apps: HealthApplication[], from: Date | null, 
     part("movement", "Pipeline Movement", "Applications progressing within defined stage deadlines", 0.20),
     part("offers", "Offer Follow-through", "Offers receiving a decision within the agreed deadline", 0.15),
   ];
-  const score = parts.every((p) => p.percent != null)
-    ? Math.round(parts.reduce((total, p) => total + p.percent! * p.weight, 0))
-    : null;
+  // An indicator nothing came due for is left out, and the others share its weight in proportion to their own.
+  const scored = parts.filter((p) => p.percent != null);
+  const weight = scored.reduce((total, p) => total + p.weight, 0);
+  const score = scored.length ? Math.round(scored.reduce((total, p) => total + p.percent! * p.weight, 0) / weight) : null;
   return { score, parts };
+}
+
+/** "Based on 4 of 5 indicators. No data yet for Candidate Response.", or null when every indicator (or none) has data. */
+export function healthBasis(parts: HealthPart[]) {
+  const missing = parts.filter((p) => p.percent == null).map((p) => p.label);
+  if (!missing.length || missing.length === parts.length) return null;
+  return `Based on ${parts.length - missing.length} of ${parts.length} indicators. No data yet for ${missing.join(", ")}.`;
 }
 
 export const HEALTH_BANDS = [

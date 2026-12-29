@@ -7,6 +7,7 @@ import { requireAdmin } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { saveUpload } from "../storage";
 import { DEFAULT_LANDING, parseLanding, resolveLanding, type LandingContent } from "../landing/schema";
+import { beforeDeadlineWhere } from "../job-status";
 
 /** Published versions kept for the version history. */
 const KEEP_VERSIONS = 30;
@@ -32,7 +33,7 @@ export async function hiringCompanyCount(): Promise<number> {
   try {
     const now = new Date();
     const count = await db.organization.count({
-      where: { type: "COMPANY", status: "VERIFIED", jobs: { some: { status: "PUBLISHED", moderationStatus: { not: "REMOVED" }, OR: [{ deadline: null }, { deadline: { gte: now } }] } } },
+      where: { type: "COMPANY", status: "VERIFIED", jobs: { some: { status: "PUBLISHED", moderationStatus: { not: "REMOVED" }, ...beforeDeadlineWhere() } } },
     });
     hiring = { at: Date.now(), count };
     return count;
@@ -63,7 +64,7 @@ export async function openJobsPreview(): Promise<OpenJobPreview[]> {
         status: "PUBLISHED", moderationStatus: { not: "REMOVED" }, collegeRestriction: "OPEN_TO_ALL", org: { status: "VERIFIED" },
         AND: [
           { OR: [{ driveId: null }, { driveId: { isSet: false } }] },
-          { OR: [{ deadline: null }, { deadline: { isSet: false } }, { deadline: { gte: now } }] },
+          beforeDeadlineWhere(),
         ],
       },
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],

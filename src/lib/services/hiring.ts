@@ -7,7 +7,8 @@ import { requireOrg, requireStudent, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { PIPELINE, RESCHEDULE_REQUEST_CUTOFF_HOURS, ROUND_LABEL, ROUND_TO_STAGE } from "../constants";
 import { getStageSettings } from "./pipeline";
-import { formatDateTime, formatInTz, formatMoney } from "../utils";
+import { formatDate, formatDateTime, formatInTz, formatMoney } from "../utils";
+import { dayKey } from "../calendar-days";
 import { feedbackSchema, interviewSchema, offerSchema, offerTemplateSchema, outcomeSchema, rescheduleRequestSchema, rescheduleSchema, type InterviewInput, type OfferInput, type OfferTemplateInput } from "../validation/hiring";
 import { HR_APPROVER_ROLES, ORG_ADMIN_ROLES } from "../permissions";
 import { assertPolicyAllowsOfferAcceptance } from "./placement-policy";
@@ -301,7 +302,7 @@ export async function sendOffer(actor: Actor | null, offerId: string) {
       salary: formatMoney(offer.salary, offer.currency), bonus: offer.bonus ? formatMoney(offer.bonus, offer.currency) : "—",
       joiningDate: formatDateTime(offer.joiningDate).split(",")[0] ?? "", location: offer.location ?? offer.application.job.location,
     };
-    const pdf = await generateOfferLetterPdf({ companyName: actor!.org!.name, title: renderTemplate(t.title, vars), body: renderTemplate(t.body, vars), date: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" }), reference: `${offer.id.slice(-8).toUpperCase()}-v${offer.version}` });
+    const pdf = await generateOfferLetterPdf({ companyName: actor!.org!.name, title: renderTemplate(t.title, vars), body: renderTemplate(t.body, vars), date: formatDate(new Date(), "dd MMMM yyyy"), reference: `${offer.id.slice(-8).toUpperCase()}-v${offer.version}` });
     letterKey = `offers/${orgId}/${offer.id}-v${offer.version}-${randomToken(4)}.pdf`;
     await storage().put(letterKey, pdf, "application/pdf");
   }
@@ -366,7 +367,7 @@ export async function hireCandidate(actor: Actor | null, applicationId: string, 
   await moveStage(actor, applicationId, "HIRED", `Joined on ${formatDateTime(when).split(",")[0]}`, message);
   await db.$transaction(async (tx) => {
     await tx.offer.update({ where: { id: app.offer!.id }, data: { joinedAt: when, joiningConfirmedById: actor!.id } });
-    await offerEvent(tx, app.offer!.id, "JOINED", app.offer!.version, actor!.id, { message: `Joined on ${when.toISOString().slice(0, 10)}` });
+    await offerEvent(tx, app.offer!.id, "JOINED", app.offer!.version, actor!.id, { message: `Joined on ${dayKey(when)}` });
   });
 }
 

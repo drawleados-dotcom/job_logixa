@@ -14,6 +14,9 @@ import { approveOfferTemplateAction, deleteOfferTemplateAction } from "@/server/
 import { cn, formatDate } from "@/lib/utils";
 import { TemplateDialog } from "./offer-template-form";
 import { StageMessageDialog } from "./stage-message-form";
+import { listParams } from "@/lib/list-params";
+
+export const metadata = { title: "Templates" };
 
 const TABS = [
   { value: "messages", label: "Stage messages", short: "Messages", icon: MessageSquareText },
@@ -23,7 +26,7 @@ const TABS = [
 
 /** Recruitment templates: the messages sent at each stage, the hiring stages themselves, and offer letters. */
 export default async function TemplatesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams);
   const tab = TABS.find((t) => t.value === sp.tab)?.value ?? "messages";
   const actor = await requirePortal("COMPANY");
   const orgId = actor.org!.id;

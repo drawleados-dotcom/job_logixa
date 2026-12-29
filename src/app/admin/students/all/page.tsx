@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { PlacementStatus, type Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -13,6 +13,7 @@ import { graduationYearOptions } from "@/lib/services/settings";
 import { ResetAccessButton } from "@/components/app/reset-access";
 import { plural } from "@/lib/utils";
 import { BulkSelect, BulkDeleteBar, SelectAll, RowSelect } from "@/components/app/bulk-delete";
+import { listParams, wholeNumber } from "@/lib/list-params";
 
 const PAGE = 30;
 /** The lists behind the figures of Student Management. */
@@ -27,7 +28,7 @@ const VIEWS = {
 const skillSpellings = (s: string) => { const t = s.trim(); return [...new Set([t, t.toLowerCase(), t.toUpperCase(), t[0]!.toUpperCase() + t.slice(1).toLowerCase(), t.replace(/\b\w/g, (c) => c.toUpperCase())])]; };
 
 export default async function AdminStudents({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { placement: PlacementStatus, batch: wholeNumber, view: VIEWS });
   const page = pageParam(sp.page);
   const has = { contains: sp.q, mode: "insensitive" as const };
   const batch = Number(sp.batch);

@@ -5,13 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { HEALTH_STROKE, HEALTH_TEXT } from "@/lib/health-tone";
-import { healthBand } from "@/lib/recruitment-health";
+import { healthBand, healthBasis } from "@/lib/recruitment-health";
 import { SEVERITY_TONE } from "@/lib/bottlenecks";
 import type { companyDashboard } from "@/lib/services/analytics";
 import { cn, timeAgo } from "@/lib/utils";
 import { ROUND_LABEL } from "@/lib/constants";
 import { HealthReport } from "./health-report";
-import { ScrollAfter } from "./scroll-after";
 import { ScheduleInterview } from "@/app/company/candidates/[id]/interviews";
 
 type Data = Awaited<ReturnType<typeof companyDashboard>>;
@@ -60,7 +59,7 @@ export function StatTile({ label, value, icon: Icon, href, active }: { label: st
 export function HealthPanel({ health, period }: { health: Data["health"]; period: string }) {
   const { score, previous, parts, previousParts, recommendations } = health;
   const band = score == null ? null : healthBand(score);
-  const noData = parts.filter((p) => p.percent == null).map((p) => p.label);
+  const basis = healthBasis(parts);
   const change = score == null || previous == null ? null : score - previous;
   const ChangeIcon = !change ? Minus : change > 0 ? ArrowUp : ArrowDown;
   return (
@@ -77,7 +76,8 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
           </div>
         </div>
         <div className="flex flex-col items-center gap-2 sm:min-h-52 sm:items-start sm:justify-center sm:border-l sm:pl-8">
-          {band ? <Badge variant={band.tone} className="px-3 py-1 text-sm">{band.label}</Badge> : <p className="max-w-[15rem] text-center text-sm text-muted-foreground sm:text-left">{noData.length === parts.length ? "Nothing to score for this period yet. The score builds as recruitment activity is recorded." : `The score needs all five indicators. No data yet for ${noData.join(", ")}.`}</p>}
+          {band ? <Badge variant={band.tone} className="px-3 py-1 text-sm">{band.label}</Badge> : <p className="max-w-[15rem] text-center text-sm text-muted-foreground sm:text-left">Nothing to score for this period yet. The score builds as recruitment activity is recorded.</p>}
+          {basis && <p className="max-w-[15rem] text-center text-xs text-muted-foreground sm:text-left">{basis}</p>}
           {change != null && (
             <div>
               <div className={cn("flex items-center justify-center gap-1 font-semibold sm:justify-start", change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground")}>
@@ -96,9 +96,7 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
 export function BottlenecksPanel({ rows }: { rows: Data["bottlenecks"] }) {
   return (
     <Panel title="Hiring Bottlenecks" note="Active candidates past your recruitment SLA, by step">
-      {/* Three steps, then scroll: the border stays put around the part that moves. */}
       <div className="overflow-hidden rounded-2xl border">
-      <ScrollAfter rows={3} initial={182} label="Hiring bottlenecks" className="ml-0 rounded-2xl pl-0 pr-0 focus-visible:ring-inset">
       <ul className="divide-y">
         {rows.map((r) => (
           <li key={r.kind}>
@@ -112,7 +110,6 @@ export function BottlenecksPanel({ rows }: { rows: Data["bottlenecks"] }) {
           </li>
         ))}
       </ul>
-      </ScrollAfter>
       </div>
       <div className="mt-auto pt-4"><MoreLink href="/company/bottlenecks">View bottleneck report</MoreLink></div>
     </Panel>
@@ -199,14 +196,15 @@ export function RecommendedPanel({ candidates, className }: { candidates: Data["
   );
 }
 
-/** "10:00 am – 10:45 am" and "Tomorrow, 28 Jan IST", in the interview's own time zone. */
-function when(start: Date, minutes: number, timeZone: string) {
+/** "10:00 am – 10:45 am" and "Tomorrow, 28 Jan IST" (with the year when it is another one), in the interview's own time zone. */
+export function when(start: Date, minutes: number, timeZone: string) {
   const time = (d: Date) => new Intl.DateTimeFormat("en-IN", { timeZone, hour: "numeric", minute: "2-digit" }).format(d);
   const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(d);
   const now = Date.now();
   const name = day(start) === day(new Date(now)) ? "Today" : day(start) === day(new Date(now + 86_400_000)) ? "Tomorrow" : new Intl.DateTimeFormat("en-IN", { timeZone, weekday: "short" }).format(start);
+  const year = day(start).slice(0, 4) === day(new Date(now)).slice(0, 4) ? undefined : "numeric" as const; // only when it isn't this year
   const zone = new Intl.DateTimeFormat("en-IN", { timeZone, timeZoneName: "short" }).formatToParts(start).find((p) => p.type === "timeZoneName")?.value ?? "";
-  return { time: `${time(start)} – ${time(new Date(+start + minutes * 60_000))}`, date: `${name}, ${new Intl.DateTimeFormat("en-IN", { timeZone, day: "numeric", month: "short" }).format(start)} ${zone}` };
+  return { time: `${time(start)} – ${time(new Date(+start + minutes * 60_000))}`, date: `${name}, ${new Intl.DateTimeFormat("en-IN", { timeZone, day: "numeric", month: "short", year }).format(start)} ${zone}` };
 }
 
 type Team = React.ComponentProps<typeof ScheduleInterview>["team"];

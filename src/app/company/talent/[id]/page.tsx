@@ -16,6 +16,8 @@ import { Progress } from "@/components/ui/misc";
 import { formatDate } from "@/lib/utils";
 import { SaveCandidate } from "../save-button";
 
+export const metadata = { title: "Student Profile" };
+
 /** A candidate's profile from Talent Discovery. An applicant's full record is on the candidate page it links to. */
 export default async function TalentProfile({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requirePortal("COMPANY");

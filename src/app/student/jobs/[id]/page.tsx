@@ -23,6 +23,7 @@ import { scoreLabel, skillsMatch } from "@/lib/ats/score";
 import { SkillsMatchView } from "@/components/app/skills-match";
 import { SkillsCard } from "./skills-card";
 import { getSetting } from "@/lib/services/settings";
+import { deadlinePassed } from "@/lib/job-status";
 
 const WORK_MODE: Record<string, string> = { ONSITE: "In office", REMOTE: "Remote", HYBRID: "Hybrid" };
 const PANEL = "space-y-6 rounded-2xl bg-card/80 p-5 text-sm ring-1 ring-black/[0.04] sm:p-6";
@@ -44,7 +45,7 @@ export default async function JobDetail({ params, searchParams }: { params: Prom
   ]);
   const last = job.applications[0];
   const active = last && !["WITHDRAWN", "REJECTED"].includes(last.stage);
-  const closed = job.deadline && job.deadline < new Date();
+  const closed = deadlinePassed(job.deadline);
   // ATS score of the student's default resume for this job, based on the job's required skills. None while
   // Career Readiness is switched off (AI Control Center).
   const defaultResume = readiness && resumes[0] ? await db.resume.findUnique({ where: { id: resumes[0].id } }) : null;

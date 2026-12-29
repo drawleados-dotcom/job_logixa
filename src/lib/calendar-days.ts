@@ -34,3 +34,6 @@ export function monthGrid(month: string) {
 export const aroundDays = (from: string, to: string) => ({ gte: new Date(+utc(from) - 14 * 3_600_000), lte: new Date(+utc(to) + 38 * 3_600_000) });
 /** A day key written out, e.g. "Friday 18 December". */
 export const dayLabel = (key: string, o: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) => new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", ...o }).format(utc(key));
+
+/** Browsers still report India by its old name, Asia/Calcutta. One name for it, so a list of zones has it once. */
+export const currentZoneName = (zone?: string | null) => (!zone || zone === "Asia/Calcutta" ? DEFAULT_TIME_ZONE : zone);

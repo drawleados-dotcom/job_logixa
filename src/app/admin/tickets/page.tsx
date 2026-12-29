@@ -1,4 +1,4 @@
-import type { Prisma, TicketPriority, TicketStatus, UserRole } from "@prisma/client";
+import { type Prisma, TicketPriority, TicketStatus, UserRole } from "@prisma/client";
 import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, FilterBar, FilterSelect, EmptyState } from "@/components/app/page";
@@ -10,10 +10,11 @@ import { LifeBuoy } from "lucide-react";
 import { isAdminRole } from "@/lib/permissions";
 import { TICKET_CATEGORIES, TICKET_CATEGORY_LABEL, type TicketCategory } from "@/lib/constants";
 import { overdueTicketsWhere } from "@/lib/services/admin-overview";
+import { listParams } from "@/lib/list-params";
 
 export default async function Tickets({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requirePortal("SUPER_ADMIN");
-  const { status, category, priority, role, overdue } = await searchParams;
+  const { status, category, priority, role, overdue } = await listParams(searchParams, { status: TicketStatus, priority: TicketPriority, role: UserRole, category: TICKET_CATEGORIES });
   const where: Prisma.SupportTicketWhereInput = {
     AND: [overdue ? await overdueTicketsWhere() : {}, status ? { status: status as TicketStatus } : { status: { in: ["OPEN", "IN_PROGRESS"] } }],
     // Tickets from before topics existed have none: they count as general.

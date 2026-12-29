@@ -7,7 +7,7 @@ import { scheduleInterview, setInterviewStatus, submitFeedback } from "@/lib/ser
 import { interviewsToScheduleCount } from "@/lib/services/recruitment-pace";
 import { createJob } from "@/lib/services/jobs";
 import { addUploadedResume } from "@/lib/services/student";
-import { healthBand, recruitmentHealth, stageDue, type HealthApplication } from "@/lib/recruitment-health";
+import { healthBand, healthBasis, recruitmentHealth, stageDue, type HealthApplication } from "@/lib/recruitment-health";
 import { backdateInterview, future, jobInput, makeAdmin, makeCompany, makeStudent, resetDb } from "./helpers";
 
 const DAY = 86_400_000;
@@ -16,10 +16,16 @@ const ago = (days: number) => new Date(+now - days * DAY);
 const app = (over: Partial<HealthApplication>): HealthApplication => ({ stage: "NEW", stageChangedAt: now, history: [], messages: [], interviews: [], offer: null, ...over });
 
 describe("Recruitment health", () => {
-  it("waits for all five indicators before calculating the weighted score", () => {
-    expect(recruitmentHealth([], ago(30), now).score).toBeNull();
+  it("shares the weight of an indicator without data among the others", () => {
+    const none = recruitmentHealth([], ago(30), now);
+    expect([none.score, healthBasis(none.parts)]).toEqual([null, null]);
     const reviewed = app({ stage: "REJECTED", stageChangedAt: ago(8), history: [{ toStage: "NEW", createdAt: ago(10) }, { toStage: "REJECTED", createdAt: ago(8) }] });
-    expect(recruitmentHealth([reviewed], ago(30), now).score).toBeNull();
+    const one = recruitmentHealth([reviewed], ago(30), now); // only Screening Speed, all of it on time
+    expect(one.score).toBe(100);
+    expect(healthBasis(one.parts)).toBe("Based on 1 of 5 indicators. No data yet for Candidate Response, Interview Progress, Pipeline Movement, Offer Follow-through.");
+    const interview = app({ interviews: [{ round: "ROUND_1", status: "SCHEDULED", scheduledAt: ago(10), durationMinutes: 60, updatedAt: ago(10), events: [] }] });
+    // Screening 100% at 25, interviews 0% at 20: 25 of 45.
+    expect(recruitmentHealth([reviewed, interview], ago(30), now).score).toBe(56);
   });
 
   it("uses the five indicators and their fixed weights", () => {
@@ -46,6 +52,7 @@ describe("Recruitment health", () => {
       ["Offer Follow-through", 0.15, 50],
     ]);
     expect(result.score).toBe(53);
+    expect(healthBasis(result.parts)).toBeNull();
   });
 
   it("classifies score boundaries with the requested statuses and colors", () => {

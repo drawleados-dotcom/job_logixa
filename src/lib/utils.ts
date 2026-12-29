@@ -1,6 +1,8 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
+import { DEFAULT_TIME_ZONE } from "./calendar-days";
+import { formatZoned } from "./dates";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -10,9 +12,10 @@ export function slugify(v: string) {
   return v.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 }
 
-export function formatDate(d?: Date | string | null, fmt = "dd MMM yyyy") {
+/** Dates and times as people read them, in India time whatever zone the server or the browser is in (lib/dates.ts). */
+export function formatDate(d?: Date | string | null, fmt = "dd MMM yyyy", timeZone = DEFAULT_TIME_ZONE) {
   if (!d) return "—";
-  return format(new Date(d), fmt);
+  return formatZoned(d, fmt, timeZone);
 }
 export const formatDateTime = (d?: Date | string | null) => formatDate(d, "dd MMM yyyy, h:mm a");
 export const timeAgo = (d: Date | string) => formatDistanceToNow(new Date(d), { addSuffix: true });
@@ -47,7 +50,7 @@ export function toCsv(rows: Record<string, unknown>[]) {
   if (!rows.length) return "";
   const headers = Object.keys(rows[0]!);
   const esc = (v: unknown) => {
-    const s = v == null ? "" : v instanceof Date ? v.toISOString() : String(v);
+    const s = v == null ? "" : v instanceof Date ? formatZoned(v, "yyyy-MM-dd'T'HH:mm:ssxxx") : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [headers.join(","), ...rows.map((r) => headers.map((h) => esc(r[h])).join(","))].join("\n");
@@ -74,9 +77,15 @@ export function num(v: unknown) {
 }
 
 /** Formats a time in the interview's own time zone, e.g. "12 Dec 2026, 3:00 pm IST". */
-export function formatInTz(d: Date, timeZone = "Asia/Kolkata") {
+export function formatInTz(d: Date, timeZone = DEFAULT_TIME_ZONE) {
   return new Intl.DateTimeFormat("en-IN", { timeZone, day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(d);
 }
 
 /** The name a resume downloads as. An uploaded one is often named after its file, so its ending is not added twice. */
 export const resumeFileName = (r: { name: string; mimeType: string }) => `${r.name.replace(/\.(pdf|docx)$/i, "").replace(/[^\w.-]+/g, "_")}${r.mimeType === "application/pdf" ? ".pdf" : ".docx"}`;
+
+/** The numbers after the one a reference ends with: "DD-2026-018" → ["019", "020"]. */
+export function followingNumbers(id: string, count = 2) {
+  const last = /\d+$/.exec(id)?.[0] ?? "0";
+  return Array.from({ length: count }, (_, i) => String(Number(last) + i + 1).padStart(last.length, "0"));
+}

@@ -11,9 +11,10 @@ import { SavedSearches } from "./saved-searches";
 import { JobFilters } from "./job-filters";
 import { ListTabs } from "./list-tabs";
 import { listSavedSearches } from "@/lib/services/saved-searches";
+import { listParams } from "@/lib/list-params";
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams);
   const actor = await requirePortal("STUDENT");
   // Internships have their own page; a saved search or an older link may still ask for them here.
   if (sp.type === "INTERNSHIP") {

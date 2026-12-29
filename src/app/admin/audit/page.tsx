@@ -7,11 +7,12 @@ import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { ADMIN_ROLES } from "@/lib/permissions";
 import { DECISION_ACTIONS } from "@/lib/services/admin-overview";
 import { formatDateTime } from "@/lib/utils";
+import { listParams } from "@/lib/list-params";
 
 const PAGE = 50;
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requirePortal("SUPER_ADMIN");
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { view: ["decisions", "admins"] });
   const page = pageParam(sp.page);
   const admins: Prisma.AuditLogWhereInput = { actor: { role: { in: ADMIN_ROLES } } };
   const where: Prisma.AuditLogWhereInput = { AND: [sp.view === "decisions" ? { action: { in: DECISION_ACTIONS } } : sp.view === "admins" ? admins : {}], ...(sp.action ? { action: { contains: sp.action } } : {}), ...(sp.entity ? { entityType: sp.entity } : {}), ...(sp.actor ? { actor: { email: { contains: sp.actor, mode: "insensitive" } } } : {}) };

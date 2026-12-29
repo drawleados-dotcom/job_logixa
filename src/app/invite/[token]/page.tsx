@@ -3,6 +3,8 @@ import { sha256 } from "@/lib/crypto";
 import { getOrgInvite } from "@/lib/services/org";
 import { InviteForm } from "./form";
 
+export const metadata = { title: "Invitation" };
+
 export default async function InvitePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ kind?: string }> }) {
   const { token } = await params;
   const kind = (await searchParams).kind === "org" ? "org" : "account";

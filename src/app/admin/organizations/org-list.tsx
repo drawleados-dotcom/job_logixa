@@ -16,13 +16,14 @@ import { getSetting } from "@/lib/services/settings";
 import { JobApprovalSwitch } from "@/components/app/setting-switch";
 import { IMPORT_TEMPLATES } from "@/lib/services/org-import";
 import { ImportOrgsDialog } from "./import-dialog";
+import { listParams } from "@/lib/list-params";
 
 const PAGE = 25;
 /** "Pending" is what waits for an admin; an organization still filling in onboarding is "Onboarding". */
 const statusWhere = (s?: string): Prisma.OrganizationWhereInput => (s === "PENDING" ? awaitingApprovalWhere : s === "ONBOARDING" ? onboardingWhere : s ? { status: s as OrgStatus } : {});
 /** The Companies and Colleges tables. Without `type` it lists both, with a Type filter and column. */
 export async function OrgList({ type, searchParams }: { type?: OrgType; searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { type: ["COMPANY", "COLLEGE"], status: ["PENDING", "ONBOARDING", "VERIFIED", "SUSPENDED", "REJECTED"] });
   const { list: href, plural, singular, back } = type ? { ...ORG_TYPES[type], back: { href: ORG_TYPES[type].href, label: ORG_TYPES[type].section } } : { list: "/admin/organizations", plural: "Organizations", singular: "Organization", back: { href: "/admin/approvals", label: "Approvals & Trust" } };
   const flagged = type === "COMPANY" && sp.view === "flagged";
   const typeFilter = type ?? (sp.type as OrgType | undefined);

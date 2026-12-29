@@ -11,7 +11,7 @@ export const departmentSchema = z.object({
 });
 export const courseSchema = z.object({
   id: optStr(40),
-  departmentId: z.string().min(1),
+  departmentId: z.string().min(1, "Select a department"),
   name: z.string().trim().min(2).max(150),
   degree: z.string().trim().min(1).max(50),
   durationYears: z.preprocess((v) => Number(v || 4), z.number().int().min(1).max(7)),
@@ -104,7 +104,7 @@ export const eventSchema = z
 export const speakerSchema = z.object({ name: z.string().trim().min(2).max(100), designation: optStr(100), company: optStr(100), email: optEmail });
 
 export const internshipManualSchema = z.object({
-  studentId: z.string().min(1),
+  studentId: z.string().min(1, "Select a student"),
   companyName: z.string().trim().min(2).max(150),
   title: z.string().trim().min(2).max(150),
   startDate: optDate,

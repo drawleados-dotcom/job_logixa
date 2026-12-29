@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { JobFilters } from "../jobs/job-filters";
 import { ListTabs } from "../jobs/list-tabs";
 import { JobTiles } from "../jobs/job-tiles";
+import { listParams } from "@/lib/list-params";
 
 const FILTERS = ["stipendMin", "mode", "experience"];
 
@@ -50,7 +51,7 @@ async function findInternships(sp: Record<string, string | undefined>, actor: Ac
 
 export default async function StudentInternships({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const actor = await requirePortal("STUDENT");
-  const sp = await searchParams;
+  const sp = await listParams(searchParams);
   const find = await findInternships(sp, actor);
 
   return (

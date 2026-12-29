@@ -9,6 +9,7 @@ import { FILE_RULES } from "@/lib/constants";
 import { MAX_PROJECT_FILES, PROJECT_CATEGORIES, PROJECT_ROLES, PROJECT_STATUS_IDS, PROJECT_STATUS_LABEL, PROJECT_TYPE_IDS, PROJECT_TYPE_LABEL } from "@/lib/projects";
 import type { getProject } from "@/lib/services/student";
 import { fileSize } from "@/lib/utils";
+import "@/lib/validation/messages";
 import { improveWordingAction, removeProjectFileAction, saveProjectAction, uploadProjectFileAction } from "@/server/actions/student";
 import { askConfirm } from "@/components/app/confirm";
 import { FInput, FSelect, FTextarea } from "@/components/app/form";

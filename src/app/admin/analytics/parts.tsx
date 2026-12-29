@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { endOfDay, format, startOfDay, subDays } from "date-fns";
+import { subDays } from "date-fns";
+import { endOfDay, formatZoned as format, startOfDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { parseRange } from "@/lib/services/analytics";
 import { graduationYearOptions } from "@/lib/services/settings";

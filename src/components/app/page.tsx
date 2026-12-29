@@ -179,5 +179,5 @@ export function sp(v: string | string[] | undefined) {
 }
 export function pageParam(v: string | string[] | undefined) {
   const n = Number(sp(v));
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 1;
+  return n >= 1 ? Math.min(Math.floor(n), 100_000) : 1; // more than the database can skip is an error
 }

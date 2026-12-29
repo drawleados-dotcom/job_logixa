@@ -11,6 +11,7 @@ import { getSetting } from "./settings";
 import { storage } from "../storage";
 import { generateCertificatePdf } from "../pdf";
 import { formatDate } from "../utils";
+import { beforeDeadlineWhere } from "../job-status";
 
 type Access = "student" | "company" | "college";
 
@@ -43,7 +44,7 @@ export async function listInternshipOpportunities(actor: Actor | null) {
   return db.job.findMany({
     where: {
       employmentType: "INTERNSHIP", status: "PUBLISHED", moderationStatus: { not: "REMOVED" }, driveId: null, org: { status: "VERIFIED" },
-      OR: [{ deadline: null }, { deadline: { gte: new Date() } }],
+      ...beforeDeadlineWhere(),
       AND: [{ OR: [{ collegeRestriction: "OPEN_TO_ALL" }, { allowedColleges: { some: { collegeId: orgId } } }, { shares: { some: { collegeId: orgId } } }] }],
     },
     include: { org: { select: { name: true } }, shares: { where: { collegeId: orgId } }, _count: { select: { applications: { where: { student: { collegeId: orgId } } } } } },

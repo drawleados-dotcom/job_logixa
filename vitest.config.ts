@@ -2,6 +2,10 @@ import { defineConfig } from "vitest/config";
 import path from "node:path";
 import fs from "node:fs";
 
+// The server runs in UTC. So do the tests, whatever this computer is set to: a date shown or cut off in the
+// server's own zone instead of India time would otherwise pass here and be wrong there.
+process.env.TZ = "UTC";
+
 // Load TEST_DATABASE_URL from .env if not set in the environment
 if (!process.env.TEST_DATABASE_URL && fs.existsSync(".env")) {
   const m = fs.readFileSync(".env", "utf8").match(/^TEST_DATABASE_URL=(.*)$/m);

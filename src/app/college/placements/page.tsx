@@ -10,10 +10,11 @@ import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { ActionButton } from "@/components/app/action-button";
 import { verifyPlacementAction } from "@/server/actions/college";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
+import { listParams, wholeNumber } from "@/lib/list-params";
 
 /** Offer, joining and interview tracking for the college's students; placement verification (WF-09). */
 export default async function CollegePlacements({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { year: wholeNumber });
   const actor = await requirePortal("COLLEGE");
   const [rows, interviews, opts] = await Promise.all([listCollegePlacements(actor, sp), collegeUpcomingInterviews(actor), collegeOptions(actor!.org!.id)]);
   const canVerify = PLACEMENT_ROLES.includes(actor!.memberRole!);

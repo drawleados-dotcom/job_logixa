@@ -4,11 +4,12 @@ import { NotFoundError } from "../errors";
 import { requireOrg, ORG_ADMIN_ROLES, RECRUITER_ROLES } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { activity } from "../audit";
+import { currentYear } from "../dates";
 import { requisitionSettingsSchema, type RequisitionSettingsInput } from "../validation/requisition";
 
 /** Years a company can pick for its Requisition IDs: this year and the next few. */
 export function requisitionYearOptions(now = new Date()) {
-  const y = now.getFullYear();
+  const y = currentYear(now);
   return Array.from({ length: 5 }, (_, i) => y + i);
 }
 
@@ -24,7 +25,7 @@ export const formatRequisitionId = (prefix: string, year: number, seq: number) =
 export async function getRequisitionSettings(orgId: string) {
   const org = await db.organization.findUnique({ where: { id: orgId }, select: { name: true, reqPrefix: true, reqYear: true } });
   if (!org) throw new NotFoundError("Organization");
-  return { prefix: org.reqPrefix || defaultRequisitionPrefix(org.name), year: org.reqYear ?? new Date().getFullYear() };
+  return { prefix: org.reqPrefix || defaultRequisitionPrefix(org.name), year: org.reqYear ?? currentYear() };
 }
 
 export async function updateRequisitionSettings(actor: Actor | null, input: RequisitionSettingsInput) {

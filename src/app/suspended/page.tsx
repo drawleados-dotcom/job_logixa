@@ -2,6 +2,8 @@ import { getActor } from "@/lib/auth/current";
 import { logoutAction } from "@/server/actions/common";
 import { Button } from "@/components/ui/button";
 
+export const metadata = { title: "Account Suspended" };
+
 export default async function SuspendedPage() {
   const actor = await getActor();
   const reason = actor?.status === "SUSPENDED" ? "Your account has been suspended." : actor?.org?.status === "REJECTED" ? `${actor.org.name}'s verification was rejected.` : `${actor?.org?.name ?? "Your organization"} is currently suspended.`;

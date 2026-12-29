@@ -7,7 +7,7 @@ import { PageHeader, FilterBar, FilterInput, FilterSelect, Pagination, pageParam
 import { Button } from "@/components/ui/button";
 import { getStageSettings } from "@/lib/services/pipeline";
 import { getStageTemplates } from "@/lib/services/stage-messages";
-import { orderedStages } from "@/lib/pipeline";
+import { orderedStages, resolveTarget } from "@/lib/pipeline";
 import { ACTIVE_STAGES } from "@/lib/constants";
 import { TREND_RANGES } from "@/lib/periods";
 import { CandidateTable } from "./table";
@@ -15,6 +15,10 @@ import { StageTabs } from "./stage-tabs";
 import { PipelineBoard } from "./board";
 import { cn } from "@/lib/utils";
 import { Download, KanbanSquare, List, Users } from "lucide-react";
+import { listParams } from "@/lib/list-params";
+import { ApplicationSource, ApplicationStage } from "@prisma/client";
+
+export const metadata = { title: "Candidates" };
 
 /** The board's candidates. Hired, rejected and withdrawn ones load apart, so many of them can't crowd out the active ones. */
 async function listBoard(...[actor, f]: Parameters<typeof listPipeline>) {
@@ -27,12 +31,16 @@ async function listBoard(...[actor, f]: Parameters<typeof listPipeline>) {
 }
 
 export default async function CandidatesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
   const actor = await requirePortal("COMPANY");
+  const stages = await getStageSettings(actor!.org!.id);
+  const sp = await listParams(searchParams, {
+    stage: (v) => !!resolveTarget(stages, v) || Object.hasOwn(ApplicationStage, v), source: ApplicationSource, minRating: ["1", "2", "3", "4", "5"],
+    applied: TREND_RANGES.map((r) => r.key), delayed: ["1"], view: ["list", "board"],
+  });
   const f = { jobId: sp.jobId, q: sp.q, stage: sp.stage, assigned: sp.assigned, driveId: sp.driveId, source: sp.source, minRating: sp.minRating, applied: sp.applied, delayed: sp.delayed, skill: sp.skill, page: pageParam(sp.page) };
   // The board is the default; the list is ?view=list, which every link made from the list keeps.
   const board = sp.view !== "list";
-  const [res, counts, totals, recent, jobs, members, drives, stages, templates] = await Promise.all([
+  const [res, counts, totals, recent, jobs, members, drives, templates] = await Promise.all([
     board ? listBoard(actor, f) : listPipeline(actor, f),
     pipelineStageCounts(actor, f),
     pipelineStageCounts(actor, {}),
@@ -40,7 +48,6 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
     db.job.findMany({ where: { orgId: actor!.org!.id }, select: { id: true, title: true, status: true }, orderBy: { createdAt: "desc" } }),
     db.orgMember.findMany({ where: { orgId: actor!.org!.id }, include: { user: { select: { id: true, name: true } } } }),
     db.driveCompany.findMany({ where: { companyId: actor!.org!.id, status: "ACCEPTED" }, include: { drive: { select: { id: true, title: true } } } }),
-    getStageSettings(actor!.org!.id),
     getStageTemplates(actor!.org!.id),
   ]);
   const items = JSON.parse(JSON.stringify(res.items));

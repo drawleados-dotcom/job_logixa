@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
-import { addDays, startOfDay, startOfWeek, subDays, subHours } from "date-fns";
+import { addDays, subDays, subHours } from "date-fns";
+import { startOfDay, startOfWeek } from "../dates";
 import { db } from "../db";
 import { env } from "../env";
 import { smsProvider } from "../sms";
@@ -94,7 +95,7 @@ export const jobQualityWhere = async (): Promise<Prisma.JobWhereInput> => ({ OR:
 
 /** Monday to Sunday of this week. */
 export const thisWeek = (now = new Date()) => {
-  const from = startOfWeek(now, { weekStartsOn: 1 });
+  const from = startOfWeek(now);
   return { gte: from, lt: addDays(from, 7) };
 };
 

@@ -9,6 +9,7 @@ import { FSelect } from "./form";
 import { useActionForm, FInput, FCheckbox } from "./form";
 import { PasswordRules } from "@/components/auth/password-rules";
 import { Button } from "@/components/ui/button";
+import { followingNumbers } from "@/lib/utils";
 
 export function AccountForm({ name }: { name: string }) {
   const { form, onSubmit, pending } = useActionForm(accountSchema, updateAccountAction, { defaultValues: { name } });
@@ -66,7 +67,7 @@ export function RequisitionForm({ prefix, year, years, nextId, canEdit }: { pref
         <FInput form={form} name="prefix" label="Company code" maxLength={6} disabled={!canEdit} hint="First and last letter of your company name" className="[&_input]:uppercase" />
         <FSelect form={form} name="year" label="Year" disabled={!canEdit} options={years.map((x) => ({ value: String(x), label: String(x) }))} />
       </div>
-      <p className="text-sm text-muted-foreground">Next job will get <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">{example}</span>, then 002, 003…</p>
+      <p className="text-sm text-muted-foreground">Next job will get <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">{example}</span>, then {followingNumbers(example).join(", ")}…</p>
       {canEdit ? <Button type="submit" loading={pending}>Save</Button> : <p className="text-xs text-muted-foreground">Only the company owner or an admin can change this.</p>}
     </form>
   );

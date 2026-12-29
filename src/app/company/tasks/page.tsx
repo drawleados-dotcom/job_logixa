@@ -16,12 +16,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { deleteTaskAction } from "@/server/actions/company";
 import { formatDateTime, humanize } from "@/lib/utils";
 import { AssignTask, TaskAssignee, TaskStatusSelect } from "./task-controls";
+import { listParams } from "@/lib/list-params";
+
+export const metadata = { title: "Action Center" };
 
 const PRIORITY: Record<TaskPriority, BadgeProps["variant"]> = { CRITICAL: "destructive", HIGH: "warning", MEDIUM: "default", LOW: "secondary" };
 
 /** Recruitment Action Center: the team's tasks, their deadlines, and who has how much to do. */
 export default async function TasksPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { status: TASK_STATUSES, priority: TASK_PRIORITIES, when: ["overdue", "today"] });
   const actor = await requirePortal("COMPANY");
   const orgId = actor.org!.id;
   const now = new Date();

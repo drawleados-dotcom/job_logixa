@@ -217,7 +217,7 @@ export async function decidePlanRequest(actor: Actor | null, id: string, approve
   await notify({
     userIds: [r.requestedById], type: "plan.decided", link: `${PLAN_AUDIENCES[r.audience].base}/plans`,
     title: approve ? `Your ${r.planName} plan is active` : `Your request for the ${r.planName} plan was declined`,
-    body: [approve ? `It runs until ${formatDate(until!)}.` : null, text].filter(Boolean).join(" ") || undefined,
+    body: [approve ? `It runs until ${formatDate(until!, undefined, "UTC")}.` : null, text].filter(Boolean).join(" ") || undefined,
   });
 }
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { JobStatus, Prisma } from "@prisma/client";
+import { EmploymentType, type JobStatus, type Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { PageHeader, StatusBadge, EmptyState, FilterBar, FilterInput, FilterSelect, Pagination, pageParam, KpiCard } from "@/components/app/page";
@@ -7,26 +7,33 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { formatDate, humanize } from "@/lib/utils";
-import { closingSoonWhere, jobBadge } from "@/lib/job-status";
+import { activeJobsWhere, closingSoonWhere, deadlinePassedWhere, jobBadge } from "@/lib/job-status";
 import { RECRUITER_ROLES } from "@/lib/permissions";
 import { Briefcase, Pencil, Plus } from "lucide-react";
+import { listParams } from "@/lib/list-params";
+
+export const metadata = { title: "Jobs" };
 
 const PAGE = 20;
+/** The Status filter. PUBLISHED is "Active"; Closing Soon and Deadline Passed go by the deadline (lib/job-status.ts). */
+const STATUSES = ["PUBLISHED", "CLOSING_SOON", "DEADLINE_PASSED", "DRAFT", "PENDING_APPROVAL", "PAUSED", "CLOSED", "ARCHIVED"] as const;
 export default async function CompanyJobs({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { status: STATUSES, type: EmploymentType });
   const actor = await requirePortal("COMPANY");
   const page = pageParam(sp.page);
   const orgId = actor!.org!.id;
   const now = new Date();
   const canManage = RECRUITER_ROLES.includes(actor!.memberRole!);
+  // Active leaves out published jobs past their deadline; those are under "Deadline Passed".
+  const byStatus: Prisma.JobWhereInput = sp.status === "PUBLISHED" ? activeJobsWhere(now) : sp.status === "CLOSING_SOON" ? closingSoonWhere(now) : sp.status === "DEADLINE_PASSED" ? deadlinePassedWhere(now)
+    : sp.status ? { status: sp.status as JobStatus } : { status: { not: "ARCHIVED" } };
   const where: Prisma.JobWhereInput = {
     orgId,
-    ...(sp.status === "CLOSING_SOON" ? closingSoonWhere(now) : sp.status ? { status: sp.status as JobStatus } : { status: { not: "ARCHIVED" } }),
-    ...(sp.q ? { OR: [{ title: { contains: sp.q, mode: "insensitive" } }, { department: { contains: sp.q, mode: "insensitive" } }] } : {}),
+    AND: [byStatus, ...(sp.q ? [{ OR: [{ title: { contains: sp.q, mode: "insensitive" as const } }, { department: { contains: sp.q, mode: "insensitive" as const } }] }] : [])],
     ...(sp.type ? { employmentType: sp.type as never } : {}),
   };
   const [active, drafts, applications, closingSoon, jobs, total] = await Promise.all([
-    db.job.count({ where: { orgId, status: "PUBLISHED" } }),
+    db.job.count({ where: { orgId, ...activeJobsWhere(now) } }),
     db.job.count({ where: { orgId, status: "DRAFT" } }),
     db.application.count({ where: { job: { orgId } } }),
     db.job.count({ where: { orgId, ...closingSoonWhere(now) } }),
@@ -44,7 +51,7 @@ export default async function CompanyJobs({ searchParams }: { searchParams: Prom
       </div>
       <FilterBar action="/company/jobs">
         <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Job title or department" />
-        <FilterSelect label="Status" name="status" defaultValue={sp.status} options={["PUBLISHED", "CLOSING_SOON", "DRAFT", "PENDING_APPROVAL", "PAUSED", "CLOSED", "ARCHIVED"].map((v) => ({ value: v, label: v === "PUBLISHED" ? "Active" : humanize(v) }))} allLabel="All (except archived)" />
+        <FilterSelect label="Status" name="status" defaultValue={sp.status} options={STATUSES.map((v) => ({ value: v, label: v === "PUBLISHED" ? "Active" : humanize(v) }))} allLabel="All (except archived)" />
         <FilterSelect label="Type" name="type" defaultValue={sp.type} options={["FULL_TIME", "INTERNSHIP", "PART_TIME", "CONTRACT"].map((v) => ({ value: v, label: humanize(v) }))} />
       </FilterBar>
       {total === 0 ? (sp.q || sp.status || sp.type

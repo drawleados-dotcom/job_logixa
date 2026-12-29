@@ -8,6 +8,8 @@ import { respondEventAction } from "@/server/actions/company";
 import { formatDateTime, humanize } from "@/lib/utils";
 import { CalendarDays } from "lucide-react";
 
+export const metadata = { title: "Event Invites" };
+
 export default async function CompanyEvents() {
   const actor = await requirePortal("COMPANY");
   const invites = await db.eventCompany.findMany({ where: { companyId: actor!.org!.id }, include: { event: { include: { org: { select: { name: true } }, _count: { select: { registrations: true } } } } }, orderBy: { createdAt: "desc" } });

@@ -1,4 +1,4 @@
-import type { ApplicationStage, Prisma } from "@prisma/client";
+import { ApplicationStage, type Prisma } from "@prisma/client";
 import { requirePortal } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
@@ -7,6 +7,7 @@ import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { STAGE_LABEL, PIPELINE, SIDE_STAGES } from "@/lib/constants";
 import { delayedApplicationIds, mismatchReason, mismatchWhere } from "@/lib/services/admin-overview";
 import { formatDate, plural } from "@/lib/utils";
+import { listParams } from "@/lib/list-params";
 
 const PAGE = 40;
 const VIEWS = {
@@ -15,7 +16,7 @@ const VIEWS = {
 };
 export default async function AdminApplications({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requirePortal("SUPER_ADMIN");
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { stage: ApplicationStage, view: VIEWS });
   const page = pageParam(sp.page);
   const view = VIEWS[sp.view as keyof typeof VIEWS];
   const rule: Prisma.ApplicationWhereInput = view ? await view.where() : {};

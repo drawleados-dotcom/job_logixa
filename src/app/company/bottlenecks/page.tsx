@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+export const metadata = { title: "Hiring Bottlenecks" };
+
 const TITLE = "Hiring Bottleneck Detector";
 const BAR: Record<Severity, string> = { Critical: "bg-destructive", Warning: "bg-warning", Healthy: "bg-success", "Low sample": "bg-muted-foreground/60" };
 const caseHref = (kind: string) => `/company/bottlenecks/${kind}`;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { list, optDate, optInt, optNum } from "./student";
 import { optStr } from "./org";
+import { deadlinePassed } from "../job-status";
 
 export const jobSchema = z
   .object({
@@ -45,7 +46,7 @@ export const jobSchema = z
   })
   .refine((v) => v.salaryMin == null || v.salaryMax == null || v.salaryMin <= v.salaryMax, { path: ["salaryMax"], message: "Max salary must be ≥ min" })
   .refine((v) => v.experienceMax == null || v.experienceMin <= v.experienceMax, { path: ["experienceMax"], message: "Max experience must be ≥ min" })
-  .refine((v) => !v.deadline || v.deadline > new Date(Date.now() - 86400_000), { path: ["deadline"], message: "Deadline must be in the future" })
+  .refine((v) => !deadlinePassed(v.deadline), { path: ["deadline"], message: "Deadline must be in the future" })
   .refine((v) => v.collegeRestriction !== "SELECTED_COLLEGES" || v.allowedCollegeIds.length > 0, { path: ["allowedCollegeIds"], message: "Pick at least one college" })
   .refine((v) => !v.expectedJoiningDate || !v.deadline || v.expectedJoiningDate >= v.deadline, { path: ["expectedJoiningDate"], message: "Joining date should be after the application deadline" });
 export type JobInput = z.input<typeof jobSchema>;
@@ -57,8 +58,8 @@ export const jobSearchSchema = z.object({
   department: z.string().optional(),
   skills: z.string().optional(),
   experience: z.coerce.number().int().min(0).max(50).optional().catch(undefined),
-  salaryMin: z.coerce.number().int().min(0).optional().catch(undefined),
-  stipendMin: z.coerce.number().int().min(0).optional().catch(undefined),
+  salaryMin: z.coerce.number().int().min(0).max(1_000_000_000).optional().catch(undefined),
+  stipendMin: z.coerce.number().int().min(0).max(1_000_000_000).optional().catch(undefined),
   closingWithin: z.coerce.number().int().min(1).max(365).optional().catch(undefined),
   degree: z.string().optional(),
   eligibleOnly: z.string().optional(),
@@ -74,6 +75,6 @@ export const jobSearchSchema = z.object({
    */
   view: z.enum(["recommended", "eligible", "all", "applied", "rejected", "withdrawn"]).optional().catch(undefined),
   saved: z.string().optional(),
-  page: z.coerce.number().int().min(1).default(1).catch(1),
+  page: z.coerce.number().int().min(1).max(100_000).default(1).catch(1),
 });
 export type JobSearch = z.infer<typeof jobSearchSchema>;

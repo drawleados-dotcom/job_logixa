@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { formatDate } from "@/lib/utils";
 import { DecideButtons } from "./decide";
+import { listParams } from "@/lib/list-params";
 
 const PAGE = 30;
 const STATUS_LABEL: Record<InstitutionReview, string> = { PENDING: "Pending", APPROVED: "Approved", REPLACED: "Replaced", REJECTED: "Rejected" };
@@ -17,7 +18,7 @@ const STATUS_LABEL: Record<InstitutionReview, string> = { PENDING: "Pending", AP
  */
 export default async function InstitutionNames({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requirePortal("SUPER_ADMIN");
-  const sp = await searchParams;
+  const sp = await listParams(searchParams);
   const page = pageParam(sp.page);
   const status = (sp.status && Object.hasOwn(STATUS_LABEL, sp.status) ? sp.status : sp.status === "all" ? undefined : "PENDING") as InstitutionReview | undefined;
   const kind = sp.kind === "COLLEGE" || sp.kind === "UNIVERSITY" ? (sp.kind as InstitutionKind) : undefined;

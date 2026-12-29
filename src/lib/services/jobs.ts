@@ -16,6 +16,8 @@ import { skillsMatch } from "@/lib/ats/resume-skills";
 import { profileSkillScore } from "./career";
 import { hasPreferences, isRemote, preferenceMatch, skillKey, type JobPreferences, type MatchJob } from "./job-match";
 import { PERIOD_FACTOR } from "./placement-policy";
+import { beforeDeadlineWhere, deadlinePassed } from "../job-status";
+import { startOfDay } from "../dates";
 
 export const JOB_PAGE_SIZE = 12;
 
@@ -101,7 +103,7 @@ export async function setJobStatus(actor: Actor | null, jobId: string, requested
   if (!job) throw new NotFoundError("Job");
   if (!ALLOWED[job.status].includes(requested)) throw new AppError(`Cannot change a ${humanStatus(job.status)} job to ${humanStatus(requested)}`);
   if (requested === "PUBLISHED" && job.moderationStatus === "REMOVED") throw new ForbiddenError("This job was removed by moderation and cannot be published");
-  if (requested === "PUBLISHED" && job.deadline && job.deadline < new Date()) throw new AppError("Set a future application deadline before publishing");
+  if (requested === "PUBLISHED" && deadlinePassed(job.deadline)) throw new AppError("Set a future application deadline before publishing");
   // First publication needs platform approval when this employer's setting, or else the platform's, says so (re-publishing a paused job does not)
   const status: JobStatus = requested === "PUBLISHED" && job.status === "DRAFT" && (await jobApprovalRequired(orgId)) ? "PENDING_APPROVAL" : requested;
   const now = new Date();
@@ -182,7 +184,7 @@ export function marketplaceWhere(student: Pick<StudentProfile, "collegeId" | "co
     moderationStatus: { not: "REMOVED" },
     driveId: null,
     org: { status: "VERIFIED" },
-    OR: [{ deadline: null }, { deadline: { gte: new Date() } }],
+    ...beforeDeadlineWhere(),
     AND: [
       {
         OR: [
@@ -475,7 +477,7 @@ export function commonJobFilters(f: JobSearch): Prisma.JobWhereInput[] {
   if (f.type) and.push({ employmentType: f.type });
   if (f.kind) and.push({ employmentType: f.kind === "internships" ? "INTERNSHIP" : { not: "INTERNSHIP" } });
   if (f.mode) and.push({ workMode: f.mode });
-  if (f.closingWithin) and.push({ deadline: { gte: new Date(), lte: new Date(Date.now() + f.closingWithin * 86400_000) } });
+  if (f.closingWithin) and.push({ deadline: { gte: startOfDay(new Date()), lte: new Date(Date.now() + f.closingWithin * 86400_000) } });
   if (f.degree) and.push({ OR: [{ eligibleDegrees: { isEmpty: true } }, { eligibleDegrees: { has: f.degree } }] });
   return and;
 }

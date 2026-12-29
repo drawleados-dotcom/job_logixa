@@ -123,6 +123,29 @@ async function main() {
     const token = p.email ? await sessionFor(p.email) : null;
     for (const path of p.paths) await check(path, token, failures);
   }
+  // Anyone can change a filter in the address: a value the filter doesn't have is ignored, never an error.
+  console.log("\n── filter values that don't exist");
+  const all = (names: string[]) => names.map((n) => `${n}=XYZ`).join("&");
+  const unknown: Record<string, string[]> = {
+    company: [
+      ...["status", "type", "page"].map((n) => `/company/jobs?${n}=XYZ`), ...["stage", "source", "minRating", "applied", "view", "jobId", "driveId", "page"].map((n) => `/company/candidates?${n}=XYZ`),
+      "/company/candidates?stage=custom:XYZ", "/company/candidates?stage=NEW&stage=SCREENING", "/company/candidates?q=a&q=b", "/company/offers?status=XYZ", "/company/jobs?page=1e30",
+      `/company/interviews?${all(["when", "mine", "day", "month"])}`, `/company/tasks?${all(["status", "priority", "when"])}`, `/company/talent?${all(["graduationYear", "availability", "saved", "page"])}`,
+      `/company/drives?${all(["tab", "partner"])}`, `/company/templates?${all(["tab"])}`, `/company/analytics?${all(["from", "to", "jobId", "range"])}`, "/company/analytics?from=2026-12-20&to=2026-12-01",
+    ],
+    college: [`/college/students?${all(["link", "placement", "year", "maxBacklogs"])}`, "/college/placements?year=XYZ", "/college/placements?year=1e30"],
+    student: [`/student/jobs?${all(["type", "mode", "view", "sort", "salaryMin", "page"])}`, "/student/jobs?salaryMin=1e30&page=1e30", `/student/internships?${all(["view", "mode", "stipendMin"])}`, `/student/applications?${all(["stage", "type"])}`, "/student/saved-jobs?kind=XYZ"],
+    admin: [
+      ...["type", "moderation", "status", "view"].map((n) => `/admin/jobs/all?${n}=XYZ`), ...["status", "category", "priority", "role"].map((n) => `/admin/tickets?${n}=XYZ`), `/admin/offers?${all(["status", "check"])}`,
+      `/admin/users?${all(["role", "status"])}`, `/admin/emails?${all(["status", "channel"])}`, `/admin/drives?${all(["status", "view"])}`, `/admin/students/all?${all(["placement", "batch", "view"])}`, "/admin/applications/all?stage=XYZ",
+      "/admin/subscriptions?type=XYZ&status=XYZ", "/admin/subscriptions?type=STUDENT&status=XYZ", "/admin/recruiters?type=XYZ", "/admin/companies/all?status=XYZ", "/admin/organizations?type=XYZ&status=XYZ", "/admin/messages?status=XYZ",
+      "/admin/institutions?status=XYZ&kind=XYZ", "/admin/audit?view=XYZ&page=XYZ", "/admin/plans/requests?for=XYZ&view=XYZ", "/admin/content/library?audience=XYZ",
+    ],
+  };
+  for (const [name, paths] of Object.entries(unknown)) {
+    const token = await sessionFor(portals[name]!.email!);
+    for (const path of paths) await check(path, token, failures);
+  }
   console.log("\n── access control");
   for (const d of deny) await check(d.path, await sessionFor(d.email), failures, d.to);
   // Signed out: /admin is the administrators' sign-in; other admin pages lead there.

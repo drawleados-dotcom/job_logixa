@@ -23,11 +23,7 @@ export function middleware(req: NextRequest) {
     url.search = `?next=${encodeURIComponent(pathname + req.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
-  const res = NextResponse.next();
-  res.headers.set("X-Frame-Options", "DENY");
-  res.headers.set("X-Content-Type-Options", "nosniff");
-  res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  return res;
+  return NextResponse.next(); // the security headers are set for every page in next.config.ts
 }
 
 // /demo-old was the previous version, now removed; next.config.ts sends it to the home page.

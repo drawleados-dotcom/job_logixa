@@ -11,6 +11,8 @@ import { ActionPanel, BottlenecksPanel, HealthPanel, PipelinePanel, RecommendedP
 import { Button } from "@/components/ui/button";
 import { getSetting } from "@/lib/services/settings";
 
+export const metadata = { title: "Dashboard" };
+
 /** Employer dashboard (requirement 6.2). Every figure links to the records behind it. */
 export default async function CompanyDashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const range = toTrendRange((await searchParams).range);

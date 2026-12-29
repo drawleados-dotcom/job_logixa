@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { format, startOfDay, subDays } from "date-fns";
+import { subDays } from "date-fns";
+import { formatZoned as format, startOfDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { platformAnalytics, parseRange } from "@/lib/services/analytics";

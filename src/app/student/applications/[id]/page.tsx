@@ -18,6 +18,7 @@ import { formatDate, formatInTz, formatMoney, humanize } from "@/lib/utils";
 import { RequestReschedule } from "../../interviews/request-reschedule";
 import { ApplicationProgress, type ProgressStep } from "./progress";
 import { WithdrawButton } from "./withdraw";
+import { deadlinePassed } from "@/lib/job-status";
 
 const PROGRESS_STAGES = STUDENT_STAGES.filter((stage) => !["SAVED", "REJECTED", "WITHDRAWN"].includes(stage));
 
@@ -55,7 +56,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
   const offerOpen = offer?.status === "SENT" && (!offer.expiresAt || offer.expiresAt > now);
   const resumeUrl = app.resume ? await privateUrl(app.resume.fileKey) : null;
   // The posting of a closed job is no longer open to students.
-  const posting = job.status === "PUBLISHED" && job.moderationStatus !== "REMOVED" && (!job.deadline || job.deadline >= now) ? `/student/jobs/${job.id}` : null;
+  const posting = job.status === "PUBLISHED" && job.moderationStatus !== "REMOVED" && !deadlinePassed(job.deadline, now) ? `/student/jobs/${job.id}` : null;
   const explore = internship ? { href: "/student/internships", label: "Explore internships" } : { href: "/student/jobs", label: "Explore jobs" };
   const toMessages = { href: "#messages", label: "Open messages" };
 

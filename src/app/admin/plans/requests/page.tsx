@@ -8,11 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { approvePlanRequestAction, declinePlanRequestAction } from "@/server/actions/plans";
 import { formatDate, timeAgo } from "@/lib/utils";
+import { listParams } from "@/lib/list-params";
 
 /** Students, colleges and companies asking for a paid plan. */
 export default async function PlanRequests({ searchParams }: { searchParams: Promise<{ for?: string; view?: string }> }) {
   const actor = await requireSuperAdminPage();
-  const sp = await searchParams;
+  const sp = await listParams(searchParams);
   const open = sp.view !== "decided";
   const rows = await listPlanRequests(actor, { open, audience: PLAN_AUDIENCE_IDS.find((a) => a === sp.for) });
   return (

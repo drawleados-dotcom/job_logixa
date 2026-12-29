@@ -22,6 +22,7 @@ import { periodStart } from "../periods";
 import { delayedCandidates } from "./recruitment-pace";
 import { skillKey } from "./job-match";
 import { EMPLOYER_PROJECTS } from "./student";
+import { deadlinePassed } from "../job-status";
 
 export const ATS_PAGE_SIZE = 25;
 
@@ -43,7 +44,7 @@ export async function applyToJob(actor: Actor | null, input: ApplyInput) {
   });
   if (!job) throw new NotFoundError("Job");
   if (job.status !== "PUBLISHED") throw new AppError("This job is not accepting applications");
-  if (job.deadline && job.deadline < new Date()) throw new AppError("The application deadline has passed");
+  if (deadlinePassed(job.deadline)) throw new AppError("The application deadline has passed");
   if (job.org.status !== "VERIFIED") throw new AppError("This employer is not currently accepting applications");
 
   // Campus-drive roles: only registered, eligible students of the drive's college
@@ -391,7 +392,7 @@ export async function listPipeline(actor: Actor | null, f: PipelineFilter, opts:
         job: { select: { id: true, title: true } },
         student: { select: { id: true, skills: true, cgpa: true, graduationYear: true, degree: true, branch: true, phone: true, city: true, state: true, collegeName: true, user: { select: { name: true, email: true, avatarKey: true, phone: true } }, college: { select: { name: true } } } },
         assignedTo: { select: { id: true, name: true } },
-        interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: new Date() } }, select: { scheduledAt: true, round: true }, orderBy: { scheduledAt: "asc" }, take: 1 },
+        interviews: { where: { status: "SCHEDULED", scheduledAt: { gte: new Date() } }, select: { scheduledAt: true, round: true, timezone: true }, orderBy: { scheduledAt: "asc" }, take: 1 },
       },
     }),
     db.application.count({ where }),

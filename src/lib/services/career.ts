@@ -6,6 +6,7 @@ import type { Actor } from "../auth/actor";
 import { keyOf } from "../ats/resume-skills";
 import { roleMatches, skillKey } from "./job-match";
 import { getSetting } from "./settings";
+import { beforeDeadlineWhere } from "../job-status";
 
 /** A skill's level as points out of 100. The target for every key skill is Advanced. */
 export const SKILL_POINTS: Record<SkillLevel, number> = { BEGINNER: 25, INTERMEDIATE: 50, ADVANCED: 75, EXPERT: 100 };
@@ -84,7 +85,7 @@ export async function careerHealth(studentId: string, input: { roles: string[]; 
   const [on, interviews, jobs] = await Promise.all([
     getSetting("aiReadiness"),
     interviewReadiness(studentId),
-    role ? db.job.findMany({ where: { status: "PUBLISHED", moderationStatus: { not: "REMOVED" }, OR: [{ deadline: null }, { deadline: { gte: new Date() } }] }, select: { title: true, skills: true }, orderBy: { publishedAt: "desc" }, take: 500 }) : [],
+    role ? db.job.findMany({ where: { status: "PUBLISHED", moderationStatus: { not: "REMOVED" }, ...beforeDeadlineWhere() }, select: { title: true, skills: true }, orderBy: { publishedAt: "desc" }, take: 500 }) : [],
   ]);
   const allSkills = role ? keySkillsFor(role, jobs, input.skills, ALL_SKILLS) : [], keySkills = allSkills.slice(0, KEY_SKILLS);
   const base = { role, roles: input.roles, keySkills, /** The key skills, then the others the role's jobs ask for. */ allSkills };

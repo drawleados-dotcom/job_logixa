@@ -1,4 +1,4 @@
-import type { Prisma, UserRole, UserStatus } from "@prisma/client";
+import { type Prisma, UserRole, UserStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect, Pagination, pageParam } from "@/components/app/page";
 import { Card } from "@/components/ui/card";
@@ -10,10 +10,11 @@ import { DeleteStudentButton } from "@/components/app/delete-student";
 import { BulkSelect, BulkDeleteBar, SelectAll, RowSelect, DeleteRowButton } from "@/components/app/bulk-delete";
 import { requirePortal } from "@/lib/auth/current";
 import { ResetAccessButton } from "@/components/app/reset-access";
+import { listParams } from "@/lib/list-params";
 
 const PAGE = 30;
 export default async function AdminUsers({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  const sp = await listParams(searchParams, { role: UserRole, status: UserStatus });
   const page = pageParam(sp.page);
   const where: Prisma.UserWhereInput = { ...(sp.role ? { role: sp.role as UserRole } : {}), ...(sp.status ? { status: sp.status as UserStatus } : {}), ...(sp.q ? { OR: [{ name: { contains: sp.q, mode: "insensitive" } }, { email: { contains: sp.q, mode: "insensitive" } }] } : {}) };
   const [users, total] = await Promise.all([db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE, take: PAGE, include: { memberships: { include: { org: { select: { name: true } } } } } }), db.user.count({ where })]);

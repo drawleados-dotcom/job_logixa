@@ -12,6 +12,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/misc";
 import { QuickActions } from "../quick-actions";
 
+export const metadata = { title: "Hiring Bottlenecks" };
+
 const SHOWN = 25;
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 

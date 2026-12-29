@@ -1,11 +1,12 @@
 import type { Prisma, TaskPriority, TaskStatus } from "@prisma/client";
-import { endOfDay } from "date-fns";
 import { db } from "../db";
 import type { Actor } from "../auth/actor";
 import { ORG_ADMIN_ROLES, RECRUITER_ROLES, requireOrg } from "../auth/guards";
 import { AppError, ForbiddenError, NotFoundError } from "../errors";
 import { activity } from "../audit";
 import { notify } from "../notify";
+import { endOfDay } from "../dates";
+import { formatDateTime } from "../utils";
 import { taskSchema, TASK_STATUSES, type TaskInput } from "../validation/task";
 
 /**
@@ -95,7 +96,7 @@ export async function createTask(actor: Actor | null, input: TaskInput) {
   });
   await activity({ orgId, actorId: actor!.id, entityType: "RecruitmentTask", entityId: task.id, action: "task.created", summary: `Assigned task "${v.title}"` });
   if (v.assigneeId !== actor!.id) {
-    await notify({ userIds: [v.assigneeId], type: "task.assigned", title: `New task: ${v.title}`, body: `${actor!.name} assigned you a ${v.priority.toLowerCase()} priority task, due ${v.dueAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.`, link: "/company/tasks?assignee=me" });
+    await notify({ userIds: [v.assigneeId], type: "task.assigned", title: `New task: ${v.title}`, body: `${actor!.name} assigned you a ${v.priority.toLowerCase()} priority task, due ${formatDateTime(v.dueAt)}.`, link: "/company/tasks?assignee=me" });
   }
   return task;
 }

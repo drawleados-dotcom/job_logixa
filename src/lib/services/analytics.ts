@@ -6,7 +6,8 @@ import { ACTIVE_STAGES, STAGE_LABEL, toStudentStage, type StudentStage } from ".
 import { getStageSettings } from "./pipeline";
 import { NotFoundError } from "../errors";
 import { pct } from "../utils";
-import { format, subDays, startOfDay, startOfWeek, startOfMonth, eachDayOfInterval, eachWeekOfInterval, eachMonthOfInterval, differenceInCalendarDays } from "date-fns";
+import { subDays } from "date-fns";
+import { dayEnd, dayStart, differenceInCalendarDays, eachDay, eachMonth, eachWeek, formatZoned as format, startOfDay, startOfMonth, startOfWeek } from "../dates";
 import { profileCompletion } from "./student";
 import { careerHealth, openOffers } from "./career";
 import { searchJobs } from "./jobs";
@@ -21,32 +22,33 @@ import { healthAdvice, recruitmentHealth } from "../recruitment-health";
 import { bottlenecks as detectBottlenecks } from "./bottlenecks";
 import { taskCounts } from "./tasks";
 import { periodStart, TREND_RANGES, type TrendRangeKey } from "../periods";
+import { activeJobsWhere } from "../job-status";
 
 export type Range = { from?: Date; to?: Date };
 export function parseRange(sp: { from?: string; to?: string }, defaultDays = 30): Required<Range> {
-  const to = sp.to ? new Date(sp.to + "T23:59:59") : new Date();
-  const from = sp.from ? new Date(sp.from + "T00:00:00") : startOfDay(subDays(to, defaultDays - 1));
+  const to = sp.to ? dayEnd(sp.to) : new Date();
+  const from = sp.from ? dayStart(sp.from) : startOfDay(subDays(isNaN(+to) ? new Date() : to, defaultDays - 1));
   return { from: isNaN(+from) ? startOfDay(subDays(new Date(), defaultDays - 1)) : from, to: isNaN(+to) ? new Date() : to };
 }
 
 function dailySeries<T extends { date: Date }>(rows: T[], range: Required<Range>, keyFn: (r: T) => string = () => "count") {
-  const days = differenceInCalendarDays(range.to, range.from) > 366 ? [] : eachDayOfInterval({ start: range.from, end: range.to });
+  const days = differenceInCalendarDays(range.to, range.from) > 366 ? [] : eachDay(range.from, range.to);
   const map = new Map(days.map((d) => [format(d, "yyyy-MM-dd"), {} as Record<string, number>]));
   for (const r of rows) {
     const k = format(r.date, "yyyy-MM-dd");
     const bucket = map.get(k);
     if (bucket) bucket[keyFn(r)] = (bucket[keyFn(r)] ?? 0) + 1;
   }
-  return [...map.entries()].map(([d, v]) => ({ date: format(new Date(d), "dd MMM"), ...v }));
+  return [...map.entries()].map(([d, v]) => ({ date: format(dayStart(d), "dd MMM"), ...v }));
 }
 
 /** How many dates fall in each week (Monday to Sunday) of the range, labelled by the Monday. */
 function weeklySeries(dates: Date[], range: Required<Range>) {
   if (range.to < range.from) return [];
-  const key = (d: Date) => format(startOfWeek(d, { weekStartsOn: 1 }), "yyyy-MM-dd");
-  const map = new Map(eachWeekOfInterval({ start: range.from, end: range.to }, { weekStartsOn: 1 }).map((d) => [key(d), 0]));
+  const key = (d: Date) => format(startOfWeek(d), "yyyy-MM-dd");
+  const map = new Map(eachWeek(range.from, range.to).map((d) => [key(d), 0]));
   for (const d of dates) if (map.has(key(d))) map.set(key(d), map.get(key(d))! + 1);
-  return [...map].map(([d, count]) => ({ week: format(new Date(`${d}T00:00:00`), "dd MMM"), count }));
+  return [...map].map(([d, count]) => ({ week: format(dayStart(d), "dd MMM"), count }));
 }
 
 /**
@@ -56,11 +58,11 @@ function weeklySeries(dates: Date[], range: Required<Range>) {
 export function bucketSeries(seriesRows: Record<string, Date[]>, from: Date, to: Date) {
   const span = differenceInCalendarDays(to, from);
   const unit = span <= 31 ? "day" : span <= 120 ? "week" : "month";
-  const startOf = (d: Date) => (unit === "day" ? startOfDay(d) : unit === "week" ? startOfWeek(d, { weekStartsOn: 1 }) : startOfMonth(d));
+  const startOf = (d: Date) => (unit === "day" ? startOfDay(d) : unit === "week" ? startOfWeek(d) : startOfMonth(d));
   const starts =
-    unit === "day" ? eachDayOfInterval({ start: from, end: to })
-    : unit === "week" ? eachWeekOfInterval({ start: from, end: to }, { weekStartsOn: 1 })
-    : eachMonthOfInterval({ start: from, end: to });
+    unit === "day" ? eachDay(from, to)
+    : unit === "week" ? eachWeek(from, to)
+    : eachMonth(from, to);
   const key = (d: Date) => format(startOf(d), "yyyy-MM-dd");
   const map = new Map(starts.map((d) => [key(d), Object.fromEntries(Object.keys(seriesRows).map((s) => [s, 0])) as Record<string, number>]));
   for (const [s, dates] of Object.entries(seriesRows)) {
@@ -70,7 +72,7 @@ export function bucketSeries(seriesRows: Record<string, Date[]>, from: Date, to:
     }
   }
   const label = unit === "month" ? "MMM yy" : "dd MMM";
-  return [...map.entries()].map(([d, v]) => ({ date: format(new Date(d + "T00:00:00"), label), ...v }));
+  return [...map.entries()].map(([d, v]) => ({ date: format(dayStart(d), label), ...v }));
 }
 
 // ───────── Student ─────────
@@ -223,11 +225,9 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
   const since = periodStart(range, now);
   // The period just before this one, equally long, to compare the score with.
   const before = since && new Date(+since - (+now - +since));
-  const [settings, published, expired, apps, interviewCount, upcoming, offersSent, draftOffers, scorecards, found, health, recommended, sla, tasks, toSchedule, toScheduleFirst] = await Promise.all([
+  const [settings, activeJobs, apps, interviewCount, upcoming, offersSent, draftOffers, scorecards, found, health, recommended, sla, tasks, toSchedule, toScheduleFirst] = await Promise.all([
     getStageSettings(orgId),
-    db.job.count({ where: { orgId, status: "PUBLISHED" } }),
-    // MongoDB/Prisma: lt also matches null, so jobs without a deadline must be excluded explicitly
-    db.job.count({ where: { orgId, status: "PUBLISHED", deadline: { lt: now, not: null } } }),
+    db.job.count({ where: { orgId, ...activeJobsWhere(now) } }),
     db.application.findMany({ where, select: { stage: true, customStage: true, appliedAt: true, jobId: true } }),
     db.interview.count({ where: { application: where, status: "SCHEDULED", scheduledAt: { gte: now } } }),
     db.interview.findMany({
@@ -259,7 +259,7 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
   const score = recruitmentHealth(health, since, now, sla);
   const previous = before ? recruitmentHealth(health, before, since, sla) : null;
   return {
-    activeJobs: published - expired,
+    activeJobs,
     total: received.length,
     newApps: received.filter(unreviewed).length,
     shortlisted: received.filter((a) => a.stage === "SHORTLISTED").length,
@@ -336,7 +336,6 @@ const REACHED: Record<string, ApplicationStage[]> = {
   shortlisted: ["SHORTLISTED", "ASSESSMENT", "INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"],
   interviewed: ["INTERVIEW_1", "INTERVIEW_2", "HR_INTERVIEW", "SELECTED", "OFFER_RELEASED", "HIRED"],
   selected: ["SELECTED", "OFFER_RELEASED", "HIRED"],
-  offered: ["OFFER_RELEASED", "HIRED"],
   hired: ["HIRED"],
 };
 
@@ -350,14 +349,18 @@ export async function recruitmentAnalytics(actor: Actor | null, opts: { jobId?: 
     where,
     select: { id: true, appliedAt: true, hiredAt: true, source: true, stage: true, offer: { select: { sentAt: true, status: true } }, history: { select: { toStage: true, changedById: true } }, interviews: { select: { createdById: true } } },
   });
-  const reached = (k: keyof typeof REACHED) => apps.filter((a) => a.stage === "HIRED" || a.history.some((h) => REACHED[k]!.includes(h.toStage))).length;
+  const didReach = (a: (typeof apps)[number], k: keyof typeof REACHED) => a.stage === "HIRED" || a.history.some((h) => REACHED[k]!.includes(h.toStage));
+  const reached = (k: keyof typeof REACHED) => apps.filter((a) => didReach(a, k)).length;
   const total = apps.length;
+  // An offer counts once it has really been sent, as on the dashboard and the Offers page: a candidate can be moved
+  // to the offer stage or to Hired without one.
+  const sentOffers = apps.filter((a) => a.offer?.sentAt);
+  const hiredWithOffer = sentOffers.filter((a) => a.stage === "HIRED").length;
   const funnel = {
     applied: total, screening: reached("screening"), shortlisted: reached("shortlisted"), interviewed: reached("interviewed"),
-    selected: reached("selected"), offered: reached("offered"), hired: reached("hired"),
+    selected: reached("selected"), offered: sentOffers.length, hired: reached("hired"),
   };
   const hiredApps = apps.filter((a) => a.hiredAt);
-  const sentOffers = apps.filter((a) => a.offer?.sentAt);
   const acceptedOffers = sentOffers.filter((a) => a.offer!.status === "ACCEPTED" || a.stage === "HIRED");
   const avgTimeToHire = hiredApps.length ? Math.round(hiredApps.reduce((s, a) => s + differenceInCalendarDays(a.hiredAt!, a.appliedAt), 0) / hiredApps.length) : null;
 
@@ -382,8 +385,8 @@ export async function recruitmentAnalytics(actor: Actor | null, opts: { jobId?: 
       screening: pct(funnel.screening, total),
       shortlisting: pct(funnel.shortlisted, total),
       interview: pct(funnel.interviewed, funnel.shortlisted),
-      offer: pct(funnel.offered, funnel.interviewed),
-      hiring: pct(funnel.hired, funnel.offered),
+      offer: pct(sentOffers.filter((a) => didReach(a, "interviewed")).length, funnel.interviewed),
+      hiring: pct(hiredWithOffer, funnel.offered),
       overall: pct(funnel.hired, total),
       /** Interviewed ÷ applied, and offers accepted ÷ offers sent (the headline figures). */
       interviewed: pct(funnel.interviewed, total),
