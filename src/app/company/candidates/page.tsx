@@ -82,9 +82,10 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         <KpiCard label="Shortlisted" value={totals.SHORTLISTED ?? 0} href={only("stage=SHORTLISTED")} active={sp.stage === "SHORTLISTED"} />
         <KpiCard label="Awaiting Review" value={totals.NEW ?? 0} href={only("stage=NEW")} active={sp.stage === "NEW"} />
       </div>
-      <FilterBar action={only()} className="mb-4">
+      {/* From lg up every filter shares one row: equal, shrinkable fields with tighter padding. */}
+      <FilterBar action={only()} className="mb-4 lg:flex-nowrap lg:gap-2 lg:[&>div]:shrink-0 lg:[&>label]:min-w-0 lg:[&>label]:flex-1 lg:[&_label>button]:gap-1 lg:[&_label>button]:px-2.5 lg:[&_label>button]:text-[13px] lg:[&_label>input]:text-ellipsis lg:[&_label>input]:px-3 lg:[&_label>input]:text-[13px]">
         {!board && <input type="hidden" name="view" value="list" />}
-        <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Name, email, skill, job" className="sm:min-w-[200px]" />
+        <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Name, email, skill, job" className="sm:min-w-[200px] lg:!flex-[1.6]" />
         <FilterSelect label="Job" name="jobId" defaultValue={sp.jobId} options={jobs.map((j) => ({ value: j.id, label: `${j.title}${j.status !== "PUBLISHED" ? ` (${j.status.toLowerCase()})` : ""}` }))} />
         <FilterInput label="Skill" name="skill" defaultValue={sp.skill} placeholder="React" />
         <FilterSelect label="Status" name="stage" defaultValue={sp.stage} options={used.map((c) => ({ value: c.id, label: c.label }))} />
@@ -92,7 +93,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         <FilterSelect label="Source" name="source" defaultValue={sp.source} options={[{ value: "DIRECT", label: "Direct" }, { value: "CAMPUS_DRIVE", label: "Campus drive" }, { value: "COLLEGE_SHARE", label: "College share" }]} />
         {drives.length > 0 && <FilterSelect label="Drive" name="driveId" defaultValue={sp.driveId} options={drives.map((d) => ({ value: d.drive.id, label: d.drive.title }))} />}
         <FilterSelect label="Min rating" name="minRating" defaultValue={sp.minRating} options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n}★+` }))} />
-        <FilterSelect label="Applied" name="applied" defaultValue={sp.applied} allLabel="Any time" options={TREND_RANGES.filter((r) => r.days).map((r) => ({ value: r.key, label: r.option }))} />
+        <FilterSelect label="Applied" name="applied" defaultValue={sp.applied} allLabel="Any time" className="lg:!min-w-[104px]" options={TREND_RANGES.filter((r) => r.days).map((r) => ({ value: r.key, label: r.option }))} />
         <FilterSelect label="Waiting" name="delayed" defaultValue={sp.delayed} options={[{ value: "1", label: "Delayed in stage" }]} />
       </FilterBar>
 
