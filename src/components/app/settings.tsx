@@ -40,8 +40,9 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
   const company = !!requisition;
   const tabs = [{ value: "account", label: "Account" }, { value: "security", label: "Security" }, ];
   const companyData = company ? await loadCompanySettings(actor) : null;
+  // Employers have no Account tab: their settings open on Company Details.
   if (companyData) {
-    tabs.splice(1, 1,
+    tabs.splice(0, tabs.length,
       { value: "company", label: "Company Details" }, { value: "team", label: "Team Members" }, { value: "roles", label: "Roles & Permissions" },
       { value: "notifications", label: "Notifications" }, { value: "sla", label: "Recruitment SLAs" }, ...(companyData.isAdmin ? [{ value: "billing", label: "Billing & Plans" }] : []),
       { value: "security", label: "Security & Audit" }, { value: "branding", label: "Profile & Branding" });
@@ -77,7 +78,7 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
       <PageHeader title="Settings" compact={actor.role === "STUDENT"} description={actor.email} />
       <SettingsTabs tabs={tabs}>
         {/* Account: who you are and how to reach you */}
-        <SettingsPanel value="account" className="grid items-start gap-6 lg:grid-cols-2">
+        {!companyData && <SettingsPanel value="account" className="grid items-start gap-6 lg:grid-cols-2">
           <Card><CardHeader><CardTitle>Profile</CardTitle><CardDescription>Your photo and the name others see.</CardDescription></CardHeader><CardContent className="space-y-5">
             <div className="flex items-center gap-4">
               <Avatar name={actor.name} src={avatar} className="h-16 w-16 text-lg" />
@@ -89,7 +90,7 @@ export async function SettingsPage({ actor }: { actor: Actor }) {
             <Card id="mobile"><CardHeader><CardTitle>Mobile number</CardTitle><CardDescription>Used for verification codes and important alerts.</CardDescription></CardHeader><CardContent><PhoneVerification phone={actor.phone} verified={actor.phoneVerified} firebase={firebaseWebConfig()} /></CardContent></Card>
             {student && <Card id="privacy"><CardHeader><CardTitle>Privacy & consent</CardTitle><CardDescription>Control who can see your profile data. Employers always see the profile and resume you submit with an application.</CardDescription></CardHeader><CardContent><PrivacyForm {...student} /></CardContent></Card>}
           </div>
-        </SettingsPanel>
+        </SettingsPanel>}
 
         {/* Security: signing in and the devices that are signed in */}
         <SettingsPanel value="security" className="grid items-start gap-6 lg:grid-cols-2">

@@ -37,12 +37,11 @@ export const NAV: Record<Portal, { section?: string; items: NavItem[] }[]> = {
     { items: [{ href: "/company", label: "Dashboard", icon: LayoutDashboard }] },
     { section: "Recruitment", items: [
       { href: "/company/jobs", label: "Jobs", icon: Briefcase },
-      { href: "/company/candidates", label: "Candidates", icon: KanbanSquare },
+      { href: "/company/candidates", label: "Candidates", icon: KanbanSquare, also: ["/company/offers"] },
       { href: "/company/talent", label: "Talent Discovery", icon: Search },
       { href: "/company/tasks", label: "Action Center", icon: ClipboardList },
       { href: "/company/inbox", label: "Inbox", icon: Inbox },
       { href: "/company/interviews", label: "Interviews", icon: CalendarClock },
-      { href: "/company/offers", label: "Offers", icon: BadgeCheck },
       { href: "/company/templates", label: "Templates", icon: FileTextIcon },
       { href: "/company/analytics", label: "Analytics", icon: BarChart3 },
     ] },
