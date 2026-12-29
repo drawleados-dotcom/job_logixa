@@ -175,7 +175,7 @@ export async function deleteOfferTemplateAction(id: string) {
 
 // Hiring bottlenecks
 export async function remindAssessmentAction(applicationId: string) {
-  return run(async () => { await remindAssessment(await getActor(), applicationId); rp("/company/bottlenecks", "/company/inbox", `/company/candidates/${applicationId}`); return true; }, "Reminder sent to the candidate");
+  return run(async () => { await remindAssessment(await getActor(), applicationId); rp("/company/bottlenecks", "/company/bottlenecks/assessment", "/company/inbox", `/company/candidates/${applicationId}`); return true; }, "Reminder sent to the candidate");
 }
 export async function remindEvaluatorsAction(interviewId: string) {
   return run(async () => { await remindEvaluators(await getActor(), interviewId); return true; }, "Evaluators reminded");

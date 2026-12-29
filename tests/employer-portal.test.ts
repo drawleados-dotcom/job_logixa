@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { OrgMemberRole } from "@prisma/client";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { classify, detectBottlenecks, interviewerAvailability, type BottleneckApp } from "@/lib/bottlenecks";
+import { bottleneckSummary, classify, detectBottlenecks, interviewerAvailability, recommendedActions, type BottleneckApp } from "@/lib/bottlenecks";
 import { addDays, dayKey, monthGrid, parseDay, parseMonth, weekOf } from "@/lib/calendar-days";
 import { closingSoonWhere, jobBadge } from "@/lib/job-status";
 import { notify } from "@/lib/notify";
@@ -49,6 +49,21 @@ describe("Bottleneck detector", () => {
     expect(list.map((b) => b.kind)).toEqual(["screening", "interview", "assessment", "approval", "communication"]);
     expect(list[0]).toMatchObject({ active: 5, overdue: 1, rate: 20, severity: "Critical" });
     expect(list[0]!.rows).toMatchObject([{ id: "Late", name: "Late", jobTitle: "Engineer", waitingDays: 10, href: expect.stringContaining("/company/candidates/Late") }]);
+  });
+
+  it("sums the stages up and recommends an action for each one with overdue candidates, the most overdue first", () => {
+    const offer = (id: string) => candidate(id, { stage: "SELECTED", stageChangedAt: ago(14), appliedAt: ago(14), messages: [{ fromCompany: true, createdAt: now }] });
+    const list = detectBottlenecks([candidate("Late", { stageChangedAt: ago(14), appliedAt: ago(14), messages: [{ fromCompany: true, createdAt: now }] }), offer("A"), offer("B"), candidate("On time")], DEFAULT_SLA, now);
+    expect(bottleneckSummary(list)).toEqual({ overdue: 3, critical: 0, longestDelay: 7 }); // 10 business days, 3 allowed for screening
+    expect(recommendedActions(list)).toEqual([
+      { kind: "approval", title: "Escalate approvals", detail: "2 offers awaiting a decision" },
+      { kind: "screening", title: "Assign recruiters", detail: "1 application overdue" },
+    ]);
+    const rated = [{ ...list[3]!, severity: "Warning" as const }, { ...list[0]!, severity: "Critical" as const }];
+    expect(recommendedActions(rated).map((r) => r.kind)).toEqual(["screening", "approval"]); // critical first, though fewer are overdue
+    const none = detectBottlenecks([], DEFAULT_SLA, now);
+    expect(bottleneckSummary(none)).toEqual({ overdue: 0, critical: 0, longestDelay: 0 });
+    expect(recommendedActions(none)).toEqual([]);
   });
 
   it("suggests slots only when an interviewer is free", () => {

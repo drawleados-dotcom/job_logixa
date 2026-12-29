@@ -47,6 +47,6 @@ export function performanceInsights(a: Analytics): Insight[] {
 export function bottleneckInsights(list: Pick<Bottleneck, "kind" | "title" | "severity" | "rate" | "overdue" | "active" | "recommendation">[]): Insight[] {
   return list.filter((b) => b.overdue > 0).sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0)).map((b) => ({
     tone: b.severity === "Critical" ? "destructive" : b.severity === "Healthy" ? "success" : "warning",
-    title: b.title, text: `${b.overdue} of ${b.active} overdue (${b.rate}%). ${b.recommendation}`, href: `/company/bottlenecks#${b.kind}`,
+    title: b.title, text: `${b.overdue} of ${b.active} overdue (${b.rate}%). ${b.recommendation}`, href: `/company/bottlenecks/${b.kind}`,
   }));
 }

@@ -23,6 +23,10 @@ export const SEVERITY_TONE: Record<Severity, "success" | "warning" | "destructiv
   Healthy: "success", Warning: "warning", Critical: "destructive", "Low sample": "secondary",
 };
 
+const STAGE_TITLE: Record<BottleneckKind, string> = {
+  screening: "Application Screening", interview: "Interviews", assessment: "Assessment", approval: "Offer Approval", communication: "Candidate Communication",
+};
+
 /** The overdue rate (a whole percent; null with no one in the stage) and what it means. */
 export function classify(overdue: number, active: number): { rate: number | null; severity: Severity } {
   if (active === 0) return { rate: null, severity: "Low sample" };
@@ -69,6 +73,8 @@ export type BottleneckRow = {
 export type Bottleneck = {
   kind: BottleneckKind;
   title: string;
+  /** The stage's name on the detector's own pages. */
+  label: string;
   description: string;
   /** "SLA 3 business days" and the like. */
   sla: string;
@@ -113,7 +119,7 @@ function build(kind: BottleneckKind, meta: { title: string; description: string;
       reason: m.reason, action: m.action, href: candidateHref(m.app.id), quick: m.quick,
     }))
     .sort((a, b) => b.overdueDays - a.overdueDays || b.waitingDays - a.waitingDays);
-  return { kind, ...meta, active: measured.length, overdue: late.length, rate, severity, recommendation: late.length ? recommend(late) : measured.length ? "Every candidate here is within the SLA." : "No candidates are at this step right now.", rows };
+  return { kind, ...meta, label: STAGE_TITLE[kind], active: measured.length, overdue: late.length, rate, severity, recommendation: late.length ? recommend(late) : measured.length ? "Every candidate here is within the SLA." : "No candidates are at this step right now.", rows };
 }
 
 /** The screening queue per recruiter, for "reassign pending applications". */
@@ -251,6 +257,41 @@ export function detectBottlenecks(apps: BottleneckApp[], sla: RecruitmentSla, no
   }), now, (late) => `Approve personalised status updates for ${plural(late.length, "candidate")}: each one is drafted from where they are in the process.`);
 
   return [screening, interview, assessment, approval, communication];
+}
+
+/** The figures above the report. A candidate late at a stage and for a reply is two cases. */
+export function bottleneckSummary(list: Pick<Bottleneck, "overdue" | "severity" | "rows">[]) {
+  return {
+    overdue: list.reduce((n, b) => n + b.overdue, 0),
+    critical: list.filter((b) => b.severity === "Critical").length,
+    /** Business days past the SLA of the candidate who is latest. */
+    longestDelay: Math.max(0, ...list.flatMap((b) => b.rows.map((r) => r.overdueDays))),
+  };
+}
+
+/** What to do about a stage, by what most of its overdue candidates need (a row's `action`). */
+const ACTION_TITLE: Record<string, string> = {
+  "Review application": "Review applications", "Assign a recruiter": "Assign recruiters",
+  "Schedule interview": "Schedule interviews", "Collect feedback": "Collect interview feedback", "Decide on next step": "Decide on next steps",
+  "Review assessment": "Remind evaluators", "Check assessment": "Remind candidates",
+  "Approve offer": "Escalate approvals", "Follow up on offer": "Follow up on offers",
+  "Reply to candidate": "Reply to candidates", "Send status update": "Send status updates",
+};
+const OVERDUE_NOUN: Record<BottleneckKind, [string, string]> = {
+  screening: ["application overdue", "applications overdue"], interview: ["candidate waiting", "candidates waiting"],
+  assessment: ["assessment pending", "assessments pending"], approval: ["offer awaiting a decision", "offers awaiting a decision"],
+  communication: ["candidate waiting to hear from you", "candidates waiting to hear from you"],
+};
+
+/** One action for each stage with overdue candidates: critical stages first, then warnings, then the most overdue. */
+export function recommendedActions(list: Pick<Bottleneck, "kind" | "overdue" | "severity" | "rows">[]) {
+  const rank = (s: Severity) => (s === "Critical" ? 0 : s === "Warning" ? 1 : 2);
+  return list.filter((b) => b.overdue > 0).sort((a, b) => rank(a.severity) - rank(b.severity) || b.overdue - a.overdue).map((b) => {
+    const tally = new Map<string, number>();
+    for (const r of b.rows) tally.set(r.action, (tally.get(r.action) ?? 0) + 1);
+    const most = [...tally].sort((x, y) => y[1] - x[1])[0]![0];
+    return { kind: b.kind, title: ACTION_TITLE[most] ?? most, detail: plural(b.overdue, ...OVERDUE_NOUN[b.kind]) };
+  });
 }
 
 /** A status update for a waiting candidate, written for the recruiter to check and send. */

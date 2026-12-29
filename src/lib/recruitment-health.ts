@@ -128,8 +128,8 @@ export function indicatorTone(percent: number): HealthBand["tone"] {
 
 /** What to do about each indicator when it is below Good, and where to do it. */
 const ADVICE: Record<HealthKey, { recommendation: string; action: string; href: string }> = {
-  screening: { recommendation: "Review new applications within the screening SLA: split the queue between recruiters or set aside daily screening time.", action: "Screen overdue applications", href: "/company/bottlenecks#screening" },
-  response: { recommendation: "Answer candidates' messages within the reply SLA. Unanswered questions are the most common reason candidates drop out.", action: "Reply to waiting candidates", href: "/company/bottlenecks#communication" },
+  screening: { recommendation: "Review new applications within the screening SLA: split the queue between recruiters or set aside daily screening time.", action: "Screen overdue applications", href: "/company/bottlenecks/screening" },
+  response: { recommendation: "Answer candidates' messages within the reply SLA. Unanswered questions are the most common reason candidates drop out.", action: "Reply to waiting candidates", href: "/company/bottlenecks/communication" },
   interviews: { recommendation: "Hold interviews when scheduled and mark them completed with feedback the same day.", action: "Complete pending interviews", href: "/company/interviews?when=feedback" },
   movement: { recommendation: "Move candidates on, or reject them, before their stage's SLA runs out: decide after each round.", action: "Move delayed candidates", href: "/company/candidates?delayed=1" },
   offers: { recommendation: "Follow up on offers before they expire, and set an expiry date on every offer you send.", action: "Follow up on open offers", href: "/company/offers?status=SENT" },

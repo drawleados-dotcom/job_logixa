@@ -102,7 +102,7 @@ export function BottlenecksPanel({ rows }: { rows: Data["bottlenecks"] }) {
       <ul className="divide-y">
         {rows.map((r) => (
           <li key={r.kind}>
-            <Link href={`/company/bottlenecks#${r.kind}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <Link href={`/company/bottlenecks/${r.kind}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
               <span className="min-w-0">
                 <span className="block font-medium">{r.title.replace(" Bottleneck", "")}</span>
                 <span className="block text-xs text-muted-foreground">{r.active === 0 ? "No candidates at this step" : `${r.overdue} of ${r.active} overdue · ${r.rate}%`}</span>

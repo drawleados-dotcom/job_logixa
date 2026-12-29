@@ -78,6 +78,7 @@ export async function bottleneckReport(actor: Actor | null, now = new Date()) {
   return {
     sla,
     bottlenecks: report,
+    activeCandidates: apps.length,
     screeningLoad: screeningLoad(screening, (a) => businessDue(a.stageChangedAt, sla.screeningDays), now),
     availability: interviewerAvailability(interviewers, busy, now, { timeZone }),
     canAct: RECRUITER_ROLES.includes(actor!.memberRole!),
