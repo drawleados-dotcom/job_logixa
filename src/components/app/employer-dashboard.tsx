@@ -96,9 +96,9 @@ export function HealthPanel({ health, period }: { health: Data["health"]; period
 export function BottlenecksPanel({ rows }: { rows: Data["bottlenecks"] }) {
   return (
     <Panel title="Hiring Bottlenecks" note="Active candidates past your recruitment SLA, by step">
-      {/* Four steps, then scroll: the border stays put around the part that moves. */}
+      {/* Three steps, then scroll: the border stays put around the part that moves. */}
       <div className="overflow-hidden rounded-2xl border">
-      <ScrollAfter rows={4} initial={243} label="Hiring bottlenecks" className="ml-0 rounded-2xl pl-0 pr-0 focus-visible:ring-inset">
+      <ScrollAfter rows={3} initial={182} label="Hiring bottlenecks" className="ml-0 rounded-2xl pl-0 pr-0 focus-visible:ring-inset">
       <ul className="divide-y">
         {rows.map((r) => (
           <li key={r.kind}>
