@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { DndContext, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { GripVertical } from "lucide-react";
+import { ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import type { StageMessageKind } from "@prisma/client";
 import { checkMove, positionOf, type StageColumn, type StageSettings } from "@/lib/pipeline";
 import type { StageTemplate } from "@/lib/stage-messages";
@@ -54,6 +54,59 @@ function Column({ id, label, count, href, hidden, children }: { id: string; labe
 }
 
 /**
+ * Scrolls the board sideways from a scroll bar with arrows above the columns, so it is in reach however tall
+ * they are. The bar shows only when there are more columns than fit.
+ */
+function BoardScroller({ children }: { children: React.ReactNode }) {
+  const board = React.useRef<HTMLDivElement>(null);
+  const bar = React.useRef<HTMLDivElement>(null);
+  // Where each one was last put to follow the other: its own scroll event must not echo back and stop a smooth scroll.
+  const followed = React.useRef(new Map<HTMLElement, number>());
+  const [overflow, setOverflow] = React.useState(0);
+  const [left, setLeft] = React.useState(0);
+
+  // After every render too, as the columns shown can change without the board's own size changing.
+  const measure = React.useCallback(() => {
+    const el = board.current;
+    if (el) setOverflow(el.scrollWidth - el.clientWidth);
+  }, []);
+  React.useEffect(measure);
+  React.useEffect(() => {
+    const observer = new ResizeObserver(measure);
+    if (board.current) observer.observe(board.current);
+    return () => observer.disconnect();
+  }, [measure]);
+
+  const follow = (from: HTMLDivElement | null, to: HTMLDivElement | null) => {
+    if (!from) return;
+    setLeft(from.scrollLeft);
+    const echo = followed.current.get(from);
+    followed.current.delete(from);
+    if (!to || (echo !== undefined && Math.abs(echo - from.scrollLeft) < 1)) return;
+    if (Math.abs(to.scrollLeft - from.scrollLeft) < 1) return;
+    to.scrollLeft = from.scrollLeft;
+    followed.current.set(to, to.scrollLeft);
+  };
+  const page = (dir: 1 | -1) => board.current?.scrollBy({ left: dir * board.current.clientWidth * 0.7, behavior: "smooth" });
+  const arrow = "icon-btn !h-8 !w-8 disabled:pointer-events-none disabled:opacity-40";
+  return (
+    <>
+      {overflow > 1 && (
+        <div className="mb-3 flex items-center gap-2">
+          <button type="button" onClick={() => page(-1)} disabled={left <= 1} aria-label="Earlier stages" className={arrow}><ChevronLeft /></button>
+          <div ref={bar} onScroll={() => follow(bar.current, board.current)} aria-hidden="true" tabIndex={-1}
+            className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-primary/50 hover:[&::-webkit-scrollbar-thumb]:bg-primary/70 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-muted [&::-webkit-scrollbar]:h-3">
+            <div className="h-px" style={{ width: `calc(100% + ${overflow}px)` }} />
+          </div>
+          <button type="button" onClick={() => page(1)} disabled={left >= overflow - 1} aria-label="More stages" className={arrow}><ChevronRight /></button>
+        </div>
+      )}
+      <div ref={board} onScroll={() => follow(board.current, bar.current)} className="scrollbar-none -mx-4 overflow-x-auto px-4 pb-4"><div className="flex items-stretch gap-4 rounded-3xl bg-[#f3f6fa] p-4">{children}</div></div>
+    </>
+  );
+}
+
+/**
  * The recruitment pipeline as a board, with a column for each of the company's hiring stages; they scroll
  * sideways when there are more than fit. Dropping a card on a column opens the same move dialog as
  * everywhere else (it can send the stage's message), so nothing changes until it is confirmed.
@@ -76,7 +129,7 @@ export function PipelineBoard({ items, columns, canMove, ...shared }: Shared & {
   };
   return (
     <DndContext id="pipeline-board" sensors={sensors} collisionDetection={pointerWithin} onDragEnd={onDragEnd}>
-      <div className="-mx-4 overflow-x-auto px-4 pb-4"><div className="flex items-stretch gap-4 rounded-3xl bg-[#f3f6fa] p-4">
+      <BoardScroller>
         {columns.map((c) => {
           const mine = items.filter((i) => positionOf(i) === c.id);
           return (
@@ -85,7 +138,7 @@ export function PipelineBoard({ items, columns, canMove, ...shared }: Shared & {
             </Column>
           );
         })}
-      </div></div>
+      </BoardScroller>
       {move && <MoveStageDialog candidate={{ id: move.item.id, name: move.item.student.user.name, jobTitle: move.item.job.title }} target={move.target} templates={shared.templates} companyName={shared.companyName} onClose={() => setMove(null)} />}
       {open && <CandidateQuickView item={open} {...shared} onClose={() => setOpenId(null)} />}
     </DndContext>
