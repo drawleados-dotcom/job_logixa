@@ -154,33 +154,22 @@ cleanup() {  # keep the newest $KEEP releases; only ever touches Logixa images
   docker image prune -f --filter "label=$LABEL" > /dev/null || true
 }
 
-demo_old() {  # <token> — the previous version at /demo-old (`app-old` in docker-compose.yml)
-  # Runs after the release has succeeded and never fails it. The image is the one CI built and
-  # tested from the `demo-old` branch, named by its source tree id in deploy/demo-old.tree.
-  local token=$1 tree want cfg ok=0
-  tree=$(tr -d ' \r\n' < "$APP_DIR/deploy/demo-old.tree" 2>/dev/null || true)
-  if ! [[ $tree =~ ^[0-9a-f]{40}$ ]]; then
-    log "deploy/demo-old.tree names no image; /demo-old left as it is"
-    return 0
+remove_demo_old() {  # the previous version (`app-old`), retired in December 2026: its container and images
+  # Runs after the release has succeeded and never fails it. Does nothing once they are gone. Only
+  # touches that one service; its data was always the main app's, in volumes that are left alone.
+  local ids images
+  ids=$(docker ps -aq --filter label=com.docker.compose.project=logixa --filter label=com.docker.compose.service=app-old) || return 1
+  if [ -n "$ids" ]; then
+    # shellcheck disable=SC2086
+    docker rm -f $ids > /dev/null || return 1
+    log "Removed the old version's container (app-old)"
   fi
-  want="logixa-app-old:${tree:0:12}"
-  if [ -z "$(image_id "$want")" ]; then
-    [ -n "$token" ] || { log "No GitHub token to pull the /demo-old image"; return 1; }
-    log "Pulling the /demo-old image (tree ${tree:0:12})"
-    cfg=$(mktemp -d) || return 1
-    if printf '%s\n' "$token" | DOCKER_CONFIG=$cfg docker login ghcr.io -u logixa-deploy --password-stdin > /dev/null 2>&1 &&
-      DOCKER_CONFIG=$cfg docker pull -q "$REGISTRY/logixa-app:$tree" > /dev/null &&
-      docker tag "$REGISTRY/logixa-app:$tree" "$want"; then
-      ok=1
-      docker rmi "$REGISTRY/logixa-app:$tree" > /dev/null 2>&1 || true
-    fi
-    rm -rf "$cfg"
-    [ "$ok" = 1 ] || { log "Could not pull $REGISTRY/logixa-app:$tree (has CI on the demo-old branch passed?)"; return 1; }
+  images=$(docker image ls logixa-app-old --format '{{.Repository}}:{{.Tag}}') || return 1
+  if [ -n "$images" ]; then
+    # shellcheck disable=SC2086
+    docker rmi $images > /dev/null || return 1
+    log "Removed the old version's images"
   fi
-  docker tag "$want" logixa-app-old:latest || return 1
-  # Recreated only when the image changed.
-  compose --profile demo-old up -d --no-deps app-old || return 1
-  log "/demo-old is running ${tree:0:12}"
 }
 
 deploy() {  # <commit> <app digest> <tools digest>
@@ -257,7 +246,7 @@ deploy() {  # <commit> <app digest> <tools digest>
   # Atomic replace (install writes a new file), so a deploy still reading the old one is unaffected.
   install -m 755 "$APP_DIR/deploy/ci-deploy.sh" "$ENTRY"
   log "Deployed $tag in ${SECONDS}s: logixa-app@$app_digest, logixa-tools@$tools_digest"
-  demo_old "$token" || log "WARNING: /demo-old was not updated (the release itself is fine)"
+  remove_demo_old || log "WARNING: the old version (app-old) was not removed (the release itself is fine)"
   # Old images are removed after the pipeline has its answer, since deleting gigabytes of layers can
   # take a while. The job keeps the deploy lock (fd 9), so the next deploy waits for it, and writes
   # straight to the log file rather than the SSH session, so the session can close right away.
@@ -269,7 +258,7 @@ status() {
   echo "previous: $(cat "$STATE/previous" 2>/dev/null || echo none)"
   echo "images:"
   sed 's/^/  /' "$STATE/current-images" 2>/dev/null || echo "  unknown (deployed before digests were recorded)"
-  compose --profile demo-old ps
+  compose ps
   docker image ls --filter 'reference=logixa-*'
 }
 

@@ -30,5 +30,5 @@ export function middleware(req: NextRequest) {
   return res;
 }
 
-// /demo-old is the previous version, proxied to its own container (next.config.ts).
+// /demo-old was the previous version, now removed; next.config.ts sends it to the home page.
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/files|demo-old).*)"] };

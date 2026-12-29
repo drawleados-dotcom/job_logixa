@@ -83,21 +83,13 @@ so it can only run that script (no shell, no forwarding), and the script only de
 3. In GitHub → repository → Settings → Secrets and variables → Actions, add `DEPLOY_SSH_KEY` with the private key, then delete the local copy.
 4. If the server's SSH host key changes, update `DEPLOY_HOST_KEY` in `deploy.yml` and `rollback.yml` (`cat /etc/ssh/ssh_host_ed25519_key.pub`).
 
-## The previous version at /demo-old
+## The previous version (retired)
 
-**Switched off on 21 December 2026:** `/demo-old` leads to the home page. Its portal pages rely on the layout for the
-sign-in check, which Next.js skips on a click from page to page, so they showed live data to anyone. The `app-old`
-container may still run, but nothing outside the server reaches it. Before switching it on again (restore the rewrites
-in `next.config.ts`), give every page on the `demo-old` branch its own `requirePortal(...)`, as on `main`.
-The rest of this section describes how it worked.
-
-The design before the December 2026 redesign stays available at https://logixa.drawlead.com/demo-old:
-
-- Its code is the `demo-old` branch: the old `main` plus `basePath: "/demo-old"` (and a few links, forms and images that Next doesn't prefix by itself). It is never merged, so it has no pull request: CI runs on every push to `demo-old` (its own `ci.yml`; `main` has none) and publishes `logixa-app:<tree id>`.
-- `deploy/demo-old.tree` (on `main`) names that tree id. After each successful release, `logixa-deploy` pulls the image, tags it `logixa-app-old`, and starts the `app-old` service (compose profile `demo-old`). It never fails a release: if the image can't be pulled, `/demo-old` stays as it was.
-- The main app proxies `/demo-old` and `/demo-old/*` to `http://app-old:3000` (rewrites in `next.config.ts`), so nginx needs no change. Both apps use the same database, uploads volume and `.env`, so they show the same data and share sign-ins. Uploaded files, exports and certificates are served by the main app for both.
-- To change the old version: commit to `demo-old`, wait for its CI, put the new `git rev-parse demo-old^{tree}` in `deploy/demo-old.tree` on `main`.
-- To remove it: delete `deploy/demo-old.tree` and the rewrites, then `docker compose --profile demo-old rm -sf app-old`.
+The design before the December 2026 redesign used to run at `/demo-old` as a second container, `app-old`. It was
+switched off on 21 December 2026 and then removed: `logixa-deploy` deletes the container and its `logixa-app-old`
+images after a release if they are still there. `/demo-old` leads to the home page. The code is kept on the `demo-old`
+branch. Before running it anywhere public again, give every page there its own `requirePortal(...)`: its portal pages
+showed live data to signed-out visitors.
 
 ## Useful commands (on the server)
 

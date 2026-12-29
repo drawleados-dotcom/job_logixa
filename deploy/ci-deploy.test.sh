@@ -61,7 +61,7 @@ run_deploy() {  # <args…> — in a subshell, like one invocation of logixa-dep
     # Only commit 3333… is "not on main"; FAKE_OLDER: the commit is an ancestor of the live one.
     git() { case "$*" in *merge-base*refs/remotes*) [[ $* != *3333* ]] ;; *merge-base*) [ "${FAKE_OLDER:-0}" = 1 ] ;; *rev-parse*) echo "$TREE" ;; *) return 0 ;; esac; }
     fetch() { :; }; export_source() { :; }; sync_files() { :; }; schema_id() { echo same; }
-    demo_old() { return 0; }; cleanup() { :; }
+    remove_demo_old() { return 0; }; cleanup() { :; }
     healthy() { [ "$FAKE_HEALTHY" = 1 ] && [ "$(cat "$F/container")" != id:broken ]; }
     install() { cp "$3" "$4"; }
     deploy "$@" <<< "${FAKE_TOKEN-tok}"
