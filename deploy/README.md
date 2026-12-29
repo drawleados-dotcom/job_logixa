@@ -29,7 +29,8 @@ Every push to `main` runs **Deploy** (`deploy.yml`, one job: `Deploy to logixa.d
      - runs the `migrate` job (non-destructive collection/index sync), but only when the schema, the index script or the dependencies changed since the last sync (`/var/lib/logixa/db-synced`; delete that file to force a sync on the next deploy);
      - restarts the app on the new image, checks that the container runs exactly that image, and waits for `/api/health`. If either check fails within 90 s, the previous release is started again and the workflow fails;
      - records the commit and digests in `/var/lib/logixa/current-images` (`logixa-deploy status` shows them);
-     - keeps the last 3 releases' images and deletes older ones (only Logixa images);
+     - stops before changing anything if less than 8 GB of disk is free, after trying to make room by deleting old Logixa images (a full disk took the database down on 28 December 2026);
+     - keeps the last 3 releases' images and deletes older ones, with their registry names (only Logixa images);
      - installs its own new version as `/usr/local/sbin/logixa-deploy`. Rollbacks don't touch it, so going back to an old commit never removes the pipeline's entry point.
    - if the server doesn't answer the GitHub machine (`connect to host … port 22: Connection timed out`), the same images are released from a second machine, then a third (`.github/scripts/release.sh`). Only if none of them gets through does the run fail: check that the server is up and that its firewall or fail2ban isn't blocking GitHub, then *Deploy* → *Run workflow*.
 3. GitHub checks https://logixa.drawlead.com/api/health.

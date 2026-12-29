@@ -24,6 +24,7 @@ setup() {  # fresh fake world: previous release OLD running image id:old
   echo "$OLD" > "$F/state/current"
   printf 'commit=%s\napp=sha256:old\ntools=sha256:oldtools\n' "$OLD" > "$F/state/current-images"
   echo '#new script' > "$F/app/deploy/ci-deploy.sh"
+  echo 50 > "$F/free"
   export F FAKE_HEALTHY=1 FAKE_NO_SWAP=0 FAKE_REGISTRY_DOWN=0
   unset FAKE_TOKEN
 }
@@ -61,7 +62,8 @@ run_deploy() {  # <args…> — in a subshell, like one invocation of logixa-dep
     # Only commit 3333… is "not on main"; FAKE_OLDER: the commit is an ancestor of the live one.
     git() { case "$*" in *merge-base*refs/remotes*) [[ $* != *3333* ]] ;; *merge-base*) [ "${FAKE_OLDER:-0}" = 1 ] ;; *rev-parse*) echo "$TREE" ;; *) return 0 ;; esac; }
     fetch() { :; }; export_source() { :; }; sync_files() { :; }; schema_id() { echo same; }
-    remove_demo_old() { return 0; }; cleanup() { :; }
+    remove_demo_old() { return 0; }; cleanup() { echo CLEANED; [ "${FAKE_CLEAN_FREES:-0}" = 0 ] || echo 50 > "$F/free"; }
+    free_gb() { cat "$F/free"; }
     healthy() { [ "$FAKE_HEALTHY" = 1 ] && [ "$(cat "$F/container")" != id:broken ]; }
     install() { cp "$3" "$4"; }
     deploy "$@" <<< "${FAKE_TOKEN-tok}"
@@ -136,6 +138,55 @@ check "nothing changed" '[ "$(cat $F/container)" = id:old ] && [ "$(cat $F/state
 echo "11. the live commit itself can be released again"
 echo "$SHA" > "$F/state/current"; run_deploy "$SHA" "$APPD" "$TOOLD"; rc=$?; FAKE_OLDER=0
 check "exit 0" '[ $rc = 0 ]'
+
+echo "12. disk nearly full, and removing old images doesn't help: refused, nothing changes"
+setup; echo 3 > "$F/free"; run_deploy "$SHA" "$APPD" "$TOOLD"; rc=$?
+check "exit non-zero" '[ $rc != 0 ]'
+check "tried to make room, and explains" 'grep -q CLEANED $F/out && grep -q "disk is nearly full; nothing was changed" $F/out'
+check "nothing changed" '[ "$(cat $F/container)" = id:old ] && [ "$(cat $F/state/current)" = $OLD ] && [ ! -f $F/state/previous ]'
+echo "13. disk nearly full, and removing old images makes room: goes live"
+setup; echo 3 > "$F/free"; FAKE_CLEAN_FREES=1; run_deploy "$SHA" "$APPD" "$TOOLD"; rc=$?; FAKE_CLEAN_FREES=0
+check "exit 0 on the new image" '[ $rc = 0 ] && [ "$(cat $F/container)" = id:newapp ]'
+
+echo "14. clean-up: old releases go, with their registry names; the live, previous and newest 3 stay"
+# One file per image name, holding its id; release N is id:N (newest first). The live one is 5, as after a revert.
+C=$T/c
+fake_images() {
+  rm -rf "$C"; mkdir -p "$C"; local n repo
+  for repo in logixa-app logixa-tools; do
+    for n in 1 2 3 4 5 6 7 8 9; do
+      echo "id:$n" > "$C/ghcr.io_x_$repo@sha256:$(printf "$n%.0s" {1..64})"
+      [ "$n" -gt 6 ] || echo "id:$n" > "$C/$repo:$(printf "$n%.0s" {1..12})"
+    done
+    echo id:5 > "$C/$repo:latest"; echo id:2 > "$C/$repo:previous"
+  done
+  echo id:9 > "$C/postgres:16"
+}
+run_cleanup() {
+  (
+    eval "$src"
+    REGISTRY=ghcr.io/x
+    docker() {
+      case "$1 $2" in
+        "image ls") local p; p=$(echo "$3" | tr / _)
+          if [ "$4" = --digests ]; then (cd "$C" && ls | sed -n "s/^$p@//p"); else (cd "$C" && ls | sed -n "s/^$p://p" | sort); fi ;;
+        "image inspect") cat "$C/$(echo "$5" | tr / _)" 2>/dev/null ;;
+        "image prune") return 0 ;;
+        rmi\ *) rm "$C/$(echo "$2" | tr / _)" ;;
+      esac
+    }
+    cleanup
+  ) > "$T/cout" 2>&1
+}
+left() { (cd "$C" && ls | sed -n "s/^ghcr.io_x_$1@sha256:\(.\).*/\1/p" | tr -d '\n'); }
+fake_images; run_cleanup; rc=$?
+check "exit 0" '[ $rc = 0 ]'
+check "registry names left: newest 3, previous (2) and live (5)" '[ "$(left logixa-app)" = 1235 ] && [ "$(left logixa-tools)" = 1235 ]'
+check "live and previous tags stay" '[ -f $C/logixa-app:latest ] && [ -f $C/logixa-app:previous ]'
+check "other images untouched" '[ -f $C/postgres:16 ]'
+run_cleanup; check "a second run removes nothing more" '[ "$(left logixa-app)" = 1235 ]'
+fake_images; rm "$C"/logixa-app:*; run_cleanup
+check "no local tags to compare with: no registry name is deleted" '[ "$(left logixa-app)" = 123456789 ]'
 
 echo; echo "passed $pass, failed $fail"
 rm -rf "$T"

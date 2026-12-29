@@ -33,6 +33,7 @@ LOG=/var/log/logixa-deploy.log
 REGISTRY=ghcr.io/drawleados-dotcom   # CI pushes logixa-app / logixa-tools here (tags sha-<commit>, <tree id>)
 LABEL=com.drawlead.logixa   # CI sets it to the source tree id on every Logixa image; clean-up only ever touches these
 KEEP=3                      # releases whose images are kept for manual rollback
+MIN_FREE_GB=8               # a deploy needs this much free disk space, or it stops before changing anything
 
 log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { log "ERROR: $*"; exit 1; }
@@ -146,12 +147,34 @@ restore_previous() {
 }
 
 cleanup() {  # keep the newest $KEEP releases; only ever touches Logixa images
-  local repo tag
+  local repo tag id ref keep
   for repo in logixa-app logixa-tools; do
     { docker image ls "$repo" --format '{{.Tag}}' | grep -E '^[0-9a-f]{12}$' || true; } | tail -n +$((KEEP + 1)) |
       while read -r tag; do docker rmi "$repo:$tag" > /dev/null 2>&1 || true; done
+    # Each pull by digest also leaves a registry name (ghcr.io/…@sha256:…), which keeps the image on
+    # disk after its tag is gone; `image prune` skips it. On 28 December 2026 the disk filled up and
+    # took the database down. Drop the names of all images that no local tag (latest, previous, the kept releases) uses.
+    keep=$(docker image ls "$repo" --format '{{.Tag}}' | while read -r tag; do image_id "$repo:$tag"; done)
+    [ -n "$keep" ] || continue   # nothing to compare with: delete nothing
+    { docker image ls "$REGISTRY/$repo" --digests --format '{{.Digest}}' | grep -E '^sha256:[0-9a-f]{64}$' || true; } | sort -u |
+      while read -r id; do
+        ref="$REGISTRY/$repo@$id"
+        id=$(image_id "$ref")
+        if [ -n "$id" ] && ! grep -qxF "$id" <<< "$keep"; then docker rmi "$ref" > /dev/null 2>&1 || true; fi
+      done
   done
   docker image prune -f --filter "label=$LABEL" > /dev/null || true
+}
+
+free_gb() { df -Pk "$1" 2>/dev/null | awk 'NR == 2 { print int($4 / 1048576) }'; }
+
+enough_space() {  # a full disk stops the database, so never start a release that could fill it
+  local dir free
+  for dir in /var/lib/docker "$APP_DIR"; do
+    free=$(free_gb "$dir")
+    if [ -z "$free" ]; then log "WARNING: could not read the free space of $dir"; continue; fi
+    [ "$free" -ge "$MIN_FREE_GB" ] || { log "Only $free GB free at $dir (a deploy needs $MIN_FREE_GB GB)"; return 1; }
+  done
 }
 
 remove_demo_old() {  # the previous version (`app-old`), retired in December 2026: its container and images
@@ -179,6 +202,12 @@ deploy() {  # <commit> <app digest> <tools digest>
     die "deploy needs the sha256 digests of the images CI tested (the pipeline passes them); images are never built here"
   fi
   [ -t 0 ] || IFS= read -r -t 10 token || true
+
+  if ! enough_space; then
+    log "Removing old images to make room"
+    cleanup
+    enough_space || die "the server's disk is nearly full; nothing was changed. Free some space (df -h; docker system df), then deploy again"
+  fi
 
   fetch "$token"
   git -C "$STATE/repo.git" merge-base --is-ancestor "$sha" "refs/remotes/origin/$BRANCH" 2> /dev/null ||
