@@ -4,6 +4,9 @@ import type { Actor } from "../auth/actor";
 import { RECRUITER_ROLES, requireOrg } from "../auth/guards";
 import { AppError, NotFoundError } from "../errors";
 import { activity } from "../audit";
+import { startOfMonth } from "../dates";
+import { checkEligibility, jobEligibility } from "./jobs";
+import { getSetting } from "./settings";
 import { skillKey } from "./job-match";
 import { bestMatch, talentMatch, verifiedSkills, type TalentCandidate, type TalentJob, type TalentMatch } from "../talent-match";
 import { EMPLOYER_PROFILE, EMPLOYER_PROJECTS } from "./student";
@@ -20,6 +23,8 @@ export type TalentFilter = {
   /** Only candidates with this skill verified. */
   skill?: string;
   jobId?: string; collegeId?: string; saved?: string; page?: number;
+  /** Only students who joined Talentsphere this month. */
+  joined?: string;
 };
 
 const CANDIDATE = {
@@ -44,6 +49,9 @@ async function visibleWhere(orgId: string): Promise<Prisma.StudentProfileWhereIn
   return { user: { status: "ACTIVE" }, OR: [{ openToRecruiters: true }, { id: { in: applied.map((a) => a.studentId) } }] };
 }
 
+/** Can start now: said "immediately", or gave a date that has come. The Available Now card and the availability filter. */
+const availableNowWhere = (now: Date) => ({ OR: [{ availability: "IMMEDIATE" }, { availability: "FROM_DATE", availableFrom: { lte: now, not: null } }] }) satisfies Prisma.StudentProfileWhereInput;
+
 /** The open jobs candidates are matched to. */
 export async function matchableJobs(orgId: string): Promise<TalentJob[]> {
   return db.job.findMany({
@@ -54,6 +62,7 @@ export async function matchableJobs(orgId: string): Promise<TalentJob[]> {
 
 export async function searchTalent(actor: Actor | null, f: TalentFilter) {
   const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
+  const now = new Date();
   const [visible, jobs, saved] = await Promise.all([
     visibleWhere(orgId),
     matchableJobs(orgId),
@@ -61,12 +70,22 @@ export async function searchTalent(actor: Actor | null, f: TalentFilter) {
   ]);
   const savedIds = new Set(saved.map((s) => s.studentId));
   const year = Number(f.graduationYear);
+  const joined = { createdAt: { gte: startOfMonth(now) } };
+  // The cards and the choices in the filters are for everyone the company can see, whatever is filtered below.
+  const [pool, savedCount, newCount, availableCount] = await Promise.all([
+    db.studentProfile.findMany({ where: visible, select: { degree: true, graduationYear: true } }),
+    db.studentProfile.count({ where: { AND: [visible, { id: { in: [...savedIds] } }] } }),
+    db.studentProfile.count({ where: { AND: [visible, joined] } }),
+    db.studentProfile.count({ where: { AND: [visible, availableNowWhere(now)] } }),
+  ]);
+  const degrees = new Map(pool.flatMap((s) => (s.degree?.trim() ? [[s.degree.trim().toLowerCase(), s.degree.trim()] as const] : [])));
   const where: Prisma.StudentProfileWhereInput = {
     AND: [
       visible,
+      ...(f.joined ? [joined] : []),
       ...(Number.isInteger(year) && year > 1900 ? [{ graduationYear: year }] : []),
       ...(f.degree?.trim() ? [{ degree: { contains: f.degree.trim(), mode: "insensitive" as const } }] : []),
-      ...(f.availability ? [{ availability: f.availability }] : []),
+      ...(f.availability === "IMMEDIATE" ? [availableNowWhere(now)] : f.availability ? [{ availability: f.availability }] : []),
       ...(f.collegeId ? [{ collegeId: f.collegeId, collegeLinkStatus: "VERIFIED" as const }] : []),
       ...(f.saved ? [{ id: { in: [...savedIds] } }] : []),
     ],
@@ -98,8 +117,45 @@ export async function searchTalent(actor: Actor | null, f: TalentFilter) {
   return {
     items: items.slice((page - 1) * TALENT_PAGE_SIZE, page * TALENT_PAGE_SIZE),
     total: items.length, page, jobs, job,
-    savedCount: savedIds.size,
+    savedCount, newCount, availableCount,
+    degrees: [...degrees.values()].sort((a, b) => a.localeCompare(b)),
+    graduationYears: [...new Set(pool.flatMap((s) => s.graduationYear ?? []))].sort((a, b) => b - a),
   };
+}
+
+/** A recommended student matches at least this much of the job. */
+const RECOMMENDED_FROM = 50;
+
+/**
+ * Recommended students on a job's page: open to recruiters, able to apply for it (its colleges, eligibility rules and their preferred roles)
+ * and not among its applicants yet, the best match first.
+ */
+export async function recommendedStudents(actor: Actor | null, jobId: string, take = 6) {
+  const { orgId } = requireOrg(actor, "COMPANY", { roles: RECRUITER_ROLES });
+  const job = await db.job.findFirst({ where: { id: jobId, orgId }, include: { allowedColleges: { select: { collegeId: true } }, applications: { select: { studentId: true } } } });
+  if (!job) throw new NotFoundError("Job");
+  const rows = await db.studentProfile.findMany({
+    where: { openToRecruiters: true, user: { status: "ACTIVE" }, id: { notIn: job.applications.map((a) => a.studentId) } },
+    select: { ...CANDIDATE, activeBacklogs: true, departmentId: true, collegeId: true, placementEligible: true, totalExperienceYears: true, department: { select: { name: true, code: true } },
+      preferredRoles: true, expectedSalaryMin: true, preferredWorkModes: true, preferredJobTypes: true,
+    },
+    take: 1000, orderBy: { updatedAt: "desc" },
+  });
+  const matching = await getSetting("aiMatching");
+  const allowed = new Set(job.allowedColleges.map((c) => c.collegeId));
+  const mayApply = (s: (typeof rows)[number]) => {
+    const college = s.collegeLinkStatus === "VERIFIED" ? s.collegeId : null;
+    return job.collegeRestriction === "SELECTED_COLLEGES" ? !!college && allowed.has(college) : job.collegeRestriction === "NO_COLLEGE_APPLICANTS" ? !college : true;
+  };
+  return rows.flatMap((s) => {
+    // The same check as when a student applies; a drive's jobs go by the employer's rules only.
+    if (!mayApply(s) || !(job.driveId ? checkEligibility(job, s) : jobEligibility(job, s, matching)).eligible) return [];
+    const match = talentMatch(job, asCandidate(s));
+    return match.percent < RECOMMENDED_FROM ? [] : [{
+      id: s.id, name: s.user.name, avatarKey: s.user.avatarKey, percent: match.percent, matched: match.matched,
+      study: [s.degree, s.graduationYear, s.college?.name ?? s.collegeName].filter(Boolean).join(" · "),
+    }];
+  }).sort((a, b) => b.percent - a.percent || a.name.localeCompare(b.name)).slice(0, take);
 }
 
 /** One candidate's profile for Talent Discovery, with how they match each open job. */

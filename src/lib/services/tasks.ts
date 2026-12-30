@@ -6,6 +6,8 @@ import { AppError, ForbiddenError, NotFoundError } from "../errors";
 import { activity } from "../audit";
 import { notify } from "../notify";
 import { endOfDay } from "../dates";
+import { CLOSING_SOON_DAYS, closingSoonWhere } from "../job-status";
+import { delayedCandidates, scorecardsDueWhere } from "./recruitment-pace";
 import { formatDateTime } from "../utils";
 import { taskSchema, TASK_STATUSES, type TaskInput } from "../validation/task";
 
@@ -60,6 +62,35 @@ export async function listTasks(actor: Actor | null, f: TaskFilter = {}, now = n
   // Overdue first, then by priority, then the nearest deadline.
   const rank = (t: (typeof tasks)[number]) => (t.status === "COMPLETED" ? 2 : t.dueAt < now ? 0 : 1);
   return tasks.sort((a, b) => rank(a) - rank(b) || PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority) || +a.dueAt - +b.dueAt);
+}
+
+export type AutomaticTask = { key: "screening" | "feedback" | "offers" | "status" | "jobs"; title: string; detail: string; priority: TaskPriority; href: string; button: string };
+
+/**
+ * What the recruitment records themselves say is waiting, as tasks. They are worked out each time and never saved: one
+ * goes away when its work is done, and nobody is notified. Each opens the list it counts. For those who can do them.
+ */
+export async function automaticTasks(actor: Actor | null, now = new Date()): Promise<AutomaticTask[]> {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  if (!RECRUITER_ROLES.includes(actor!.memberRole!)) return [];
+  const [waiting, feedback, drafts, delayed, closing] = await Promise.all([
+    // Moved into a stage the company added after the first one: someone has looked at it.
+    db.application.count({ where: { job: { orgId }, stage: "NEW", OR: [{ customStage: null }, { customStage: { isSet: false } }] } }),
+    db.interview.count({ where: scorecardsDueWhere(orgId, now) }),
+    db.offer.count({ where: { application: { job: { orgId } }, status: "DRAFT" } }),
+    delayedCandidates(orgId, now),
+    db.job.count({ where: { orgId, ...closingSoonWhere(now) } }),
+  ]);
+  const n = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+  const late = delayed.filter((d) => d.stage === "NEW" && !d.customStage).length;
+  const tasks: (AutomaticTask & { count: number })[] = [
+    { count: waiting, key: "screening", title: `Review ${n(waiting, "new application")}`, detail: late ? `${late} past your screening SLA` : "Waiting for a first look", priority: late ? "HIGH" : "MEDIUM", href: "/company/candidates?stage=NEW", button: "Review" },
+    { count: delayed.length, key: "status", title: `Update the status of ${n(delayed.length, "candidate")}`, detail: "In their stage longer than your recruitment SLA", priority: "HIGH", href: "/company/candidates?delayed=1", button: "Update" },
+    { count: feedback, key: "feedback", title: `Collect feedback for ${n(feedback, "interview")}`, detail: "Interview time has passed, no feedback yet", priority: "HIGH", href: "/company/interviews?when=feedback", button: "Collect" },
+    { count: drafts, key: "offers", title: `Approve ${n(drafts, "pending offer")}`, detail: "Drafts ready for a final check and release", priority: "HIGH", href: "/company/offers?status=DRAFT", button: "Approve" },
+    { count: closing, key: "jobs", title: `Renew ${n(closing, "expiring job")}`, detail: `Deadline within ${CLOSING_SOON_DAYS} days: extend it or let it close`, priority: "MEDIUM", href: "/company/jobs?status=CLOSING_SOON", button: "Renew" },
+  ];
+  return tasks.filter((t) => t.count > 0).sort((a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority)).map(({ count: _count, ...t }) => t);
 }
 
 /** Each team member's open tasks: how many, how many overdue, due today, and completed. */

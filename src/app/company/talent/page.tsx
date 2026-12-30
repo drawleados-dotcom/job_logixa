@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, GraduationCap, MapPin, Search, ShieldAlert } from "lucide-react";
+import { BadgeCheck, Bookmark, CalendarCheck, GraduationCap, MapPin, Search, ShieldAlert, UserPlus } from "lucide-react";
 import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { RECRUITER_ROLES } from "@/lib/permissions";
@@ -8,6 +8,7 @@ import { AVAILABILITY_LABEL } from "@/lib/talent-match";
 import { skillKey } from "@/lib/services/job-match";
 import { assetUrl } from "@/lib/storage";
 import { EmptyState, FilterBar, FilterInput, FilterSelect, PageHeader, pageParam, Pagination } from "@/components/app/page";
+import { StatTile } from "@/components/app/employer-dashboard";
 import { Avatar } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,7 +22,7 @@ const MAX_SKILLS = 6;
 
 /** Talent Discovery: students open to recruiters (and this company's applicants), the best match first. */
 export default async function TalentPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await listParams(searchParams, { saved: ["1"], graduationYear: wholeNumber, availability: AVAILABILITY_LABEL });
+  const sp = await listParams(searchParams, { saved: ["1"], joined: ["1"], graduationYear: wholeNumber, availability: AVAILABILITY_LABEL });
   const actor = await requirePortal("COMPANY");
   if (!RECRUITER_ROLES.includes(actor.memberRole!)) {
     return <><PageHeader title="Talent Discovery" /><EmptyState icon={ShieldAlert} title="Not available for your role" description="Recruiters, HR managers and company administrators can search for candidates." /></>;
@@ -40,19 +41,29 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
             <Link href="/company/talent?saved=1" scroll={false} aria-current={sp.saved ? "page" : undefined} className={tab(true)}>Saved ({r.savedCount})</Link>
           </nav>
         } />
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <StatTile label="Saved Candidates" value={r.savedCount} icon={Bookmark} href="/company/talent?saved=1" active={!!sp.saved} />
+        <StatTile label="New This Month" value={r.newCount} icon={UserPlus} href="/company/talent?joined=1" active={!!sp.joined} />
+        <StatTile label="Available Now" value={r.availableCount} icon={CalendarCheck} href="/company/talent?availability=IMMEDIATE" active={sp.availability === "IMMEDIATE"} />
+      </div>
       <FilterBar action="/company/talent">
+        {sp.joined && <input type="hidden" name="joined" value="1" />}
         {sp.saved && <input type="hidden" name="saved" value="1" />}
         {college && <input type="hidden" name="collegeId" value={sp.collegeId} />}
         <FilterInput label="Search" name="q" defaultValue={sp.q} placeholder="Name, skill or headline" />
         <FilterSelect label="Match to job" name="jobId" defaultValue={sp.jobId} allLabel="Best open job" className="col-span-2 flex-1" options={r.jobs.map((j) => ({ value: j.id, label: j.title }))} />
         <FilterInput label="Location" name="location" defaultValue={sp.location} placeholder="City or state" />
+        <FilterInput label="Verified skill" name="skill" defaultValue={sp.skill} placeholder="e.g. React" />
+        <FilterSelect label="Degree" name="degree" defaultValue={sp.degree} options={[...new Set([...r.degrees, ...(sp.degree ? [sp.degree] : [])])].map((d) => ({ value: d, label: d }))} />
+        <FilterSelect label="Graduation year" name="graduationYear" defaultValue={sp.graduationYear} options={[...new Set([...r.graduationYears.map(String), ...(sp.graduationYear ? [sp.graduationYear] : [])])].map((y) => ({ value: y, label: y }))} />
+        <FilterSelect label="Availability" name="availability" defaultValue={sp.availability} options={Object.entries(AVAILABILITY_LABEL).map(([value, label]) => ({ value, label }))} />
       </FilterBar>
       {college && <p className="mb-4 text-sm text-muted-foreground">Verified students of <b className="text-foreground">{college.name}</b>. <Link href="/company/talent" className="text-primary hover:underline">Show all colleges</Link></p>}
       {r.total === 0 ? (
         <EmptyState icon={Search} title={sp.saved ? "No saved candidates" : "No candidates found"} description={sp.saved ? "Save a candidate from Discover to keep them here." : "Try fewer filters. Only students who are open to recruiters, or applied to you, are listed."} />
       ) : (
         <>
-          <h2 className="mb-3 text-base font-semibold">{sp.saved ? "Saved candidates" : "Recommended candidates"} ({r.total})</h2>
+          <h2 className="mb-3 text-base font-semibold">{sp.saved ? "Saved candidates" : sp.joined ? "New this month" : "Recommended candidates"} ({r.total})</h2>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-3">
             {items.map((c) => {
               const verified = new Set(c.verified.map(skillKey));

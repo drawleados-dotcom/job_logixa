@@ -8,27 +8,32 @@ import { KpiCard, PageHeader, PillLink } from "@/components/app/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PeriodSelect } from "@/components/app/period-select";
+import { listParams } from "@/lib/list-params";
+import { periodStart, toApplied, TREND_RANGES } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Hiring Bottlenecks" };
 
 const TITLE = "Hiring Bottleneck Detector";
 const BAR: Record<Severity, string> = { Critical: "bg-destructive", Warning: "bg-warning", Healthy: "bg-success", "Low sample": "bg-muted-foreground/60" };
-const caseHref = (kind: string) => `/company/bottlenecks/${kind}`;
 
 /** Hiring Bottleneck Detector: how many candidates are past the Recruitment SLA at each stage, and what to do first. */
-export default async function BottlenecksPage() {
+export default async function BottlenecksPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const applied = toApplied((await listParams(searchParams)).range);
+  const caseHref = (kind: string) => `/company/bottlenecks/${kind}${applied === "all" ? "" : `?range=${applied}`}`;
   const actor = await requirePortal("COMPANY");
   // Switched off by the platform (AI Control Center).
   if (!(await getSetting("aiBottlenecks"))) return <PageHeader title={TITLE} back={{ href: "/company", label: "Dashboard" }} description="Bottleneck detection is switched off on this platform." />;
-  const { bottlenecks, activeCandidates } = await bottleneckReport(actor);
+  const { bottlenecks, activeCandidates } = await bottleneckReport(actor, new Date(), periodStart(applied));
   const { overdue, critical, longestDelay } = bottleneckSummary(bottlenecks);
   const actions = recommendedActions(bottlenecks);
   return (
     <>
       <PageHeader title={TITLE}
         description={<>Talentsphere / <Link href="/company" className="hover:text-foreground hover:underline">Employer Portal</Link> / {TITLE}</>}
-        actions={<Button asChild variant="outline"><Link href="/company/settings#recruitment-sla"><Settings /> Recruitment SLAs</Link></Button>} />
+        actions={<><PeriodSelect value={applied} basePath="/company/bottlenecks" standard="all" labels={{ all: "All in progress" }} /><Button asChild variant="outline"><Link href="/company/settings#recruitment-sla"><Settings /> Recruitment SLAs</Link></Button></>} />
+      {applied !== "all" && <p className="mb-4 text-sm text-muted-foreground">Only candidates who applied in the {TREND_RANGES.find((r) => r.key === applied)!.option.toLowerCase()}. Those who have been waiting since before then are not included.</p>}
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <KpiCard label="Active candidates" value={activeCandidates} />
         <KpiCard label="Overdue cases" value={overdue} />

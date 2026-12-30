@@ -12,7 +12,11 @@ import { deleteJobAction, setJobStatusAction } from "@/server/actions/company";
 import { pay } from "@/components/site/job-card";
 import { DuplicateJobButton } from "./duplicate";
 import { getStageSettings } from "@/lib/services/pipeline";
-import { jobBadge } from "@/lib/job-status";
+import { deadlinePassed, jobBadge } from "@/lib/job-status";
+import { RECRUITER_ROLES } from "@/lib/permissions";
+import { recommendedStudents } from "@/lib/services/talent";
+import { assetUrl } from "@/lib/storage";
+import { Avatar } from "@/components/ui/misc";
 import { formatDate, humanize } from "@/lib/utils";
 import { Archive, BarChart3, Eye, Pencil, Send, Users } from "lucide-react";
 
@@ -23,6 +27,9 @@ export default async function CompanyJob({ params }: { params: Promise<{ id: str
   const job = await db.job.findFirst({ where: { id: (await params).id, orgId: actor!.org!.id }, include: { questions: { orderBy: { sortOrder: "asc" } }, allowedColleges: { include: { college: { select: { name: true } } } }, drive: { select: { title: true } }, createdBy: { select: { name: true } } } });
   if (!job) notFound();
   const [stages, approvalRequired, stageSettings] = await Promise.all([db.application.groupBy({ by: ["stage"], where: { jobId: job.id }, _count: true }), jobApprovalRequired(job.orgId), getStageSettings(job.orgId)]);
+  // Only while students can still apply, and for those who may use Talent Discovery.
+  const open = job.status === "PUBLISHED" && !deadlinePassed(job.deadline) && RECRUITER_ROLES.includes(actor.memberRole!);
+  const students = open ? await Promise.all((await recommendedStudents(actor, job.id)).map(async (s) => ({ ...s, avatar: await assetUrl(s.avatarKey) }))) : [];
   const total = stages.reduce((s, x) => s + x._count, 0);
   const editable = !["CLOSED", "ARCHIVED"].includes(job.status);
   return (
@@ -52,6 +59,24 @@ export default async function CompanyJob({ params }: { params: Promise<{ id: str
         <div className="space-y-6 lg:col-span-2">
           <Card><CardHeader><CardTitle>Description</CardTitle></CardHeader><CardContent className="whitespace-pre-line text-sm">{job.description}</CardContent></Card>
           {job.responsibilities && <Card><CardHeader><CardTitle>Responsibilities</CardTitle></CardHeader><CardContent className="whitespace-pre-line text-sm">{job.responsibilities}</CardContent></Card>}
+          {open && (
+            <Card>
+              <CardHeader className="flex-row items-center justify-between gap-3"><CardTitle>Recommended students</CardTitle><Link href={`/company/talent?jobId=${job.id}`} className="text-sm font-medium text-primary hover:underline">Talent Discovery</Link></CardHeader>
+              <CardContent>
+                {students.length === 0 ? <p className="text-sm text-muted-foreground">Nobody to recommend yet: students show here when they are open to recruiters, can apply for this job and match at least half of it.</p> : (
+                  <ul className="grid gap-3 sm:grid-cols-2">{students.map((s) => (
+                    <li key={s.id} className="min-w-0">
+                      <Link href={`/company/talent/${s.id}`} className="flex h-full items-center gap-3 rounded-2xl border p-3 hover:bg-muted/60">
+                        <Avatar name={s.name} src={s.avatar} />
+                        <span className="min-w-0 flex-1 text-xs text-muted-foreground"><span className="block truncate text-sm font-medium text-foreground">{s.name}</span><span className="block truncate">{s.study}</span>{s.matched.length > 0 && <span className="block truncate">{s.matched.join(", ")}</span>}</span>
+                        <span className="shrink-0 text-right"><span className="block font-semibold tabular-nums text-success">{s.percent}%</span><span className="text-[11px] text-muted-foreground">match</span></span>
+                      </Link>
+                    </li>
+                  ))}</ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
           <Card><CardHeader><CardTitle>Screening</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
             <div><span className="text-muted-foreground">Required documents:</span> {job.requiredDocuments.length ? job.requiredDocuments.map((d) => humanize(d)).join(", ") : "Resume only"}</div>
             {job.questions.length === 0 ? <p className="text-muted-foreground">No custom questions</p> : <ol className="list-decimal space-y-1 pl-5">{job.questions.map((q) => <li key={q.id}>{q.question} {q.required && <Badge variant="secondary">required</Badge>}</li>)}</ol>}

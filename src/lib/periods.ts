@@ -17,6 +17,9 @@ export function toTrendRange(v?: string): TrendRangeKey {
   return find(v)?.key ?? "1m";
 }
 
+/** The bottleneck pages look at everyone in progress unless a period is chosen. */
+export const toApplied = (v?: string): TrendRangeKey => find(v)?.key ?? "all";
+
 /** The first moment of a period that ends now; null for all time (or a period that doesn't exist). */
 export function periodStart(key: string | undefined, now = new Date()): Date | null {
   const days = find(key)?.days;

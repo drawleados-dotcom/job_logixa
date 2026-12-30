@@ -15,11 +15,11 @@ import { businessDue } from "../recruitment-sla";
 import { requireFeatureOn } from "./settings";
 
 /** The active applications the detector looks at, in its shape. */
-async function bottleneckApps(orgId: string, jobId?: string): Promise<BottleneckApp[]> {
+async function bottleneckApps(orgId: string, jobId?: string, since?: Date | null): Promise<BottleneckApp[]> {
   const [settings, apps] = await Promise.all([
     getStageSettings(orgId),
     db.application.findMany({
-      where: { job: { orgId }, ...(jobId ? { jobId } : {}), stage: { in: ACTIVE_STAGES } },
+      where: { job: { orgId }, ...(jobId ? { jobId } : {}), ...(since ? { appliedAt: { gte: since } } : {}), stage: { in: ACTIVE_STAGES } },
       select: {
         id: true, stage: true, customStage: true, stageChangedAt: true, appliedAt: true,
         job: { select: { title: true } },
@@ -39,9 +39,9 @@ async function bottleneckApps(orgId: string, jobId?: string): Promise<Bottleneck
   }));
 }
 
-/** The five bottlenecks (dashboard summary and the full report), for the company or one of its jobs. */
-export async function bottlenecks(orgId: string, now = new Date(), jobId?: string) {
-  const [sla, apps] = await Promise.all([getRecruitmentSla(orgId), bottleneckApps(orgId, jobId)]);
+/** The five bottlenecks (dashboard summary and the full report), for the company or one of its jobs; `since`: only candidates who applied from then on. */
+export async function bottlenecks(orgId: string, now = new Date(), jobId?: string, since?: Date | null) {
+  const [sla, apps] = await Promise.all([getRecruitmentSla(orgId), bottleneckApps(orgId, jobId, since)]);
   return { sla, apps, list: detectBottlenecks(apps, sla, now) };
 }
 
@@ -50,10 +50,10 @@ export async function bottlenecks(orgId: string, now = new Date(), jobId?: strin
  * candidates, the screening queue per recruiter, who can interview in the next business days, and a
  * drafted status update for every candidate waiting to hear from the company.
  */
-export async function bottleneckReport(actor: Actor | null, now = new Date()) {
+export async function bottleneckReport(actor: Actor | null, now = new Date(), since?: Date | null) {
   const { orgId } = requireOrg(actor, "COMPANY");
   const [{ sla, apps, list }, members, booked] = await Promise.all([
-    bottlenecks(orgId, now),
+    bottlenecks(orgId, now, undefined, since),
     db.orgMember.findMany({ where: { orgId, user: { status: "ACTIVE" } }, select: { userId: true, role: true, user: { select: { name: true } } } }),
     db.interview.findMany({
       where: { application: { job: { orgId } }, status: "SCHEDULED", scheduledAt: { gte: new Date(+now - 86_400_000), lte: new Date(+now + 14 * 86_400_000) } },

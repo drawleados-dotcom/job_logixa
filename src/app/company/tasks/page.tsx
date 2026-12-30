@@ -5,9 +5,9 @@ import { db } from "@/lib/db";
 import { requirePortal } from "@/lib/auth/current";
 import { ORG_ADMIN_ROLES, RECRUITER_ROLES } from "@/lib/permissions";
 import { ACTIVE_STAGES } from "@/lib/constants";
-import { listTasks, recruiterWorkload, taskCounts, taskWhen } from "@/lib/services/tasks";
+import { automaticTasks, listTasks, recruiterWorkload, taskCounts, taskWhen } from "@/lib/services/tasks";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/validation/task";
-import { EmptyState, FilterBar, FilterInput, FilterSelect, PageHeader } from "@/components/app/page";
+import { EmptyState, FilterBar, FilterInput, FilterSelect, PageHeader, PillLink } from "@/components/app/page";
 import { ActionButton } from "@/components/app/action-button";
 import { StatTile } from "@/components/app/employer-dashboard";
 import { Avatar, Table, TBody, TD, TH, THead, TR } from "@/components/ui/misc";
@@ -29,10 +29,11 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const orgId = actor.org!.id;
   const now = new Date();
   const canAssign = RECRUITER_ROLES.includes(actor.memberRole!);
-  const [counts, tasks, workload, candidates] = await Promise.all([
+  const [counts, tasks, workload, automatic, candidates] = await Promise.all([
     taskCounts(orgId, now),
     listTasks(actor, sp, now),
     recruiterWorkload(actor, now),
+    automaticTasks(actor, now),
     canAssign ? db.application.findMany({ where: { job: { orgId }, stage: { in: ACTIVE_STAGES } }, orderBy: { stageChangedAt: "desc" }, take: 200, select: { id: true, job: { select: { title: true } }, student: { select: { user: { select: { name: true } } } } } }) : [],
   ]);
   type Task = (typeof tasks)[number];
@@ -63,8 +64,21 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         <FilterSelect label="Priority" name="priority" defaultValue={sp.priority} options={TASK_PRIORITIES.map((v) => ({ value: v, label: humanize(v) }))} />
         <FilterSelect label="Assigned to" name="assignee" defaultValue={sp.assignee} allLabel="Everyone" options={[{ value: "me", label: "Me" }, { value: "none", label: "Unassigned" }, ...team.filter((t) => t.value !== actor.id)]} />
       </FilterBar>
+      {!filtered && automatic.length > 0 && (
+        <Card className="mb-5">
+          <CardHeader><CardTitle>Automatic tasks</CardTitle><p className="text-xs text-muted-foreground">From your recruitment records. Each one goes away when its work is done, and isn&apos;t counted above.</p></CardHeader>
+          <CardContent>
+            <ul className="divide-y">{automatic.map((t) => (
+              <li key={t.key} className="flex items-center justify-between gap-4 py-3 text-sm first:pt-0 last:pb-0">
+                <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{t.title}</span><Badge variant={PRIORITY[t.priority]}>{humanize(t.priority)}</Badge></div><p className="mt-0.5 text-xs text-muted-foreground">{t.detail}</p></div>
+                <PillLink href={t.href} aria-label={t.title}>{t.button}</PillLink>
+              </li>
+            ))}</ul>
+          </CardContent>
+        </Card>
+      )}
       {tasks.length === 0 ? (
-        <EmptyState icon={ClipboardList} title={filtered ? "No tasks match" : "No open tasks"} description={filtered ? "Change or reset the filters to see other tasks." : canAssign ? "Assign a task to someone on your team to track it here." : "Tasks assigned by your recruiters show here."} />
+        <EmptyState icon={ClipboardList} title={filtered ? "No tasks match" : automatic.length ? "No tasks assigned" : "No open tasks"} description={filtered ? "Change or reset the filters to see other tasks." : canAssign ? "Assign a task to someone on your team to track it here." : "Tasks assigned by your recruiters show here."} />
       ) : (
         <Card>
           <ul className="divide-y lg:hidden">{tasks.map((t) => (

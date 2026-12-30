@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/misc";
+import { listParams } from "@/lib/list-params";
+import { periodStart, toApplied, TREND_RANGES } from "@/lib/periods";
 import { QuickActions } from "../quick-actions";
 
 export const metadata = { title: "Hiring Bottlenecks" };
@@ -18,11 +20,13 @@ const SHOWN = 25;
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 /** "View cases" of the Hiring Bottleneck Detector: who is past the SLA at one stage, and what to do about each. */
-export default async function BottleneckStagePage({ params }: { params: Promise<{ stage: string }> }) {
+export default async function BottleneckStagePage({ params, searchParams }: { params: Promise<{ stage: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  const applied = toApplied((await listParams(searchParams)).range);
+  const period = applied === "all" ? null : TREND_RANGES.find((r) => r.key === applied)!.option.toLowerCase();
   const actor = await requirePortal("COMPANY");
   if (!(await getSetting("aiBottlenecks"))) redirect("/company/bottlenecks"); // says that it is switched off
   const { stage } = await params;
-  const { bottlenecks, screeningLoad, availability, canAct } = await bottleneckReport(actor);
+  const { bottlenecks, screeningLoad, availability, canAct } = await bottleneckReport(actor, new Date(), periodStart(applied));
   const b = bottlenecks.find((x) => x.kind === stage);
   if (!b) notFound();
   const slot = (start: Date, end: Date) => {
@@ -31,7 +35,7 @@ export default async function BottleneckStagePage({ params }: { params: Promise<
   };
   return (
     <>
-      <PageHeader title={b.label} back={{ href: "/company/bottlenecks", label: "Hiring Bottleneck Detector" }} description={`${b.description} · ${b.sla}`}
+      <PageHeader title={b.label} back={{ href: `/company/bottlenecks${period ? `?range=${applied}` : ""}`, label: "Hiring Bottleneck Detector" }} description={`${b.description} · ${b.sla}${period ? ` · Applied in the ${period}` : ""}`}
         actions={<><span className="text-sm text-muted-foreground">{b.active === 0 ? "No active candidates" : `${b.overdue} of ${b.active} overdue · ${b.rate}%`}</span><Badge variant={SEVERITY_TONE[b.severity]}>{b.severity}</Badge></>} />
       <Card>
         <CardContent className="space-y-4 pt-6">
@@ -42,7 +46,7 @@ export default async function BottleneckStagePage({ params }: { params: Promise<
               <h4 className="mb-2 text-sm font-semibold">Screening queue by recruiter</h4>
               <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{screeningLoad.map((r) => (
                 <li key={r.id ?? "none"}>
-                  <Link href={`/company/candidates?assigned=${r.id ?? "none"}&delayed=1`} className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm hover:bg-muted/60">
+                  <Link href={`/company/candidates?assigned=${r.id ?? "none"}&delayed=1${period ? `&applied=${applied}` : ""}`} className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm hover:bg-muted/60">
                     <span className="truncate font-medium">{r.name}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">{r.pending} pending · <span className={r.overdue ? "text-destructive" : undefined}>{r.overdue} overdue</span></span>
                   </Link>
