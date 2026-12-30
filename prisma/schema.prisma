@@ -1836,6 +1836,7 @@ model ContactMessage {
   phone        String?
   organization String?
   topic        String
+  subject      String?
   message      String
   status       String    @default("NEW") // NEW | HANDLED
   handledAt    DateTime?

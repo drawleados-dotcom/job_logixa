@@ -35,8 +35,8 @@ export function SiteNav({ sections, label, className, linkClassName, onNavigate 
   const path = usePathname();
   const current = useCurrentSection(path);
   const onPage = path === "/" || path === "/site-preview" || path === "/dummy";
-  // /dummy leaves some sections out, so their links would lead nowhere there
-  const listed = path === "/dummy" ? sections.filter(([id]) => !DUMMY_HIDDEN.includes(id as MovableId)) : sections;
+  // /dummy leaves some sections out, so their links would lead nowhere there; /contact has the same menu
+  const listed = path === "/dummy" || path === "/contact" ? sections.filter(([id]) => !DUMMY_HIDDEN.includes(id as MovableId)) : sections;
   const active = listed.some(([id]) => id === current) ? current : PART_OF[current] ?? "";
   const look = (on: boolean) => cn("whitespace-nowrap rounded-full transition-colors hover:bg-muted hover:text-foreground", linkClassName, on ? "font-semibold text-primary" : "text-foreground/75");
   return (
@@ -46,7 +46,7 @@ export function SiteNav({ sections, label, className, linkClassName, onNavigate 
         <Link key={id} href={onPage ? `#${id}` : `/#${id}`} onClick={onNavigate} aria-current={active === id ? "location" : undefined}
           className={look(active === id)}>{name}</Link>
       ))}
-      {PAGES.map(([href, name]) => <Link key={href} href={href} onClick={onNavigate} aria-current={path === href ? "page" : undefined} className={look(path === href)}>{name}</Link>)}
+      {PAGES.map(([href, name]) => <Link key={href} href={href} onClick={onNavigate} aria-current={path === href ? "page" : undefined} className={cn(look(path === href), path === href && "relative after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand-teal max-lg:after:hidden")}>{name}</Link>)}
     </nav>
   );
 }

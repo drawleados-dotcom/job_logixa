@@ -12,6 +12,7 @@ import { SITE_BRAND } from "@/lib/brand";
 import { visibleSections, type LandingContent, type LandingSections, type MovableId } from "@/lib/landing/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DummyHero } from "./dummy-hero";
+import { DummyJourney } from "./dummy-journey";
 import { DUMMY_HIDDEN } from "./dummy-sections";
 import { ArrowLink, Eyebrow, WRAP } from "./marketing";
 import { SITE_ICONS } from "./site-icons";
@@ -550,7 +551,8 @@ function Corporates({ s }: Props<"corporates">) {
 export function DummyLandingPage({ content }: { content: LandingContent }) {
   const c = content.sections;
   const draw: Record<MovableId, (first: boolean) => React.ReactNode> = {
-    home: (first) => <DummyHero key="home" first={first} />,
+    // The career journey has no place of its own in Content & CMS yet: it follows the hero
+    home: (first) => <Fragment key="home"><DummyHero first={first} /><DummyJourney /></Fragment>,
     who: () => <Who key="who" />,
     offer: () => <Offer key="offer" />,
     // The intelligence section has no place of its own in Content & CMS yet: it follows How It Works

@@ -30,6 +30,7 @@ export default async function ContactMessages({ searchParams }: { searchParams: 
                   <ActionButton size="sm" variant="outline" action={contactHandledAction.bind(null, m.id, m.status === "NEW")}>{m.status === "NEW" ? "Mark handled" : "Reopen"}</ActionButton>
                 </div>
               </div>
+              {m.subject && <p className="mt-2 text-sm font-medium">{m.subject}</p>}
               <p className="mt-2 whitespace-pre-line text-sm">{m.message}</p>
             </Card>
           ))}
