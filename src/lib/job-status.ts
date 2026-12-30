@@ -3,7 +3,7 @@ import { endOfDay, startOfDay } from "./dates";
 
 /**
  * When a job is open. The deadline is a day, saved as its midnight in UTC, and candidates can apply until
- * 11:59 pm in India on it. Every label, count and check of a deadline uses these, so they always agree.
+ * 11:59 pm in India on it. Offers ("Respond by") and drive registration follow the same rule. Every label, count and check of a deadline uses these, so they always agree.
  */
 export const deadlinePassed = (deadline: Date | null | undefined, now = new Date()) => !!deadline && endOfDay(deadline) < now;
 /** No deadline, or one that hasn't passed. Has its own OR: put it in an AND beside another one. */

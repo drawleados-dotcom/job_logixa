@@ -25,8 +25,8 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     a: <>
       <p>Getting started with TalentSphere is simple:</p>
       <ol className="list-decimal space-y-1.5 pl-5 marker:font-semibold marker:text-brand-teal">
-        <li>Click <Link href="/register" className={LINK}>Join Now</Link> on the homepage.</li>
-        <li>Select your account type: Student, College, or Employer.</li>
+        <li>Click <Link href="/register?type=STUDENT" className={LINK}>Join Now</Link> on the homepage.</li>
+        <li>Select your account type: <Link href="/register?type=STUDENT" className={LINK}>Student</Link>, <Link href="/register?type=COLLEGE" className={LINK}>College</Link>, or <Link href="/register?type=COMPANY" className={LINK}>Employer</Link>.</li>
         <li>Enter the required registration details.</li>
         <li>Verify your email address.</li>
         <li>Complete your profile to start exploring TalentSphere.</li>

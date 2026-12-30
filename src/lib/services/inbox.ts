@@ -10,6 +10,7 @@ import { INBOX_LIMITS, RESCHEDULE_REQUEST_CUTOFF_HOURS, ROUND_LABEL, STUDENT_STA
 import { formatInTz } from "../utils";
 import { stageName } from "../pipeline";
 import { getStageSettings } from "./pipeline";
+import { deadlinePassed } from "../job-status";
 
 /**
  * Inbox: one conversation per application, between the student and the company's recruiters.
@@ -162,7 +163,7 @@ export async function getThread(actor: Actor | null, applicationId: string) {
   if (offer) {
     const sent = new Set<number>();
     const latestSent = offerEvents.findLast((e) => e.type === "SENT");
-    const expired = !!offer.expiresAt && offer.expiresAt < new Date();
+    const expired = deadlinePassed(offer.expiresAt);
     for (const e of offerEvents) {
       const by = e.actorId ? offerActors.get(e.actorId) : null;
       const pill = (label: string, note: string | null = null) => offerItems.push({ kind: "status", id: e.id, at: e.createdAt, label, note, event: true });

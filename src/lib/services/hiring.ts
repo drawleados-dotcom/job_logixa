@@ -17,6 +17,7 @@ import { randomToken } from "../crypto";
 import { loadCompanyApplication, transition, type StageMessageInput } from "./applications";
 import { storage } from "../storage";
 import { noteInInbox } from "./inbox";
+import { deadlinePassed } from "../job-status";
 
 const CLOSED = ["HIRED", "WITHDRAWN", "REJECTED"];
 
@@ -335,7 +336,7 @@ export async function respondToOffer(actor: Actor | null, offerId: string, accep
   const offer = await db.offer.findFirst({ where: { id: offerId, application: { studentId } }, include: { application: { include: { job: true, student: true } } } });
   if (!offer) throw new NotFoundError("Offer");
   if (offer.status !== "SENT") throw new AppError("This offer is not awaiting a response");
-  if (offer.expiresAt && offer.expiresAt < new Date()) throw new AppError("This offer has expired");
+  if (deadlinePassed(offer.expiresAt)) throw new AppError("This offer has expired");
   if (accept) await assertPolicyAllowsOfferAcceptance(offer.application.student, offer.application.job);
   await db.$transaction(async (tx) => {
     await tx.offer.update({ where: { id: offer.id }, data: { status: accept ? "ACCEPTED" : "DECLINED", respondedAt: new Date(), declineReason: accept ? null : reason?.slice(0, 1000) } });

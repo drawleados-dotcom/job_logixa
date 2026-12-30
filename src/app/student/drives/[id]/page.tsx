@@ -10,12 +10,13 @@ import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/app/action-button";
 import { registerDriveAction, unregisterDriveAction } from "@/server/actions/student";
 import { formatDate, formatDateTime, formatSalaryRange } from "@/lib/utils";
+import { deadlinePassed } from "@/lib/job-status";
 
 export default async function StudentDrive({ params }: { params: Promise<{ id: string }> }) {
   let data;
   try { data = await getDriveForStudent(await requirePortal("STUDENT"), (await params).id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { drive, registered, eligibility } = data;
-  const open = ["PUBLISHED", "ONGOING"].includes(drive.status) && (!drive.registrationDeadline || drive.registrationDeadline >= new Date());
+  const open = ["PUBLISHED", "ONGOING"].includes(drive.status) && !deadlinePassed(drive.registrationDeadline);
   return (
     <>
       <PageHeader title={drive.title} description={`${drive.college.name} · ${formatDate(drive.driveDate)}`} back={{ href: "/student/drives", label: "Placement drives" }}

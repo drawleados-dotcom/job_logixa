@@ -55,6 +55,18 @@ describe("Recruitment health", () => {
     expect(healthBasis(result.parts)).toBeNull();
   });
 
+  it("gives interviews and offers until the end of their day in India", () => {
+    // Held 10:00-11:00 am India time on 20 June. The offer's date is saved as midnight UTC, 5:30 am in India.
+    const interview = (completedAt: string | null) => app({ interviews: [{ round: "ROUND_1", status: completedAt ? "COMPLETED" : "SCHEDULED", scheduledAt: new Date("2026-06-20T04:30:00Z"), durationMinutes: 60, updatedAt: now, events: completedAt ? [{ action: "COMPLETED", createdAt: new Date(completedAt) }] : [] }] });
+    const offer = (respondedAt: string) => app({ offer: { status: "ACCEPTED", sentAt: new Date("2026-06-15T06:00:00Z"), expiresAt: new Date("2026-06-20T00:00:00Z"), respondedAt: new Date(respondedAt) } });
+    const percent = (key: string, a: HealthApplication, at = now) => recruitmentHealth([a], null, at).parts.find((p) => p.key === key)!.percent;
+    const lastMinute = "2026-06-20T18:29:00Z", nextDay = "2026-06-20T18:31:00Z"; // 11:59 pm and 12:01 am in India
+    expect([percent("interviews", interview(lastMinute)), percent("interviews", interview(nextDay))]).toEqual([100, 0]);
+    // Not marked yet: not counted that evening, late from the next day.
+    expect([percent("interviews", interview(null), new Date(lastMinute)), percent("interviews", interview(null), new Date(nextDay))]).toEqual([null, 0]);
+    expect([percent("offers", offer(lastMinute)), percent("offers", offer(nextDay))]).toEqual([100, 0]);
+  });
+
   it("classifies score boundaries with the requested statuses and colors", () => {
     expect([100, 85, 84, 70, 69, 50, 49, 0].map((score) => healthBand(score))).toMatchObject([
       { label: "Excellent", tone: "success" },

@@ -1,6 +1,7 @@
 import type { ApplicationStage, InterviewRound, InterviewStatus, OfferStatus } from "@prisma/client";
 import { ROUND_TO_STAGE } from "./constants";
 import { businessDue, DEFAULT_SLA, LIMITED_STAGES, stageSlaDays, type RecruitmentSla } from "./recruitment-sla";
+import { endOfDay } from "./dates";
 
 /**
  * How long candidates wait, and the Recruitment Health score built on it (employer dashboard).
@@ -80,7 +81,8 @@ export function recruitmentHealth(apps: HealthApplication[], from: Date | null, 
 
     for (const i of a.interviews) {
       if (i.status === "CANCELLED" || i.status === "NO_SHOW") continue;
-      const due = new Date(+i.scheduledAt + i.durationMinutes * 60_000);
+      // On time until the end of the day it was held (India time): nobody marks it the minute it ends.
+      const due = endOfDay(new Date(+i.scheduledAt + i.durationMinutes * 60_000));
       const completed = i.events.find((event) => event.action === "COMPLETED")?.createdAt
         ?? (i.status === "COMPLETED" ? i.updatedAt : null);
       count("interviews", settle(due, completed, to));
@@ -88,7 +90,7 @@ export function recruitmentHealth(apps: HealthApplication[], from: Date | null, 
 
     if (a.offer?.sentAt) {
       // An offer without its own expiry date is due by the Offer acceptance SLA.
-      const due = a.offer.expiresAt ?? businessDue(a.offer.sentAt, sla.offerAcceptanceDays);
+      const due = a.offer.expiresAt ? endOfDay(a.offer.expiresAt) : businessDue(a.offer.sentAt, sla.offerAcceptanceDays);
       const responded = a.offer.status === "ACCEPTED" || a.offer.status === "DECLINED" ? a.offer.respondedAt : null;
       count("offers", settle(due, responded, to));
     }
@@ -100,7 +102,7 @@ export function recruitmentHealth(apps: HealthApplication[], from: Date | null, 
   const parts: HealthPart[] = [
     part("screening", "Screening Speed", "Applications reviewed within the screening deadline", 0.25),
     part("response", "Candidate Response", "Candidate communications answered on time", 0.20),
-    part("interviews", "Interview Progress", "Interviews completed within the target schedule", 0.20),
+    part("interviews", "Interview Progress", "Interviews marked completed by the end of the day they were held", 0.20),
     part("movement", "Pipeline Movement", "Applications progressing within defined stage deadlines", 0.20),
     part("offers", "Offer Follow-through", "Offers receiving a decision within the agreed deadline", 0.15),
   ];

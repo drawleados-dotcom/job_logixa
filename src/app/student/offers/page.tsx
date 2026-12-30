@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { Trophy, Download } from "lucide-react";
 import { OfferResponse, AskQuestion } from "./respond";
+import { deadlinePassed } from "@/lib/job-status";
 
 export default async function StudentOffers() {
   const actor = await requirePortal("STUDENT");
@@ -22,7 +23,7 @@ export default async function StudentOffers() {
       {offers.length === 0 ? <EmptyState icon={Trophy} title="No offers yet" description="Offers from employers will appear here." /> : (
         <div className="grid gap-4 md:grid-cols-2">
           {offers.map((o, i) => {
-            const expired = o.status === "SENT" && o.expiresAt && o.expiresAt < new Date();
+            const expired = o.status === "SENT" && deadlinePassed(o.expiresAt);
             return (
               <Card key={o.id}>
                 <CardHeader className="flex-row items-start justify-between gap-2 space-y-0">

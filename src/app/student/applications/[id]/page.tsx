@@ -53,7 +53,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
 
   const next = closed ? undefined : app.interviews.filter((i) => i.status === "SCHEDULED" && i.scheduledAt >= now).sort((a, b) => +a.scheduledAt - +b.scheduledAt)[0];
   const offer = app.offer && app.offer.status !== "DRAFT" ? app.offer : null;
-  const offerOpen = offer?.status === "SENT" && (!offer.expiresAt || offer.expiresAt > now);
+  const offerOpen = offer?.status === "SENT" && !deadlinePassed(offer.expiresAt, now);
   const resumeUrl = app.resume ? await privateUrl(app.resume.fileKey) : null;
   // The posting of a closed job is no longer open to students.
   const posting = job.status === "PUBLISHED" && job.moderationStatus !== "REMOVED" && !deadlinePassed(job.deadline, now) ? `/student/jobs/${job.id}` : null;

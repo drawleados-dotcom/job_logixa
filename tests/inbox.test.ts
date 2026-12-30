@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { dayKey } from "@/lib/calendar-days";
 import { db } from "@/lib/db";
+import { openOffers } from "@/lib/services/career";
 import type { Actor } from "@/lib/auth/actor";
 import { createJob } from "@/lib/services/jobs";
 import { addUploadedResume } from "@/lib/services/student";
@@ -126,6 +128,15 @@ describe("Inbox", () => {
     await requestOfferClarification(otherStudent, offer.id, "Is relocation support included?");
     expect((await listInbox(company)).find((t) => t.id === id)).toMatchObject({ unread: true, preview: "Question about the offer: Is relocation support included?" });
     await respondOfferClarification(company, offer.id, "Yes, up to one month's salary.");
+
+    // It can be answered until the end of the "Respond by" day in India, and not the day after.
+    const respondBy = (daysAgo: number) => db.offer.update({ where: { id: offer.id }, data: { expiresAt: new Date(+new Date(dayKey(new Date())) - daysAgo * 86400_000) } });
+    const shown = async () => [(await thread(otherStudent)).find((i) => i.kind === "offer"), (await openOffers(otherStudent.studentId!)).length];
+    await respondBy(1);
+    await expect(respondToOffer(otherStudent, offer.id, true)).rejects.toThrow(/expired/);
+    expect(await shown()).toMatchObject([{ respond: false, expired: true }, 0]);
+    await respondBy(0);
+    expect(await shown()).toMatchObject([{ respond: true, expired: false }, 1]);
     await respondToOffer(otherStudent, offer.id, true);
 
     const seen = await thread(otherStudent);

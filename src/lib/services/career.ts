@@ -6,7 +6,7 @@ import type { Actor } from "../auth/actor";
 import { keyOf } from "../ats/resume-skills";
 import { roleMatches, skillKey } from "./job-match";
 import { getSetting } from "./settings";
-import { beforeDeadlineWhere } from "../job-status";
+import { beforeDeadlineWhere, deadlinePassed } from "../job-status";
 
 /** A skill's level as points out of 100. The target for every key skill is Advanced. */
 export const SKILL_POINTS: Record<SkillLevel, number> = { BEGINNER: 25, INTERMEDIATE: 50, ADVANCED: 75, EXPERT: 100 };
@@ -128,5 +128,5 @@ export async function openOffers(studentId: string) {
     select: { id: true, title: true, expiresAt: true, application: { select: { job: { select: { org: { select: { name: true } } } } } } },
   });
   const now = new Date();
-  return offers.filter((o) => !o.expiresAt || o.expiresAt >= now).sort((a, b) => +(a.expiresAt ?? Infinity) - +(b.expiresAt ?? Infinity));
+  return offers.filter((o) => !deadlinePassed(o.expiresAt, now)).sort((a, b) => +(a.expiresAt ?? Infinity) - +(b.expiresAt ?? Infinity));
 }

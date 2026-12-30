@@ -9,6 +9,7 @@ import type { Actor } from "../auth/actor";
 import { driveSchema, scheduleItemSchema, type DriveInput } from "../validation/college";
 import { formatDate } from "../utils";
 import { noticeText } from "./notices";
+import { deadlinePassed } from "../job-status";
 
 type DriveForElig = Pick<PlacementDrive, "collegeId" | "minCgpa" | "maxBacklogs" | "graduationYears"> & { departments: { departmentId: string }[] };
 type StudentForElig = Pick<StudentProfile, "collegeId" | "collegeLinkStatus" | "placementEligible" | "placementStatus" | "departmentId" | "cgpa" | "activeBacklogs" | "graduationYear">;
@@ -140,7 +141,7 @@ export async function registerForDrive(actor: Actor | null, driveId: string) {
   const drive = await db.placementDrive.findFirst({ where: { id: driveId, collegeId: student.collegeId ?? "-" }, include: { departments: true } });
   if (!drive) throw new NotFoundError("Drive");
   if (!["PUBLISHED", "ONGOING"].includes(drive.status)) throw new AppError("Registration is not open for this drive");
-  if (drive.registrationDeadline && drive.registrationDeadline < new Date()) throw new AppError("Registration deadline has passed");
+  if (deadlinePassed(drive.registrationDeadline)) throw new AppError("Registration deadline has passed");
   const e = checkDriveEligibility(drive, student, await policyFor(student));
   if (!e.eligible) throw new ForbiddenError(`Not eligible: ${e.reasons.join("; ")}`);
   const reg = await db.driveRegistration.upsert({ where: { driveId_studentId: { driveId, studentId } }, update: {}, create: { driveId, studentId } });

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { dayKey } from "@/lib/calendar-days";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
 import { acceptAccountInvite, loginWithPassword } from "@/lib/auth/service";
@@ -81,6 +82,11 @@ describe("Workflow B – 12. placement drive registration through to placement",
     await expect(registerForDrive(arun, drive.id)).rejects.toThrow(/department is not included/);
     const resume = await addUploadedResume(divya, { key: "resumes/divya.pdf", contentType: "application/pdf", size: 10, name: "d.pdf" });
     await expect(applyToJob(divya, { jobId: job.id, resumeId: resume.id, answers: {} })).rejects.toThrow(/Register for the placement drive/);
+    // Open until the end of the deadline's day in India, like a job; closed the day after.
+    const closesOn = (daysAgo: number) => db.placementDrive.update({ where: { id: drive.id }, data: { registrationDeadline: new Date(+new Date(dayKey(new Date())) - daysAgo * 86400_000) } });
+    await closesOn(1);
+    await expect(registerForDrive(divya, drive.id)).rejects.toThrow(/deadline has passed/);
+    await closesOn(0);
     await registerForDrive(divya, drive.id);
     const app = await applyToJob(divya, { jobId: job.id, resumeId: resume.id, answers: {} });
     expect(app.source).toBe("CAMPUS_DRIVE");

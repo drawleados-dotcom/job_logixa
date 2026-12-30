@@ -20,6 +20,7 @@ import { Opportunities, type Opportunity, type OpportunityTab } from "./opportun
 import { PreviewResumeButton } from "./resumes/popups";
 import { ScoreBreakdown } from "./score-breakdown";
 import { VerifyMobile } from "./verify-mobile";
+import { deadlinePassed } from "@/lib/job-status";
 
 type Data = Awaited<ReturnType<typeof studentDashboard>>;
 type Job = Data["jobs"]["items"][number];
@@ -99,7 +100,7 @@ function fromJob(j: Job): Opportunity {
     closes: closes(j.deadline), saved: j.saved,
   };
 }
-const canRegister = (v: Drive) => !v.registered && v.eligibility.eligible && !!v.registrationDeadline && v.registrationDeadline >= new Date();
+const canRegister = (v: Drive) => !v.registered && v.eligibility.eligible && !!v.registrationDeadline && !deadlinePassed(v.registrationDeadline);
 function fromDrive(v: Drive): Opportunity {
   return {
     id: v.id, href: `/student/drives/${v.id}`, title: v.title, org: v.companies.map((c) => c.company.name).join(", ") || "Companies to be announced", location: v.venue, mode: formatDate(v.driveDate, "dd MMM"),

@@ -2,6 +2,7 @@ import type { ApplicationStage, InterviewRound, InterviewStatus, OfferStatus } f
 import { ROUND_TO_STAGE, STUDENT_STAGE_LABEL, toStudentStage } from "./constants";
 import { businessDaysBetween, businessDue, type RecruitmentSla } from "./recruitment-sla";
 import { stageDue } from "./recruitment-health";
+import { endOfDay } from "./dates";
 
 /**
  * Hiring Bottleneck Detector (employer dashboard and /company/bottlenecks). Each of the five kinds
@@ -226,7 +227,7 @@ export function detectBottlenecks(apps: BottleneckApp[], sla: RecruitmentSla, no
     if (a.offer?.status !== "SENT") return [];
     const sent = a.offer.sentAt ?? a.stageChangedAt;
     return [{
-      app: a, due: a.offer.expiresAt ?? businessDue(sent, sla.offerAcceptanceDays), from: sent,
+      app: a, due: a.offer.expiresAt ? endOfDay(a.offer.expiresAt) : businessDue(sent, sla.offerAcceptanceDays), from: sent,
       reason: "Offer awaiting the candidate's decision", action: "Follow up on offer", quick: { kind: "status-update", label: "Send follow-up" },
     }];
   }), now, (late) => {
