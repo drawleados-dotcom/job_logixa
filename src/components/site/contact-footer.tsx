@@ -17,7 +17,7 @@ function ContactFooter() {
     <footer className="bg-primary text-primary-foreground">
       <div className={`${WRAP} grid gap-8 py-8 md:grid-cols-[auto_1fr] md:gap-14`}>
         <div className="md:border-r md:border-white/40 md:pr-14">
-          <Logo tone="dark" />
+          <Logo mark="sphere" tone="dark" />
           <p className="mt-2 text-sm text-primary-foreground/85 md:pl-[58px]">By {SITE_BRAND.parent}</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
