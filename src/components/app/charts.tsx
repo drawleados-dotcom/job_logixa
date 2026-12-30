@@ -1,4 +1,5 @@
 "use client";
+import * as React from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 /** Logixa navy and teal first, then supporting colours. */
@@ -40,11 +41,24 @@ export function TrendChart({ data, xKey = "date", series, height = 260, maxTicks
   );
 }
 
-export function BarsChart({ data, xKey = "name", series, height = 260, horizontal }: { data: any[]; xKey?: string; series: { key: string; label: string }[]; height?: number; horizontal?: boolean }) {
+/** Whether the names under upright bars would run into each other in a chart this wide (about 6px a letter, plus a gap). */
+function namesCollide(names: string[], width: number) {
+  const slot = (width - 48) / names.length;
+  return names.some((n, i) => i > 0 && ((n.length + names[i - 1]!.length) / 2) * 6 + 8 > slot);
+}
+
+/** Bars, upright unless `horizontal`. Where the names don't fit under upright bars (phones), the bars lie down with the names beside them. */
+export function BarsChart({ data, xKey = "name", series, height: baseHeight = 260, horizontal: lying }: { data: any[]; xKey?: string; series: { key: string; label: string }[]; height?: number; horizontal?: boolean }) {
+  const [width, setWidth] = React.useState(0);
   if (!data.length) return <Empty />;
+  // Over eight upright bars, wider charts skip some names instead; a phone would skip most of them.
+  const turned = !lying && width > 0 && (data.length <= 8 || width < 480) && namesCollide(data.map((d) => String(d[xKey] ?? "")), width);
+  const horizontal = lying || turned;
+  const height = turned ? Math.max(baseHeight, data.length * 36 + 40) : baseHeight;
   return (
-    <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} layout={horizontal ? "vertical" : "horizontal"} margin={{ left: horizontal ? 10 : -20, right: 8, top: 8 }}>
+    <ResponsiveContainer width="100%" height={height} onResize={(w) => setWidth(w)}>
+      {/* Keyed: Recharts keeps drawing the bars the old way round when the layout of a mounted chart changes. */}
+      <BarChart key={turned ? "turned" : "as-asked"} data={data} layout={horizontal ? "vertical" : "horizontal"} margin={{ left: horizontal ? 10 : -20, right: 8, top: 8 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={!!horizontal} horizontal={!horizontal} stroke="hsl(220 20% 91%)" />
         {/* The axes must be direct children: Recharts doesn't find them inside a fragment. */}
         {horizontal

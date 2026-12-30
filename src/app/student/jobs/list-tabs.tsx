@@ -21,18 +21,20 @@ const INTERNSHIP_LABELS: Partial<Record<ListView, string>> = { all: "Open intern
 const SHORT = { recommended: "For you", all: "Open", applied: "Applied", withdrawn: "Withdrawn", rejected: "Not selected" } as const;
 
 /**
- * The Explore jobs and Internships tabs, in one straight row at every width: full labels where they fit beside the
- * title, short ones below that. Each tab shows how many it lists with the current search and filters; tablets and
- * phones drop the icons, and the narrowest phones scroll the row sideways. A tab keeps the search and filters.
+ * The Explore jobs and Internships tabs, in one straight row from sm up: full labels where they fit beside the
+ * title, short ones below that. Phones show them as separate pills on two rows, so every tab is in view without
+ * scrolling sideways. Each tab shows how many it lists with the current search and filters; tablets and phones
+ * drop the icons. A tab keeps the search and filters.
  */
 export function ListTabs({ basePath, current, picked, counts, internships, matching = true }: {
   basePath: string; current: Record<string, string>; picked: string; counts: Record<ListView, number>; internships?: boolean;
   /** Student–Job Matching is on (AI Control Center). Off: no Recommended for you tab. */
   matching?: boolean;
 }) {
+  const views = VIEWS.filter(([view]) => matching || view !== "recommended");
   return (
-    <nav aria-label={internships ? "Internship lists" : "Job lists"} className="flex items-center gap-0.5 overflow-x-auto rounded-full bg-card/50 p-1 ring-2 ring-primary [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden">
-      {VIEWS.filter(([view]) => matching || view !== "recommended").map(([view, jobLabel, Icon, tone], i) => {
+    <nav aria-label={internships ? "Internship lists" : "Job lists"} className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-1 sm:overflow-x-auto sm:rounded-full sm:bg-card/50 sm:p-1 sm:ring-2 sm:ring-primary sm:scrollbar-none">
+      {views.map(([view, jobLabel, Icon, tone], i) => {
         const label = (internships && INTERNSHIP_LABELS[view]) || jobLabel;
         const params = new URLSearchParams(Object.entries({ ...current, view }));
         const on = picked === view;
@@ -47,13 +49,15 @@ export function ListTabs({ basePath, current, picked, counts, internships, match
               aria-current={on ? "page" : undefined}
               scroll={false}
               className={cn(
-                "flex h-10 flex-auto items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-1 text-[11px] font-medium shadow-sm transition-colors sm:flex-none sm:gap-1 sm:px-2 sm:text-[13px] xl:gap-1.5 xl:px-3 xl:text-sm",
+                "flex h-11 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13px] font-medium shadow-sm transition-colors sm:h-10 sm:flex-none sm:gap-1 xl:gap-1.5 xl:px-3 xl:text-sm",
+                // Phones: five tabs as three and two, four as two and two.
+                views.length > 4 ? "basis-[30%]" : "basis-[40%]",
                 on ? "bg-primary text-primary-foreground" : "bg-card text-primary hover:bg-muted",
               )}
             >
               <Icon className={cn("h-4 w-4 shrink-0 max-xl:hidden", tone, on && "text-primary-foreground")} />
               <span className="min-[1470px]:hidden">{SHORT[view]}</span><span className="hidden min-[1470px]:inline">{label}</span>
-              <span className={cn("shrink-0 rounded-full px-0.5 text-[11px] font-semibold leading-5 tabular-nums sm:min-w-5 sm:px-1.5 sm:text-center sm:text-xs sm:leading-5", on ? "bg-primary-foreground/20" : "bg-primary/10")}>{count}</span>
+              <span className={cn("min-w-5 shrink-0 rounded-full px-1.5 text-center text-xs font-semibold leading-5 tabular-nums", on ? "bg-primary-foreground/20" : "bg-primary/10")}>{count}</span>
             </Link>
           </Fragment>
         );
