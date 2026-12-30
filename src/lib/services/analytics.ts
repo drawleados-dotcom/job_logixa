@@ -214,6 +214,28 @@ const PIPELINE_GROUPS: { stages: ApplicationStage[]; name?: string; href: string
   { stages: ["SELECTED", "OFFER_RELEASED"], name: "Offer", href: "/company/offers" },
 ];
 
+/** The Recruitment Health score since `since` (null: all time), the one before it, and what to improve. */
+async function healthFor(orgId: string, since: Date | null, now: Date) {
+  // The period just before this one, equally long, to compare the score with.
+  const before = since && new Date(+since - (+now - +since));
+  const [apps, sla] = await Promise.all([healthApplications(orgId, before), getRecruitmentSla(orgId)]);
+  const score = recruitmentHealth(apps, since, now, sla);
+  const previous = before ? recruitmentHealth(apps, before, since, sla) : null;
+  /**
+   * `previous` is null for all time, and when there was nothing to score in the period before;
+   * `previousParts` are the indicators then, to compare each one.
+   */
+  return { ...score, previous: previous?.score ?? null, previousParts: previous?.parts ?? null, ...healthAdvice(score.parts) };
+}
+
+/** Analytics → Recruitment Health: the score for the chosen period, and the bottlenecks as of now. */
+export async function companyHealth(actor: Actor | null, range: TrendRangeKey = "1m") {
+  const { orgId } = requireOrg(actor, "COMPANY");
+  const now = new Date();
+  const [health, found] = await Promise.all([healthFor(orgId, periodStart(range, now), now), detectBottlenecks(orgId, now)]);
+  return { health, bottlenecks: found.list };
+}
+
 /**
  * The employer dashboard. Applications, new, shortlisted, offers sent and the health score are for
  * the chosen period; jobs, interviews, the pipeline, bottlenecks and actions are as of now.
@@ -223,9 +245,7 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
   const where = { job: { orgId } };
   const now = new Date();
   const since = periodStart(range, now);
-  // The period just before this one, equally long, to compare the score with.
-  const before = since && new Date(+since - (+now - +since));
-  const [settings, activeJobs, apps, interviewCount, upcoming, offersSent, draftOffers, scorecards, found, health, recommended, sla, tasks, toSchedule, toScheduleFirst] = await Promise.all([
+  const [settings, activeJobs, apps, interviewCount, upcoming, offersSent, draftOffers, scorecards, found, health, recommended, tasks, toSchedule, toScheduleFirst] = await Promise.all([
     getStageSettings(orgId),
     db.job.count({ where: { orgId, ...activeJobsWhere(now) } }),
     db.application.findMany({ where, select: { stage: true, customStage: true, appliedAt: true, jobId: true } }),
@@ -238,9 +258,8 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
     db.offer.count({ where: { application: where, status: "DRAFT" } }),
     db.interview.count({ where: scorecardsDueWhere(orgId, now) }),
     detectBottlenecks(orgId, now),
-    healthApplications(orgId, before),
+    healthFor(orgId, since, now),
     recommendedCandidates(orgId),
-    getRecruitmentSla(orgId),
     taskCounts(orgId, now),
     db.application.count({ where: needsInterviewTimeWhere(orgId) }),
     db.application.findMany({
@@ -256,8 +275,6 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
   const groups = PIPELINE_GROUPS.map((g) => ({ ...g, name: g.name ?? settings.labels[g.stages[0]!], value: apps.filter((a) => g.stages.includes(a.stage)).length }));
   const inProgress = groups.reduce((n, g) => n + g.value, 0);
 
-  const score = recruitmentHealth(health, since, now, sla);
-  const previous = before ? recruitmentHealth(health, before, since, sla) : null;
   return {
     activeJobs,
     total: received.length,
@@ -265,11 +282,7 @@ export async function companyDashboard(actor: Actor | null, range: TrendRangeKey
     shortlisted: received.filter((a) => a.stage === "SHORTLISTED").length,
     interviews: interviewCount,
     offersSent,
-    /**
-     * `previous` is null for all time, and when there was nothing to score in the period before;
-     * `previousParts` are the indicators then, to compare each one.
-     */
-    health: { ...score, previous: previous?.score ?? null, previousParts: previous?.parts ?? null, ...healthAdvice(score.parts) },
+    health,
     /** The five bottleneck kinds, as of now, without their candidate lists. */
     bottlenecks: found.list.map(({ rows: _rows, ...b }) => b),
     inProgress,

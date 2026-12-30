@@ -3,15 +3,14 @@ import { getActor } from "@/lib/auth/current";
 import { recruitmentAnalytics, parseRange } from "@/lib/services/analytics";
 import { bottlenecks } from "@/lib/services/bottlenecks";
 import { getSetting } from "@/lib/services/settings";
-import { bottleneckInsights, performanceInsights, type Insight } from "@/lib/recruitment-insights";
-import { KpiCard } from "./page";
+import { largestDelay, performanceInsights, type Insight } from "@/lib/recruitment-insights";
+import { KpiCard, PillLink } from "./page";
 import { StatTile } from "./employer-dashboard";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
-import { FunnelViz, DonutChart, BarsChart } from "./charts";
+import { DonutChart, BarsChart } from "./charts";
 import { formatZoned as format } from "@/lib/dates";
-import Link from "next/link";
 import { BadgeCheck, CalendarClock, Download, Timer, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,10 +19,24 @@ const DOT = { success: "bg-success", warning: "bg-warning", destructive: "bg-des
 function InsightList({ items, empty }: { items: Insight[]; empty: string }) {
   if (items.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
-    <ul className="space-y-4">{items.map((i) => (
+    <ul className="grid gap-x-6 gap-y-4 md:grid-cols-3">{items.map((i) => (
       <li key={i.title} className="flex gap-3 text-sm">
         <span aria-hidden="true" className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", DOT[i.tone])} />
-        <div className="min-w-0">{i.href ? <Link href={i.href} className="font-medium hover:text-primary">{i.title}</Link> : <span className="font-medium">{i.title}</span>}<p className="text-muted-foreground">{i.text}</p></div>
+        <div className="min-w-0"><span className="font-medium">{i.title}</span><p className="text-muted-foreground">{i.text}</p></div>
+      </li>
+    ))}</ul>
+  );
+}
+
+/** Candidates who got as far as each step, as bars against everyone who applied. */
+function FunnelBars({ data }: { data: { name: string; value: number }[] }) {
+  const most = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <ul className="space-y-5">{data.map((d) => (
+      <li key={d.name} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
+        <span>{d.name}</span>
+        <span aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-foreground/[0.07]"><span className="block h-full rounded-full bg-success" style={{ width: `${(d.value / most) * 100}%` }} /></span>
+        <span className="text-right font-medium tabular-nums">{d.value.toLocaleString("en-IN")}</span>
       </li>
     ))}</ul>
   );
@@ -49,9 +62,10 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
   if (reversed) return <>{filters}<p role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/5 p-4 text-sm font-medium text-destructive">&quot;From&quot; ({format(range.from, "dd MMM yyyy")}) is later than &quot;To&quot; ({format(range.to, "dd MMM yyyy")}). Choose a From date on or before the To date.</p></>;
   const actor = await getActor();
   const a = await recruitmentAnalytics(actor, { jobId, range });
-  // Hiring Bottleneck Detection switched off (AI Control Center): no bottleneck insights.
+  // Hiring Bottleneck Detection switched off (AI Control Center): no current delay.
   const bottlenecksOn = await getSetting("aiBottlenecks");
   const list = bottlenecksOn ? (await bottlenecks(actor!.org!.id, new Date(), jobId)).list : null;
+  const delay = list && largestDelay(list);
   return (
     <>
       {filters}
@@ -62,7 +76,20 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
         <StatTile label="Interview Rate" value={a.total ? `${a.rates.interviewed}%` : "—"} icon={CalendarClock} />
         <StatTile label="Offers Accepted" value={a.offersSent ? `${a.rates.offersAccepted}%` : "—"} icon={BadgeCheck} />
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+        <Card><CardHeader><CardTitle>Applications by Week</CardTitle></CardHeader><CardContent><BarsChart data={a.byWeek.map((w) => ({ name: w.week, count: w.count }))} series={[{ key: "count", label: "Applications" }]} height={280} /></CardContent></Card>
+        <Card><CardHeader><CardTitle>Hiring Funnel</CardTitle></CardHeader><CardContent><FunnelBars data={a.funnelChart} /></CardContent></Card>
+      </div>
+      <Card className="mt-4"><CardHeader><CardTitle>Performance Insights</CardTitle></CardHeader><CardContent className="space-y-5">
+        {list && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-5">
+            <div className="min-w-0"><p className="font-semibold">{delay ? delay.title : "No current delays."}</p><p className="mt-1 text-sm text-muted-foreground">{delay ? delay.text : "No candidate is past your recruitment SLAs today."}</p></div>
+            <PillLink href="/company/bottlenecks">View bottlenecks</PillLink>
+          </div>
+        )}
+        <InsightList items={performanceInsights(a)} empty="Insights appear once there are at least 5 applications in this period." />
+      </CardContent></Card>
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
         <KpiCard label="Screening rate" value={`${a.rates.screening}%`} hint="screened ÷ applied" />
         <KpiCard label="Shortlisting" value={`${a.rates.shortlisting}%`} hint="shortlisted ÷ applied" />
         <KpiCard label="Interview conv." value={`${a.rates.interview}%`} hint="interviewed ÷ shortlisted" />
@@ -70,10 +97,6 @@ export async function RecruitmentAnalytics({ jobId, sp, basePath, extraFilters }
         <KpiCard label="Hiring conv." value={`${a.rates.hiring}%`} hint="hired after an offer ÷ offers sent" tone="success" />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card><CardHeader><CardTitle>Hiring funnel</CardTitle></CardHeader><CardContent><FunnelViz data={a.funnelChart} /></CardContent></Card>
-        <Card><CardHeader><CardTitle>Applications by week</CardTitle></CardHeader><CardContent><BarsChart data={a.byWeek.map((w) => ({ name: w.week, count: w.count }))} series={[{ key: "count", label: "Applications" }]} height={280} /></CardContent></Card>
-        <Card><CardHeader><CardTitle>Performance insights</CardTitle><CardDescription>For the dates selected above.</CardDescription></CardHeader><CardContent><InsightList items={performanceInsights(a)} empty="Insights appear once there are at least 5 applications in this period." /></CardContent></Card>
-        {list && <Card><CardHeader><CardTitle>Hiring bottleneck insights</CardTitle><CardDescription>Candidates past your recruitment SLAs today.</CardDescription></CardHeader><CardContent><InsightList items={bottleneckInsights(list)} empty="No candidate is past your recruitment SLAs." /></CardContent></Card>}
         <Card><CardHeader><CardTitle>Candidate sources</CardTitle></CardHeader><CardContent><DonutChart data={a.sources} /></CardContent></Card>
         <Card><CardHeader><CardTitle>Current stage distribution</CardTitle></CardHeader><CardContent><BarsChart data={a.currentStages} series={[{ key: "value", label: "Candidates" }]} horizontal height={300} /></CardContent></Card>
       </div>

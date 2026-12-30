@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { companyDashboard } from "@/lib/services/analytics";
+import { companyDashboard, companyHealth } from "@/lib/services/analytics";
 import { applyToJob, listPipeline, moveStage } from "@/lib/services/applications";
 import { scheduleInterview, setInterviewStatus, submitFeedback } from "@/lib/services/hiring";
 import { interviewsToScheduleCount } from "@/lib/services/recruitment-pace";
@@ -111,6 +111,9 @@ describe("Employer dashboard", () => {
     const d = await companyDashboard(company);
     expect(d.total).toBe(1); // applied before the last 30 days
     expect((await companyDashboard(company, "all")).total).toBe(2);
+    const h = await companyHealth(company); // the Recruitment Health page shows the dashboard's score
+    expect(h.health).toEqual(d.health);
+    expect(h.bottlenecks.map((b) => b.overdue)).toEqual(d.bottlenecks.map((b) => b.overdue));
     expect(d.bottlenecks.find((b) => b.kind === "screening")).toMatchObject({ overdue: 1, active: 2, severity: "Low sample" });
     expect((await listPipeline(company, { stage: "NEW", delayed: "1" })).items.map((x) => x.id)).toEqual([a2]);
     expect((await listPipeline(company, { applied: "1m" })).items.map((x) => x.id)).toEqual([a1]);

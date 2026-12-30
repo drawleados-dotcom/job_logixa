@@ -63,7 +63,7 @@ function Report({ score, parts, previousParts, recommendations, period }: Props)
         ))}
       </ul>
       <ScoreGuide parts={parts} score={score} />
-      <Button asChild variant="outline"><Link href="/company/analytics">Open analytics</Link></Button>
+      <Button asChild variant="outline"><Link href="/company/analytics/health">Open Recruitment Health</Link></Button>
     </>
   );
 }

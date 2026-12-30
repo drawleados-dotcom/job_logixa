@@ -1,7 +1,7 @@
 import type { Bottleneck } from "./bottlenecks";
 
 /** One finding on the Analytics page, in the portal's status colours. */
-export type Insight = { tone: "success" | "warning" | "destructive"; title: string; text: string; href?: string };
+export type Insight = { tone: "success" | "warning" | "destructive"; title: string; text: string };
 
 type Analytics = {
   total: number;
@@ -43,10 +43,8 @@ export function performanceInsights(a: Analytics): Insight[] {
   return out;
 }
 
-/** The bottlenecks that need action now, the highest overdue rate first. */
-export function bottleneckInsights(list: Pick<Bottleneck, "kind" | "title" | "severity" | "rate" | "overdue" | "active" | "recommendation">[]): Insight[] {
-  return list.filter((b) => b.overdue > 0).sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0)).map((b) => ({
-    tone: b.severity === "Critical" ? "destructive" : b.severity === "Healthy" ? "success" : "warning",
-    title: b.title, text: `${b.overdue} of ${b.active} overdue (${b.rate}%). ${b.recommendation}`, href: `/company/bottlenecks/${b.kind}`,
-  }));
+/** The step with the most candidates past the SLA right now; null when nobody is. */
+export function largestDelay(list: Pick<Bottleneck, "title" | "overdue" | "active" | "recommendation">[]) {
+  const worst = list.filter((b) => b.overdue > 0).sort((a, b) => b.overdue - a.overdue)[0];
+  return worst ? { title: `${worst.title.replace(" Bottleneck", "")} is the largest current delay.`, text: `${worst.overdue} of ${worst.active} overdue. ${worst.recommendation}` } : null;
 }
