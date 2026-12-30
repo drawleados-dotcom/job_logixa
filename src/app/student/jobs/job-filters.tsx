@@ -18,7 +18,7 @@ const TYPES = [["FULL_TIME", "Full-time"], ["PART_TIME", "Part-time"], ["CONTRAC
 const EXPERIENCE = [[0, "Fresher"], [1, "1 year"], [2, "2 years"], [3, "3 years"], [5, "5 years"], [7, "7 years"], [10, "10+ years"]] as const;
 
 const pill = "rounded-full bg-card shadow-sm ring-1 ring-black/[0.04]";
-const select = (on: boolean) => cn(pill, "h-11 w-full min-w-0 border-0 pl-4 sm:w-auto sm:flex-[1_1_20%]", on && "font-medium text-brand-teal ring-brand-teal/40");
+const select = (on: boolean) => cn(pill, "h-11 w-full min-w-0 border-0 pl-4 max-[374px]:col-span-2 sm:w-auto sm:flex-[1_1_20%]", on && "font-medium text-brand-teal ring-brand-teal/40");
 
 /**
  * The Find Jobs search and filters: keyword, city, salary, work mode, job type and years of

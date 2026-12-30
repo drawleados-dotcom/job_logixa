@@ -76,7 +76,7 @@ export function SectionEditor({ kind, label, items, schema, fields, render, inli
   const Icon = KIND_ICON[kind];
   const dialog = (
     <Dialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)}>
-      <DialogContent wide className="max-h-[90vh] overflow-y-auto">
+      <DialogContent wide className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>{editing ? "Edit" : "Add"} {label.toLowerCase()}</DialogTitle></DialogHeader>
         {editing !== undefined && <ItemForm key={editing?.id ?? "new"} kind={kind} schema={schema} fields={fields} item={editing} onDone={() => setEditing(undefined)} />}
       </DialogContent>

@@ -18,7 +18,7 @@ export default async function CollegeAnnouncements() {
   return (
     <>
       <PageHeader title="Announcements" description="Placement notices for your verified students — shown on their dashboard and sent as in-app notifications." />
-      <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
         {canPost && <Card className="h-fit"><CardHeader><CardTitle>New announcement</CardTitle></CardHeader><CardContent><AnnouncementForm departments={opts.departments.map((d) => ({ id: d.id, label: `${d.name} (${d.code})` }))} /></CardContent></Card>}
         <div className="space-y-3">
           {items.length === 0 ? <EmptyState icon={Megaphone} title="No announcements yet" description="Announce drive schedules, document deadlines or interview instructions to your students." /> : items.map((a) => (

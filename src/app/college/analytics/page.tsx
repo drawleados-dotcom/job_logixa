@@ -26,7 +26,7 @@ export default async function CollegeAnalytics({ searchParams }: { searchParams:
         <Button asChild variant="outline"><a href="/api/export/college-students"><Download /> CSV</a></Button>
         <Button asChild variant="outline"><a href="/api/export/college-students?format=xlsx"><Download /> Excel</a></Button>
       </>} />
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 min-[1700px]:grid-cols-6">
         <KpiCard label="Students" value={a.total} />
         <KpiCard label="Placed" value={a.placed} tone="success" />
         <KpiCard label="Placement %" value={`${a.placementPct}%`} hint="of eligible" />

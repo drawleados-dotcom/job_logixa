@@ -27,7 +27,7 @@ export function InviteEventCompany({ eventId, companies }: { eventId: string; co
   const router = useRouter();
   return (
     <div className="flex gap-2">
-      <NativeSelect value={id} onChange={(e) => setId(e.target.value)}><option value="">Select company…</option>{companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect>
+      <NativeSelect className="min-w-0 flex-1" value={id} onChange={(e) => setId(e.target.value)}><option value="">Select company…</option>{companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect>
       <Button size="sm" disabled={!id} loading={pending} onClick={() => start(async () => { const r = await inviteEventCompanyAction(eventId, id); if (r.ok) { toast.success(r.message); setId(""); router.refresh(); } else toast.error(r.error); })}>Invite</Button>
     </div>
   );

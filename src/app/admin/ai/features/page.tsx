@@ -14,8 +14,8 @@ export default async function AiFeatures() {
       <div className="grid gap-5 lg:grid-cols-2">
         {aiFeatures(a).map((f) => (
           <Card key={f.id} id={f.id} className="scroll-mt-24">
-            <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
-              <div><CardTitle>{f.name}</CardTitle><CardDescription className="mt-1">{f.what}</CardDescription></div>
+            <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+              <div className="min-w-0 flex-[1_1_12rem]"><CardTitle>{f.name}</CardTitle><CardDescription className="mt-1">{f.what}</CardDescription></div>
               <FeatureBadges feature={f} overview={a} canSwitch={actor?.role === "SUPER_ADMIN"} />
             </CardHeader>
             <CardContent><FeatureDetails feature={f} overview={a} canSwitch={actor?.role === "SUPER_ADMIN"} /></CardContent>

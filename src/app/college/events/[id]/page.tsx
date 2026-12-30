@@ -57,7 +57,7 @@ export default async function CollegeEvent({ params }: { params: Promise<{ id: s
             {editable && <InviteEventCompany eventId={e.id} companies={companies} />}
           </CardContent></Card>
           <Card><CardHeader><CardTitle>Materials</CardTitle></CardHeader><CardContent className="space-y-3">
-            <UploadForm action={uploadEventMaterialAction.bind(null, e.id)} success="Uploaded" className="flex gap-2"><Input type="file" name="file" accept=".pdf,.docx,.pptx,.png,.jpg" required /><Button type="submit" variant="outline" size="sm">Upload</Button></UploadForm>
+            <UploadForm action={uploadEventMaterialAction.bind(null, e.id)} success="Uploaded" className="flex gap-2"><Input className="min-w-0 flex-1" type="file" name="file" accept=".pdf,.docx,.pptx,.png,.jpg" required /><Button type="submit" variant="outline" size="sm">Upload</Button></UploadForm>
             <ul className="space-y-1 text-sm">{materials.map((m) => <li key={m.id} className="flex items-center justify-between"><a href={m.url} className="truncate text-primary hover:underline">{m.name}</a><ActionButton size="icon" variant="ghost" action={deleteEventMaterialAction.bind(null, m.id, e.id)}><Trash2 /></ActionButton></li>)}</ul>
           </CardContent></Card>
         </div>

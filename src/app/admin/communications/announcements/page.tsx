@@ -14,7 +14,7 @@ export default async function PlatformAnnouncements() {
   return (
     <>
       <PageHeader title="Announcements" back={{ href: "/admin/communications", label: "Communications Center" }} description="Tell students, employers and colleges about incidents, maintenance and news. Each person gets it in their notifications." />
-      <div className="grid items-start gap-5 lg:grid-cols-[380px_1fr]">
+      <div className="grid items-start gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
         <Card><CardHeader><CardTitle>New announcement</CardTitle><CardDescription>For a banner on every page during maintenance, use the maintenance banner in System Settings.</CardDescription></CardHeader><CardContent><PlatformAnnouncementForm /></CardContent></Card>
         <Card><CardHeader><CardTitle>Published</CardTitle></CardHeader><CardContent className="space-y-3">
           {announcements.length === 0 ? <p className="text-sm text-muted-foreground">No announcements yet.</p> : announcements.map((a) => (

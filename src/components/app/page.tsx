@@ -136,7 +136,7 @@ export function Pagination({ page, pageSize, total, searchParams, basePath }: { 
 /** Writes filters into the URL (server components read them) and updates the page in place. */
 export function FilterBar({ children, action, className }: { children: React.ReactNode; action?: string; className?: string }) {
   return (
-    // Phones: two fields per row, buttons on their own row. From sm up: one wrapping row.
+    // Phones: two fields per row (selects take a whole row on the narrowest ones), buttons on their own row. From sm up: one wrapping row.
     <QueryForm action={action} className={cn("panel mb-5 grid grid-cols-2 items-end gap-3 p-4 sm:flex sm:flex-wrap", className)}>
       {children}
       <div className="col-span-2 flex gap-2">
@@ -159,9 +159,9 @@ export function FilterInput({ label, className, ...props }: React.InputHTMLAttri
 }
 export function FilterSelect({ label, options, className, allLabel = "All", ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: { value: string; label: string }[]; allLabel?: string }) {
   return (
-    <label className={cn("flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted-foreground sm:min-w-[150px]", className)}>
+    <label className={cn("flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted-foreground max-[374px]:col-span-2 sm:min-w-[150px]", className)}>
       <span className="truncate pl-1">{label}</span>
-      <NativeSelect className={cn(filterField, "w-full min-w-0 cursor-pointer pr-8")} {...props}>
+      <NativeSelect className={cn(filterField, "w-full min-w-0 cursor-pointer px-3.5")} {...props}>
         <option value="">{allLabel}</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </NativeSelect>

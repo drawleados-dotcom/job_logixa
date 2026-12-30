@@ -63,7 +63,7 @@ export function StageMessageDialog({ template }: { template: StageTemplate }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button size="sm" variant="outline"><Pencil /> {template.saved ? "Edit" : "Customise"}</Button></DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader><DialogTitle>{cfg.title} message</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">

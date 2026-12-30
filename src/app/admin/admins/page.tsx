@@ -14,7 +14,7 @@ export default async function PlatformAdminsPage() {
   return (
     <>
       <PageHeader title="Platform admins" back={{ href: "/admin/security", label: "Security & Audit" }} description="Platform Admins handle approvals, moderation and support. Only Super Admins can change settings, billing, roles and admin accounts." />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card><Table>
           <THead><TR><TH>Name</TH><TH>Role</TH><TH>Status</TH><TH>2FA</TH><TH>Last sign-in</TH><TH></TH></TR></THead>
           <TBody>{admins.map((a) => (

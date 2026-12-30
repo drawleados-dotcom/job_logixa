@@ -42,7 +42,7 @@ export function EditDialog({ title, description, add, label, iconOnly, wide, foc
           <Button type="button" variant="outline" size="sm" className={cn("h-9 font-semibold", className)}><Icon /> {text}</Button>
         )}
       </DialogTrigger>
-      <DialogContent wide={wide} className="max-h-[90vh] overflow-y-auto"
+      <DialogContent wide={wide} className="max-h-[90dvh] overflow-y-auto"
         onOpenAutoFocus={focusDialog ? (e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); } : undefined}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

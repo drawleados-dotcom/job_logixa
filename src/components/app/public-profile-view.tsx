@@ -123,14 +123,14 @@ export async function PublicProfileView({ p, portfolioHref, heading = "h1" }: { 
           {skills.length === 0 ? <Nothing>No skills added yet.</Nothing> : (
             <>
               {rated > 0 && (
-                <div className="mb-5 flex flex-col items-center gap-5 sm:flex-row sm:gap-7">
+                <div className="mb-5 flex flex-wrap items-center justify-center gap-5 sm:gap-7">
                   <div className="relative h-36 w-36 shrink-0">
                     <svg viewBox="0 0 100 100" aria-hidden="true" className="h-full w-full -rotate-90">
                       {arcs.map((l) => <circle key={l.id} cx="50" cy="50" r="44" fill="none" stroke={l.color} strokeWidth="8" pathLength={100} strokeDasharray={`${l.share - gap} ${100 - l.share + gap}`} strokeDashoffset={-l.from} />)}
                     </svg>
                     <span className="absolute inset-0 flex flex-col items-center justify-center"><span className="font-display text-3xl font-semibold leading-none tabular-nums">{rated}</span><span className="mt-1 text-xs text-muted-foreground">{rated === 1 ? "skill" : "skills"}</span></span>
                   </div>
-                  <ul className="w-full min-w-0 space-y-2">
+                  <ul className="min-w-0 flex-[1_1_12rem] space-y-2">
                     {levels.map((l) => (
                       <li key={l.id} className={cn("flex h-9 items-center gap-2.5 rounded-full bg-muted/70 px-4 text-sm", !l.count && "text-muted-foreground")}>
                         <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: l.color }} />

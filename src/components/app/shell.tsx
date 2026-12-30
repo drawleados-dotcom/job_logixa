@@ -250,7 +250,7 @@ export function AppShell({ portal, user, unread, badges, banner, children }: { p
   return (
     <div className="flex min-h-screen">
       <PageProgress />
-      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar px-3 pb-4 text-sidebar-foreground transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : portal === "student" ? "w-[16.25rem]" : "w-[15rem]")}>
+      <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col bg-sidebar px-3 pb-4 text-sidebar-foreground transition-[width] duration-300 lg:flex", isCollapsed ? "w-[6.25rem]" : portal === "student" ? "w-[16.25rem]" : "w-[15rem]")}>
         <Brand portal={portal} collapsed={isCollapsed} sub={sub} />
         {/* Continues the header's bottom border under the logo (the logo's h-16 = the header's h-16). */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-16 h-px bg-sidebar-foreground/15" />

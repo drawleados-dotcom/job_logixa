@@ -18,7 +18,7 @@ export function TrendChart({ data, xKey = "date", series, height = 260, maxTicks
   // About maxTicks evenly spaced date labels (seven by default), whatever the range.
   const interval = Math.max(0, Math.ceil(rows.length / maxTicks) - 1);
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer className="overflow-x-clip" width="100%" height={height}>
       <AreaChart data={rows} margin={{ left: -20, right: 12, top: 8 }}>
         <defs>
           {series.map((s, i) => (
@@ -56,7 +56,7 @@ export function BarsChart({ data, xKey = "name", series, height: baseHeight = 26
   const horizontal = lying || turned;
   const height = turned ? Math.max(baseHeight, data.length * 36 + 40) : baseHeight;
   return (
-    <ResponsiveContainer width="100%" height={height} onResize={(w) => setWidth(w)}>
+    <ResponsiveContainer className="overflow-x-clip" width="100%" height={height} onResize={(w) => setWidth(w)}>
       {/* Keyed: Recharts keeps drawing the bars the old way round when the layout of a mounted chart changes. */}
       <BarChart key={turned ? "turned" : "as-asked"} data={data} layout={horizontal ? "vertical" : "horizontal"} margin={{ left: horizontal ? 10 : -20, right: 8, top: 8 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={!!horizontal} horizontal={!horizontal} stroke="hsl(220 20% 91%)" />
@@ -79,7 +79,7 @@ export function DonutChart({ data, height = 240 }: { data: { name: string; value
   const rows = data.filter((d) => d.value > 0);
   if (!rows.length) return <Empty />;
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer className="overflow-x-clip" width="100%" height={height}>
       <PieChart>
         <Pie data={rows} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="82%" paddingAngle={3} cornerRadius={6}>
           {rows.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}

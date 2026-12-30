@@ -81,7 +81,7 @@ export function MoveStageDialog({ candidate, target, templates, companyName, onC
 
   return (
     <Dialog open onOpenChange={(o) => !o && !pending && onClose(false)}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader><DialogTitle>Move {candidate.name} to {target.label}?</DialogTitle></DialogHeader>
         <div className="space-y-4">
           {cfg && (

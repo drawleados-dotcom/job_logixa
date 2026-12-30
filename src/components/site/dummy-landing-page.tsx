@@ -286,7 +286,7 @@ function How() {
           <div className="mt-[30px] flex justify-center">
             <TabsList variant="soft" aria-label="How it works for" className="grid w-full max-w-[744px] grid-cols-3 gap-2 overflow-visible rounded-2xl bg-white p-2 shadow-[0_12px_30px_-24px_rgba(15,42,74,0.3)]">
               {STEP_TABS.map((g, i) => (
-                <TabsTrigger key={g.label} value={String(i)} className="h-[54px] rounded-xl bg-[#eef6f6] px-1.5 text-sm font-bold text-[#0f2a4a] hover:bg-[#e3f1f1] data-[state=active]:bg-[#0c2350] data-[state=active]:text-white data-[state=active]:before:hidden sm:text-lg">
+                <TabsTrigger key={g.label} value={String(i)} className="h-[54px] whitespace-normal rounded-xl bg-[#eef6f6] px-1.5 text-sm font-bold leading-tight text-[#0f2a4a] hover:bg-[#e3f1f1] data-[state=active]:bg-[#0c2350] data-[state=active]:text-white data-[state=active]:before:hidden sm:text-lg">
                   {g.label}
                 </TabsTrigger>
               ))}

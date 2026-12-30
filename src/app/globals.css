@@ -161,3 +161,11 @@ body:has([data-type="arial"]) main :is(p, dd, li:not(:has(p, h2, h3, h4, a, img)
 @media (min-width: 768px) {
   body:has([data-gutter="50"]) [class*="max-w-[1320px]"] { max-width: none; padding-left: 50px; padding-right: 50px; }
 }
+
+/*
+ * iPhones and iPads zoom the page in when a field with text under 16px is tapped, and don't zoom back out.
+ * So fields are 16px on touch screens, whatever their own size is.
+ */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select { font-size: 16px !important; }
+}
