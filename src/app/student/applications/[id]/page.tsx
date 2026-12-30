@@ -158,7 +158,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
         </Card>}
 
         {offer && (
-            <Card className="lg:order-3 lg:col-span-3"><CardHeader><CardTitle>Offer</CardTitle></CardHeader><CardContent className="flex items-center justify-between">
+            <Card className="lg:order-3 lg:col-span-3"><CardHeader><CardTitle>Offer</CardTitle></CardHeader><CardContent className="flex flex-wrap items-center justify-between gap-3">
               <div><div className="font-medium">{offer.title} · {formatMoney(offer.salary, offer.currency)}</div><div className="text-sm text-muted-foreground">Joining {formatDate(offer.joiningDate)}</div></div>
               <div className="flex items-center gap-2"><StatusBadge status={offer.status} /><Button asChild size="sm"><Link href="/student/offers">Open</Link></Button></div>
             </CardContent></Card>
