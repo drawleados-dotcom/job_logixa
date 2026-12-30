@@ -9,8 +9,8 @@ import { TICKET_CATEGORIES, TICKET_CATEGORY_LABEL } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 
-export function NewTicketForm() {
-  const { form, onSubmit, pending } = useActionForm(ticketSchema, createTicketAction, { defaultValues: { priority: "MEDIUM", category: "GENERAL" } as never, reset: true });
+export function NewTicketForm({ onCreated }: { onCreated?: () => void }) {
+  const { form, onSubmit, pending } = useActionForm(ticketSchema, createTicketAction, { defaultValues: { priority: "MEDIUM", category: "GENERAL" } as never, reset: true, onSuccess: onCreated });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <FInput form={form} name="subject" label="Subject" required />
