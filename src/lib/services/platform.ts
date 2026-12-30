@@ -73,7 +73,7 @@ export async function submitContactMessage(input: ContactInput, ip?: string) {
   const { website: _hp, ...v } = contactSchema.parse(input);
   const m = await db.contactMessage.create({ data: v });
   const admins = await db.user.findMany({ where: { role: { in: ["SUPER_ADMIN", "PLATFORM_ADMIN"] }, status: "ACTIVE" }, select: { id: true } });
-  await notify({ userIds: admins.map((a) => a.id), type: "contact.message", title: `Contact form: ${v.topic.toLowerCase()}`, body: `${v.name} (${v.email}): ${v.message.slice(0, 200)}`, link: "/admin/messages", email: false });
+  await notify({ userIds: admins.map((a) => a.id), type: "contact.message", title: `Contact form: ${v.topic.toLowerCase()}`, body: `${v.name} (${v.email}): ${v.subject ? `${v.subject}. ` : ""}${v.message.slice(0, 200)}`, link: "/admin/messages", email: false });
   return m.id;
 }
 
