@@ -35,8 +35,8 @@ export function SiteNav({ sections, label, className, linkClassName, onNavigate 
   const path = usePathname();
   const current = useCurrentSection(path);
   const onPage = path === "/" || path === "/site-preview" || path === "/dummy";
-  // /dummy leaves some sections out, so their links would lead nowhere there; /contact has the same menu
-  const listed = path === "/dummy" || path === "/contact" ? sections.filter(([id]) => !DUMMY_HIDDEN.includes(id as MovableId)) : sections;
+  // The home page leaves some sections out, so their links would lead nowhere
+  const listed = sections.filter(([id]) => !DUMMY_HIDDEN.includes(id as MovableId));
   const active = listed.some(([id]) => id === current) ? current : PART_OF[current] ?? "";
   const look = (on: boolean) => cn("whitespace-nowrap rounded-full transition-colors hover:bg-muted hover:text-foreground", linkClassName, on ? "font-semibold text-primary" : "text-foreground/75");
   return (

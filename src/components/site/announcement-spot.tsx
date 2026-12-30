@@ -2,7 +2,7 @@
 import { usePathname } from "next/navigation";
 
 /** Pages where a running line sits under the header bar (dummy-announcement.tsx) instead of the usual one above it. */
-const BELOW_HEADER = ["/dummy"];
+const BELOW_HEADER = ["/", "/site-preview", "/dummy"];
 
 /** Pages without a running line. */
 const NO_LINE = ["/contact"];

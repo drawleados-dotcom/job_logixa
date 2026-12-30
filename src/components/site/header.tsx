@@ -12,11 +12,12 @@ import { SignInMenu } from "./sign-in-menu";
 import { HeaderShell } from "./header-shell";
 import { AnnouncementSpot } from "./announcement-spot";
 import { DummyAnnouncement } from "./dummy-announcement";
+import { DUMMY_HIDDEN } from "./dummy-sections";
 import { SignInSpot } from "./sign-in-spot";
 import { FooterLink, SiteWords } from "./demo-page";
 import { HeaderSpot } from "./demo-header";
 
-/** The running line above the header (on /dummy another one sits under it: announcement-spot.tsx). It scrolls away with the page; the header stays. Hover pauses it. */
+/** The running line above the header (on the home page another one sits under it: announcement-spot.tsx). It scrolls away with the page; the header stays. Hover pauses it. */
 function Announcement() {
   // Two equal halves: the animation moves by one half, so the loop has no visible seam.
   const line = Array.from({ length: 16 }, (_, i) => i);
@@ -80,8 +81,8 @@ export function SiteFooter({ landing }: { landing: LandingContent }) {
     { title: "Company", links: [["/#about", "About Us"], ["/contact", "Contact Us"]] },
     { title: "Legal", links: [["/privacy", "Privacy Policy"], ["/terms", "Terms & Conditions"], ["/refund-policy", "Refund Policy"]] },
   ];
-  // Links to a section that is hidden on the landing page lead nowhere, so they go too.
-  const shown = ([href]: [string, string]) => !landing.hidden.some((id) => href === `/#${id}`);
+  // Links to a section that is hidden on the landing page, or not on it at all, lead nowhere, so they go too.
+  const shown = ([href]: [string, string]) => ![...landing.hidden, ...DUMMY_HIDDEN].some((id) => href === `/#${id}`);
   const social = (Object.keys(SOCIAL_ICONS) as (keyof typeof SOCIAL_ICONS)[]).filter((k) => about[k]);
   return (
     <footer className="bg-primary text-primary-foreground">

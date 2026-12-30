@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requirePortal } from "@/lib/auth/current";
 import { getLandingDraft } from "@/lib/services/landing";
 import { SiteFooter, SiteHeader } from "@/components/site/header";
-import { LandingPage } from "@/components/site/landing-page";
+import { DummyLandingPage } from "@/components/site/dummy-landing-page";
 
 export const metadata: Metadata = { title: "Landing page preview", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function SitePreview() {
         Preview of the saved draft. Visitors don&apos;t see this yet. <Link href="/admin/content/landing" className="font-semibold underline">Back to the editor</Link>
       </div>
       <SiteHeader landing={content} />
-      <main id="main" className="flex-1"><LandingPage content={content} /></main>
+      <main id="main" className="flex-1"><span data-type="arial" data-gutter="50" hidden /><DummyLandingPage content={content} /></main>
       <SiteFooter landing={content} />
     </div>
   );

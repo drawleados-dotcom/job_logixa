@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** A copy of the home page to try changes on. It shows the published landing content through its own copy of the component. */
+/** The address the home page's design was tried out on: the same page as /, kept out of search results. */
 export default async function Dummy() {
   const content = await getLanding();
   // Asks for Arial and 50px side space on this page (globals.css); a marker beside the sections, so they stay #main's direct children

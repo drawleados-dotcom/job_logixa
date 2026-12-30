@@ -1,5 +1,5 @@
 /**
- * A copy of landing-page.tsx for /dummy: change it freely, the home page does not use it.
+ * The home page, also at /dummy, where it was tried out: a change here is live on both. The design before it is landing-page.tsx.
  * Spacing: 30px between every block — section to section (30px from each section's edge; a section on the same background as the one before it, with no edge between them, drops its top padding), hero band to cards, a heading
  * and its line to the content under it, cards to a button. Inside a heading: 8px from eyebrow to title to line.
  */
