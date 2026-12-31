@@ -20,7 +20,7 @@ export default async function EmployerManagement({ searchParams }: { searchParam
         { label: "Flagged", value: c.flagged, icon: Flag, tone: c.flagged ? "destructive" : "default", href: `${LIST}?view=flagged`, hint: "Suspended, or with a flagged or removed job" },
       ]}
       rowsLink={{ href: LIST, label: "All employers" }} empty="No employers have registered yet."
-      rows={c.rows.map(orgRow)}
+      rows={c.rows.map((o) => orgRow(o))}
       insights={[
         { title: "Employer Verification", note: c.pending ? `${plural(c.pending, "business identity", "business identities")} to check` : "Every employer has been checked", href: `${LIST}?status=PENDING` },
         { title: "Recruiter Seats", note: `${plural(c.staff, "recruiter and staff account", "recruiter and staff accounts")}: role assignments`, href: "/admin/recruiters?type=COMPANY" },

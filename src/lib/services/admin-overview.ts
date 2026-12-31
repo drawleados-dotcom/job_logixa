@@ -52,23 +52,27 @@ export async function studentOverview(actor: Actor | null, now = new Date()) {
 /** A suspended company, or one with a flagged or removed job. */
 export const flaggedCompaniesWhere: Prisma.OrganizationWhereInput = { type: "COMPANY", OR: [{ status: "SUSPENDED" }, { jobs: { some: { moderationStatus: { in: ["FLAGGED", "REMOVED"] } } } }] };
 
+/** The company overview shows the first few to work on; the college overview lists every college, those to verify first. */
 export async function orgOverview(actor: Actor | null, type: "COMPANY" | "COLLEGE") {
   requireAdmin(actor);
+  const all = type === "COLLEGE";
   const select = { id: true, type: true, name: true, status: true, city: true, industry: true, _count: { select: { students: true, jobs: true } } } as const;
-  const [by, pending, flagged, waiting, newest, staff, names, partnerships] = await Promise.all([
+  const [by, pending, flagged, waiting, newest, staff] = await Promise.all([
     db.organization.groupBy({ by: ["status"], where: { type }, _count: true }),
     db.organization.count({ where: { type, ...awaitingApprovalWhere } }),
     type === "COMPANY" ? db.organization.count({ where: flaggedCompaniesWhere }) : 0,
-    db.organization.findMany({ where: { type, ...awaitingApprovalWhere }, orderBy: { createdAt: "asc" }, take: 2, select }),
-    db.organization.findMany({ where: { type, status: { not: "PENDING" } }, orderBy: { createdAt: "desc" }, take: 4, select }),
+    db.organization.findMany({ where: { type, ...awaitingApprovalWhere }, orderBy: { createdAt: "asc" }, take: all ? undefined : 2, select }),
+    db.organization.findMany({ where: { type, ...(all ? {} : { status: { not: "PENDING" } }) }, orderBy: { createdAt: "desc" }, take: all ? undefined : 4, select }),
     db.orgMember.count({ where: { org: { type } } }),
-    type === "COLLEGE" ? db.institutionName.count({ where: { status: "PENDING" } }) : 0,
-    type === "COLLEGE" ? db.partnership.count() : 0,
   ]);
   const of = (s: string) => by.find((r) => r.status === s)?._count ?? 0;
+  const waitingIds = new Set(waiting.map((o) => o.id));
+  const rest = newest.filter((o) => !waitingIds.has(o.id));
   return {
     total: by.reduce((n, r) => n + r._count, 0), verified: of("VERIFIED"), pending, suspended: of("SUSPENDED"),
-    flagged, staff, names, partnerships, rows: [...waiting, ...newest].slice(0, 4),
+    flagged, staff, rows: all ? [...waiting, ...rest] : [...waiting, ...rest].slice(0, 4),
+    /** Pending but not waiting for an admin: still filling in onboarding. */
+    onboarding: new Set(rest.filter((o) => o.status === "PENDING").map((o) => o.id)),
   };
 }
 

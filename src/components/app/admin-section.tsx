@@ -15,9 +15,10 @@ export type Insight = { title: string; note: string; href?: string };
 /**
  * The one layout of every admin section: four figures, the section's work, and shortcuts with how things
  * stand. `corner` is a fifth figure at the top right, level with the title and above the last tile.
+ * `scrollRows` keeps a full list inside the overview card instead of stretching the page.
  */
-export async function AdminSection({ title, description, actions, corner, stats, rows, rowsLink, empty = "Nothing here yet.", insights }: {
-  title: string; description: string; actions?: React.ReactNode; corner?: Stat & { href: string }; stats: Stat[]; rows: Row[]; rowsLink?: { href: string; label: string }; empty?: string; insights: Insight[];
+export async function AdminSection({ title, description, actions, corner, stats, rows, rowsLink, scrollRows, empty = "Nothing here yet.", insights }: {
+  title: string; description: string; actions?: React.ReactNode; corner?: Stat & { href: string }; stats: Stat[]; rows: Row[]; rowsLink?: { href: string; label: string }; scrollRows?: boolean; empty?: string; insights: Insight[];
 }) {
   const role = (await getActor())?.role === "SUPER_ADMIN" ? PRINCIPAL_LABEL.SUPER_ADMIN : PRINCIPAL_LABEL.PLATFORM_ADMIN;
   return (
@@ -35,7 +36,7 @@ export async function AdminSection({ title, description, actions, corner, stats,
             <CardTitle>{title} Overview</CardTitle>
             {rowsLink && <Link href={rowsLink.href} className="shrink-0 text-xs font-semibold text-brand-teal hover:underline">{rowsLink.label}</Link>}
           </CardHeader>
-          <CardContent><SectionRows rows={rows} empty={empty} /></CardContent>
+          <CardContent className={scrollRows ? "max-h-[32rem] overflow-y-auto" : undefined}><SectionRows rows={rows} empty={empty} /></CardContent>
         </Card>
         <Card className="lg:col-span-2">
           <CardHeader><CardTitle>Insights &amp; Actions</CardTitle></CardHeader>

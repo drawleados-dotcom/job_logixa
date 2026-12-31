@@ -47,8 +47,13 @@ describe("approval starts once onboarding is complete", () => {
     const owner = await signUp("COLLEGE", "Lake College", "tpo@lake.test"), id = owner.org!.id;
     await db.$runCommandRaw({ update: "User", updates: [{ q: { _id: owner.id }, u: { $unset: { onboardedAt: "" } } }] });
     expect(await approvalOverview(admin)).toMatchObject({ colleges: 0 });
+    // The college overview lists every college, also one still onboarding.
+    expect(await orgOverview(admin, "COLLEGE")).toMatchObject({ total: 1, pending: 0, rows: [{ id }], onboarding: new Set([id]) });
     await updateCollegeProfile(owner, college(), { completeOnboarding: true });
     expect(await approvalOverview(admin)).toMatchObject({ colleges: 1 });
+    const sent = await orgOverview(admin, "COLLEGE");
+    expect(sent.rows.map((r) => r.id)).toEqual([id]);
+    expect(sent.onboarding.size).toBe(0);
     await setOrgStatus(admin, id, "VERIFIED");
   });
 
