@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { env } from "@/lib/env";
 import { DEMO_ACCOUNTS } from "@/lib/demo";
 import { DemoQuickLogin } from "@/components/app/demo-login";
-import { LoginForm } from "../login/form";
+import { AdminLoginForm } from "./form";
 import { redirectIfSignedInAs } from "@/lib/auth/signed-in";
 import { SignedInNotice } from "@/components/auth/signed-in-notice";
 
@@ -18,9 +18,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   const signedIn = await redirectIfSignedInAs("ADMIN", next);
   return (
     <div className="space-y-6">
+      <AdminLoginForm next={next} notice={sp.reset ? "Password updated — sign in with your new password." : undefined} />
       {signedIn && <SignedInNotice actor={signedIn} action="sign in" />}
       {env.demoLoginEnabled && <DemoQuickLogin accounts={DEMO_ACCOUNTS.filter((a) => a.group === "Admin")} focus="Admin" next={next} />}
-      <LoginForm admin next={next} providers={[]} notice={sp.reset ? "Password updated — sign in with your new password." : undefined} />
     </div>
   );
 }
