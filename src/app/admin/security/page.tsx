@@ -26,8 +26,8 @@ export default async function SecurityAndAudit() {
         { title: "Retention Requests", note: s.requests ? `${plural(s.requests, "open request")} to export or delete data` : "No open export or deletion requests", href: "/admin/tickets?category=DATA_REQUEST", action: "Manage" },
       ]}
       insights={[
-        { title: "Roles & Permissions", note: "What each role may see and do", href: "/admin/permissions" },
-        { title: "MFA for Admins", note: s.mfaRequired ? "Required for every admin" : "Recommended, not required", href: "/admin/settings/platform#security" },
+        { title: "RBAC", note: "Least privilege roles", href: "/admin/permissions" },
+        { title: "MFA & SSO", note: s.mfaRequired ? "Required for every admin" : "Recommended, not required", href: "/admin/settings/platform#security" },
         { title: "Audit Retention", note: "Audit logs are kept and cannot be edited", href: "/admin/audit" },
       ]}
     />
