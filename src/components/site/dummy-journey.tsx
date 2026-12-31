@@ -1,6 +1,8 @@
 import { Fragment } from "react";
-import { ArrowRight, ChartNoAxesColumnIncreasing, CircleCheck, Search, Send, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import type { IconName, LandingSections } from "@/lib/landing/schema";
 import { WRAP } from "./marketing";
+import { SITE_ICONS } from "./site-icons";
 
 /** An open book with solid pages (the icon set has only an outlined one). */
 function Book({ className }: { className?: string }) {
@@ -12,15 +14,13 @@ function Book({ className }: { className?: string }) {
   );
 }
 
-const STEPS: { name: string; icon: LucideIcon | typeof Book; look: string }[] = [
-  { name: "Build Profile", icon: UserRound, look: "fill-current text-brand-teal" },
-  { name: "Explore", icon: Search, look: "text-brand-teal" },
+/** How some icons are drawn on the step cards; the others are plain teal outlines. */
+const ICON_LOOKS: Partial<Record<IconName, string>> = {
+  person: "fill-current text-brand-teal",
   // A solid circle with a white tick
-  { name: "Check Readiness", icon: CircleCheck, look: "fill-brand-teal text-white [&>circle]:stroke-brand-teal" },
-  { name: "Learn", icon: Book, look: "text-brand-teal" },
-  { name: "Apply", icon: Send, look: "text-brand-teal" },
-  { name: "Track Progress", icon: ChartNoAxesColumnIncreasing, look: "text-brand-teal [stroke-width:4]" },
-];
+  check: "fill-brand-teal text-white [&>circle]:stroke-brand-teal",
+  chart: "text-brand-teal [stroke-width:4]",
+};
 
 const NAVY = "#1d2b5e";
 const TEAL = "hsl(var(--brand-teal))";
@@ -92,46 +92,48 @@ function LearningArt() {
   );
 }
 
-const TOOLS: { title: string; text: string; art: () => React.ReactNode; look: string }[] = [
-  { title: "Resume Builder", text: "Create a standout resume with AI feedback.", art: ResumeArt, look: "from-[#e4f5f1] to-[#f0f8fb]" },
-  { title: "Project Portfolio", text: "Showcase your projects and achievements.", art: PortfolioArt, look: "from-[#eef5fd] to-[#d9e8fc]" },
-  { title: "Learning & Assessments", text: "Skill checks, training and progress tracking.", art: LearningArt, look: "from-[#dff5ef] to-[#e6effc]" },
+/** The drawing and colours of each toolkit card, by position. */
+const TOOL_LOOKS = [
+  { art: ResumeArt, look: "from-[#e4f5f1] to-[#f0f8fb]" },
+  { art: PortfolioArt, look: "from-[#eef5fd] to-[#d9e8fc]" },
+  { art: LearningArt, look: "from-[#dff5ef] to-[#e6effc]" },
 ];
 
 /** /dummy, under the hero: the student's six steps from profile to placement, then the tools for them. Spacing as in dummy-landing-page.tsx. */
-export function DummyJourney() {
+export function DummyJourney({ s }: { s: LandingSections["journey"] }) {
+  const steps = s.steps.map(({ title, icon }) => ({ name: title, icon: icon === "book" ? Book : SITE_ICONS[icon], look: ICON_LOOKS[icon] ?? "text-brand-teal" }));
   return (
     <section id="journey" aria-labelledby="journey-title" className="relative isolate [[data-bg=tint]+&]:pt-0 scroll-mt-20 overflow-clip bg-[linear-gradient(180deg,hsl(var(--tint))_0%,#f7fbff_50%,hsl(var(--tint))_100%)] py-[30px]">
       <div className={WRAP}>
         <div className="text-center">
-          <h2 id="journey-title" className="text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">Your Career Journey Starts Here</h2>
-          <p className="mx-auto mt-2 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">A simple, guided path from profile to placement.</p>
+          <h2 id="journey-title" className="text-balance text-4xl font-bold leading-[1.15] tracking-tight text-[#0f2a4a] md:text-5xl">{s.title}</h2>
+          {s.text && <p className="mx-auto mt-2 max-w-2xl text-pretty text-lg text-[#56677a] md:text-xl">{s.text}</p>}
         </div>
 
         {/* One row with arrows on computers; two or three columns, read in order, below that */}
         <ol className="mt-[30px] grid grid-cols-2 gap-3 sm:grid-cols-3 lg:flex lg:items-center lg:gap-0">
-          {STEPS.map(({ name, icon: Icon, look }, i) => (
-            <li key={name} className="flex lg:flex-1 lg:items-center lg:last:flex-[0_1_auto]">
+          {steps.map(({ name, icon: Icon, look }, i) => (
+            <li key={i} className="flex lg:flex-1 lg:items-center lg:last:flex-[0_1_auto]">
               <div className="flex w-full flex-col items-center gap-2.5 rounded-2xl bg-gradient-to-br from-[#daf3ed] to-[#e6f1fb] px-1 py-5 text-center ring-1 ring-brand-teal/10 lg:w-[134px] lg:shrink-0 xl:w-[164px] 2xl:w-[180px] min-[1800px]:w-[230px]">
                 <Icon aria-hidden="true" className={`h-8 w-8 ${look}`} />
-                <span className="whitespace-nowrap text-[15px] font-semibold text-[#0f2a4a]">{name}</span>
+                <span className={`${name.length <= 15 ? "whitespace-nowrap" : ""} text-[15px] font-semibold text-[#0f2a4a]`}>{name}</span>
               </div>
-              {i < STEPS.length - 1 && <ArrowRight aria-hidden="true" className="mx-auto hidden h-5 w-5 shrink-0 text-brand-teal lg:block" />}
+              {i < steps.length - 1 && <ArrowRight aria-hidden="true" className="mx-auto hidden h-5 w-5 shrink-0 text-brand-teal lg:block" />}
             </li>
           ))}
         </ol>
 
         <div className="mt-[30px] grid gap-4 rounded-[28px] bg-gradient-to-r from-[#dcf3ec] via-[#e9f5f8] to-[#dfebfc] p-4 ring-1 ring-brand-teal/10 md:grid-cols-3 xl:grid-cols-[1.02fr_repeat(3,1fr)]">
           <div className="px-2 py-3 md:col-span-3 xl:col-span-1 xl:self-center xl:px-3">
-            <h3 className="text-balance text-2xl font-semibold leading-tight tracking-tight text-[#0f2a4a] md:text-[1.75rem]">Build Your Career Toolkit</h3>
-            <p className="mt-2 max-w-xl leading-relaxed text-foreground/75">Powerful tools to present your skills, showcase your work, and stay job-ready.</p>
+            <h3 className="text-balance text-2xl font-semibold leading-tight tracking-tight text-[#0f2a4a] md:text-[1.75rem]">{s.toolsTitle}</h3>
+            {s.toolsText && <p className="mt-2 max-w-xl leading-relaxed text-foreground/75">{s.toolsText}</p>}
           </div>
-          {TOOLS.map(({ title, text, art: Art, look }) => (
-            <article key={title} className={`flex items-center gap-4 rounded-[20px] bg-gradient-to-br p-4 shadow-[0_18px_36px_-28px_rgba(15,35,90,0.55)] ring-1 ring-white md:flex-col md:items-start xl:flex-row xl:items-center ${look}`}>
+          {s.tools.map((t, i) => ({ ...t, ...TOOL_LOOKS[i % TOOL_LOOKS.length]! })).map(({ title, text, art: Art, look }, i) => (
+            <article key={i} className={`flex items-center gap-4 rounded-[20px] bg-gradient-to-br p-4 shadow-[0_18px_36px_-28px_rgba(15,35,90,0.55)] ring-1 ring-white md:flex-col md:items-start xl:flex-row xl:items-center ${look}`}>
               <div className="w-[44%] max-w-[190px] shrink-0 md:w-full xl:w-[48%]"><Art /></div>
               <div className="min-w-0">
                 <h4 className="font-display text-[17px] font-semibold leading-snug text-[#0f2a4a]">{title}</h4>
-                <p className="mt-1.5 text-[15px] leading-snug text-foreground/75">{text}</p>
+                {text && <p className="mt-1.5 text-[15px] leading-snug text-foreground/75">{text}</p>}
               </div>
             </article>
           ))}

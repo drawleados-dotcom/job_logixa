@@ -6,7 +6,7 @@ import { audit } from "../audit";
 import { requireAdmin } from "../auth/guards";
 import type { Actor } from "../auth/actor";
 import { saveUpload } from "../storage";
-import { DEFAULT_LANDING, parseLanding, resolveLanding, type LandingContent } from "../landing/schema";
+import { DEFAULT_LANDING, isOldDesign, parseLanding, resolveLanding, type LandingContent } from "../landing/schema";
 import { beforeDeadlineWhere } from "../job-status";
 
 /** Published versions kept for the version history. */
@@ -87,15 +87,15 @@ export async function getLandingDraft(actor: Actor | null): Promise<LandingConte
   return draft ? resolveLanding(draft.content) : getLanding();
 }
 
-/** Who last saved the draft, and the published versions, newest (live) first. */
+/** Who last saved the draft, and the published versions, newest (live) first. `oldDesign`: saved for the design before this one. */
 export async function landingHistory(actor: Actor | null) {
   requireAdmin(actor);
   const select = { id: true, note: true, authorName: true, createdAt: true, updatedAt: true } as const;
   const [draft, versions] = await Promise.all([
     db.landingVersion.findFirst({ where: { status: "DRAFT" }, ...newest, select }),
-    db.landingVersion.findMany({ where: { status: "PUBLISHED" }, ...newest, take: KEEP_VERSIONS, select }),
+    db.landingVersion.findMany({ where: { status: "PUBLISHED" }, ...newest, take: KEEP_VERSIONS, select: { ...select, content: true } }),
   ]);
-  return { draft, versions };
+  return { draft, versions: versions.map(({ content, ...v }) => ({ ...v, oldDesign: isOldDesign(content) })) };
 }
 
 function checked(input: unknown) {

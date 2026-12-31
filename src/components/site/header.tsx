@@ -12,7 +12,6 @@ import { SignInMenu } from "./sign-in-menu";
 import { HeaderShell } from "./header-shell";
 import { AnnouncementSpot } from "./announcement-spot";
 import { DummyAnnouncement } from "./dummy-announcement";
-import { DUMMY_HIDDEN } from "./dummy-sections";
 import { SignInSpot } from "./sign-in-spot";
 import { FooterLink, SiteWords } from "./demo-page";
 import { HeaderSpot } from "./demo-header";
@@ -62,7 +61,7 @@ export async function SiteHeader({ landing }: { landing: LandingContent }) {
         </SignInSpot>
         <MobileNav sections={sections} dashboard={dashboard} />
       </HeaderShell>
-      <AnnouncementSpot below><DummyAnnouncement /></AnnouncementSpot>
+      <AnnouncementSpot below><DummyAnnouncement s={landing.sections.announcement} /></AnnouncementSpot>
     </HeaderSpot>
   );
 }
@@ -77,12 +76,10 @@ const SOCIAL_ICONS = {
 export function SiteFooter({ landing }: { landing: LandingContent }) {
   const about = landing.sections.footer;
   const cols: { title: string; links: [string, string][] }[] = [
-    { title: "Explore", links: [["/register?type=STUDENT", "Students"], ["/register?type=COLLEGE", "Colleges"], ["/#corporates", "Corporates"], ["/#training", "Training & Projects"], ["/student/jobs", "Jobs & Internships"]] },
+    { title: "Explore", links: [["/register?type=STUDENT", "Students"], ["/register?type=COLLEGE", "Colleges"], ["/student/jobs", "Jobs & Internships"]] },
     { title: "Company", links: [["/#about", "About Us"], ["/contact", "Contact Us"]] },
     { title: "Legal", links: [["/privacy", "Privacy Policy"], ["/terms", "Terms & Conditions"], ["/refund-policy", "Refund Policy"]] },
   ];
-  // Links to a section that is hidden on the landing page, or not on it at all, lead nowhere, so they go too.
-  const shown = ([href]: [string, string]) => ![...landing.hidden, ...DUMMY_HIDDEN].some((id) => href === `/#${id}`);
   const social = (Object.keys(SOCIAL_ICONS) as (keyof typeof SOCIAL_ICONS)[]).filter((k) => about[k]);
   return (
     <footer className="bg-primary text-primary-foreground">
@@ -106,7 +103,7 @@ export function SiteFooter({ landing }: { landing: LandingContent }) {
             <div key={c.title}>
               <h2 className="text-sm font-semibold">{c.title}</h2>
               <ul className="mt-4 space-y-3 text-sm">
-                {c.links.filter(shown).map(([h, l]) => <li key={h}><FooterLink href={h} className="text-primary-foreground/75 transition-colors hover:text-white"><SiteWords>{l}</SiteWords></FooterLink></li>)}
+                {c.links.map(([h, l]) => <li key={h}><FooterLink href={h} className="text-primary-foreground/75 transition-colors hover:text-white"><SiteWords>{l}</SiteWords></FooterLink></li>)}
               </ul>
             </div>
           ))}

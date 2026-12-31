@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 export const DEMO_PATH = "/home-demo";
 
 /** Footer links to sections of the home page, and where they lead on /home-demo. */
-const DEMO_LINKS: Record<string, string> = { "/#home": "#home", "/#about": "#about", "/#training": "#offer", "/#corporates": "/register?type=COMPANY" };
+const DEMO_LINKS: Record<string, string> = { "/#home": "#home", "/#about": "#about" };
 
 const employers = (text: string) => text.replace(/corporate/g, "employer").replace(/Corporate/g, "Employer");
 

@@ -1,23 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Code, Compass, Landmark, Rocket, UsersRound } from "lucide-react";
-import type { ReactElement } from "react";
+import { Fragment, type ReactElement } from "react";
+import type { IconName, LandingSections } from "@/lib/landing/schema";
 import { SITE_IMAGES } from "@/lib/site-images";
 import { WRAP } from "./marketing";
+import { SITE_ICONS } from "./site-icons";
 
-/** The hero's words on /dummy, written here rather than in Content & CMS while the design is tried out. */
-const HERO_TEXT = {
-  eyebrow: "Connecting Talent. Enabling Careers.",
-  title: "Where Talent Meets Opportunity",
-  text: "One platform for students to launch careers, colleges to manage placements, and employers to hire emerging talent.",
-};
+type HeroContent = LandingSections["home"];
+
+/** `className` for a text of up to `max` characters, which fits its place on one line; a longer one may break. */
+const oneLine = (text: string, max: number, className: string) => (text.length <= max ? className : "");
 
 /**
- * The whole hero band as in the reference, its words painted out (they are written over it here): light blue,
+ * The built-in picture is the whole hero band as in the reference, its words painted out (they are written over it here): light blue,
  * with students, colleges and employers on their platforms on the right, joined through a glass sphere.
- * The illustration starts at `artFrom` of its width; phones show only that part, under the words.
+ * The illustration starts at ART_FROM of its width; phones show only that part, under the words.
  */
-const HERO_ART = { src: "/images/site/dummy-hero-band.webp", width: 2140, height: 773, artFrom: 0.385 };
+const ART_FROM = 0.385;
 
 /** The portal icons, filled, in each card's own colour. */
 function StudentIcon({ className }: { className?: string }) {
@@ -56,35 +56,12 @@ function Tick({ className }: { className?: string }) {
   );
 }
 
-/**
- * The three audiences under the hero, as in the reference: a white card each, a photo on the left, then an icon
- * beside who it is for, a bold line, three ticks and a link. All three in the logo's colours (PORTAL_COLOURS).
- * Written here, like the hero's words, while the design is tried out.
- */
-const PORTALS: {
-  key: string; who: string; line: [string, string?]; points: string[]; link: string; href: string;
-  Icon: (p: { className?: string }) => ReactElement;
-  photo: { src: string; cutout: boolean; focus: string; panel: string };
-}[] = [
-  {
-    key: "students", who: "For Students", line: ["Your career journey starts here."], Icon: StudentIcon,
-    points: ["Find jobs & internships", "Access industry training", "Get career guidance"],
-    link: "Explore Opportunities", href: "/jobs",
-    photo: { src: SITE_IMAGES.heroStudent.src, cutout: true, focus: "50% 0%", panel: "bg-[radial-gradient(90%_70%_at_30%_20%,#f4f7fb_0%,#e4ebf3_55%,#d5dee9_100%)]" },
-  },
-  {
-    key: "colleges", who: "For Colleges", line: ["Empower your students", "with industry exposure."], Icon: CollegeIcon,
-    points: ["Partner with corporates", "Manage student profiles", "Enhance placements"],
-    link: "Register Your College", href: "/register?type=COLLEGE",
-    photo: { src: SITE_IMAGES.campus.src, cutout: false, focus: "38% 50%", panel: "bg-[#dfe9f2]" },
-  },
-  {
-    key: "corporates", who: "For Corporates", line: ["Discover talent. Build", "your future workforce."], Icon: EmployerIcon,
-    points: ["Post jobs & internships", "Connect with colleges", "Hire top talent"],
-    link: "Hire Talent", href: "/register?type=COMPANY",
-    photo: { src: SITE_IMAGES.sectorBanking.src, cutout: true, focus: "50% 0%", panel: "bg-[radial-gradient(90%_70%_at_30%_20%,#f4f7fb_0%,#e4ebf3_55%,#d5dee9_100%)]" },
-  },
-];
+/** The icon of each audience card, by position. */
+const PORTAL_ICONS = [StudentIcon, CollegeIcon, EmployerIcon];
+
+/** People cut out of their background stand on a soft panel, a little below the card's top; any other photo fills its side. */
+const CUTOUTS: string[] = [SITE_IMAGES.heroStudent.src, SITE_IMAGES.sectorBanking.src];
+const CUTOUT_PANEL = "bg-[radial-gradient(90%_70%_at_30%_20%,#f4f7fb_0%,#e4ebf3_55%,#d5dee9_100%)]";
 
 /**
  * The logo's colours (brand-navy and brand-teal, globals.css): navy headings, teal icons on white circles, teal
@@ -93,40 +70,43 @@ const PORTALS: {
  */
 const PORTAL_COLOURS = { title: "text-brand-navy", tile: "bg-white text-brand-teal shadow-[0_4px_12px_-6px_rgba(2,120,110,0.35)]", tick: "text-brand-teal", link: "text-brand-navy decoration-brand-teal" };
 
-/** The audience cards under the hero, in Arial like the rest of the page. */
-function Portals() {
+/**
+ * The audience cards under the hero, as in the reference: a white card each, a photo on the left, then an icon
+ * beside who it is for, a bold line, ticks and a link. In Arial like the rest of the page.
+ */
+function Portals({ cards }: { cards: HeroContent["cards"] }) {
   return (
     <div id="portals" className="grid scroll-mt-24 gap-4 pt-[30px] md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
-      {PORTALS.map((p, i) => (
-        <article key={p.key} className={`flex animate-rise overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#e9f0fe_0%,#e5f2f9_50%,#dff4ee_100%)] shadow-[0_10px_30px_-18px_rgba(15,35,90,0.28)] ring-1 ring-[#cfe2ec] ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""}`} style={{ animationDelay: `${200 + i * 80}ms` }}>
+      {cards.map((c, i) => ({ ...c, Icon: PORTAL_ICONS[i % PORTAL_ICONS.length]!, cutout: CUTOUTS.includes(c.image.src), lines: c.text.split("\n") })).map((p, i) => (
+        <article key={i} className={`flex animate-rise overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#e9f0fe_0%,#e5f2f9_50%,#dff4ee_100%)] shadow-[0_10px_30px_-18px_rgba(15,35,90,0.28)] ring-1 ring-[#cfe2ec] ${i === 2 ? "md:col-span-2 xl:col-span-1" : ""}`} style={{ animationDelay: `${200 + i * 80}ms` }}>
           {/* Decorative: the heading beside it says who the card is for */}
-          <div aria-hidden="true" className={`relative w-[36%] max-w-[240px] shrink-0 overflow-hidden ${p.photo.panel}`}>
-            <div className={`absolute inset-x-0 bottom-0 ${p.photo.cutout ? "top-3" : "top-0"}`}>
-              <Image src={p.photo.src} alt="" fill sizes="(min-width: 1280px) 180px, (min-width: 768px) 240px, 36vw" style={{ objectPosition: p.photo.focus }} className="object-cover" />
+          <div aria-hidden="true" className={`relative w-[36%] max-w-[240px] shrink-0 overflow-hidden ${p.cutout ? CUTOUT_PANEL : "bg-[#dfe9f2]"}`}>
+            <div className={`absolute inset-x-0 bottom-0 ${p.cutout ? "top-3" : "top-0"}`}>
+              <Image src={p.image.src} alt="" fill sizes="(min-width: 1280px) 180px, (min-width: 768px) 240px, 36vw" style={{ objectPosition: p.image.focus }} className="object-cover" />
             </div>
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col px-4 py-4 sm:px-6 sm:py-5 md:px-5 xl:px-6">
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${PORTAL_COLOURS.tile}`}><p.Icon className="h-5 w-5" /></span>
-              <h3 className={`text-lg font-bold leading-tight tracking-tight sm:text-[1.25rem] ${PORTAL_COLOURS.title}`}>{p.who}</h3>
+              <h3 className={`text-lg font-bold leading-tight tracking-tight sm:text-[1.25rem] ${PORTAL_COLOURS.title}`}>{p.title}</h3>
             </div>
-            <p className="mt-3 text-[14px] font-bold leading-snug text-[#0f1a3a] sm:text-[15px]">
-              {p.line[0]}{p.line[1] && <> <span className="sm:block">{p.line[1]}</span></>}
-            </p>
+            {p.text && <p className="mt-3 text-[14px] font-bold leading-snug text-[#0f1a3a] sm:text-[15px]">
+              {p.lines.map((l, n) => (n ? <Fragment key={n}> <span className="sm:block">{l}</span></Fragment> : l))}
+            </p>}
             <ul className="mt-3 space-y-1.5">
-              {p.points.map((pt) => (
-                <li key={pt} className="flex items-center gap-2.5 text-[13.5px] leading-snug text-[#2a3145] sm:text-[14px]">
+              {p.points.map((pt, n) => (
+                <li key={n} className="flex items-center gap-2.5 text-[13.5px] leading-snug text-[#2a3145] sm:text-[14px]">
                   <Tick className={`h-[17px] w-[17px] shrink-0 ${PORTAL_COLOURS.tick}`} />{pt}
                 </li>
               ))}
             </ul>
             {/* At the bottom of every card, so the links line up across the row */}
-            <div className="mt-auto pt-4">
-              <Link href={p.href} className={`group inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] font-bold underline decoration-[1.5px] underline-offset-[5px] transition-opacity hover:opacity-80 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 sm:text-[15px] md:text-[14px] xl:text-[15px] ${PORTAL_COLOURS.link}`}>
-                {p.link}<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.5} />
+            {p.button && <div className="mt-auto pt-4">
+              <Link href={p.href} className={`group inline-flex items-center gap-1.5 ${oneLine(p.button, 24, "whitespace-nowrap")} text-[14px] font-bold underline decoration-[1.5px] underline-offset-[5px] transition-opacity hover:opacity-80 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 sm:text-[15px] md:text-[14px] xl:text-[15px] ${PORTAL_COLOURS.link}`}>
+                {p.button}<ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.5} />
               </Link>
-            </div>
+            </div>}
           </div>
         </article>
       ))}
@@ -134,30 +114,44 @@ function Portals() {
   );
 }
 
-/**
- * The strip under the audience cards, as in the reference: six pale cards in a row, each a coloured icon over a
- * bold name and a short line. Written here, like the hero's words, while the design is tried out.
- */
 const SERVICE_ICON = "h-6 w-6";
-const SERVICES: { title: string; text: string; icon: ReactElement; card: string; tint: string }[] = [
-  { title: "Jobs & Internships", text: "Find the right opportunities", icon: <EmployerIcon className={SERVICE_ICON} />, card: "bg-[#eaf3fd] ring-[#d3e5f8]", tint: "text-[#1f6fe0]" },
-  { title: "Industry Training", text: "Build job-ready skills", icon: <Rocket className={SERVICE_ICON} fill="currentColor" strokeWidth={1.5} />, card: "bg-[#e8f7f0] ring-[#cdeedd]", tint: "text-[#17a05d]" },
-  { title: "Live Projects", text: "Gain hands-on experience", icon: <Code className={SERVICE_ICON} strokeWidth={2.75} />, card: "bg-[#f2eefd] ring-[#e1d8f8]", tint: "text-[#7c3aed]" },
-  { title: "Campus Recruitment", text: "Connect with top companies", icon: <Landmark className={SERVICE_ICON} strokeWidth={2.25} />, card: "bg-[#fff6e8] ring-[#fbe5c4]", tint: "text-[#f08a0c]" },
-  { title: "Talent Discovery", text: "Find and hire the best talent", icon: <UsersRound className={SERVICE_ICON} fill="currentColor" strokeWidth={1.5} />, card: "bg-[#e8f5fb] ring-[#cfe8f4]", tint: "text-[#2189c9]" },
-  { title: "Career Guidance", text: "Plan your career path", icon: <Compass className={SERVICE_ICON} strokeWidth={2.5} />, card: "bg-[#fdecf0] ring-[#f8d5de]", tint: "text-[#e0284f]" },
+/** The strip's own bolder drawings of some icons; the others are as everywhere on the site. */
+const SERVICE_ICONS: Partial<Record<IconName, ReactElement>> = {
+  briefcase: <EmployerIcon className={SERVICE_ICON} />,
+  rocket: <Rocket className={SERVICE_ICON} fill="currentColor" strokeWidth={1.5} />,
+  code: <Code className={SERVICE_ICON} strokeWidth={2.75} />,
+  landmark: <Landmark className={SERVICE_ICON} strokeWidth={2.25} />,
+  users: <UsersRound className={SERVICE_ICON} fill="currentColor" strokeWidth={1.5} />,
+  compass: <Compass className={SERVICE_ICON} strokeWidth={2.5} />,
+};
+function ServiceIcon({ name }: { name: IconName }) {
+  const Icon = SITE_ICONS[name];
+  return SERVICE_ICONS[name] ?? <Icon className={SERVICE_ICON} strokeWidth={2.25} />;
+}
+
+/** The colours of the strip's cards, by position. */
+const SERVICE_LOOKS = [
+  { card: "bg-[#eaf3fd] ring-[#d3e5f8]", tint: "text-[#1f6fe0]" },
+  { card: "bg-[#e8f7f0] ring-[#cdeedd]", tint: "text-[#17a05d]" },
+  { card: "bg-[#f2eefd] ring-[#e1d8f8]", tint: "text-[#7c3aed]" },
+  { card: "bg-[#fff6e8] ring-[#fbe5c4]", tint: "text-[#f08a0c]" },
+  { card: "bg-[#e8f5fb] ring-[#cfe8f4]", tint: "text-[#2189c9]" },
+  { card: "bg-[#fdecf0] ring-[#f8d5de]", tint: "text-[#e0284f]" },
 ];
 
-/** The six-card strip: two across on phones, three on tablets, all six in one row on computers. */
-function Services() {
+/**
+ * The strip under the audience cards, as in the reference: pale cards, each a coloured icon over a bold name and a
+ * short line. Two across on phones, three on tablets, all six in one row on computers.
+ */
+function Services({ services }: { services: HeroContent["services"] }) {
   return (
     <ul aria-label="What we offer" className="grid grid-cols-2 gap-3 pt-[30px] md:grid-cols-3 xl:grid-cols-6 xl:gap-4">
-      {SERVICES.map((s, i) => (
-        <li key={s.title} className={`flex animate-rise flex-col items-center justify-center rounded-xl px-2 py-2.5 text-center shadow-[0_8px_24px_-20px_rgba(15,35,90,0.3)] ring-1 transition duration-300 hover:-translate-y-0.5 ${s.card}`} style={{ animationDelay: `${440 + i * 60}ms` }}>
-          <span aria-hidden="true" className={s.tint}>{s.icon}</span>
+      {services.map((c, i) => ({ ...c, ...SERVICE_LOOKS[i % SERVICE_LOOKS.length]! })).map((s, i) => (
+        <li key={i} className={`flex animate-rise flex-col items-center justify-center rounded-xl px-2 py-2.5 text-center shadow-[0_8px_24px_-20px_rgba(15,35,90,0.3)] ring-1 transition duration-300 hover:-translate-y-0.5 ${s.card}`} style={{ animationDelay: `${440 + i * 60}ms` }}>
+          <span aria-hidden="true" className={s.tint}><ServiceIcon name={s.icon} /></span>
           {/* One line each on computers, so no card makes the row taller */}
-          <h3 className="mt-1.5 text-[14px] font-bold leading-tight tracking-tight text-[#0f1a3a] sm:text-[15px] xl:whitespace-nowrap">{s.title}</h3>
-          <p className="mt-0.5 text-[12px] leading-snug text-[#2a3145] sm:text-[13px]">{s.text}</p>
+          <h3 className={`mt-1.5 text-[14px] font-bold leading-tight tracking-tight text-[#0f1a3a] sm:text-[15px] ${oneLine(s.title, 20, "xl:whitespace-nowrap")}`}>{s.title}</h3>
+          {s.text && <p className="mt-0.5 text-[12px] leading-snug text-[#2a3145] sm:text-[13px]">{s.text}</p>}
         </li>
       ))}
     </ul>
@@ -165,7 +159,7 @@ function Services() {
 }
 
 /** The /dummy hero: words beside the illustration on a light blue band, then the three audience cards and the six-card strip. */
-export function DummyHero({ first }: { first: boolean }) {
+export function DummyHero({ s, first }: { s: HeroContent; first: boolean }) {
   return (
     <div id="home" data-bg="tint" className={`relative isolate overflow-hidden bg-[linear-gradient(180deg,#eaf3fc_0%,#f3f7fd_30%,#f6f8fc_75%,hsl(var(--tint))_100%)] ${first ? "scroll-mt-32" : "scroll-mt-20"}`}>
       {/* The band: pale on the left, sky blue on the right, with a soft light across it, as in the illustration */}
@@ -179,15 +173,15 @@ export function DummyHero({ first }: { first: boolean }) {
           {/* In Arial, like the rest of the page (globals.css) */}
           <div className="animate-rise lg:pr-4">
             {/* Colours taken from the reference illustration: teal eyebrow, deep navy heading, dark slate description */}
-            <p className="text-lg font-bold text-[#1a7f7a] sm:text-xl lg:text-[1.7vw]">{HERO_TEXT.eyebrow}</p>
+            {s.eyebrow && <p className="text-lg font-bold text-[#1a7f7a] sm:text-xl lg:text-[1.7vw]">{s.eyebrow}</p>}
             {/* Sizes from the reference, in vw so they keep its proportions: "Where Talent Meets" (9.2 times the font size) spans 35% of the band.
                 Never wider than the column, which is 39% of the band less 55px of margins on computers, the screen less 34px on phones */}
             <h1 className="mt-6 text-[length:min(2.5rem,calc((100vw-34px)/9.25))] !font-bold leading-[1.06] [&_*]:!font-bold tracking-[-0.025em] text-[#0f1a3a] sm:text-[3.25rem] lg:mt-[2.3vw] lg:text-[length:min(3.85vw,calc((39vw-55px)/9.25))] lg:leading-[1.1]">
-              <span className="block sm:whitespace-nowrap">Where Talent Meets</span>
-              <span className="block">Opportunity</span>
+              <span className={`block ${oneLine(s.title, 18, "sm:whitespace-nowrap")}`}>{s.title}</span>
+              {s.titleEnd && <span className="block">{s.titleEnd}</span>}
             </h1>
             {/* Breaks after "careers," and "employers", as in the reference: 23.6em at most, and small enough that the 22.7em second line fits the column */}
-            <p className="mt-5 max-w-[31rem] text-lg leading-relaxed text-[#2a2d40] lg:mt-[2.4vw] lg:max-w-[23.6em] lg:text-[length:min(1.6vw,calc((39vw-55px)/22.8))] lg:leading-[1.4]">{HERO_TEXT.text}</p>
+            {s.text && <p className="mt-5 max-w-[31rem] text-lg leading-relaxed text-[#2a2d40] lg:mt-[2.4vw] lg:max-w-[23.6em] lg:text-[length:min(1.6vw,calc((39vw-55px)/22.8))] lg:leading-[1.4]">{s.text}</p>}
           </div>
 
           {/* Decorative: the same three audiences are named in the words beside it and the cards below.
@@ -195,9 +189,9 @@ export function DummyHero({ first }: { first: boolean }) {
               Computers: the whole picture behind the words, its top and bottom edges faded into the strips */}
           <div className="animate-rise [animation-delay:120ms] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,#000_7%,#000_93%,transparent),linear-gradient(to_bottom,transparent,#000_6%,#000_94%,transparent)] lg:absolute lg:inset-0 lg:-z-10 lg:[animation-delay:0ms] lg:[mask-image:linear-gradient(to_bottom,transparent,#000_3%,#000_96%,transparent)]">
             <Image
-              src={HERO_ART.src} alt="" width={HERO_ART.width} height={HERO_ART.height} priority
-              sizes={`(min-width: 1024px) 100vw, ${Math.ceil(100 / (1 - HERO_ART.artFrom))}vw`}
-              className="aspect-[1316/773] h-auto w-full object-cover object-right lg:aspect-auto lg:h-full"
+              src={s.image.src} alt="" width={s.image.width} height={s.image.height} priority style={{ objectPosition: s.image.focus }}
+              sizes={`(min-width: 1024px) 100vw, ${Math.ceil(100 / (1 - ART_FROM))}vw`}
+              className="aspect-[1316/773] h-auto w-full object-cover lg:aspect-auto lg:h-full"
             />
           </div>
         </section>
@@ -206,8 +200,8 @@ export function DummyHero({ first }: { first: boolean }) {
 
       {/* 30px above the band's edge, like every section (dummy-landing-page.tsx) */}
       <section className={`${WRAP} pb-[30px]`}>
-        <Portals />
-        <Services />
+        <Portals cards={s.cards} />
+        <Services services={s.services} />
       </section>
     </div>
   );

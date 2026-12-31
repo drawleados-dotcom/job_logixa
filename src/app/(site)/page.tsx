@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * The home page: the design tried out on /dummy, which still shows it too. Most of its words are in its components; from
- * Content & CMS → Landing page it takes the order of the sections, which are hidden, and their names in the menu.
+ * The home page: the design tried out on /dummy, which still shows it too. Everything it says is edited in
+ * Content & CMS → Landing page (lib/landing/schema.ts).
  */
 export default async function Home() {
   const content = await getLanding();

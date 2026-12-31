@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/app/page";
 import { ask, askConfirm } from "@/components/app/confirm";
 import { SITE_ICONS } from "@/components/site/site-icons";
 import { cn, humanize } from "@/lib/utils";
-import { DEFAULT_SECTIONS, ICON_NAMES, parseLanding, SECTION_DEFS, type FieldDef, type LandingContent, type LandingImage, type MovableId, type SectionId } from "@/lib/landing/schema";
+import { DEFAULT_SECTIONS, ICON_NAMES, parseLanding, SECTION_DEFS, type FieldDef, type LandingContent, type LandingImage, type ListDef, type MovableId, type SectionId } from "@/lib/landing/schema";
 import { discardLandingDraftAction, publishLandingAction, saveLandingDraftAction, uploadSiteImageAction } from "@/server/actions/landing";
 
 type Values = Record<string, unknown>;
@@ -86,6 +86,14 @@ export function LandingEditor({ initial, version, draft }: { initial: LandingCon
     else setContent(loaded.content);
   };
 
+  /** A section that keeps its place at the top or bottom of the page. */
+  const fixed = (id: "announcement" | "footer") => (
+    <Card className="overflow-hidden">
+      <RowHeader id={id} open={open === id} onOpen={() => setOpen(open === id ? null : id)} />
+      {open === id && <div id={`fields-${id}`} className="border-t p-5 sm:p-6"><SectionFields id={id} values={content.sections[id]} onChange={(v) => setSection(id, v)} /></div>}
+    </Card>
+  );
+
   return (
     <div className="space-y-4">
       <div className="panel sticky top-[5.5rem] z-20 flex flex-wrap items-center justify-between gap-3 p-4">
@@ -102,6 +110,7 @@ export function LandingEditor({ initial, version, draft }: { initial: LandingCon
       </div>
 
       <fieldset disabled={pending} className="space-y-3">
+      {fixed("announcement")}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <ol className="space-y-3" aria-label="Sections, in page order">
           {content.order.map((id, i) => (
@@ -113,10 +122,7 @@ export function LandingEditor({ initial, version, draft }: { initial: LandingCon
         </ol>
       </DndContext>
 
-      <Card className="overflow-hidden">
-        <RowHeader id="footer" open={open === "footer"} onOpen={() => setOpen(open === "footer" ? null : "footer")} />
-        {open === "footer" && <div id="fields-footer" className="border-t p-5 sm:p-6"><SectionFields id="footer" values={content.sections.footer} onChange={(v) => setSection("footer", v)} /></div>}
-      </Card>
+      {fixed("footer")}
       </fieldset>
     </div>
   );
@@ -169,46 +175,49 @@ function SectionRow({ id, index, count, hidden, open, onOpen, onMove, onToggle, 
 }
 
 function SectionFields({ id, values, onChange }: { id: SectionId; values: object; onChange: (v: Values) => void }) {
-  const { fields, list } = SECTION_DEFS[id];
+  const { fields, lists } = SECTION_DEFS[id];
   const all = values as Values;
   const defaults = DEFAULT_SECTIONS[id] as Values;
-  const items = list ? (all[list.key] as Values[]) : [];
-  const setItems = (next: Values[]) => onChange({ [list!.key]: next });
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+      {fields.length > 0 && <div className="grid gap-4 sm:grid-cols-2">
         {fields.map((f) => <FieldInput key={f.key} field={f} value={all[f.key]} original={defaults[f.key]} onChange={(v) => onChange({ [f.key]: v })} />)}
-      </div>
-      {list && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold">{list.label}</h3>
-          {items.map((item, i) => (
-            <div key={i} className="rounded-2xl border bg-muted/30 p-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{list.item} {i + 1}</span>
-                <div className="flex gap-1.5">
-                  {list.max > 1 && list.min !== list.max && <>
-                    <button type="button" className="icon-btn h-8 w-8 disabled:opacity-40" disabled={i === 0} aria-label={`Move ${list.item} ${i + 1} up`} onClick={() => setItems(moved(items, i, i - 1))}><ArrowUp /></button>
-                    <button type="button" className="icon-btn h-8 w-8 disabled:opacity-40" disabled={i === items.length - 1} aria-label={`Move ${list.item} ${i + 1} down`} onClick={() => setItems(moved(items, i, i + 1))}><ArrowDown /></button>
-                    <button type="button" className="icon-btn h-8 w-8 text-destructive disabled:opacity-40" disabled={items.length <= list.min} aria-label={`Remove ${list.item} ${i + 1}`} onClick={() => setItems(items.filter((_, n) => n !== i))}><Trash2 /></button>
-                  </>}
-                </div>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {list.fields.map((f) => <FieldInput key={f.key} field={f} value={item[f.key]} original={(defaults[list.key] as Values[])[i]?.[f.key]} onChange={(v) => setItems(items.map((x, n) => (n === i ? { ...x, [f.key]: v } : x)))} />)}
-              </div>
+      </div>}
+      {lists.map((list) => <ListFields key={list.key} list={list} items={all[list.key] as Values[]} defaults={defaults[list.key] as Values[]} onChange={(v) => onChange({ [list.key]: v })} />)}
+    </div>
+  );
+}
+
+/** The cards, steps or messages of a section. */
+function ListFields({ list, items, defaults, onChange }: { list: ListDef; items: Values[]; defaults: Values[]; onChange: (v: Values[]) => void }) {
+  return (
+    <div className="space-y-3">
+      <h3 className="text-sm font-semibold">{list.label}</h3>
+      {items.map((item, i) => (
+        <div key={i} className="rounded-2xl border bg-muted/30 p-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{list.item} {i + 1}</span>
+            <div className="flex gap-1.5">
+              {list.max > 1 && list.min !== list.max && <>
+                <button type="button" className="icon-btn h-8 w-8 disabled:opacity-40" disabled={i === 0} aria-label={`Move ${list.item} ${i + 1} up`} onClick={() => onChange(moved(items, i, i - 1))}><ArrowUp /></button>
+                <button type="button" className="icon-btn h-8 w-8 disabled:opacity-40" disabled={i === items.length - 1} aria-label={`Move ${list.item} ${i + 1} down`} onClick={() => onChange(moved(items, i, i + 1))}><ArrowDown /></button>
+                <button type="button" className="icon-btn h-8 w-8 text-destructive disabled:opacity-40" disabled={items.length <= list.min} aria-label={`Remove ${list.item} ${i + 1}`} onClick={() => onChange(items.filter((_, n) => n !== i))}><Trash2 /></button>
+              </>}
             </div>
-          ))}
-          {items.length < list.max && <Button size="sm" variant="outline" onClick={() => setItems([...items, newItem(list.fields, (defaults[list.key] as Values[])[0]!)])}><Plus /> Add {list.item}</Button>}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {list.fields.map((f) => <FieldInput key={f.key} field={f} value={item[f.key]} original={defaults[i]?.[f.key]} onChange={(v) => onChange(items.map((x, n) => (n === i ? { ...x, [f.key]: v } : x)))} />)}
+          </div>
         </div>
-      )}
+      ))}
+      {items.length < list.max && <Button size="sm" variant="outline" onClick={() => onChange([...items, newItem(list.fields, defaults[0]!)])}><Plus /> Add {list.item}</Button>}
     </div>
   );
 }
 
 /** A new card: empty texts, with a photo, icon and link that work until they're changed. */
 function newItem(fields: FieldDef[], sample: Values): Values {
-  return Object.fromEntries(fields.map((f) => [f.key, f.type === "image" || f.type === "icon" || f.type === "link" ? sample[f.key] : f.type === "lines" ? [] : ""]));
+  return Object.fromEntries(fields.map((f) => [f.key, f.type === "image" || f.type === "icon" || f.type === "link" || f.type === "number" ? sample[f.key] : f.type === "lines" ? [] : ""]));
 }
 
 function FieldInput({ field: f, value, original, onChange }: { field: FieldDef; value: unknown; original: unknown; onChange: (v: unknown) => void }) {
@@ -216,9 +225,10 @@ function FieldInput({ field: f, value, original, onChange }: { field: FieldDef; 
   const wide = f.type === "textarea" || f.type === "lines" || f.type === "image" || f.key === "title";
   const label = <label htmlFor={id} className="block text-sm font-medium">{f.label}{!f.optional && f.type !== "icon" && f.type !== "image" && <span className="text-destructive"> *</span>}</label>;
   let input: React.ReactNode;
-  if (f.type === "image") return <div className="space-y-1.5 sm:col-span-2"><ImageInput label={f.label} hint={f.hint} value={value as LandingImage} original={original as LandingImage | undefined} onChange={onChange} /></div>;
+  if (f.type === "image") return <div className="space-y-1.5 sm:col-span-2"><ImageInput label={f.label} hint={f.hint} decorative={f.decorative} value={value as LandingImage} original={original as LandingImage | undefined} onChange={onChange} /></div>;
   if (f.type === "icon") input = <IconInput id={id} value={value as string} onChange={onChange} />;
   else if (f.type === "lines") input = <LinesInput id={id} value={value as string[]} onChange={onChange} />;
+  else if (f.type === "number") input = <Input id={id} type="number" min={0} max={f.max} step={1} value={value as number | string} onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))} />;
   else if (f.type === "textarea") input = <Textarea id={id} rows={3} maxLength={f.max} value={value as string} onChange={(e) => onChange(e.target.value)} />;
   else input = <Input id={id} maxLength={f.max ?? 500} value={value as string} onChange={(e) => onChange(e.target.value)} />;
   return <div className={cn("space-y-1.5", wide && "sm:col-span-2")}>{label}{input}{f.hint && <p className="text-xs text-muted-foreground">{f.hint}</p>}</div>;
@@ -244,7 +254,7 @@ function IconInput({ id, value, onChange }: { id: string; value: string; onChang
 
 const FOCUS = [{ value: "50% 0%", label: "Top" }, { value: "50% 50%", label: "Middle" }, { value: "50% 100%", label: "Bottom" }, { value: "0% 50%", label: "Left" }, { value: "100% 50%", label: "Right" }];
 
-function ImageInput({ label, hint, value, original, onChange }: { label: string; hint?: string; value: LandingImage; original?: LandingImage; onChange: (v: LandingImage) => void }) {
+function ImageInput({ label, hint, decorative, value, original, onChange }: { label: string; hint?: string; decorative?: boolean; value: LandingImage; original?: LandingImage; onChange: (v: LandingImage) => void }) {
   const file = React.useRef<HTMLInputElement>(null);
   const [busy, setBusy] = React.useState(false);
   const pick = async (f?: File) => {
@@ -279,7 +289,7 @@ function ImageInput({ label, hint, value, original, onChange }: { label: string;
         </div>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
-          <Field label="Description for screen readers"><Input value={value.alt} maxLength={200} onChange={(e) => onChange({ ...value, alt: e.target.value })} aria-label={`${label}: description for screen readers`} /></Field>
+          {!decorative && <Field label="Description for screen readers"><Input value={value.alt} maxLength={200} onChange={(e) => onChange({ ...value, alt: e.target.value })} aria-label={`${label}: description for screen readers`} /></Field>}
           <Field label="Keep in view">
             <NativeSelect value={value.focus} aria-label={`${label}: part to keep in view`} onChange={(e) => onChange({ ...value, focus: e.target.value })}>
               {!FOCUS.some((o) => o.value === value.focus) && <option value={value.focus}>As set</option>}

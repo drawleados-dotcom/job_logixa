@@ -25,6 +25,7 @@ export default async function LandingEditorPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 font-medium">{formatDateTime(v.createdAt)}{i === 0 && <StatusBadge status="PUBLISHED" label="Live" />}</div>
                     <p className="break-words text-xs text-muted-foreground">{[v.authorName, v.note].filter(Boolean).join(" · ")}</p>
+                    {v.oldDesign && <p className="text-xs text-muted-foreground">From the design before this one: only its section order, menu names and footer are used.</p>}
                   </div>
                   {i > 0 && <ActionButton size="sm" variant="outline" confirm={{ title: "Put this version back on the website?", description: "The version that is live now stays in the history.", confirmLabel: "Restore" }} action={restoreLandingAction.bind(null, v.id)}>Restore</ActionButton>}
                 </li>
