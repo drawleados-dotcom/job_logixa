@@ -25,7 +25,7 @@ function DemoHeader({ dashboard }: { dashboard: string | null }) {
     <header className={s.top}>
       <a href="#main" className={s.skip}>Skip to content</a>
       <div className={`${s.wrap} ${s.bar}`}>
-        <Logo mark="sphere" href="#home" />
+        <Logo href="#home" />
         <nav id="demo-nav" aria-label="Main" className={`${s.nav} ${open ? s.open : ""}`}>
           {MENU.map(([href, name]) => <Link key={href} href={href} onClick={close}>{name}</Link>)}
           <Link href="#portals" onClick={close} className={s.phoneOnly}>Get started</Link>
