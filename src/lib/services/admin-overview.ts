@@ -257,7 +257,7 @@ export const renewalsDueWhere = (now = new Date()): Prisma.SubscriptionWhereInpu
 export async function billingOverview(actor: Actor | null, now = new Date()) {
   requireAdmin(actor);
   const paid: Prisma.SubscriptionWhereInput = { plan: { not: "FREE" } };
-  const [paying, active, renewals, pastDue, companyPlans, collegePlans, requests, byPlan, students, planRequests] = await Promise.all([
+  const [paying, active, renewals, pastDue, companyPlans, collegePlans, requests, byPlan, students] = await Promise.all([
     db.subscription.count({ where: { ...paid, status: "ACTIVE", org: { type: "COMPANY" } } }),
     db.subscription.count({ where: { ...paid, status: { in: ["ACTIVE", "TRIALING"] } } }),
     db.subscription.count({ where: renewalsDueWhere(now) }),
@@ -267,12 +267,11 @@ export async function billingOverview(actor: Actor | null, now = new Date()) {
     openTickets({ category: "BILLING" }),
     db.subscription.findMany({ where: { status: { in: ["ACTIVE", "TRIALING"] } }, select: { plan: true, planName: true } }),
     db.studentSubscription.findMany({ where: { status: { not: "CANCELLED" } }, select: { planName: true, status: true, renewsAt: true } }),
-    db.planRequest.count({ where: { status: "OPEN" } }),
   ]);
   const running = students.filter((s) => subscriptionRuns(s, now));
   const mix = new Map<string, number>();
   for (const name of [...byPlan.map(subscriptionName), ...running.map((s) => s.planName)]) mix.set(name, (mix.get(name) ?? 0) + 1);
-  return { paying, active, renewals, pastDue, companyPlans, collegePlans, requests, studentPlans: running.length, planRequests, byPlan: [...mix].map(([plan, count]) => ({ plan, count })) };
+  return { paying, active, renewals, pastDue, companyPlans, collegePlans, requests, byPlan: [...mix].map(([plan, count]) => ({ plan, count })) };
 }
 
 // ───────── Communications ─────────

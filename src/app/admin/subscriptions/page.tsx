@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import { type OrgType, type Prisma, type Subscription, SubscriptionStatus } from "@prisma/client";
 import { requireSuperAdminPage } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { EmptyState, PageHeader, StatusBadge, FilterBar, FilterInput, FilterSelect } from "@/components/app/page";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/misc";
 import { renewalsDueWhere } from "@/lib/services/admin-overview";
@@ -25,7 +27,8 @@ export default async function Subscriptions({ searchParams }: { searchParams: Pr
   const rows = students ? await studentSubscriptions(actor, { q: sp.q, status: sp.status as SubscriptionStatus | undefined }) : [];
   return (
     <>
-      <PageHeader title={sp.due ? "Renewals and past-due plans" : "Subscriptions"} back={{ href: "/admin/billing", label: "Revenue & Billing" }} description="Who is on which plan. Payments are collected outside Talentsphere, so plans are set here by hand or by activating a request." />
+      <PageHeader title={sp.due ? "Renewals and past-due plans" : "Subscriptions"} back={{ href: "/admin/billing", label: "Revenue & Billing" }} description="Who is on which plan. Payments are collected outside Talentsphere, so plans are set here by hand or by activating a request."
+        actions={<Button asChild variant="outline"><Link href="/admin/plans">Plans &amp; prices</Link></Button>} />
       <FilterBar action="/admin/subscriptions">
         {sp.due && <input type="hidden" name="due" value="1" />}
         <FilterInput label={students ? "Student name or email" : "Organization"} name="q" defaultValue={sp.q} />
