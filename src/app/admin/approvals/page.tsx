@@ -21,7 +21,6 @@ export default async function ApprovalsAndTrust() {
         { title: "Employer Identity Review", note: waiting(a.companies, "employer"), href: "/admin/companies/all?status=PENDING", action: "Review" },
         { title: "Job Listing Moderation", note: waiting(a.jobs, "posting"), href: "/admin/jobs/all?status=PENDING_APPROVAL", action: "Approve" },
         { title: "Reported Content", note: a.flagged ? `${plural(a.flagged, "flagged job")} to look into` : "No flagged jobs", href: "/admin/jobs/all?moderation=FLAGGED", action: "Investigate" },
-        { title: "Institution Names", note: waiting(a.names, "college or university name", "college and university names"), href: "/admin/institutions", action: "Review" },
       ]}
       insights={[
         { title: "Four-Eyes Approval", note: a.fourEyes ? "On: two admins approve each company and college" : "Off: one admin approves a company or college", href: "/admin/settings/platform#approvals" },
