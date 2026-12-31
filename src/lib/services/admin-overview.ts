@@ -228,22 +228,28 @@ export async function overdueTicketsWhere(now = new Date()): Promise<Prisma.Supp
   return { ...OPEN, createdAt: { lt: subHours(now, await getSetting("supportSlaHours")) }, messages: { none: { author: { role: { in: ADMIN_ROLES } } } } };
 }
 
+/** Open tickets that need attention first: urgent, or past the time limit for a first reply. */
+export async function escalatedTicketsWhere(now = new Date()): Promise<Prisma.SupportTicketWhereInput> {
+  return { ...OPEN, OR: [{ priority: "URGENT" }, await overdueTicketsWhere(now)] };
+}
+
 export async function supportOverview(actor: Actor | null, now = new Date()) {
   requireAdmin(actor);
-  const [byPriority, byCategory, resolvedToday, breaches, messages, students, companies, colleges, faqs, slaHours] = await Promise.all([
+  const [byPriority, recovery, jobDisputes, corrections, interviews, resolvedToday, breaches, escalated, messages, students, companies, colleges, faqs, slaHours] = await Promise.all([
     db.supportTicket.groupBy({ by: ["priority"], where: OPEN, _count: true }),
-    db.supportTicket.groupBy({ by: ["category"], where: { ...OPEN, category: { not: null } }, _count: true }),
+    openTickets({ category: "ACCOUNT", user: { role: "STUDENT" } }), openTickets({ category: "JOB_DISPUTE", user: { role: "COMPANY" } }),
+    openTickets({ category: "DATA_CORRECTION", user: { role: "COLLEGE" } }), openTickets({ category: "INTERVIEW" }),
     db.supportTicket.count({ where: { status: { in: ["RESOLVED", "CLOSED"] }, updatedAt: { gte: startOfDay(now) } } }),
     overdueTicketsWhere(now).then((where) => db.supportTicket.count({ where })),
+    escalatedTicketsWhere(now).then((where) => db.supportTicket.count({ where })),
     db.contactMessage.count({ where: { status: "NEW" } }),
     openTickets({ user: { role: "STUDENT" } }), openTickets({ user: { role: "COMPANY" } }), openTickets({ user: { role: "COLLEGE" } }),
     db.contentItem.count({ where: { kind: "FAQ", published: true } }),
     getSetting("supportSlaHours"),
   ]);
-  const category = (c: string) => byCategory.find((r) => r.category === c)?._count ?? 0;
   return {
     open: byPriority.reduce((n, r) => n + r._count, 0), urgent: byPriority.find((r) => r.priority === "URGENT")?._count ?? 0,
-    resolvedToday, breaches, messages, students, companies, colleges, faqs, slaHours, category,
+    recovery, jobDisputes, corrections, interviews, resolvedToday, breaches, escalated, messages, students, companies, colleges, faqs, slaHours,
   };
 }
 

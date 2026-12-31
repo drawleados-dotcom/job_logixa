@@ -448,7 +448,8 @@ model User {
   feedback             InterviewFeedback[]
   auditLogs            AuditLog[]
   activities           Activity[]
-  tickets              SupportTicket[]
+  tickets              SupportTicket[]           @relation("TicketUser")
+  ticketsOwned         SupportTicket[]           @relation("TicketOwner")
   ticketMessages       TicketMessage[]
   internshipUpdates    InternshipUpdate[]
   applicationMessages  ApplicationMessage[]
@@ -1662,11 +1663,13 @@ model SupportTicket {
   subject   String
   body      String
   category  String? // TICKET_CATEGORIES (lib/constants.ts); unset = general
+  ownerId   String? // the admin who handles it; unset = nobody yet
   status    TicketStatus    @default(OPEN)
   priority  TicketPriority  @default(MEDIUM)
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User            @relation("TicketUser", fields: [userId], references: [id], onDelete: Cascade)
+  owner     User?           @relation("TicketOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   org       Organization?   @relation(fields: [orgId], references: [id], onDelete: SetNull)
   messages  TicketMessage[]
 

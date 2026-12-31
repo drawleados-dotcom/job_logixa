@@ -17,6 +17,7 @@ import { unknownPlaceholders } from "../notices";
 import { emailLayout, sendEmail } from "../email";
 import { issueToken } from "../auth/service";
 import { env } from "../env";
+import { ADMIN_ROLES } from "../permissions";
 import { expiredJobsWhere } from "./admin-overview";
 
 const ORG_FLOW: Record<OrgStatus, OrgStatus[]> = {
@@ -342,13 +343,17 @@ export async function updateSubscription(actor: Actor | null, orgId: string, inp
   await audit({ actorId: admin.id, orgId, action: "subscription.updated", entityType: "Subscription", entityId: orgId, meta: { before: before ? summary(before) : null, after: summary(data) } });
 }
 
-export async function updateTicket(actor: Actor | null, ticketId: string, input: { status?: TicketStatus; priority?: TicketPriority }) {
+/** Changes a ticket's status, priority or owner. `ownerId` is the admin who handles it; null = nobody. */
+export async function updateTicket(actor: Actor | null, ticketId: string, { status, priority, ownerId }: { status?: TicketStatus; priority?: TicketPriority; ownerId?: string | null }) {
   const admin = requireAdmin(actor);
   const t = await db.supportTicket.findUnique({ where: { id: ticketId } });
   if (!t) throw new NotFoundError("Ticket");
+  if (ownerId && !(await db.user.count({ where: { id: ownerId, role: { in: ADMIN_ROLES }, status: "ACTIVE" } }))) throw new AppError("Assign the ticket to an active admin");
+  const input = { status, priority, ownerId };
   await db.supportTicket.update({ where: { id: ticketId }, data: input });
   await audit({ actorId: admin.id, action: "ticket.updated", entityType: "SupportTicket", entityId: ticketId, meta: input });
-  if (input.status && input.status !== t.status) await notify({ userIds: [t.userId], type: "ticket.status", title: `Support ticket ${input.status.toLowerCase().replace("_", " ")}`, body: t.subject, email: input.status === "RESOLVED" });
+  if (status && status !== t.status) await notify({ userIds: [t.userId], type: "ticket.status", title: `Support ticket ${status.toLowerCase().replace("_", " ")}`, body: t.subject, email: status === "RESOLVED" });
+  if (ownerId && ownerId !== t.ownerId && ownerId !== admin.id) await notify({ userIds: [ownerId], type: "ticket.assigned", title: "Support ticket assigned to you", body: t.subject, link: "/admin/tickets", email: false });
 }
 
 export async function updateSetting(actor: Actor | null, key: string, value: unknown) {

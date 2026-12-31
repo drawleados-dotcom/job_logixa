@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/auth/actor";
-import { archiveExpiredJobs, resetUserAccess, setOrgStatus, updateSetting } from "@/lib/services/admin";
+import { archiveExpiredJobs, resetUserAccess, setOrgStatus, updateSetting, updateTicket } from "@/lib/services/admin";
 import { aiOverview, applicationOverview, approvalOverview, billingOverview, commandCenter, communicationsOverview, contentOverview, delayedApplicationIds, driveConflicts, duplicateJobIds, jobOverview, mismatchWhere, orgOverview, overdueTicketsWhere, platformNotes, securityOverview, sharedPhones, studentOverview, supportOverview } from "@/lib/services/admin-overview";
 import { analyticsReport, collegePerformance } from "@/lib/services/admin-analytics";
 import { employerAnalytics, funnelAnalytics, studentAnalytics } from "@/lib/services/admin-analytics-detail";
@@ -206,6 +206,26 @@ describe("support", () => {
     await replyTicket(ops, t.id, "We are on it.");
     expect(await overdue()).toBe(0);
     expect((await studentOverview(admin)).requests).toBe(1);
+  });
+
+  it("escalates urgent and late tickets, and assigns them to an active admin only", async () => {
+    const before = await supportOverview(admin);
+    const t = await createTicket(student, { subject: "Locked out", body: "I cannot get into my account.", category: "ACCOUNT" });
+    expect(await supportOverview(admin)).toMatchObject({ recovery: before.recovery + 1, escalated: before.escalated });
+    await updateTicket(admin, t.id, { priority: "URGENT" });
+    expect((await supportOverview(admin)).escalated).toBe(before.escalated + 1);
+
+    const owner = async () => (await db.supportTicket.findUniqueOrThrow({ where: { id: t.id } })).ownerId;
+    await expect(updateTicket(student, t.id, { ownerId: ops.id })).rejects.toThrow();
+    await expect(updateTicket(admin, t.id, { ownerId: student.id })).rejects.toThrow();
+    await updateTicket(admin, t.id, { ownerId: ops.id });
+    expect(await owner()).toBe(ops.id);
+    expect(await db.notification.count({ where: { userId: ops.id, type: "ticket.assigned" } })).toBe(1);
+    await updateTicket(admin, t.id, { status: "IN_PROGRESS" }); // leaves the owner alone
+    expect(await owner()).toBe(ops.id);
+    await updateTicket(admin, t.id, { ownerId: null });
+    expect(await owner()).toBeNull();
+    await db.supportTicket.delete({ where: { id: t.id } });
   });
 
   it("resets access: a new-password email, and signed out everywhere", async () => {

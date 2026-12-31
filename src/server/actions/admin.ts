@@ -94,7 +94,7 @@ export async function reviewJobAction(jobId: string, approve: boolean, note?: st
 export async function subscriptionAction(orgId: string, values: any) {
   return run(async () => { await admin.updateSubscription(await getActor(), orgId, values); revalidatePath("/admin", "layout"); return true; }, "Subscription updated");
 }
-export async function ticketAction(ticketId: string, values: { status?: TicketStatus; priority?: TicketPriority }) {
+export async function ticketAction(ticketId: string, values: { status?: TicketStatus; priority?: TicketPriority; ownerId?: string | null }) {
   return run(async () => { await admin.updateTicket(await getActor(), ticketId, values); revalidatePath("/admin", "layout"); return true; }, "Ticket updated");
 }
 export async function settingAction(key: string, value: unknown) {
